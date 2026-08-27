@@ -1,0 +1,8 @@
+# Build output
+bin/
+obj/
+*.user
+
+# Decompiled game refs (never commit game assemblies)
+lib/
+refs/
