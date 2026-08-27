@@ -1,0 +1,16 @@
+<configs>
+
+	<!--
+		"learnable" means Recipe.IsUnlocked gates on the CVar named after the recipe,
+		which generatorRepairKitSchematic sets when read.
+	-->
+	<append xpath="/recipes">
+		<recipe name="generatorRepairKit" count="1" craft_area="workbench" tags="learnable,workbenchCrafting">
+			<ingredient name="resourceForgedIron" count="15" />
+			<ingredient name="resourceMechanicalParts" count="15" />
+			<ingredient name="resourceElectricParts" count="20" />
+			<ingredient name="resourceDuctTape" count="5" />
+		</recipe>
+	</append>
+
+</configs>

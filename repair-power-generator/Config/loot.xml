@@ -1,0 +1,15 @@
+<configs>
+
+	<!-- Tier 2 general schematics: mid-to-late progression, same band as the other
+	     electrical/vehicle schematics. -->
+	<append xpath="/lootcontainers/lootgroup[@name='schematicsModsAndGeneralT2']">
+		<item name="generatorRepairKitSchematic" />
+	</append>
+
+	<!-- Also in electrical loot specifically, so it shows up where the player is already
+	     looking for generator parts. -->
+	<append xpath="/lootcontainers/lootgroup[@name='groupElectricalDevices']">
+		<item name="generatorRepairKitSchematic" loot_prob_template="veryLow" />
+	</append>
+
+</configs>

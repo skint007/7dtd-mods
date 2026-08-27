@@ -1,0 +1,57 @@
+<configs>
+
+	<append xpath="/items">
+
+		<!--
+			Consumed by the block upgrade, not used directly. ItemActionRepair reads the
+			required item off the target block's UpgradeBlock/Item property and pulls it
+			from the toolbelt or backpack, so this is a plain resource item.
+		-->
+		<item name="generatorRepairKit">
+			<property name="Tags" value="junk,scrap100" />
+			<property name="CustomIcon" value="resourceRepairKit" />
+			<property name="CustomIconTint" value="a0d8ff" />
+			<property name="HoldType" value="45" />
+			<property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab" />
+			<property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab" />
+			<property name="Material" value="Msteel" />
+			<property name="Stacknumber" value="10" />
+			<property name="EconomicValue" value="750" />
+			<property name="Group" value="Resources" />
+			<property name="SoundPickup" value="repairkits_grab" />
+			<property name="SoundPlace" value="repairkits_place" />
+		</item>
+
+		<!--
+			Reading this sets the CVar "generatorRepairKit", which is what unlocks the
+			like-named learnable recipe (Recipe.IsUnlocked reads the CVar matching the
+			recipe name).
+		-->
+		<item name="generatorRepairKitSchematic">
+			<property name="Extends" value="schematicNoQualityMaster" />
+			<property name="CreativeMode" value="Player" />
+			<property name="CustomIcon" value="generatorBankA" />
+			<property name="DescriptionKey" value="generatorRepairKitSchematicDesc" />
+			<property name="Unlocks" value="generatorRepairKit" />
+			<property name="EconomicValue" value="1600" />
+			<effect_group tiered="false">
+				<triggered_effect trigger="onSelfPrimaryActionEnd" action="ModifyCVar" cvar="generatorRepairKit" operation="set" value="1" />
+				<triggered_effect trigger="onSelfPrimaryActionEnd" action="GiveExp" exp="150" />
+			</effect_group>
+		</item>
+
+	</append>
+
+	<!--
+		Every repair tool's Allowed_upgrade_items is an allowlist, so without this the kit
+		can't be used by anything. Claw hammer and nailgun only - the stone axe is left
+		out on purpose, so repairing a generator needs at least a hammer.
+
+		Uses the 'csv' patch op rather than rewriting the whole list, so a vanilla change
+		to the allowlist doesn't get clobbered.
+	-->
+	<csv xpath="/items/item[@name='meleeToolRepairT1ClawHammer']/property[@class='Action1']/property[@name='Allowed_upgrade_items']/@value" op="add">generatorRepairKit</csv>
+
+	<csv xpath="/items/item[@name='meleeToolRepairT3Nailgun']/property[@class='Action1']/property[@name='Allowed_upgrade_items']/@value" op="add">generatorRepairKit</csv>
+
+</configs>

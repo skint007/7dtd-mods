@@ -1,0 +1,7 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,KeepLoaded,english
+generatorRepairKit,items,Item,,,,Generator Repair Kit
+generatorRepairKitDesc,items,Item,,,,"Everything you need to bring a derelict industrial generator back online: fresh windings, a control board, fuel lines and a lot of tape. Swing a claw hammer or nailgun at a dead POI generator while carrying one to rebuild it into a working power source."
+generatorRepairKitSchematic,items,Item,,,,Generator Repair Kit Schematic
+generatorRepairKitSchematicDesc,items,Item,,,,Teaches you how to build a Generator Repair Kit.
+repairedGeneratorSmall,blocks,Block,,,,Restored Generator
+repairedGeneratorLarge,blocks,Block,,,,Restored Industrial Generator
