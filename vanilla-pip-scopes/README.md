@@ -27,6 +27,7 @@ The three scope entries in `Config/item_modifiers.xml` expose these values:
 - `PipResolution`: square render texture size. Use `512` for better performance or `1024` for a sharper image.
 
 The second camera renders only while aiming through a supported scope.
+Vanilla scroll-wheel and controller zoom controls still adjust the 4x and 8x lenses.
 
 On a remote server without this mod, the client uses the defaults listed above because the server owns the live item configuration. Custom XML tuning in a multiplayer game should be installed on the server as well.
 

@@ -62,9 +62,10 @@ namespace VanillaPipScopes
                 CreateLensCamera(playerCamera, resolution);
             }
 
-            if (!Mathf.Approximately(currentMagnification, magnification))
+            float effectiveMagnification = GetEffectiveMagnification(magnification);
+            if (!Mathf.Approximately(currentMagnification, effectiveMagnification))
             {
-                currentMagnification = magnification;
+                currentMagnification = effectiveMagnification;
             }
 
             if (!Mathf.Approximately(currentLensScale, lensScale) || previousScreenHeight != Screen.height)
@@ -212,14 +213,32 @@ namespace VanillaPipScopes
 
         private bool IsZoomTransitioning()
         {
+            return TryGetZoomData(out ItemActionZoom.ItemActionDataZoom zoom) && zoom.bZoomInProgress;
+        }
+
+        private float GetEffectiveMagnification(float maximumMagnification)
+        {
+            if (!TryGetZoomData(out ItemActionZoom.ItemActionDataZoom zoom) ||
+                zoom.MaxZoomIn == zoom.MaxZoomOut)
+            {
+                return maximumMagnification;
+            }
+
+            float zoomPosition = Mathf.InverseLerp(zoom.MaxZoomOut, zoom.MaxZoomIn, zoom.CurrentZoom);
+            return Mathf.Lerp(maximumMagnification * 0.5f, maximumMagnification, zoomPosition);
+        }
+
+        private bool TryGetZoomData(out ItemActionZoom.ItemActionDataZoom zoom)
+        {
+            zoom = null;
             if (player.inventory?.holdingItemData?.actionData == null ||
                 player.inventory.holdingItemData.actionData.Count <= 1)
             {
                 return false;
             }
 
-            return player.inventory.holdingItemData.actionData[1] is ItemActionZoom.ItemActionDataZoom zoom &&
-                zoom.bZoomInProgress;
+            zoom = player.inventory.holdingItemData.actionData[1] as ItemActionZoom.ItemActionDataZoom;
+            return zoom != null;
         }
 
         private static float CalculateMagnifiedFov(float fieldOfView, float magnification, float lensScale)
