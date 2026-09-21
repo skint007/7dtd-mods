@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configs>
+  <!-- Keep the world at its normal field of view while the lens camera supplies magnification. -->
+  <set xpath="/item_modifiers/item_modifier[@name='modGunScopeSmall']/item_property_overrides[@name='*']/property[@name='CrosshairOnAim']/@value">false</set>
+  <set xpath="/item_modifiers/item_modifier[@name='modGunScopeSmall']/item_property_overrides[@name='*']/property[@name='Zoom_max_out']/@value">55</set>
+  <set xpath="/item_modifiers/item_modifier[@name='modGunScopeSmall']/item_property_overrides[@name='*']/property[@name='Zoom_max_in']/@value">55</set>
+  <remove xpath="/item_modifiers/item_modifier[@name='modGunScopeSmall']/item_property_overrides[@name='*']/property[@name='Zoom_overlay']" />
+  <append xpath="/item_modifiers/item_modifier[@name='modGunScopeSmall']/item_property_overrides[@name='*']">
+    <property name="PipMagnification" value="2" />
+    <property name="PipLensScale" value="0.38" />
+    <property name="PipResolution" value="768" />
+  </append>
+
+  <set xpath="/item_modifiers/item_modifier[@name='modGunScopeMedium']/item_property_overrides[@name='*']/property[@name='CrosshairOnAim']/@value">false</set>
+  <set xpath="/item_modifiers/item_modifier[@name='modGunScopeMedium']/item_property_overrides[@name='*']/property[@name='Zoom_max_out']/@value">55</set>
+  <set xpath="/item_modifiers/item_modifier[@name='modGunScopeMedium']/item_property_overrides[@name='*']/property[@name='Zoom_max_in']/@value">55</set>
+  <remove xpath="/item_modifiers/item_modifier[@name='modGunScopeMedium']/item_property_overrides[@name='*']/property[@name='Zoom_overlay']" />
+  <append xpath="/item_modifiers/item_modifier[@name='modGunScopeMedium']/item_property_overrides[@name='*']">
+    <property name="PipMagnification" value="4" />
+    <property name="PipLensScale" value="0.44" />
+    <property name="PipResolution" value="768" />
+  </append>
+
+  <set xpath="/item_modifiers/item_modifier[@name='modGunScopeLarge']/item_property_overrides[@name='*']/property[@name='CrosshairOnAim']/@value">false</set>
+  <set xpath="/item_modifiers/item_modifier[@name='modGunScopeLarge']/item_property_overrides[@name='*']/property[@name='Zoom_max_out']/@value">55</set>
+  <set xpath="/item_modifiers/item_modifier[@name='modGunScopeLarge']/item_property_overrides[@name='*']/property[@name='Zoom_max_in']/@value">55</set>
+  <remove xpath="/item_modifiers/item_modifier[@name='modGunScopeLarge']/item_property_overrides[@name='*']/property[@name='Zoom_overlay']" />
+  <append xpath="/item_modifiers/item_modifier[@name='modGunScopeLarge']/item_property_overrides[@name='*']">
+    <property name="PipMagnification" value="8" />
+    <property name="PipLensScale" value="0.50" />
+    <property name="PipResolution" value="768" />
+  </append>
+</configs>
