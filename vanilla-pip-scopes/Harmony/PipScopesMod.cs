@@ -8,7 +8,7 @@ namespace VanillaPipScopes
     {
         public void InitMod(Mod mod)
         {
-            Debug.Log("[Vanilla PiP Scopes] Loading 0.1.0");
+            Debug.Log("[Vanilla PiP Scopes] Loading 0.1.1");
             new Harmony("com.skint007.vanillapipscopes").PatchAll(Assembly.GetExecutingAssembly());
         }
     }

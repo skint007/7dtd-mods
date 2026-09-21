@@ -23,10 +23,8 @@ namespace VanillaPipScopes
         private RectTransform lensRoot;
         private RawImage lensImage;
 
-        private Texture2D maskTexture;
         private Texture2D glassTexture;
         private Texture2D reticleTexture;
-        private Sprite maskSprite;
         private Sprite glassSprite;
         private Sprite reticleSprite;
 
@@ -255,38 +253,25 @@ namespace VanillaPipScopes
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 500;
 
-            maskTexture = CreateMaskTexture();
             glassTexture = CreateGlassTexture();
             reticleTexture = CreateReticleTexture();
-            maskSprite = CreateSprite(maskTexture);
             glassSprite = CreateSprite(glassTexture);
             reticleSprite = CreateSprite(reticleTexture);
 
-            GameObject maskObject = new GameObject("LensMask");
-            maskObject.transform.SetParent(canvasObject.transform, false);
-            lensRoot = maskObject.AddComponent<RectTransform>();
+            GameObject lensObject = new GameObject("Lens");
+            lensObject.transform.SetParent(canvasObject.transform, false);
+            lensRoot = lensObject.AddComponent<RectTransform>();
             lensRoot.anchorMin = new Vector2(0.5f, 0.5f);
             lensRoot.anchorMax = new Vector2(0.5f, 0.5f);
             lensRoot.pivot = new Vector2(0.5f, 0.5f);
             lensRoot.anchoredPosition = Vector2.zero;
 
-            Image maskImage = maskObject.AddComponent<Image>();
-            maskImage.sprite = maskSprite;
-            maskImage.color = Color.white;
-            maskImage.raycastTarget = false;
-            Mask mask = maskObject.AddComponent<Mask>();
-            mask.showMaskGraphic = false;
-
-            GameObject imageObject = new GameObject("MagnifiedWorld");
-            imageObject.transform.SetParent(maskObject.transform, false);
-            RectTransform imageRect = imageObject.AddComponent<RectTransform>();
-            Stretch(imageRect);
-            lensImage = imageObject.AddComponent<RawImage>();
+            lensImage = lensObject.AddComponent<CircularRawImage>();
             lensImage.color = Color.white;
             lensImage.raycastTarget = false;
 
-            AddOverlay(maskObject.transform, "LensGlass", glassSprite);
-            AddOverlay(maskObject.transform, "Reticle", reticleSprite);
+            AddOverlay(lensObject.transform, "LensGlass", glassSprite);
+            AddOverlay(lensObject.transform, "Reticle", reticleSprite);
         }
 
         private static void AddOverlay(Transform parent, string name, Sprite sprite)
@@ -328,28 +313,6 @@ namespace VanillaPipScopes
             }
         }
 
-        private static Texture2D CreateMaskTexture()
-        {
-            Texture2D texture = NewTexture("VanillaPipScopes_Mask");
-            Color32[] pixels = new Color32[TextureSize * TextureSize];
-            float center = (TextureSize - 1) * 0.5f;
-            float radius = center - 2f;
-
-            for (int y = 0; y < TextureSize; y++)
-            {
-                for (int x = 0; x < TextureSize; x++)
-                {
-                    float distance = Vector2.Distance(new Vector2(x, y), new Vector2(center, center));
-                    byte alpha = distance <= radius ? (byte)255 : (byte)0;
-                    pixels[y * TextureSize + x] = new Color32(255, 255, 255, alpha);
-                }
-            }
-
-            texture.SetPixels32(pixels);
-            texture.Apply(false, true);
-            return texture;
-        }
-
         private static Texture2D CreateGlassTexture()
         {
             Texture2D texture = NewTexture("VanillaPipScopes_Glass");
@@ -363,6 +326,12 @@ namespace VanillaPipScopes
                     float nx = (x - center) / center;
                     float ny = (y - center) / center;
                     float radius = Mathf.Sqrt(nx * nx + ny * ny);
+                    if (radius > 1f)
+                    {
+                        pixels[y * TextureSize + x] = Color.clear;
+                        continue;
+                    }
+
                     float edge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.62f, 1f, radius));
                     float highlightDistance = Vector2.Distance(new Vector2(nx, ny), new Vector2(-0.38f, 0.42f));
                     float highlight = Mathf.Clamp01(1f - highlightDistance / 0.28f);
@@ -459,10 +428,8 @@ namespace VanillaPipScopes
         private void OnDestroy()
         {
             DestroyLensCamera();
-            Destroy(maskSprite);
             Destroy(glassSprite);
             Destroy(reticleSprite);
-            Destroy(maskTexture);
             Destroy(glassTexture);
             Destroy(reticleTexture);
             if (canvas != null)
