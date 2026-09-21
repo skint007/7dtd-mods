@@ -94,22 +94,67 @@ namespace VanillaPipScopes
 
         private bool TryReadScopeSettings(out float magnification, out float lensScale, out int resolution)
         {
+            if (player == null || player.inventory == null || player.inventory.holdingItemItemValue == null)
+            {
+                magnification = 0f;
+                lensScale = 0f;
+                resolution = 0;
+                return false;
+            }
+
+            return TryGetScopeSettings(player.inventory.holdingItemItemValue, out magnification, out lensScale, out resolution);
+        }
+
+        internal static bool TryGetScopeSettings(ItemValue itemValue, out float magnification, out float lensScale, out int resolution)
+        {
             magnification = 0f;
             lensScale = 0f;
             resolution = 0;
 
-            if (player == null || player.inventory == null || player.inventory.holdingItemItemValue == null)
+            if (itemValue == null)
             {
                 return false;
             }
 
-            ItemValue itemValue = player.inventory.holdingItemItemValue;
             string magnificationValue = itemValue.GetPropertyOverride("PipMagnification", string.Empty);
-            if (!float.TryParse(magnificationValue, NumberStyles.Float, CultureInfo.InvariantCulture, out magnification) || magnification <= 1f)
+            if (float.TryParse(magnificationValue, NumberStyles.Float, CultureInfo.InvariantCulture, out magnification) && magnification > 1f)
             {
-                return false;
+                ReadDisplaySettings(itemValue, out lensScale, out resolution);
+                return true;
             }
 
+            foreach (ItemValue modification in itemValue.Modifications)
+            {
+                if (!(modification?.ItemClass is ItemClassModifier))
+                {
+                    continue;
+                }
+
+                switch (modification.ItemClass.GetItemName())
+                {
+                    case "modGunScopeSmall":
+                        magnification = 2f;
+                        lensScale = 0.38f;
+                        resolution = 768;
+                        return true;
+                    case "modGunScopeMedium":
+                        magnification = 4f;
+                        lensScale = 0.44f;
+                        resolution = 768;
+                        return true;
+                    case "modGunScopeLarge":
+                        magnification = 8f;
+                        lensScale = 0.50f;
+                        resolution = 768;
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void ReadDisplaySettings(ItemValue itemValue, out float lensScale, out int resolution)
+        {
             string lensScaleValue = itemValue.GetPropertyOverride("PipLensScale", "0.44");
             if (!float.TryParse(lensScaleValue, NumberStyles.Float, CultureInfo.InvariantCulture, out lensScale))
             {
@@ -124,7 +169,6 @@ namespace VanillaPipScopes
 
             lensScale = Mathf.Clamp(lensScale, 0.2f, 0.8f);
             resolution = Mathf.Clamp(resolution, 256, 2048);
-            return true;
         }
 
         private void CreateLensCamera(Camera newSourceCamera, int resolution)

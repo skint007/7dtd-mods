@@ -25,4 +25,25 @@ namespace VanillaPipScopes
             }
         }
     }
+
+    [HarmonyPatch(typeof(ItemActionZoom), nameof(ItemActionZoom.OnScreenOverlay))]
+    internal static class ZoomOverlayPatch
+    {
+        [HarmonyPrefix]
+        private static bool ShowVanillaOverlay(ItemActionData _actionData)
+        {
+            if (!(_actionData is ItemActionZoom.ItemActionDataZoom zoomData) ||
+                !(zoomData.invData.holdingEntity is EntityPlayerLocal player) ||
+                !player.bFirstPersonView)
+            {
+                return true;
+            }
+
+            return !PipScopeController.TryGetScopeSettings(
+                zoomData.invData.itemValue,
+                out _,
+                out _,
+                out _);
+        }
+    }
 }

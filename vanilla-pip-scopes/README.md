@@ -16,7 +16,7 @@ Initial v3.x implementation. The code and XML compile and validate against the v
 2. Copy the entire `vanilla-pip-scopes` folder into `<game>/Mods/`.
 3. Launch the game with EAC disabled. The small Harmony patch uses the game's bundled `0_TFP_Harmony` loader to attach the PiP renderer to the local player.
 
-The mod must be installed by each player who wants the PiP effect. It does not change weapon damage, recipes, loot, or progression.
+The mod must be installed by each player who wants the PiP effect. A server install is optional. Players without the DLL keep the normal vanilla scope behavior. The mod does not change weapon damage, recipes, loot, or progression.
 
 ## Tuning
 
@@ -27,6 +27,8 @@ The three scope entries in `Config/item_modifiers.xml` expose these values:
 - `PipResolution`: square render texture size. Use `512` for better performance or `1024` for a sharper image.
 
 The second camera renders only while aiming through a supported scope.
+
+On a remote server without this mod, the client uses the defaults listed above because the server owns the live item configuration. Custom XML tuning in a multiplayer game should be installed on the server as well.
 
 ## Building
 
