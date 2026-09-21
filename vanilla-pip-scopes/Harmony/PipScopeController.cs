@@ -9,6 +9,7 @@ namespace VanillaPipScopes
     /// Renders a second world camera into a circular UI lens while vanilla keeps rendering
     /// the weapon and its physical scope at the normal field of view.
     /// </summary>
+    [DefaultExecutionOrder(1000)]
     internal sealed class PipScopeController : MonoBehaviour
     {
         private const int WeaponLayerMask = 1 << 10;
@@ -73,7 +74,15 @@ namespace VanillaPipScopes
                 ResizeLens();
             }
 
-            bool shouldRender = player.bFirstPersonView && player.AimingGun && !IsZoomTransitioning();
+            bool isScopedAiming = player.bFirstPersonView && player.AimingGun;
+            if (isScopedAiming)
+            {
+                // Run after vanilla camera updates so the world around the scope never inherits
+                // the scope's zoom, including while the weapon is moving into its aim position.
+                sourceCamera.fieldOfView = player.GetCameraFOV();
+            }
+
+            bool shouldRender = isScopedAiming && !IsZoomTransitioning();
             SetVisible(shouldRender);
             if (!shouldRender)
             {
@@ -149,15 +158,12 @@ namespace VanillaPipScopes
 
         private void SyncLensCamera()
         {
-            // Vanilla still updates the weapon camera while aiming. Keep the surrounding view
-            // at the player's configured FOV and magnify only the render-texture camera.
-            sourceCamera.fieldOfView = player.GetCameraFOV();
             lensCamera.nearClipPlane = sourceCamera.nearClipPlane;
             lensCamera.farClipPlane = sourceCamera.farClipPlane;
             lensCamera.clearFlags = sourceCamera.clearFlags;
             lensCamera.backgroundColor = sourceCamera.backgroundColor;
             lensCamera.cullingMask = sourceCamera.cullingMask & ~WeaponLayerMask;
-            lensCamera.fieldOfView = CalculateMagnifiedFov(sourceCamera.fieldOfView, currentMagnification);
+            lensCamera.fieldOfView = CalculateMagnifiedFov(sourceCamera.fieldOfView, currentMagnification, currentLensScale);
         }
 
         private bool IsZoomTransitioning()
@@ -172,10 +178,10 @@ namespace VanillaPipScopes
                 zoom.bZoomInProgress;
         }
 
-        private static float CalculateMagnifiedFov(float fieldOfView, float magnification)
+        private static float CalculateMagnifiedFov(float fieldOfView, float magnification, float lensScale)
         {
             float halfAngle = fieldOfView * Mathf.Deg2Rad * 0.5f;
-            return 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(halfAngle) / magnification);
+            return 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(halfAngle) * lensScale / magnification);
         }
 
         private void CreateInterface()
