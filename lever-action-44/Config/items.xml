@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configs>
+  <set xpath="/items/item[@name='gunRifleT2LeverActionRifle']/property[@class='Action0']/property[@name='Magazine_items']/@value">ammo44MagnumBulletBall,ammo44MagnumBulletHP,ammo44MagnumBulletAP</set>
+
+  <!-- Apply .44 ammo effects to this rifle without adding handgun perk tags. -->
+  <csv xpath="/items/item[@name='gunRifleT2LeverActionRifle']/property[@name='Tags']/@value" op="add">leverAction44</csv>
+  <csv xpath="/items/item[@name='ammo44MagnumBulletBall' or @name='ammo44MagnumBulletHP' or @name='ammo44MagnumBulletAP']/effect_group/passive_effect[(@name='EntityDamage' or @name='BlockDamage') and @operation='base_set']/@tags" op="add">leverAction44</csv>
+  <csv xpath="/items/item[@name='ammo44MagnumBulletAP']/effect_group/passive_effect[@name='TargetArmor' or @name='EntityPenetrationCount']/@tags" op="add">leverAction44</csv>
+
+  <!-- Keep the reward's ammo paired with its rifle and preserve item count order. -->
+  <set xpath="/items/item[@name='questRewardT2RifleBundle']/property[@class='Action0']/property[@name='Create_item']/@value">gunRifleT2LeverActionRifle,ammo44MagnumBulletBall,riflesSkillMagazine</set>
+</configs>
