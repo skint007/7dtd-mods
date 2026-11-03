@@ -7,6 +7,10 @@
   <csv xpath="/items/item[@name='ammo44MagnumBulletBall' or @name='ammo44MagnumBulletHP' or @name='ammo44MagnumBulletAP']/effect_group/passive_effect[(@name='EntityDamage' or @name='BlockDamage') and @operation='base_set']/@tags" op="add">leverAction44</csv>
   <csv xpath="/items/item[@name='ammo44MagnumBulletAP']/effect_group/passive_effect[@name='TargetArmor' or @name='EntityPenetrationCount']/@tags" op="add">leverAction44</csv>
 
+  <!-- The rifle's +29 damage offset was tuned for 7.62mm (47). Lower it so .44 ball (70) lands
+       at vanilla lever action damage (76) instead of T3 sniper damage. HP is 83 and AP is 90. -->
+  <set xpath="/items/item[@name='gunRifleT2LeverActionRifle']/effect_group/passive_effect[@name='EntityDamage' and @operation='base_add']/@value">6</set>
+
   <!-- Keep the reward's ammo paired with its rifle and preserve item count order. -->
   <set xpath="/items/item[@name='questRewardT2RifleBundle']/property[@class='Action0']/property[@name='Create_item']/@value">gunRifleT2LeverActionRifle,ammo44MagnumBulletBall,riflesSkillMagazine</set>
 </configs>

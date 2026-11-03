@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configs>
+  <!-- The Twitch lever action supply drop pairs the rifle with ammo it can no longer load. -->
+  <set xpath="/lootcontainers/lootgroup[@name='twitch_leveractionrifle']/item[@name='ammo762mmBulletBall']/@name">ammo44MagnumBulletBall</set>
+</configs>
