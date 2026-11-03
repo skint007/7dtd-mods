@@ -19,6 +19,7 @@ namespace TeamPing
         {
             public NavObject Nav;
             public float ExpiresAt;
+            public string SenderName;
         }
 
         private static readonly Dictionary<int, ActivePing> bySender = new Dictionary<int, ActivePing>();
@@ -54,8 +55,14 @@ namespace TeamPing
             nav.hiddenOnMap = false;
             nav.EntityID = -1;
             // Shown when hovering the marker on the map.
-            nav.name = (world.GetEntity(senderEntityId) as EntityPlayer)?.PlayerDisplayName ?? string.Empty;
-            bySender[senderEntityId] = new ActivePing { Nav = nav, ExpiresAt = Time.time + TeamPingMod.DurationSeconds };
+            string senderName = (world.GetEntity(senderEntityId) as EntityPlayer)?.PlayerDisplayName ?? string.Empty;
+            nav.name = senderName;
+            bySender[senderEntityId] = new ActivePing
+            {
+                Nav = nav,
+                ExpiresAt = Time.time + TeamPingMod.DurationSeconds,
+                SenderName = senderName,
+            };
             Manager.PlayInsidePlayerHead(PingSound);
         }
 
@@ -95,6 +102,9 @@ namespace TeamPing
             bySender.Clear();
         }
 
+        // Vanilla hands back the existing nav object when two pings hit the same spot or enemy, so
+        // a marker can be shared. Only unregister a live ping that no other active ping shares;
+        // a shared marker stays and takes the remaining sender's name again.
         private static void Remove(int senderEntityId)
         {
             if (!bySender.TryGetValue(senderEntityId, out ActivePing ping))
@@ -103,10 +113,21 @@ namespace TeamPing
             }
 
             bySender.Remove(senderEntityId);
-            if (IsSafeToUnregister(ping.Nav))
+            if (!IsLivePing(ping.Nav))
             {
-                NavObjectManager.Instance.UnRegisterNavObject(ping.Nav);
+                return;
             }
+
+            foreach (ActivePing other in bySender.Values)
+            {
+                if (other.Nav == ping.Nav)
+                {
+                    ping.Nav.name = other.SenderName;
+                    return;
+                }
+            }
+
+            NavObjectManager.Instance.UnRegisterNavObject(ping.Nav);
         }
 
         // True while the nav object is registered and still a ping. Vanilla removes nav objects on
@@ -120,26 +141,6 @@ namespace TeamPing
 
             string className = nav.NavObjectClass?.NavObjectClassName;
             return className == LocationClass || className == EnemyClass;
-        }
-
-        // Vanilla hands back the existing nav object when two pings hit the same spot or enemy.
-        // Only remove a live ping that no other active ping shares.
-        private static bool IsSafeToUnregister(NavObject nav)
-        {
-            if (!IsLivePing(nav))
-            {
-                return false;
-            }
-
-            foreach (ActivePing other in bySender.Values)
-            {
-                if (other.Nav == nav)
-                {
-                    return false;
-                }
-            }
-
-            return true;
         }
     }
 }
