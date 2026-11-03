@@ -8,7 +8,7 @@ namespace VanillaPipScopes
     {
         public void InitMod(Mod mod)
         {
-            Debug.Log("[Vanilla PiP Scopes] Loading 0.1.1");
+            Debug.Log("[Vanilla PiP Scopes] Loading 0.1.2");
             new Harmony("com.skint007.vanillapipscopes").PatchAll(Assembly.GetExecutingAssembly());
         }
     }
@@ -22,6 +22,37 @@ namespace VanillaPipScopes
             if (__instance.GetComponent<PipScopeController>() == null)
             {
                 __instance.gameObject.AddComponent<PipScopeController>();
+            }
+        }
+    }
+
+    // Keeps vanilla scoped aim sensitivity, which vanilla derives from the camera FOV during this update.
+    [HarmonyPatch(typeof(PlayerMoveController), nameof(PlayerMoveController.Update))]
+    internal static class AimSensitivityPatch
+    {
+        [HarmonyPrefix]
+        private static void UseZoomFov(PlayerMoveController __instance, out PipScopeController __state)
+        {
+            __state = null;
+            EntityPlayerLocal player = __instance.entityPlayerLocal;
+            if (player == null)
+            {
+                return;
+            }
+
+            PipScopeController controller = player.GetComponent<PipScopeController>();
+            if (controller != null && controller.UseZoomFovForInput())
+            {
+                __state = controller;
+            }
+        }
+
+        [HarmonyPostfix]
+        private static void RestoreWideFov(PipScopeController __state)
+        {
+            if (__state != null)
+            {
+                __state.RestoreWideFov();
             }
         }
     }

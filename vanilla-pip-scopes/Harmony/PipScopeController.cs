@@ -32,6 +32,7 @@ namespace VanillaPipScopes
         private float currentMagnification;
         private float currentLensScale;
         private int previousScreenHeight;
+        private bool isVisible;
 
         private void Awake()
         {
@@ -300,8 +301,36 @@ namespace VanillaPipScopes
             lensRoot.sizeDelta = new Vector2(diameter, diameter);
         }
 
+        /// <summary>
+        /// Vanilla scales aim sensitivity by the player camera's FOV inside PlayerMoveController.Update,
+        /// but LateUpdate widens that FOV for the view around the lens. Called before that update to put
+        /// back the zoom FOV vanilla set, so scoped aiming keeps vanilla sensitivity. Returns whether it
+        /// changed the FOV.
+        /// </summary>
+        internal bool UseZoomFovForInput()
+        {
+            if (!isVisible || sourceCamera == null || !player.bFirstPersonView || !player.AimingGun ||
+                !TryGetZoomData(out ItemActionZoom.ItemActionDataZoom zoom))
+            {
+                return false;
+            }
+
+            sourceCamera.fieldOfView = (int)zoom.CurrentZoom;
+            return true;
+        }
+
+        /// <summary>Called after PlayerMoveController.Update to restore the wide FOV while still aiming.</summary>
+        internal void RestoreWideFov()
+        {
+            if (sourceCamera != null && player.bFirstPersonView && player.AimingGun)
+            {
+                sourceCamera.fieldOfView = player.GetCameraFOV();
+            }
+        }
+
         private void SetVisible(bool visible)
         {
+            isVisible = visible;
             if (canvas != null && canvas.gameObject.activeSelf != visible)
             {
                 canvas.gameObject.SetActive(visible);
