@@ -319,13 +319,26 @@ namespace VanillaPipScopes
             return true;
         }
 
-        /// <summary>Called after PlayerMoveController.Update to restore the wide FOV while still aiming.</summary>
+        /// <summary>
+        /// Called after PlayerMoveController.Update when UseZoomFovForInput changed the FOV. Aiming can
+        /// stop inside that update (sprinting, swapping weapons, activating something), and vanilla then
+        /// starts its FOV animation from the current FOV. Start it from the wide FOV the player actually
+        /// saw, so the screen doesn't flash to the scope's zoom.
+        /// </summary>
         internal void RestoreWideFov()
         {
-            if (sourceCamera != null && player.bFirstPersonView && player.AimingGun)
+            if (sourceCamera == null)
             {
-                sourceCamera.fieldOfView = player.GetCameraFOV();
+                return;
             }
+
+            float wideFov = player.GetCameraFOV();
+            if (!player.AimingGun)
+            {
+                player.lerpCameraStartFOV = wideFov;
+            }
+
+            sourceCamera.fieldOfView = wideFov;
         }
 
         private void SetVisible(bool visible)
