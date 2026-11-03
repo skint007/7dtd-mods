@@ -35,8 +35,12 @@ namespace TeamPing
 
             Remove(senderEntityId);
 
-            NavObject nav = targetEntityId != -1 && world.GetEntity(targetEntityId) is EntityAlive target && !target.IsDead()
-                ? NavObjectManager.Instance.RegisterNavObject(EnemyClass, target)
+            // Enemies track the head transform rather than the entity. Every zombie already owns a
+            // vanilla entity nav object that is usually inactive, and registering by entity would
+            // return that object instead of drawing a ping. Transform tracking also shows the
+            // marker on sleepers, which entity tracking hides until they wake.
+            NavObject nav = targetEntityId != -1 && world.GetEntity(targetEntityId) is EntityEnemy target && target.IsAlive() && target.emodel != null
+                ? NavObjectManager.Instance.RegisterNavObject(EnemyClass, target.emodel.GetHeadTransform())
                 : NavObjectManager.Instance.RegisterNavObject(LocationClass, position);
             if (nav == null)
             {

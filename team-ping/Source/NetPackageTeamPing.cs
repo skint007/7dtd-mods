@@ -76,6 +76,9 @@ namespace TeamPing
         // Pings can come from just outside the sender's range check because of movement.
         private const float RangeTolerance = 16f;
 
+        // A running zombie moves a few metres between the client's raycast and the server check.
+        private const float TargetTolerance = 8f;
+
         private static readonly Dictionary<int, float> lastPingTime = new Dictionary<int, float>();
 
         internal static void Relay(World world, int senderEntityId, Vector3 position, int targetEntityId)
@@ -99,6 +102,15 @@ namespace TeamPing
             }
 
             lastPingTime[senderEntityId] = now;
+
+            // Only relay an enemy target that is a live enemy at the pinged spot, so a modified
+            // client can't attach a marker to an arbitrary entity elsewhere in the world.
+            if (targetEntityId != -1 &&
+                !(world.GetEntity(targetEntityId) is EntityEnemy target && target.IsAlive() &&
+                  Vector3.Distance(target.position, position) <= TargetTolerance))
+            {
+                targetEntityId = -1;
+            }
 
             foreach (EntityPlayer member in sender.Party.MemberList)
             {
