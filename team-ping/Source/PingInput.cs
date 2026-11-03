@@ -31,7 +31,21 @@ namespace TeamPing
                 return;
             }
 
-            if (!Voxel.Raycast(world, player.GetLookRay(), MaxRange, RaycastLayerMask, RaycastHitMask, 0f))
+            // Like vanilla guns, move the player's own model off the raycast layers while casting
+            // so a third-person look ray can't hit the player's body.
+            int modelLayer = player.GetModelLayer();
+            player.SetModelLayer(2);
+            bool didHit;
+            try
+            {
+                didHit = Voxel.Raycast(world, player.GetLookRay(), MaxRange, RaycastLayerMask, RaycastHitMask, 0f);
+            }
+            finally
+            {
+                player.SetModelLayer(modelLayer);
+            }
+
+            if (!didHit)
             {
                 return;
             }

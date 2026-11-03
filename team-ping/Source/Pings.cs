@@ -33,6 +33,9 @@ namespace TeamPing
                 return;
             }
 
+            // Drop entries vanilla already removed before registering, so a recycled nav object
+            // can't look shared with a stale entry.
+            Prune();
             Remove(senderEntityId);
 
             // Enemies track the head transform rather than the entity. Every zombie already owns a
@@ -47,6 +50,9 @@ namespace TeamPing
                 return;
             }
 
+            // Pooled nav objects keep these from their previous use; vanilla doesn't reset them.
+            nav.hiddenOnMap = false;
+            nav.EntityID = -1;
             // Shown when hovering the marker on the map.
             nav.name = (world.GetEntity(senderEntityId) as EntityPlayer)?.PlayerDisplayName ?? string.Empty;
             bySender[senderEntityId] = new ActivePing { Nav = nav, ExpiresAt = Time.time + TeamPingMod.DurationSeconds };
@@ -54,6 +60,13 @@ namespace TeamPing
         }
 
         internal static void Update()
+        {
+            Prune();
+        }
+
+        // Removes expired pings and forgets pings whose nav object vanilla already removed,
+        // for example when a pinged enemy unloads.
+        private static void Prune()
         {
             if (bySender.Count == 0)
             {
@@ -63,7 +76,7 @@ namespace TeamPing
             float now = Time.time;
             foreach (KeyValuePair<int, ActivePing> entry in bySender)
             {
-                if (now >= entry.Value.ExpiresAt)
+                if (now >= entry.Value.ExpiresAt || !IsLivePing(entry.Value.Nav))
                 {
                     expired.Add(entry.Key);
                 }
@@ -96,10 +109,9 @@ namespace TeamPing
             }
         }
 
-        // Vanilla hands back the existing nav object when two pings hit the same spot or entity,
-        // and recycles nav objects once a tracked entity unloads. Only remove a nav object that
-        // is still live, still a ping, and not shared with another active ping.
-        private static bool IsSafeToUnregister(NavObject nav)
+        // True while the nav object is registered and still a ping. Vanilla removes nav objects on
+        // its own (a tracked transform is destroyed) and recycles them for other markers.
+        private static bool IsLivePing(NavObject nav)
         {
             if (nav == null || !NavObjectManager.HasInstance || !NavObjectManager.Instance.NavObjectList.Contains(nav))
             {
@@ -107,7 +119,14 @@ namespace TeamPing
             }
 
             string className = nav.NavObjectClass?.NavObjectClassName;
-            if (className != LocationClass && className != EnemyClass)
+            return className == LocationClass || className == EnemyClass;
+        }
+
+        // Vanilla hands back the existing nav object when two pings hit the same spot or enemy.
+        // Only remove a live ping that no other active ping shares.
+        private static bool IsSafeToUnregister(NavObject nav)
+        {
+            if (!IsLivePing(nav))
             {
                 return false;
             }

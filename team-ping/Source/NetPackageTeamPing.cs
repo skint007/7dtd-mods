@@ -79,18 +79,20 @@ namespace TeamPing
         // A running zombie moves a few metres between the client's raycast and the server check.
         private const float TargetTolerance = 8f;
 
-        private static readonly Dictionary<int, float> lastPingTime = new Dictionary<int, float>();
+        // Pings a sender can relay back to back before the server throttles them.
+        private const float Burst = 4f;
+
+        private struct Allowance
+        {
+            public float Tokens;
+            public float UpdatedAt;
+        }
+
+        private static readonly Dictionary<int, Allowance> allowances = new Dictionary<int, Allowance>();
 
         internal static void Relay(World world, int senderEntityId, Vector3 position, int targetEntityId)
         {
             if (!(world.GetEntity(senderEntityId) is EntityPlayer sender) || sender.IsDead() || sender.Party == null)
-            {
-                return;
-            }
-
-            // Half the client cooldown absorbs network jitter while still stopping spam.
-            float now = Time.time;
-            if (lastPingTime.TryGetValue(senderEntityId, out float last) && now - last < PingInput.Cooldown * 0.5f)
             {
                 return;
             }
@@ -101,7 +103,10 @@ namespace TeamPing
                 return;
             }
 
-            lastPingTime[senderEntityId] = now;
+            if (!TryConsumeAllowance(senderEntityId))
+            {
+                return;
+            }
 
             // Only relay an enemy target that is a live enemy at the pinged spot, so a modified
             // client can't attach a marker to an arbitrary entity elsewhere in the world.
@@ -135,7 +140,30 @@ namespace TeamPing
 
         internal static void Clear()
         {
-            lastPingTime.Clear();
+            allowances.Clear();
+        }
+
+        // Token bucket that refills at the client cooldown rate. Pings that arrive bunched after a
+        // lag stall still relay, so party members see the sender's latest ping, while sustained
+        // spam from a modified client is dropped.
+        private static bool TryConsumeAllowance(int senderEntityId)
+        {
+            float now = Time.time;
+            Allowance allowance = allowances.TryGetValue(senderEntityId, out Allowance existing)
+                ? existing
+                : new Allowance { Tokens = Burst, UpdatedAt = now };
+
+            allowance.Tokens = Mathf.Min(Burst, allowance.Tokens + (now - allowance.UpdatedAt) / PingInput.Cooldown);
+            allowance.UpdatedAt = now;
+
+            bool allowed = allowance.Tokens >= 1f;
+            if (allowed)
+            {
+                allowance.Tokens -= 1f;
+            }
+
+            allowances[senderEntityId] = allowance;
+            return allowed;
         }
     }
 }
