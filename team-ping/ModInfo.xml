@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="TeamPing" />
+  <DisplayName value="Team Ping" />
+  <Description value="Ping what you're looking at. Party members see the marker in the world, on the compass, and on the map." />
+  <Author value="skint007" />
+  <Version value="0.1.0" />
+  <Website value="https://github.com/skint007/7dtd-mods" />
+  <SkipWithAntiCheat value="true" />
+</xml>

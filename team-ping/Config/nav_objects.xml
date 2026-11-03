@@ -1,0 +1,65 @@
+<configs>
+  <append xpath="/nav_object_classes">
+    <!-- A pinged location or object. Registered by TeamPing.dll at the hit point. -->
+    <nav_object_class name="teamping_location">
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_map_waypoint_set" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="0,210,255,255" />
+        <property name="has_pulse" value="true" />
+        <property name="adjust_center" value="true" />
+      </map_settings>
+
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_map_waypoint_set" />
+        <property name="min_distance" value="0" />
+        <property name="max_scale_distance" value="1024" />
+        <property name="color" value="0,210,255,255" />
+        <property name="has_pulse" value="true" />
+        <property name="icon_clamped" value="false" />
+        <property name="depth_offset" value="50" />
+      </compass_settings>
+
+      <onscreen_settings>
+        <property name="sprite_name" value="ui_game_symbol_map_waypoint_set" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="0,210,255,255" />
+        <property name="has_pulse" value="true" />
+        <property name="text_type" value="Distance" />
+      </onscreen_settings>
+    </nav_object_class>
+
+    <!-- A pinged zombie or hostile animal. Follows the entity while it is loaded. -->
+    <nav_object_class name="teamping_enemy">
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_zombie" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="255,60,40,255" />
+        <property name="has_pulse" value="true" />
+      </map_settings>
+
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_zombie" />
+        <property name="min_distance" value="0" />
+        <property name="max_scale_distance" value="1024" />
+        <property name="color" value="255,60,40,255" />
+        <property name="has_pulse" value="true" />
+        <property name="icon_clamped" value="false" />
+        <property name="depth_offset" value="50" />
+      </compass_settings>
+
+      <onscreen_settings>
+        <property name="sprite_name" value="ui_game_symbol_zombie" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="255,60,40,255" />
+        <property name="has_pulse" value="true" />
+        <property name="use_head_offset" value="true" />
+        <property name="text_type" value="Distance" />
+      </onscreen_settings>
+    </nav_object_class>
+  </append>
+</configs>
