@@ -1,0 +1,41 @@
+# Team Ping
+
+Ping whatever you're looking at so your party can see it. The marker shows in the world with a distance readout, on the compass, and on the map, then disappears after 10 seconds.
+
+- **Location ping** (cyan): blocks, terrain, loot, doors, and anything else that isn't an enemy.
+- **Enemy ping** (red): zombies and hostile animals. The marker sits above the enemy's head and follows it while it is loaded for the viewer.
+
+Each player has one active ping. A new ping replaces your previous one. Pings reach up to 300 m, which is limited by what the game has loaded around you. A short sound plays when a ping appears.
+
+Only members of your party see your pings. If you aren't in a party, only you see them.
+
+## Controls
+
+Press the **middle mouse button** while looking at something.
+
+Vanilla also uses middle mouse to swap shoulders in third person and to cycle 4x/8x scope zoom while aiming. The ping is skipped in those cases, so pinging works in first person when you aren't zooming a variable scope.
+
+To change the key or the duration, edit `settings.xml` in the mod folder. `PingKey` takes a Unity `KeyCode` name such as `Mouse3`, `Mouse4`, or `F2`. Each player's copy only affects that player.
+
+## Status
+
+Initial v3.x implementation, tested in-game.
+
+## Installation
+
+Install on the **server and every client**. EAC must be disabled.
+
+1. Build the DLL or download a packaged release.
+2. Copy the entire `team-ping` folder into `<game>/Mods/` on the server and on each player's game.
+
+The mod adds a network message, so the game refuses to connect a client that doesn't have it installed ("unknown net package"). It doesn't need Harmony and changes no items, recipes, loot, or progression.
+
+## Building
+
+Requires the .NET SDK and a 7 Days to Die v3.x installation:
+
+```sh
+./build.sh /path/to/7-days-to-die
+```
+
+The build writes `TeamPing.dll` into this mod folder.

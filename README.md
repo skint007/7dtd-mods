@@ -7,6 +7,7 @@ Mods for 7 Days to Die.
 | [`repair-power-generator`](repair-power-generator) | untested in-game | A repair kit that converts POI quest generators into real, wireable power sources. |
 | [`vanilla-pip-scopes`](vanilla-pip-scopes) | client testing needed | PiP lenses for the vanilla 2x, 4x, and 8x scopes on v3.x. |
 | [`lever-action-44`](lever-action-44) | untested in-game | Makes the lever action rifle use standard, HP, and AP .44 Magnum ammo. |
+| [`team-ping`](team-ping) | tested in-game | Ping what you're looking at; party members see it in the world, on the compass, and on the map. |
 
 ## Installing
 
