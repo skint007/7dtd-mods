@@ -33,8 +33,14 @@ The stone axe is deliberately left out of the allowlist - you need at least a ha
 ## Getting the kit
 
 Craft at a workbench from 15 forged iron, 15 mechanical parts, 20 electrical parts and 5
-duct tape, once you've read the **Generator Repair Kit Schematic**. The schematic drops in
-tier 2 general schematic loot, rarely in electrical containers, and traders stock it.
+duct tape, once you've read the **Generator Repair Kit Schematic**. The schematic appears
+in the earliest general schematic loot pool with three times the default item weight,
+and has high weight in electrical-device loot. Search Mo Power crates and service trucks.
+Traders can also stock it. Salvaging objects with a wrench does not drop the schematic.
+
+Version 1.0.1 increases schematic availability. Replace the installed mod folder and restart
+the game or server to apply it. Loot weights are relative, not guaranteed drop percentages;
+containers must first select a loot group containing the schematic.
 
 ## Deliberate design choices
 

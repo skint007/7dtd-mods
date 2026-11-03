@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="LeverAction44" />
+  <DisplayName value="Lever Action .44" />
+  <Description value="Makes the lever action rifle use standard, HP, and AP .44 Magnum ammunition." />
+  <Author value="skint007" />
+  <Version value="1.0.0" />
+  <Website value="https://github.com/skint007/7dtd-mods" />
+</xml>

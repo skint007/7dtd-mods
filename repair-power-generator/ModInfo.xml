@@ -4,6 +4,6 @@
 	<DisplayName value="Repair Power Generator" />
 	<Description value="Adds a Generator Repair Kit that converts the derelict generators found in Restore Power POIs into real, wireable power sources." />
 	<Author value="skint007" />
-	<Version value="1.0.0" />
+	<Version value="1.0.1" />
 	<Website value="https://github.com/skint007/7dtd-mods" />
 </xml>

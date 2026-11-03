@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="VanillaPipScopes" />
+  <DisplayName value="Vanilla PiP Scopes" />
+  <Description value="Picture-in-picture lenses for the vanilla 2x, 4x, and 8x scopes." />
+  <Author value="skint007" />
+  <Version value="0.1.2" />
+  <Website value="https://github.com/skint007/7dtd-mods" />
+  <SkipWithAntiCheat value="true" />
+</xml>

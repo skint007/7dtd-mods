@@ -1,15 +1,15 @@
 <configs>
 
-	<!-- Tier 2 general schematics: mid-to-late progression, same band as the other
-	     electrical/vehicle schematics. -->
-	<append xpath="/lootcontainers/lootgroup[@name='schematicsModsAndGeneralT2']">
-		<item name="generatorRepairKitSchematic" />
+	<!-- Available in the earliest general schematic pool, with three times the
+	     default item weight so the repair unlock is easier to find. -->
+	<append xpath="/lootcontainers/lootgroup[@name='schematicsModsAndGeneralT0']">
+		<item name="generatorRepairKitSchematic" prob="3" />
 	</append>
 
-	<!-- Also in electrical loot specifically, so it shows up where the player is already
-	     looking for generator parts. -->
+	<!-- Give it high weight when electrical-device loot is selected. The container
+	     still has to select this group before it can roll the schematic. -->
 	<append xpath="/lootcontainers/lootgroup[@name='groupElectricalDevices']">
-		<item name="generatorRepairKitSchematic" loot_prob_template="veryLow" />
+		<item name="generatorRepairKitSchematic" loot_prob_template="high" />
 	</append>
 
 </configs>
