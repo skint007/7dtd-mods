@@ -8,7 +8,7 @@ Fixes for things that seem to be missing from the game. This first batch is abou
 
 **Shout to get attention.** Press **X** on foot to shout. It's quieter than a pistol shot or a horn. Crouching alone doesn't quiet it, but the From the Shadows perk still does, as it does for every noise you make while crouched. Zombies within roughly 25 m come looking, and deer and other timid animals run. The game has no shout clip, so this reuses the player's power attack yell, matched to the player's voice. There's a 1.5 second cooldown. In a vehicle, X is still the horn, and X still rotates a block selection when one is active.
 
-**Zombies hunt animals.** Zombies go after deer, pigs, wolves, bears, and other living animals they spot within about 12 m, the same range vanilla gives them for rabbits and chickens. They leave zombie dogs, dire wolves, and other zombie animals alone. Blood moon hordes ignore animals and stay on the players.
+**Zombies hunt animals.** Zombies go after deer, pigs, wolves, bears, and other living animals they spot within about 12 m, the same range vanilla gives them for rabbits and chickens. They leave zombie dogs, dire wolves, and other zombie animals alone. During a blood moon, every zombie ignores animals and stays on the players.
 
 **Predators hunt zombies.** Wolves, bears, and mountain lions already attack zombies in vanilla, but only within 5 to 8 m. Now wolves spot zombies at 16 m, and bears and mountain lions at 12 m.
 
