@@ -73,6 +73,9 @@ namespace CommonSense
             public EntityPlayer Player;
             public Vector3 Position;
             public float Radius;
+
+            // When the noise happened, and when this sweep or watch started.
+            public float HeardAt;
             public float Since;
             public float LastBusyAt;
             public readonly HashSet<int> Alerted = new HashSet<int>();
@@ -125,7 +128,7 @@ namespace CommonSense
 
             lastRaised[player.entityId] = now;
             Vector3 position = source.position;
-            var sweep = new Noise { Player = player, Position = position, Radius = radius, Since = now };
+            var sweep = new Noise { Player = player, Position = position, Radius = radius, HeardAt = now, Since = now };
             sweeps[player.entityId] = sweep;
 
             lock (world.sleeperVolumes)
@@ -230,7 +233,7 @@ namespace CommonSense
                     continue;
                 }
 
-                Watch(world, volume, player, position, radius, now);
+                Watch(world, volume, player, position, radius, now, now);
                 if (CanStart(volume))
                 {
                     queue[volume] = new Queued { Player = player, Position = position, Radius = radius, Since = now };
@@ -277,7 +280,10 @@ namespace CommonSense
                     }
                 }
 
-                if ((startedBusy > 0 && startedBusy + starting > MaxStartedBusy) || !HasRoomFor(startedBusy + starting))
+                // A group too big for the budget starts alone, reserving room for a full batch, the
+                // way vanilla starts the whole group when a player walks in.
+                bool fits = startedBusy == 0 || startedBusy + starting <= MaxStartedBusy;
+                if (!fits || !HasRoomFor(Mathf.Min(startedBusy + starting, MaxStartedBusy)))
                 {
                     continue;
                 }
@@ -298,9 +304,9 @@ namespace CommonSense
 
                 // Same call vanilla makes when a player walks into the volume's trigger area. It
                 // starts the whole group spawning. Watch the group from now, since it may have
-                // waited longer than its watches last.
+                // waited longer than its watches last, unless a newer noise already watches it.
                 volume.TouchGroup(world, entry.Player, setActive: false);
-                Watch(world, volume, entry.Player, entry.Position, entry.Radius, now);
+                Watch(world, volume, entry.Player, entry.Position, entry.Radius, entry.Since, now);
                 queue.Remove(volume);
                 startedBusy += starting;
             }
@@ -308,13 +314,22 @@ namespace CommonSense
             volumeScratch.Clear();
         }
 
-        // Watches a volume and its group-mates for this noise and wakes the sleepers already there.
-        // The newest noise wins, so sleepers go where they last heard something.
-        private static void Watch(World world, SleeperVolume volume, EntityPlayer player, Vector3 position, float radius, float now)
+        // Watches a volume and its group-mates for a noise heard at heardAt, and wakes the sleepers
+        // already there. The newest noise wins, so sleepers go where they last heard something.
+        private static void Watch(World world, SleeperVolume volume, EntityPlayer player, Vector3 position, float radius,
+            float heardAt, float now)
         {
             foreach (SleeperVolume member in Group(volume))
             {
-                var watch = new Noise { Player = player, Position = position, Radius = radius, Since = now, LastBusyAt = now };
+                if (watches.TryGetValue(member, out Noise current) && current.HeardAt > heardAt)
+                {
+                    continue;
+                }
+
+                var watch = new Noise
+                {
+                    Player = player, Position = position, Radius = radius, HeardAt = heardAt, Since = now, LastBusyAt = now,
+                };
                 watches[member] = watch;
                 WakeSleepers(world, watch, member);
             }

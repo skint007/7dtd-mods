@@ -15,10 +15,10 @@ namespace CommonSense
     /// silent to the AI.
     /// </para>
     /// <para>
-    /// Horns and shouts also raise an <see cref="Alarms"/> alarm, which reaches further. The alarm
-    /// is centred on the vehicle or player, not on the sound's position, because a client picks
-    /// that position when it asks the server to play a sound. For the same reason, a sound a client
-    /// sent only raises an alarm when that client is the shouting player or rides the vehicle.
+    /// Horns and shouts also raise an <see cref="Alarms"/> alarm, which reaches further. Clients
+    /// can make the server play sounds in several ways, with any entity and position they like,
+    /// so an alarm only goes off while <see cref="TrustedSound"/> vouches for the sound. The
+    /// alarm is centred on the vehicle or player, never on a position from the network.
     /// </para>
     /// </summary>
     /// <remarks>
@@ -36,20 +36,20 @@ namespace CommonSense
                 FirstRider(vehicle) is EntityPlayer rider)
             {
                 _entity = rider;
-                if (!AudioPackageSender.FromClient || IsRider(vehicle, AudioPackageSender.EntityId))
+                if (TrustedSound.EntityId == vehicle.entityId)
                 {
                     Alarms.Raise(rider, vehicle, Alarms.HornRadius);
                 }
             }
             else if (_entity is EntityPlayer player && _soundName != null &&
                      _soundName.StartsWith(Shout.SoundPrefix, StringComparison.OrdinalIgnoreCase) &&
-                     (!AudioPackageSender.FromClient || player.entityId == AudioPackageSender.EntityId))
+                     TrustedSound.EntityId == player.entityId)
             {
                 Alarms.Raise(player, player, Alarms.ShoutRadius);
             }
         }
 
-        private static bool IsRider(EntityVehicle vehicle, int entityId)
+        internal static bool IsRider(EntityVehicle vehicle, int entityId)
         {
             for (int seat = 0; seat < vehicle.GetAttachMaxCount(); seat++)
             {
@@ -78,28 +78,59 @@ namespace CommonSense
     }
 
     /// <summary>
-    /// Remembers which client sent the audio package the server is processing, so
-    /// <see cref="NoisePatch"/> can tell a client's own sound from one it claims for someone else.
-    /// Packages are processed on the main thread, one at a time.
+    /// The entity whose horn or shout is being played by a path the mod trusts, or -1. Only these
+    /// set it, each for the length of the call that plays the sound, all on the main thread:
+    /// <list type="bullet">
+    /// <item>The shout key, for the local player (<see cref="Shout"/>).</item>
+    /// <item>Vanilla's <see cref="EntityVehicle.UseHorn"/>, for the honked vehicle.</item>
+    /// <item>A client's audio package, for that client's own player or a vehicle it rides.</item>
+    /// </list>
+    /// Anything else that plays these sounds, such as a particle effect a client asked for, raises
+    /// no alarm.
     /// </summary>
-    [HarmonyPatch(typeof(Audio.NetPackageAudio), nameof(Audio.NetPackageAudio.ProcessPackage))]
-    internal static class AudioPackageSender
+    internal static class TrustedSound
     {
-        internal static bool FromClient;
         internal static int EntityId = -1;
+    }
 
+    [HarmonyPatch(typeof(EntityVehicle), nameof(EntityVehicle.UseHorn))]
+    internal static class TrustHornPatch
+    {
         [HarmonyPrefix]
-        private static void Remember(Audio.NetPackageAudio __instance)
+        private static void Trust(EntityVehicle __instance)
         {
-            FromClient = __instance.Sender != null;
-            EntityId = __instance.Sender?.entityId ?? -1;
+            TrustedSound.EntityId = __instance.entityId;
         }
 
         [HarmonyFinalizer]
         private static void Forget()
         {
-            FromClient = false;
-            EntityId = -1;
+            TrustedSound.EntityId = -1;
+        }
+    }
+
+    [HarmonyPatch(typeof(Audio.NetPackageAudio), nameof(Audio.NetPackageAudio.ProcessPackage))]
+    internal static class TrustAudioPackagePatch
+    {
+        [HarmonyPrefix]
+        private static void Trust(Audio.NetPackageAudio __instance, World _world)
+        {
+            int senderId = __instance.Sender?.entityId ?? -1;
+            if (senderId < 0 || _world == null || !_world.Entities.dict.TryGetValue(__instance.entityId, out Entity entity))
+            {
+                return;
+            }
+
+            if (entity.entityId == senderId || (entity is EntityVehicle vehicle && NoisePatch.IsRider(vehicle, senderId)))
+            {
+                TrustedSound.EntityId = entity.entityId;
+            }
+        }
+
+        [HarmonyFinalizer]
+        private static void Forget()
+        {
+            TrustedSound.EntityId = -1;
         }
     }
 }

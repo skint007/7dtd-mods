@@ -41,7 +41,18 @@ namespace CommonSense
             }
 
             nextShoutTime = Time.time + Cooldown;
-            player.PlayOneShot(Sound);
+
+            // On a host this reaches the AI in the same call, so vouch for it there. On a client
+            // the server vouches for it when the audio package arrives.
+            TrustedSound.EntityId = player.entityId;
+            try
+            {
+                player.PlayOneShot(Sound);
+            }
+            finally
+            {
+                TrustedSound.EntityId = -1;
+            }
         }
 
         // Chat, console, inventory, map, and menus all take keyboard input while they are open.
