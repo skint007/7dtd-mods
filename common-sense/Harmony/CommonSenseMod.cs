@@ -42,11 +42,20 @@ namespace CommonSense
                 var document = new XmlDocument();
                 document.Load(path);
 
-                string key = document.SelectSingleNode("/CommonSense/ShoutKey/@value")?.Value;
-                if (key != null && !Enum.TryParse(key, true, out ShoutKey))
+                string key = document.SelectSingleNode("/CommonSense/ShoutKey/@value")?.Value?.Trim();
+                if (key != null)
                 {
-                    Debug.LogWarning($"[Common Sense] Unknown ShoutKey '{key}', using {KeyCode.X}.");
-                    ShoutKey = KeyCode.X;
+                    // Match names only. Enum.TryParse also takes numbers and comma lists, which can
+                    // turn a typo into some unrelated key.
+                    string name = Array.Find(Enum.GetNames(typeof(KeyCode)), n => n.Equals(key, StringComparison.OrdinalIgnoreCase));
+                    if (name != null)
+                    {
+                        ShoutKey = (KeyCode)Enum.Parse(typeof(KeyCode), name);
+                    }
+                    else
+                    {
+                        Debug.LogWarning($"[Common Sense] Unknown ShoutKey '{key}', using {ShoutKey}.");
+                    }
                 }
             }
             catch (Exception e)
