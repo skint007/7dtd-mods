@@ -10,20 +10,23 @@ namespace CommonSense
     /// a player walks up and they spawn. So an alarm also spawns the sleeper volumes in range.
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// An alarm tracks the sleeper volumes in range, plus the volumes grouped with them, since
-    /// vanilla spawns a group together. It starts spawning the ones that haven't spawned, retrying
-    /// the ones it had to hold back, then wakes their sleepers within range as they appear. It
-    /// keeps watching until every sleeper those volumes asked for exists. Other hostiles in range
-    /// that are awake or merely asleep, rather than passive, are woken and sent to the noise too.
-    /// </para>
+    /// <para>An alarm is three independent pieces, each with its own short lifetime:</para>
+    /// <list type="bullet">
+    /// <item>A sweep, one per player, wakes hostiles in range for a few seconds and sends them to
+    /// the noise. A newer horn or shout from the same player replaces it.</item>
+    /// <item>A watch, one per sleeper volume in range (and its group-mates, since vanilla spawns a
+    /// group together), wakes that volume's sleepers as they spawn. It ends once the volume has
+    /// finished spawning, or after <see cref="MaxSeconds"/>.</item>
+    /// <item>A server-wide start queue holds volumes in range that haven't spawned. Only a few
+    /// alarm-started volumes spawn at once, so the rest wait their turn, newest first, until they
+    /// start or expire.</item>
+    /// </list>
     /// <para>
     /// Some volumes are left alone so POIs still play the way they were built: cleared rooms,
     /// rooms that only spawn from a trigger such as opening a door, and always-passive sleepers,
     /// which vanilla never wakes by noise. Anything already fighting keeps its target. New rooms
     /// don't start during a blood moon or near the enemy cap, because a volume that can't spawn
-    /// anyone marks itself cleared for good. Only a few alarm-started rooms spawn at once across
-    /// the server; the rest wait their turn.
+    /// anyone marks itself cleared for good.
     /// </para>
     /// </remarks>
     internal static class Alarms
@@ -31,14 +34,18 @@ namespace CommonSense
         internal const float HornRadius = 40f;
         internal const float ShoutRadius = 25f;
 
-        // Keep alerting for at least this long, so hostiles walking into range still respond.
+        // How long a sweep keeps waking hostiles that walk into range, and the least time a watch
+        // keeps watching its volume.
         private const float AlertSeconds = 6f;
 
         // Sleepers can still be created a moment after a volume stops spawning.
         private const float SettleSeconds = 2f;
 
-        // An alarm, and a volume's slot in the spawn budget, never last longer than this.
+        // A watch, and a volume's slot in the spawn budget, never last longer than this.
         private const float MaxSeconds = 30f;
+
+        // A queued volume that hasn't started by now is dropped. The player has likely moved on.
+        private const float QueueSeconds = 15f;
 
         // A volume the alarm touches only starts spawning on its next tick. Count it as spawning
         // for this long so the budget sees it straight away.
@@ -48,10 +55,6 @@ namespace CommonSense
 
         // Ignore repeats from the same player sooner than this, so spamming a horn stays cheap.
         private const float MinInterval = 1f;
-
-        // A player's new alarm this close to their previous one is merged into it.
-        private const float MergeFraction = 0.5f;
-        private const int MaxAlarmsPerPlayer = 4;
 
         // Vanilla stops sleeper spawns at 2.1x MaxSpawnedZombies, and a volume that can't spawn
         // anyone marks itself cleared for good. The enemy count only updates once a second, so
@@ -64,34 +67,40 @@ namespace CommonSense
         // About a minute, like vanilla's noise investigation.
         private const int InvestigateTicks = 1200;
 
-        private sealed class Alarm
+        // Wakes hostiles around one noise. Watches use the same fields for their volume's sleepers.
+        private sealed class Noise
         {
             public EntityPlayer Player;
             public Vector3 Position;
             public float Radius;
-            public float StartedAt;
+            public float Since;
             public float LastBusyAt;
-
-            // Volumes in range and their group-mates. Their sleepers get woken as they appear.
-            public readonly HashSet<SleeperVolume> Volumes = new HashSet<SleeperVolume>();
-
-            // Volumes in range that still need starting, waiting for budget or cap room.
-            public readonly HashSet<SleeperVolume> ToStart = new HashSet<SleeperVolume>();
-
             public readonly HashSet<int> Alerted = new HashSet<int>();
         }
 
+        // A volume waiting to start, and the noise that queued it.
+        private sealed class Queued
+        {
+            public EntityPlayer Player;
+            public Vector3 Position;
+            public float Radius;
+            public float Since;
+        }
+
+        private static readonly Dictionary<int, Noise> sweeps = new Dictionary<int, Noise>();
+        private static readonly Dictionary<SleeperVolume, Noise> watches = new Dictionary<SleeperVolume, Noise>();
+        private static readonly Dictionary<SleeperVolume, Queued> queue = new Dictionary<SleeperVolume, Queued>();
+
         // Volumes alarms started that may still be spawning, server-wide, with when they started.
-        // Kept apart from the alarms so a volume keeps counting against the budget after its alarm
-        // ends. Entries expire after MaxSeconds so a volume that never settles can't hold a slot.
+        // Entries expire after MaxSeconds so a volume that never settles can't hold a slot.
         private static readonly Dictionary<SleeperVolume, float> started = new Dictionary<SleeperVolume, float>();
 
-        private static readonly List<Alarm> active = new List<Alarm>();
         private static readonly Dictionary<int, float> lastRaised = new Dictionary<int, float>();
         private static readonly List<Entity> nearby = new List<Entity>();
         private static readonly HashSet<int> volumeIds = new HashSet<int>();
-        private static readonly List<SleeperVolume> scratch = new List<SleeperVolume>();
-        private static readonly List<SleeperVolume> scratchFinished = new List<SleeperVolume>();
+        private static readonly List<SleeperVolume> volumeScratch = new List<SleeperVolume>();
+        private static readonly List<int> idScratch = new List<int>();
+        private static readonly List<SleeperVolume> finishedScratch = new List<SleeperVolume>();
         private static float nextUpdateAt;
 
         /// <summary>
@@ -115,19 +124,23 @@ namespace CommonSense
             }
 
             lastRaised[player.entityId] = now;
-            Alarm alarm = MergeOrCreate(player, source.position, radius, now);
+            Vector3 position = source.position;
+            var sweep = new Noise { Player = player, Position = position, Radius = radius, Since = now };
+            sweeps[player.entityId] = sweep;
+
             lock (world.sleeperVolumes)
             {
-                FindVolumes(world, alarm);
-                StartVolumes(world, alarm);
-                Alert(world, alarm);
+                AddVolumes(world, player, position, radius, now);
+                StartQueued(world);
             }
+
+            Sweep(world, sweep);
         }
 
         internal static void Update()
         {
             float now = Time.time;
-            if (active.Count == 0 || now < nextUpdateAt)
+            if ((sweeps.Count == 0 && watches.Count == 0 && queue.Count == 0) || now < nextUpdateAt)
             {
                 return;
             }
@@ -140,82 +153,59 @@ namespace CommonSense
                 return;
             }
 
+            idScratch.AddRange(sweeps.Keys);
+            foreach (int playerId in idScratch)
+            {
+                Noise sweep = sweeps[playerId];
+                if (now - sweep.Since >= AlertSeconds || !IsAlive(sweep.Player))
+                {
+                    sweeps.Remove(playerId);
+                }
+                else
+                {
+                    Sweep(world, sweep);
+                }
+            }
+
+            idScratch.Clear();
+
             lock (world.sleeperVolumes)
             {
-                for (int i = active.Count - 1; i >= 0; i--)
+                StartQueued(world);
+
+                volumeScratch.AddRange(watches.Keys);
+                foreach (SleeperVolume volume in volumeScratch)
                 {
-                    Alarm alarm = active[i];
-                    if (alarm.Player == null || alarm.Player.IsDead() || now - alarm.StartedAt >= MaxSeconds)
+                    Noise watch = watches[volume];
+                    if (IsBusy(world.entityAsyncManager, volume))
                     {
-                        active.RemoveAt(i);
-                        continue;
+                        watch.LastBusyAt = now;
                     }
 
-                    StartVolumes(world, alarm);
-                    Alert(world, alarm);
-                    if (alarm.ToStart.Count == 0 && now - alarm.StartedAt >= AlertSeconds &&
-                        now - alarm.LastBusyAt >= SettleSeconds)
+                    WakeSleepers(world, watch, volume);
+                    if (now - watch.Since >= MaxSeconds ||
+                        (now - watch.Since >= AlertSeconds && now - watch.LastBusyAt >= SettleSeconds))
                     {
-                        active.RemoveAt(i);
+                        watches.Remove(volume);
                     }
                 }
+
+                volumeScratch.Clear();
             }
         }
 
         internal static void Clear()
         {
-            active.Clear();
-            lastRaised.Clear();
+            sweeps.Clear();
+            watches.Clear();
+            queue.Clear();
             started.Clear();
+            lastRaised.Clear();
         }
 
-        // A honk or shout near the player's previous one refreshes that alarm, so horn spam keeps
-        // a handful of alarms per player rather than one per honk.
-        private static Alarm MergeOrCreate(EntityPlayer player, Vector3 position, float radius, float now)
+        // Watches the volumes in range and their group-mates, and queues the ones that need starting.
+        private static void AddVolumes(World world, EntityPlayer player, Vector3 position, float radius, float now)
         {
-            int count = 0;
-            int oldest = -1;
-            for (int i = 0; i < active.Count; i++)
-            {
-                Alarm existing = active[i];
-                if (existing.Player != player)
-                {
-                    continue;
-                }
-
-                float merge = Mathf.Min(existing.Radius, radius) * MergeFraction;
-                if ((existing.Position - position).sqrMagnitude <= merge * merge)
-                {
-                    existing.Position = position;
-                    existing.Radius = Mathf.Max(existing.Radius, radius);
-                    existing.StartedAt = now;
-                    existing.LastBusyAt = now;
-                    existing.Alerted.Clear();
-                    return existing;
-                }
-
-                count++;
-                if (oldest < 0 || existing.StartedAt < active[oldest].StartedAt)
-                {
-                    oldest = i;
-                }
-            }
-
-            if (count >= MaxAlarmsPerPlayer)
-            {
-                active.RemoveAt(oldest);
-            }
-
-            var alarm = new Alarm { Player = player, Position = position, Radius = radius, StartedAt = now, LastBusyAt = now };
-            active.Add(alarm);
-            return alarm;
-        }
-
-        // Collects the volumes in range and their group-mates, and queues the ones that need starting.
-        private static void FindVolumes(World world, Alarm alarm)
-        {
-            Vector3 position = alarm.Position;
-            float radius = alarm.Radius;
             int minX = Utils.Fastfloor((position.x - radius) / 16f);
             int maxX = Utils.Fastfloor((position.x + radius) / 16f);
             int minZ = Utils.Fastfloor((position.z - radius) / 16f);
@@ -233,41 +223,46 @@ namespace CommonSense
 
             foreach (int id in volumeIds)
             {
-                if (world.sleeperVolumes.TryGetValue(id, out SleeperVolume volume) &&
-                    (SleeperVolume.ETriggerType)(volume.flags & 7) != SleeperVolume.ETriggerType.Passive &&
-                    DistanceToBox(position, volume.BoxMin, volume.BoxMax) <= radius)
+                if (!world.sleeperVolumes.TryGetValue(id, out SleeperVolume volume) ||
+                    (SleeperVolume.ETriggerType)(volume.flags & 7) == SleeperVolume.ETriggerType.Passive ||
+                    DistanceToBox(position, volume.BoxMin, volume.BoxMax) > radius)
                 {
-                    AddWithGroup(alarm.Volumes, volume);
-                    alarm.ToStart.Add(volume);
+                    continue;
+                }
+
+                Watch(world, volume, player, position, radius, now);
+                if (CanStart(volume))
+                {
+                    queue[volume] = new Queued { Player = player, Position = position, Radius = radius, Since = now };
                 }
             }
 
             volumeIds.Clear();
         }
 
-        // Starts the queued volumes there's room for. Volumes that no longer need starting leave
-        // the queue; the rest wait for a later update.
-        private static void StartVolumes(World world, Alarm alarm)
+        // Starts queued volumes, newest first, while there's budget and cap room. Drops the ones
+        // that expired, no longer need starting, or lost their player.
+        private static void StartQueued(World world)
         {
-            if (alarm.ToStart.Count == 0)
+            if (queue.Count == 0)
             {
                 return;
             }
 
+            float now = Time.time;
             // Blood moon spawns push the enemy count up quickly, so leave unspawned rooms for later.
-            if (world.aiDirector.BloodMoonComponent.BloodMoonActive)
-            {
-                alarm.ToStart.Clear();
-                return;
-            }
-
+            bool bloodMoon = world.aiDirector.BloodMoonComponent.BloodMoonActive;
             int startedBusy = StartedBusyCount(world.entityAsyncManager);
-            scratch.AddRange(alarm.ToStart);
-            foreach (SleeperVolume volume in scratch)
+
+            volumeScratch.AddRange(queue.Keys);
+            volumeScratch.Sort((a, b) => queue[b].Since.CompareTo(queue[a].Since));
+            foreach (SleeperVolume volume in volumeScratch)
             {
-                if (!CanStart(volume) || started.ContainsKey(volume))
+                Queued entry = queue[volume];
+                if (bloodMoon || now - entry.Since >= QueueSeconds || !IsAlive(entry.Player) ||
+                    !CanStart(volume) || started.ContainsKey(volume))
                 {
-                    alarm.ToStart.Remove(volume);
+                    queue.Remove(volume);
                     continue;
                 }
 
@@ -293,7 +288,6 @@ namespace CommonSense
                     world.UncullPOI(volume.prefabInstance);
                 }
 
-                float now = Time.time;
                 foreach (SleeperVolume member in Group(volume))
                 {
                     if (WillTouchStart(world, member) && !started.ContainsKey(member))
@@ -303,57 +297,65 @@ namespace CommonSense
                 }
 
                 // Same call vanilla makes when a player walks into the volume's trigger area. It
-                // starts the whole group spawning.
-                volume.TouchGroup(world, alarm.Player, setActive: false);
-                alarm.ToStart.Remove(volume);
+                // starts the whole group spawning. Watch the group from now, since it may have
+                // waited longer than its watches last.
+                volume.TouchGroup(world, entry.Player, setActive: false);
+                Watch(world, volume, entry.Player, entry.Position, entry.Radius, now);
+                queue.Remove(volume);
                 startedBusy += starting;
             }
 
-            scratch.Clear();
+            volumeScratch.Clear();
         }
 
-        // Wakes each hostile in range once per alarm and sends it to the noise. Deer and other timid
-        // animals aren't hostiles; vanilla already makes them run from a loud player.
-        private static void Alert(World world, Alarm alarm)
+        // Watches a volume and its group-mates for this noise and wakes the sleepers already there.
+        // The newest noise wins, so sleepers go where they last heard something.
+        private static void Watch(World world, SleeperVolume volume, EntityPlayer player, Vector3 position, float radius, float now)
         {
-            float radiusSq = alarm.Radius * alarm.Radius;
-
-            // Sleepers from the alarm's volumes, including passive ones that just spawned.
-            foreach (SleeperVolume volume in alarm.Volumes)
+            foreach (SleeperVolume member in Group(volume))
             {
-                if (IsBusy(world.entityAsyncManager, volume))
-                {
-                    alarm.LastBusyAt = Time.time;
-                }
+                var watch = new Noise { Player = player, Position = position, Radius = radius, Since = now, LastBusyAt = now };
+                watches[member] = watch;
+                WakeSleepers(world, watch, member);
+            }
+        }
 
-                // Read the entity list directly. World.GetEntity forces a sleeper that's still
-                // loading to finish on the spot, which hitches and logs a warning.
-                foreach (int entityId in volume.respawnMap.Keys)
+        // Wakes a watched volume's sleepers within range, including passive ones that just spawned.
+        // Reads the entity list directly: World.GetEntity forces a sleeper that's still loading to
+        // finish on the spot, which hitches and logs a warning.
+        private static void WakeSleepers(World world, Noise watch, SleeperVolume volume)
+        {
+            float radiusSq = watch.Radius * watch.Radius;
+            foreach (int entityId in volume.respawnMap.Keys)
+            {
+                if (world.Entities.dict.TryGetValue(entityId, out Entity entity) && entity is EntityEnemy sleeper &&
+                    (sleeper.position - watch.Position).sqrMagnitude <= radiusSq)
                 {
-                    if (world.Entities.dict.TryGetValue(entityId, out Entity entity) && entity is EntityEnemy sleeper &&
-                        (sleeper.position - alarm.Position).sqrMagnitude <= radiusSq)
-                    {
-                        Wake(sleeper, alarm, activate: true);
-                    }
+                    Wake(sleeper, watch, activate: true);
                 }
             }
+        }
 
-            // Everything else in range. Passive sleepers here belong to volumes the alarm leaves alone.
-            world.GetEntitiesAround(EntityFlags.AIHearing, alarm.Position, alarm.Radius, nearby);
+        // Wakes hostiles in range that aren't passive and sends them to the noise. Passive sleepers
+        // belong to volumes the alarm leaves alone or hasn't reached; watches handle the rest. Deer
+        // and other timid animals aren't hostiles; vanilla already makes them run from a loud player.
+        private static void Sweep(World world, Noise sweep)
+        {
+            world.GetEntitiesAround(EntityFlags.AIHearing, sweep.Position, sweep.Radius, nearby);
             foreach (Entity entity in nearby)
             {
                 if (entity is EntityEnemy enemy && !enemy.IsSleeperPassive)
                 {
-                    Wake(enemy, alarm, activate: false);
+                    Wake(enemy, sweep, activate: false);
                 }
             }
 
             nearby.Clear();
         }
 
-        private static void Wake(EntityEnemy enemy, Alarm alarm, bool activate)
+        private static void Wake(EntityEnemy enemy, Noise noise, bool activate)
         {
-            if (enemy.IsDead() || !alarm.Alerted.Add(enemy.entityId) || enemy.GetAttackTarget() != null)
+            if (enemy.IsDead() || !noise.Alerted.Add(enemy.entityId) || enemy.GetAttackTarget() != null)
             {
                 return;
             }
@@ -363,8 +365,14 @@ namespace CommonSense
                 enemy.SetSleeperActive();
             }
 
+            int ticks = IsAlive(noise.Player) ? enemy.CalcInvestigateTicks(InvestigateTicks, noise.Player) : InvestigateTicks;
             enemy.ConditionalTriggerSleeperWakeUp();
-            enemy.SetInvestigatePosition(alarm.Position, enemy.CalcInvestigateTicks(InvestigateTicks, alarm.Player));
+            enemy.SetInvestigatePosition(noise.Position, ticks);
+        }
+
+        private static bool IsAlive(EntityPlayer player)
+        {
+            return player != null && !player.IsDead();
         }
 
         // Whether the alarm may start this volume itself: not spawned, not cleared, not a
@@ -418,16 +426,16 @@ namespace CommonSense
                 float age = now - entry.Value;
                 if (age >= MaxSeconds || (age >= StartGrace && !IsBusy(loader, entry.Key)))
                 {
-                    scratchFinished.Add(entry.Key);
+                    finishedScratch.Add(entry.Key);
                 }
             }
 
-            foreach (SleeperVolume volume in scratchFinished)
+            foreach (SleeperVolume volume in finishedScratch)
             {
                 started.Remove(volume);
             }
 
-            scratchFinished.Clear();
+            finishedScratch.Clear();
             return started.Count;
         }
 
@@ -435,14 +443,6 @@ namespace CommonSense
         {
             int enemies = GameStats.GetInt(EnumGameStats.EnemyCount) + spawningVolumes * SleepersPerVolume;
             return enemies < GamePrefs.GetInt(EnumGamePrefs.MaxSpawnedZombies) * SpawnLimit;
-        }
-
-        private static void AddWithGroup(HashSet<SleeperVolume> set, SleeperVolume volume)
-        {
-            foreach (SleeperVolume member in Group(volume))
-            {
-                set.Add(member);
-            }
         }
 
         // The volume and the volumes vanilla spawns and activates together with it.
