@@ -9,7 +9,7 @@ namespace CommonSense
 {
     /// <summary>
     /// Entry point. Applies the Harmony patches, hooks the per-frame update for the shout key and
-    /// alarms, and loads the client-side settings from settings.xml in the mod folder.
+    /// alarms, loads the client-side settings from settings.xml, and loads the shout voice lines.
     /// </summary>
     public sealed class CommonSenseMod : IModApi
     {
@@ -19,6 +19,7 @@ namespace CommonSense
         {
             Debug.Log("[Common Sense] Loading 0.1.0");
             LoadSettings(Path.Combine(mod.Path, "settings.xml"));
+            Voices.Load(mod.Path);
 
             new Harmony("com.skint007.commonsense").PatchAll(Assembly.GetExecutingAssembly());
             ModEvents.GameUpdate.RegisterHandler(OnGameUpdate);

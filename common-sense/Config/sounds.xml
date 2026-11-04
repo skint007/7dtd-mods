@@ -1,33 +1,155 @@
 <configs>
-  <!-- Shout, played on the player by the shout key. "commonsense_shout#" picks 1 (male) or 2 (female).
-       There is no vanilla shout clip, so these reuse the power attack yells.
+  <!-- Shout voice lines, one node per line and voice. The shout key picks the line, so everyone
+       hears the same one, and plays "commonsense_shout_<line>#", where "#" becomes 1 (male) or 2
+       (female). The line list lives in Harmony/Voices.cs and must match these names.
+       The clips are WAV files in Voices/, loaded by Harmony/Voices.cs. The two swear lines are
+       marked profanity; players with the profanity filter on hear "Hey!" in their place, which
+       Harmony/Voices.cs sets up. "hey" comes first so it's loaded before the lines that use it.
        Noise 40 is below a pistol shot (52) and a horn (60), but Harmony/Alarms.cs also wakes and
        pulls hostiles within 25 m, crouched or not. -->
   <append xpath="/Sounds">
-    <SoundDataNode name="commonsense_shout1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+    <SoundDataNode name="commonsense_shout_hey1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
       <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
-      <AudioClip ClipName="@:Sounds/Player_Male/player1powerattack1.wav"/>
-      <AudioClip ClipName="@:Sounds/Player_Male/player1powerattack2.wav"/>
-      <AudioClip ClipName="@:Sounds/Player_Male/player1powerattack3.wav"/>
-      <AudioClip ClipName="@:Sounds/Player_Male/player1powerattack4.wav"/>
-      <AudioClip ClipName="@:Sounds/Player_Male/player1powerattack5.wav"/>
-      <AudioClip ClipName="@:Sounds/Player_Male/player1powerattack6.wav"/>
+      <AudioClip ClipName="CommonSense/Voices/hey_m"/>
       <maxVoicesPerEntity value="1"/>
-      <LowestPitch name="0.9"/>
-      <HighestPitch name="1.0"/>
       <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
     </SoundDataNode>
-    <SoundDataNode name="commonsense_shout2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+    <SoundDataNode name="commonsense_shout_hey2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
       <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
-      <AudioClip ClipName="@:Sounds/Player_Female/player2powerattack1.wav"/>
-      <AudioClip ClipName="@:Sounds/Player_Female/player2powerattack2.wav"/>
-      <AudioClip ClipName="@:Sounds/Player_Female/player2powerattack3.wav"/>
-      <AudioClip ClipName="@:Sounds/Player_Female/player2powerattack4.wav"/>
-      <AudioClip ClipName="@:Sounds/Player_Female/player2powerattack5.wav"/>
-      <AudioClip ClipName="@:Sounds/Player_Female/player2powerattack6.wav"/>
+      <AudioClip ClipName="CommonSense/Voices/hey_f"/>
       <maxVoicesPerEntity value="1"/>
-      <LowestPitch name="0.9"/>
-      <HighestPitch name="1.0"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_overhere1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/overhere_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_overhere2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/overhere_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_dickhead1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/dickhead_m" profanity="true"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_dickhead2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/dickhead_f" profanity="true"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_ugly1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/ugly_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_ugly2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/ugly_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_dinner1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/dinner_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_dinner2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/dinner_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_comeget1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/comeget_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_comeget2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/comeget_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_zombiezombie1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/zombiezombie_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_zombiezombie2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/zombiezombie_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_freshmeat1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/freshmeat_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_freshmeat2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/freshmeat_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_piece1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/piece_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_piece2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/piece_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_meatsacks1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/meatsacks_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_meatsacks2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/meatsacks_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_sob1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/sob_m" profanity="true"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_sob2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/sob_f" profanity="true"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_brains1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/brains_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout_brains2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="CommonSense/Voices/brains_f"/>
+      <maxVoicesPerEntity value="1"/>
       <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
     </SoundDataNode>
   </append>

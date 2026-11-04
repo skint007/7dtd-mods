@@ -8,7 +8,9 @@ Fixes for things that seem to be missing from the game. This first batch is abou
 
 **Horns and shouts reach into POIs.** In vanilla, a POI's sleepers don't exist until you walk up to them, so nothing you do outside can wake them. A horn or a shout now spawns the sleepers in range and wakes them. Only a few rooms spawn at a time across the server, so in a big POI the rest wait their turn for a few seconds. Cleared rooms stay cleared, rooms that only spawn when you open a door or hit a trigger still wait for you, and sleepers that are always passive stay put, unless they share a room group with sleepers the alarm wakes. That's the same thing that happens when you walk in. Anything already fighting keeps fighting. During a blood moon, or when the world is close to its zombie limit, a horn or shout still wakes what's already there but holds off on spawning new rooms. A room that hits the limit with nobody in it counts as cleared, and holding off makes that unlikely.
 
-**Shout to get attention.** Press **X** on foot to shout. Zombies and other hostiles within 25 m wake up and come looking, and deer and other timid animals run. Crouching doesn't make it quieter. The game has no shout clip, so this reuses the player's power attack yell, matched to the player's voice. There's a 1.5 second cooldown. In a vehicle, X is still the horn, and X still rotates a block selection when one is active.
+**Shout to get attention.** Press **X** on foot to shout. Zombies and other hostiles within 25 m wake up and come looking, and deer and other timid animals run. Crouching doesn't make it quieter. You can shout again once your line has finished, or after 1.5 seconds for a short one. In a vehicle, X is still the horn, and X still rotates a block selection when one is active.
+
+Each shout is a random voice line, never the same one twice in a row, with separate male and female voices to match your character. Everyone nearby hears the same line you do. There are 12 lines, from "Hey!" and "Over here!" to "Yoo-hoo! Dinner's ready!" and "Hey! Free brains!". Two of them swear. Players with the game's profanity filter on hear "Hey!" in their place, so they can hear "Hey!" twice in a row. The voices were generated with OpenAI's gpt-audio and live in `Voices/` as plain WAV files, so you can swap in your own recordings with the same names (16-bit PCM).
 
 **Zombies hunt animals.** Zombies go after deer, pigs, wolves, bears, and other living animals they spot within about 12 m, the same range vanilla gives them for rabbits and chickens. They leave zombie dogs, dire wolves, and other zombie animals alone. During a blood moon, zombies don't go after animals and stay on the players, though a zombie an animal attacks can still fight back.
 
@@ -29,7 +31,7 @@ Install on the **server and every client**. EAC must be disabled.
 1. Build the DLL or download a packaged release.
 2. Copy the entire `common-sense` folder into `<game>/Mods/`.
 
-The server handles horns and AI targeting. Each player needs the mod for the shout key. It adds no network messages, so a client without it can still join, but that player can't shout. It changes no items, recipes, loot, or progression.
+The server handles horns and AI targeting. Each player needs the mod for the shout key. It adds no network messages, so a client without it can still join, but that player can't shout and won't hear anyone else's shouts. Their game also logs a missing-clip warning for each shout it hears, and vanilla leaves a small unused sound object behind each time, so it's best if everyone installs it. It changes no items, recipes, loot, or progression.
 
 ## Building
 
