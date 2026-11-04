@@ -63,9 +63,14 @@ namespace CommonSense
             public float StartedAt;
             public float LastBusyAt;
             public readonly HashSet<SleeperVolume> Volumes = new HashSet<SleeperVolume>();
-            public readonly HashSet<SleeperVolume> Started = new HashSet<SleeperVolume>();
             public readonly HashSet<int> Alerted = new HashSet<int>();
         }
+
+        // Volumes alarms started that may still be spawning, server-wide, with when they started.
+        // Kept apart from the alarms so a volume keeps counting against the budget after its alarm
+        // ends. Entries expire after MaxSeconds so a volume that never settles can't hold a slot.
+        private static readonly Dictionary<SleeperVolume, float> started = new Dictionary<SleeperVolume, float>();
+        private static readonly List<SleeperVolume> finished = new List<SleeperVolume>();
 
         private static readonly List<Alarm> active = new List<Alarm>();
         private static readonly Dictionary<int, float> lastRaised = new Dictionary<int, float>();
@@ -144,6 +149,7 @@ namespace CommonSense
         {
             active.Clear();
             lastRaised.Clear();
+            started.Clear();
         }
 
         // Collects the volumes in range and their group-mates, and starts spawning the ones that
@@ -169,7 +175,7 @@ namespace CommonSense
 
             // Blood moon spawns push the enemy count up quickly, so leave unspawned rooms for later.
             bool canStart = !world.aiDirector.BloodMoonComponent.BloodMoonActive;
-            int startedBusy = StartedBusyCount(world);
+            int startedBusy = StartedBusyCount(world.entityAsyncManager);
             foreach (int id in volumeIds)
             {
                 if (!world.sleeperVolumes.TryGetValue(id, out SleeperVolume volume) ||
@@ -180,7 +186,7 @@ namespace CommonSense
                 }
 
                 AddWithGroup(alarm.Volumes, volume);
-                if (!canStart || !CanStart(volume))
+                if (!canStart || !CanStart(volume) || started.ContainsKey(volume))
                 {
                     continue;
                 }
@@ -202,7 +208,11 @@ namespace CommonSense
                 // Same call vanilla makes when a player walks into the volume's trigger area. It
                 // starts the whole group spawning.
                 volume.TouchGroup(world, alarm.Player, setActive: false);
-                AddWithGroup(alarm.Started, volume);
+                foreach (SleeperVolume member in Group(volume))
+                {
+                    started[member] = Time.time;
+                }
+
                 startedBusy += starting;
             }
 
@@ -216,14 +226,16 @@ namespace CommonSense
             // Sleepers from the alarm's volumes, including passive ones that just spawned.
             foreach (SleeperVolume volume in alarm.Volumes)
             {
-                if (IsBusy(world, volume))
+                if (IsBusy(world.entityAsyncManager, volume))
                 {
                     alarm.LastBusyAt = Time.time;
                 }
 
+                // Read the entity list directly. World.GetEntity forces a sleeper that's still
+                // loading to finish on the spot, which hitches and logs a warning.
                 foreach (int entityId in volume.respawnMap.Keys)
                 {
-                    if (world.GetEntity(entityId) is EntityEnemy sleeper &&
+                    if (world.Entities.dict.TryGetValue(entityId, out Entity entity) && entity is EntityEnemy sleeper &&
                         (sleeper.position - alarm.Position).sqrMagnitude <= alarm.Radius * alarm.Radius)
                     {
                         Wake(sleeper, alarm, activate: true);
@@ -260,49 +272,56 @@ namespace CommonSense
             enemy.SetInvestigatePosition(alarm.Position, enemy.CalcInvestigateTicks(InvestigateTicks, alarm.Player));
         }
 
+        // Not spawned, not cleared, not a trigger-only room, and not already touched this tick.
         private static bool CanStart(SleeperVolume volume)
         {
-            return !volume.isSpawned && !volume.wasCleared &&
+            return !volume.isSpawned && !volume.wasCleared && volume.playerTouchedToUpdate == null &&
                    (SleeperVolume.ETriggerType)(volume.flags & 7) != SleeperVolume.ETriggerType.Trigger;
         }
 
-        // Spawning, or still waiting for a sleeper it asked the game to create. Vanilla keeps ids in
-        // pendingSpawnMap after the sleeper exists, so only ids missing from the world count.
-        private static bool IsBusy(World world, SleeperVolume volume)
+        // Touched and waiting for its next tick, spawning, or waiting on a sleeper the game is still
+        // creating. Vanilla keeps ids in pendingSpawnMap after the sleeper exists or dies, so ask
+        // the async manager which ones are really still pending.
+        private static bool IsBusy(EntityAsyncManager loader, SleeperVolume volume)
         {
-            if (volume.isSpawning)
+            if (volume.isSpawning || volume.playerTouchedToUpdate != null)
             {
                 return true;
             }
 
-            foreach (int entityId in volume.pendingSpawnMap)
+            if (loader != null)
             {
-                if (world.GetEntity(entityId) == null)
+                foreach (int entityId in volume.pendingSpawnMap)
                 {
-                    return true;
+                    if (loader.IsEntityPending(entityId))
+                    {
+                        return true;
+                    }
                 }
             }
 
             return false;
         }
 
-        // Volumes the alarms started that are still spawning, server-wide. A volume shared by two
-        // alarms counts once.
-        private static int StartedBusyCount(World world)
+        // Started volumes still spawning, server-wide. Forgets the ones that have finished.
+        private static int StartedBusyCount(EntityAsyncManager loader)
         {
-            var busy = new HashSet<SleeperVolume>();
-            foreach (Alarm alarm in active)
+            float now = Time.time;
+            foreach (KeyValuePair<SleeperVolume, float> entry in started)
             {
-                foreach (SleeperVolume volume in alarm.Started)
+                if (now - entry.Value >= MaxSeconds || !IsBusy(loader, entry.Key))
                 {
-                    if (IsBusy(world, volume))
-                    {
-                        busy.Add(volume);
-                    }
+                    finished.Add(entry.Key);
                 }
             }
 
-            return busy.Count;
+            foreach (SleeperVolume volume in finished)
+            {
+                started.Remove(volume);
+            }
+
+            finished.Clear();
+            return started.Count;
         }
 
         // How many volumes TouchGroup would start for this volume's group.
@@ -333,17 +352,26 @@ namespace CommonSense
 
         private static void AddWithGroup(HashSet<SleeperVolume> set, SleeperVolume volume)
         {
-            set.Add(volume);
+            foreach (SleeperVolume member in Group(volume))
+            {
+                set.Add(member);
+            }
+        }
+
+        // The volume and the volumes vanilla spawns and activates together with it.
+        private static IEnumerable<SleeperVolume> Group(SleeperVolume volume)
+        {
             if (volume.groupId == 0 || volume.prefabInstance == null)
             {
-                return;
+                yield return volume;
+                yield break;
             }
 
             foreach (SleeperVolume mate in volume.prefabInstance.sleeperVolumes)
             {
                 if (mate.groupId == volume.groupId)
                 {
-                    set.Add(mate);
+                    yield return mate;
                 }
             }
         }
