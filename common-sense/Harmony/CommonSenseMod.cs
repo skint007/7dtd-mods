@@ -17,7 +17,7 @@ namespace CommonSense
         internal static KeyCode ShoutKey = KeyCode.X;
 
         // Chance from 0 to 1 that a takedown plays a quip. 0 turns quips off.
-        internal static float QuipChance = 0.1f;
+        internal static float QuipChance = 0.5f;
 
         public void InitMod(Mod mod)
         {
