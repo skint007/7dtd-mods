@@ -14,7 +14,11 @@ namespace CommonSense
     /// or the first passenger when the driver's seat is empty. An empty vehicle's horn stays
     /// silent to the AI.
     /// </para>
-    /// <para>Horns and shouts also raise an <see cref="Alarms"/> alarm, which reaches further.</para>
+    /// <para>
+    /// Horns and shouts also raise an <see cref="Alarms"/> alarm, which reaches further. The alarm
+    /// is centred on the vehicle or player, not on the sound's position, because a client picks
+    /// that position when it asks the host to play a sound.
+    /// </para>
     /// </summary>
     /// <remarks>
     /// SignalAI runs where the AI lives: on the dedicated server, or on the host for a listen
@@ -24,19 +28,19 @@ namespace CommonSense
     internal static class NoisePatch
     {
         [HarmonyPrefix]
-        private static void HandleLoudNoise(ref Entity _entity, UnityEngine.Vector3 _position, string _soundName)
+        private static void HandleLoudNoise(ref Entity _entity, string _soundName)
         {
             if (_entity is EntityVehicle vehicle &&
                 string.Equals(vehicle.GetVehicle()?.GetHornSoundName(), _soundName, StringComparison.OrdinalIgnoreCase) &&
                 FirstRider(vehicle) is EntityPlayer rider)
             {
                 _entity = rider;
-                Alarms.Raise(rider, _position, Alarms.HornRadius);
+                Alarms.Raise(rider, vehicle, Alarms.HornRadius);
             }
             else if (_entity is EntityPlayer player && _soundName != null &&
                      _soundName.StartsWith(Shout.SoundPrefix, StringComparison.OrdinalIgnoreCase))
             {
-                Alarms.Raise(player, _position, Alarms.ShoutRadius);
+                Alarms.Raise(player, player, Alarms.ShoutRadius);
             }
         }
 
