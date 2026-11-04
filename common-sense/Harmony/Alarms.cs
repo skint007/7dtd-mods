@@ -13,16 +13,16 @@ namespace CommonSense
     /// <para>
     /// An alarm tracks the sleeper volumes in range, plus the volumes grouped with them, since
     /// vanilla spawns a group together. It starts spawning the ones that haven't spawned, then
-    /// wakes their sleepers within range as they appear, and keeps watching until the volumes
-    /// have finished spawning. Other hostiles in range that are awake or merely asleep, rather
+    /// wakes their sleepers within range as they appear, and keeps watching until every sleeper
+    /// those volumes asked for exists. Other hostiles in range that are awake or merely asleep, rather
     /// than passive, are woken and sent to the noise too.
     /// </para>
     /// <para>
     /// Some volumes are left alone so POIs still play the way they were built: cleared rooms,
     /// rooms that only spawn from a trigger such as opening a door, and always-passive sleepers,
-    /// which vanilla never wakes by noise. Anything already fighting keeps its target. Spawning
-    /// also stops while the world is near its enemy cap, because a volume that can't spawn
-    /// anything marks itself cleared for good.
+    /// which vanilla never wakes by noise. Anything already fighting keeps its target. New rooms
+    /// don't start during a blood moon or near the enemy cap, because a volume that can't spawn
+    /// anyone marks itself cleared for good.
     /// </para>
     /// </remarks>
     internal static class Alarms
@@ -44,9 +44,12 @@ namespace CommonSense
         // Ignore repeats from the same player sooner than this, so spamming a horn stays cheap.
         private const float MinInterval = 1f;
 
-        // Vanilla stops sleeper spawns at 2.1x MaxSpawnedZombies, and the enemy count only updates
-        // once a second. Start new volumes only well under that, and only a few at a time.
-        private const float SpawnHeadroom = 1.2f;
+        // Vanilla stops sleeper spawns at 2.1x MaxSpawnedZombies, and a volume that can't spawn
+        // anyone marks itself cleared for good. The enemy count only updates once a second, so
+        // reserve room for every volume still spawning, assume a big room's worth of sleepers
+        // each, and stay a little under vanilla's limit.
+        private const float SpawnLimit = 2f;
+        private const int SleepersPerVolume = 12;
         private const int MaxStartedBusy = 4;
 
         // About a minute, like vanilla's noise investigation.
@@ -164,7 +167,9 @@ namespace CommonSense
                 }
             }
 
-            int startedBusy = StartedBusyCount();
+            // Blood moon spawns push the enemy count up quickly, so leave unspawned rooms for later.
+            bool canStart = !world.aiDirector.BloodMoonComponent.BloodMoonActive;
+            int startedBusy = StartedBusyCount(world);
             foreach (int id in volumeIds)
             {
                 if (!world.sleeperVolumes.TryGetValue(id, out SleeperVolume volume) ||
@@ -175,7 +180,15 @@ namespace CommonSense
                 }
 
                 AddWithGroup(alarm.Volumes, volume);
-                if (!CanStart(volume) || startedBusy >= MaxStartedBusy || !AIDirector.CanSpawn(SpawnHeadroom))
+                if (!canStart || !CanStart(volume))
+                {
+                    continue;
+                }
+
+                // TouchGroup starts every unspawned volume in the group, so budget for all of them.
+                // A group bigger than the budget may still start when nothing else is spawning.
+                int starting = CountStartable(volume);
+                if ((startedBusy > 0 && startedBusy + starting > MaxStartedBusy) || !HasRoomFor(startedBusy + starting))
                 {
                     continue;
                 }
@@ -190,7 +203,7 @@ namespace CommonSense
                 // starts the whole group spawning.
                 volume.TouchGroup(world, alarm.Player, setActive: false);
                 AddWithGroup(alarm.Started, volume);
-                startedBusy++;
+                startedBusy += starting;
             }
 
             volumeIds.Clear();
@@ -203,7 +216,7 @@ namespace CommonSense
             // Sleepers from the alarm's volumes, including passive ones that just spawned.
             foreach (SleeperVolume volume in alarm.Volumes)
             {
-                if (IsBusy(volume))
+                if (IsBusy(world, volume))
                 {
                     alarm.LastBusyAt = Time.time;
                 }
@@ -253,28 +266,69 @@ namespace CommonSense
                    (SleeperVolume.ETriggerType)(volume.flags & 7) != SleeperVolume.ETriggerType.Trigger;
         }
 
-        // Spawning, or still waiting on sleepers it asked the game to create.
-        private static bool IsBusy(SleeperVolume volume)
+        // Spawning, or still waiting for a sleeper it asked the game to create. Vanilla keeps ids in
+        // pendingSpawnMap after the sleeper exists, so only ids missing from the world count.
+        private static bool IsBusy(World world, SleeperVolume volume)
         {
-            return volume.isSpawning || volume.pendingSpawnMap.Count > 0;
+            if (volume.isSpawning)
+            {
+                return true;
+            }
+
+            foreach (int entityId in volume.pendingSpawnMap)
+            {
+                if (world.GetEntity(entityId) == null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
-        // Volumes the alarms started that are still spawning, server-wide.
-        private static int StartedBusyCount()
+        // Volumes the alarms started that are still spawning, server-wide. A volume shared by two
+        // alarms counts once.
+        private static int StartedBusyCount(World world)
         {
-            int count = 0;
+            var busy = new HashSet<SleeperVolume>();
             foreach (Alarm alarm in active)
             {
                 foreach (SleeperVolume volume in alarm.Started)
                 {
-                    if (IsBusy(volume))
+                    if (IsBusy(world, volume))
                     {
-                        count++;
+                        busy.Add(volume);
                     }
                 }
             }
 
-            return count;
+            return busy.Count;
+        }
+
+        // How many volumes TouchGroup would start for this volume's group.
+        private static int CountStartable(SleeperVolume volume)
+        {
+            if (volume.groupId == 0 || volume.prefabInstance == null)
+            {
+                return 1;
+            }
+
+            int count = 0;
+            foreach (SleeperVolume mate in volume.prefabInstance.sleeperVolumes)
+            {
+                if (mate.groupId == volume.groupId && CanStart(mate))
+                {
+                    count++;
+                }
+            }
+
+            return Mathf.Max(count, 1);
+        }
+
+        private static bool HasRoomFor(int spawningVolumes)
+        {
+            int enemies = GameStats.GetInt(EnumGameStats.EnemyCount) + spawningVolumes * SleepersPerVolume;
+            return enemies < GamePrefs.GetInt(EnumGamePrefs.MaxSpawnedZombies) * SpawnLimit;
         }
 
         private static void AddWithGroup(HashSet<SleeperVolume> set, SleeperVolume volume)
