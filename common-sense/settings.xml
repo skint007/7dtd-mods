@@ -3,4 +3,6 @@
 <CommonSense>
   <!-- Unity KeyCode name for shouting, such as X, Mouse3, or Mouse4. Vanilla uses X for the horn while driving. -->
   <ShoutKey value="X" />
+  <!-- Chance from 0 to 1 that killing or knocking down a zombie yells a one-liner. 0.5 is 50%. 0 turns them off. -->
+  <QuipChance value="0.5" />
 </CommonSense>

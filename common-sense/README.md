@@ -12,13 +12,18 @@ Fixes for things that seem to be missing from the game. This first batch is abou
 
 Each shout is a random voice line, never the same one twice in a row, with separate male and female voices to match your character. Everyone nearby hears the same line you do. There are 12 lines, from "Hey!" and "Over here!" to "Yoo-hoo! Dinner's ready!" and "Hey! Free brains!". Two of them swear. Players with the game's profanity filter on hear "Hey!" in their place, so they can hear "Hey!" twice in a row. The voices were generated with OpenAI's gpt-audio and live in `Voices/` as plain WAV files, so you can swap in your own recordings with the same names (16-bit PCM).
 
+**Takedown quips.** When you kill a zombie or other hostile, or knock one to the ground or onto a knee, there's a 50% chance your character yells an action movie one-liner. Each voice has its own 10 lines. Male lines include "Stay down!", "Rest in pieces!", and "I've had worse dates!" Female lines include "Not today, sweetheart!", "Should've moisturized!", and "Don't call me. I'll call you." None of them swear. Everyone nearby hears it, but unlike a shout it makes no noise for the AI, so it never wakes or draws zombies. Kills by your turrets and traps don't count, and neither do kills by a deployed Junk Turret, Junk Sledge, or drone. Lines never talk over each other: a takedown during a shout gets no quip, and pressing the shout key during a quip does nothing until half a second after the quip ends, at most about 4 seconds. The quip clips are `Voices/quip_<line>_m.wav` and `quip_<line>_f.wav`.
+
 **Zombies hunt animals.** Zombies go after deer, pigs, wolves, bears, and other living animals they spot within about 12 m, the same range vanilla gives them for rabbits and chickens. They leave zombie dogs, dire wolves, and other zombie animals alone. During a blood moon, zombies don't go after animals and stay on the players, though a zombie an animal attacks can still fight back.
 
 **Predators hunt zombies.** Wolves, bears, and mountain lions already attack zombies in vanilla, but only within 5 to 8 m. Now wolves spot zombies at 16 m, and bears and mountain lions at 12 m.
 
 ## Settings
 
-Edit `settings.xml` in the mod folder to change the shout key. `ShoutKey` takes a Unity `KeyCode` name such as `X`, `Mouse3`, or `Mouse4`. Each player's copy only affects that player.
+Edit `settings.xml` in the mod folder to change these. Each player's copy only affects that player.
+
+- `ShoutKey` takes a Unity `KeyCode` name such as `X`, `Mouse3`, or `Mouse4`.
+- `QuipChance` is the chance from 0 to 1 that a takedown plays a quip. The default is `0.5`, and `0` turns quips off.
 
 ## Status
 
@@ -31,7 +36,7 @@ Install on the **server and every client**. EAC must be disabled.
 1. Build the DLL or download a packaged release.
 2. Copy the entire `common-sense` folder into `<game>/Mods/`.
 
-The server handles horns and AI targeting. Each player needs the mod for the shout key. It adds no network messages, so a client without it can still join, but that player can't shout and won't hear anyone else's shouts. Their game also logs a missing-clip warning for each shout it hears, and vanilla leaves a small unused sound object behind each time, so it's best if everyone installs it. It changes no items, recipes, loot, or progression.
+The server handles horns and AI targeting. Each player needs the mod for the shout key. It adds no network messages, so a client without it can still join, but that player can't shout or quip and won't hear anyone else's shouts or quips. Their game also logs a missing-clip warning for each one it hears, and vanilla leaves a small unused sound object behind each time, so it's best if everyone installs it. It changes no items, recipes, loot, or progression.
 
 ## Building
 

@@ -153,4 +153,110 @@
       <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
     </SoundDataNode>
   </append>
+  <!-- Takedown quips, one node per line. Harmony/Quips.cs picks the line on the player's machine
+       and plays "commonsense_quip_<line>". Male and female voices have different lines, so each
+       node has one clip, quip_<line>_m or quip_<line>_f. The line lists live in Harmony/Quips.cs
+       and must match these names. There's no Noise entry, so quips don't alert the AI. -->
+  <append xpath="/Sounds">
+    <SoundDataNode name="commonsense_quip_stay"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_stay_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_thought"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_thought_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_next"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_next_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_pieces"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_pieces_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_firsttime"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_firsttime_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_funeral"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_funeral_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_friends"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_friends_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_dates"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_dates_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_slow"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_slow_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_walkitoff"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_walkitoff_m"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_sweetheart"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_sweetheart_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_hurt"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_hurt_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_byebye"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_byebye_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_moisturize"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_moisturize_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_manicure"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_manicure_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_meat"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_meat_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_type"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_type_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_rot"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_rot_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_mall"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_mall_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_quip_callme"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="CommonSense/Voices/quip_callme_f"/>
+      <maxVoicesPerEntity value="1"/>
+      <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+  </append>
 </configs>
