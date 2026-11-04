@@ -39,6 +39,10 @@ namespace CommonSense
         // Give up on volumes that never settle, for example when their POI unloads mid-spawn.
         private const float MaxSeconds = 30f;
 
+        // A volume the alarm touches only starts spawning on its next tick. Count it as spawning
+        // for this long so the budget sees it straight away.
+        private const float StartGrace = 1f;
+
         private const float UpdateInterval = 0.5f;
 
         // Ignore repeats from the same player sooner than this, so spamming a horn stays cheap.
@@ -279,12 +283,13 @@ namespace CommonSense
                    (SleeperVolume.ETriggerType)(volume.flags & 7) != SleeperVolume.ETriggerType.Trigger;
         }
 
-        // Touched and waiting for its next tick, spawning, or waiting on a sleeper the game is still
-        // creating. Vanilla keeps ids in pendingSpawnMap after the sleeper exists or dies, so ask
-        // the async manager which ones are really still pending.
+        // Spawning, or waiting on a sleeper the game is still creating. Vanilla keeps ids in
+        // pendingSpawnMap after the sleeper exists or dies, so ask the async manager which ones are
+        // really still pending. playerTouchedToUpdate doesn't count: vanilla sets it again every
+        // tick while a player stands near the volume.
         private static bool IsBusy(EntityAsyncManager loader, SleeperVolume volume)
         {
-            if (volume.isSpawning || volume.playerTouchedToUpdate != null)
+            if (volume.isSpawning)
             {
                 return true;
             }
@@ -309,7 +314,8 @@ namespace CommonSense
             float now = Time.time;
             foreach (KeyValuePair<SleeperVolume, float> entry in started)
             {
-                if (now - entry.Value >= MaxSeconds || !IsBusy(loader, entry.Key))
+                float age = now - entry.Value;
+                if (age >= MaxSeconds || (age >= StartGrace && !IsBusy(loader, entry.Key)))
                 {
                     finished.Add(entry.Key);
                 }
