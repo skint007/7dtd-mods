@@ -15,7 +15,8 @@ namespace CommonSense
 
         // "#" becomes 1 (male) or 2 (female) when vanilla plays a sound on a player.
         private const string Sound = SoundPrefix + "#";
-        private const float Cooldown = 1.5f;
+        // At least this long between shouts, or the longest voice line, so lines never overlap.
+        private const float MinCooldown = 1.5f;
 
         private static float nextShoutTime;
 
@@ -40,7 +41,7 @@ namespace CommonSense
                 return;
             }
 
-            nextShoutTime = Time.time + Cooldown;
+            nextShoutTime = Time.time + Mathf.Max(MinCooldown, Voices.LongestSeconds + 0.2f);
 
             // On a host this reaches the AI in the same call, so vouch for it there. On a client
             // the server vouches for it when the audio package arrives.

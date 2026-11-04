@@ -16,6 +16,9 @@ namespace CommonSense
     {
         private const string ClipPrefix = "CommonSense/Voices/";
 
+        /// <summary>Length of the longest voice line loaded, in seconds, or 0 if none loaded.</summary>
+        internal static float LongestSeconds { get; private set; }
+
         /// <summary>Call once at startup. Dedicated servers play no audio, so they skip this.</summary>
         internal static void Load(string modPath)
         {
@@ -31,7 +34,9 @@ namespace CommonSense
                 string name = ClipPrefix + Path.GetFileNameWithoutExtension(path);
                 try
                 {
-                    Audio.Manager.audioClipAssetCache[name] = ReadWav(path, name);
+                    AudioClip clip = ReadWav(path, name);
+                    Audio.Manager.audioClipAssetCache[name] = clip;
+                    LongestSeconds = Mathf.Max(LongestSeconds, clip.length);
                     loaded++;
                 }
                 catch (Exception e)
@@ -40,7 +45,7 @@ namespace CommonSense
                 }
             }
 
-            Debug.Log($"[Common Sense] Loaded {loaded} voice lines");
+            Debug.Log($"[Common Sense] Loaded {loaded} voice lines, longest {LongestSeconds:0.0}s");
         }
 
         // Reads a 16-bit PCM WAV of any rate and channel count.
@@ -59,10 +64,19 @@ namespace CommonSense
             }
 
             int channels = 0, rate = 0;
-            while (reader.BaseStream.Position + 8 <= reader.BaseStream.Length)
+            long length = reader.BaseStream.Length;
+            while (reader.BaseStream.Position + 8 <= length)
             {
                 string tag = ReadTag(reader);
-                int size = reader.ReadInt32();
+                long size = reader.ReadUInt32();
+
+                // A size past the end of the file means a truncated or corrupt file. Checking it
+                // also keeps the loop moving forward and the sample buffer within the file.
+                if (size > length - reader.BaseStream.Position)
+                {
+                    throw new InvalidDataException($"chunk '{tag}' runs past the end of the file");
+                }
+
                 long next = reader.BaseStream.Position + size + (size & 1);
                 if (tag == "fmt ")
                 {
@@ -79,12 +93,17 @@ namespace CommonSense
                 }
                 else if (tag == "data")
                 {
-                    if (channels == 0)
+                    if (channels <= 0 || rate <= 0)
                     {
-                        throw new InvalidDataException("data before fmt");
+                        throw new InvalidDataException("missing or bad fmt chunk");
                     }
 
-                    var samples = new float[size / 2];
+                    var samples = new float[size / 2 / channels * channels];
+                    if (samples.Length == 0)
+                    {
+                        throw new InvalidDataException("no samples");
+                    }
+
                     for (int i = 0; i < samples.Length; i++)
                     {
                         samples[i] = reader.ReadInt16() / 32768f;
