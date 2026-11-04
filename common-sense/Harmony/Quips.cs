@@ -67,7 +67,9 @@ namespace CommonSense
         [HarmonyPostfix]
         private static void After(EntityAlive __instance, DamageResponse _dmResponse, (bool alive, bool standing) __state)
         {
-            if (!__state.alive || __instance is EntityPlayer || __instance.EntityClass?.bIsEnemyEntity != true)
+            // Boars are hostile animals but aren't flagged as enemies, so they can spawn in safe zones.
+            bool hostile = __instance is EntityEnemy || __instance.EntityClass?.bIsEnemyEntity == true;
+            if (!__state.alive || __instance is EntityPlayer || !hostile)
             {
                 return;
             }
