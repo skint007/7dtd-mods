@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using HarmonyLib;
 using UnityEngine;
 
 namespace CommonSense
@@ -16,8 +18,26 @@ namespace CommonSense
     {
         private const string ClipPrefix = "CommonSense/Voices/";
 
-        /// <summary>Length of the longest voice line loaded, in seconds, or 0 if none loaded.</summary>
-        internal static float LongestSeconds { get; private set; }
+        /// <summary>
+        /// The shout lines. Each has a sound node per voice in Config/sounds.xml named
+        /// <c>commonsense_shout_&lt;line&gt;1</c> (male) and <c>...2</c> (female), and WAV files
+        /// <c>&lt;line&gt;_m.wav</c> and <c>&lt;line&gt;_f.wav</c>.
+        /// </summary>
+        internal static readonly string[] Lines =
+        {
+            "hey", "overhere", "dickhead", "ugly", "dinner", "comeget",
+            "zombiezombie", "freshmeat", "piece", "meatsacks", "sob", "brains",
+        };
+
+        // Played in place of the swear lines for players with the profanity filter on.
+        internal const string CleanLine = "hey";
+
+        /// <summary>Length of a line's clip for the given voice, in seconds, or 0 if it didn't load.</summary>
+        internal static float Seconds(string line, bool male)
+        {
+            string name = ClipPrefix + line + (male ? "_m" : "_f");
+            return Audio.Manager.audioClipAssetCache.TryGetValue(name, out AudioClip clip) && clip != null ? clip.length : 0f;
+        }
 
         /// <summary>Call once at startup. Dedicated servers play no audio, so they skip this.</summary>
         internal static void Load(string modPath)
@@ -34,9 +54,7 @@ namespace CommonSense
                 string name = ClipPrefix + Path.GetFileNameWithoutExtension(path);
                 try
                 {
-                    AudioClip clip = ReadWav(path, name);
-                    Audio.Manager.audioClipAssetCache[name] = clip;
-                    LongestSeconds = Mathf.Max(LongestSeconds, clip.length);
+                    Audio.Manager.audioClipAssetCache[name] = ReadWav(path, name);
                     loaded++;
                 }
                 catch (Exception e)
@@ -45,7 +63,7 @@ namespace CommonSense
                 }
             }
 
-            Debug.Log($"[Common Sense] Loaded {loaded} voice lines, longest {LongestSeconds:0.0}s");
+            Debug.Log($"[Common Sense] Loaded {loaded} voice lines");
         }
 
         // Reads a 16-bit PCM WAV of any rate and channel count.
@@ -123,6 +141,36 @@ namespace CommonSense
         private static string ReadTag(BinaryReader reader)
         {
             return Encoding.ASCII.GetString(reader.ReadBytes(4));
+        }
+    }
+
+    /// <summary>
+    /// The shouter picks the line, so listeners can't each skip a swear line the way vanilla's
+    /// random clip choice does. Vanilla plays a node's non-profane clips for players with the
+    /// profanity filter on, and the swear lines' nodes have none, so give them the clean line's
+    /// clip as it loads. Config/sounds.xml lists the clean line first.
+    /// </summary>
+    [HarmonyPatch(typeof(Audio.Manager), nameof(Audio.Manager.AddAudioData))]
+    internal static class CleanShoutPatch
+    {
+        private const string NodePrefix = Shout.SoundPrefix + "_";
+
+        [HarmonyPostfix]
+        private static void UseCleanLine(Audio.XmlData _data)
+        {
+            string name = _data.soundGroupName;
+            if (!_data.hasProfanity || name == null || !name.StartsWith(NodePrefix, StringComparison.OrdinalIgnoreCase) ||
+                _data.cleanClipMap == null || _data.cleanClipMap.Count > 0)
+            {
+                return;
+            }
+
+            // The node name ends in the voice digit, 1 or 2.
+            string cleanName = NodePrefix + Voices.CleanLine + name.Substring(name.Length - 1);
+            if (Audio.Manager.audioData.TryGetValue(cleanName, out Audio.XmlData clean) && clean.audioClipMap.Count > 0)
+            {
+                _data.cleanClipMap = new List<Audio.ClipSourceMap>(clean.audioClipMap);
+            }
         }
     }
 }

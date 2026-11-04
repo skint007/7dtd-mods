@@ -13,12 +13,11 @@ namespace CommonSense
         // Sound node names in Config/sounds.xml start with this. NoisePatch matches it too.
         internal const string SoundPrefix = "commonsense_shout";
 
-        // "#" becomes 1 (male) or 2 (female) when vanilla plays a sound on a player.
-        private const string Sound = SoundPrefix + "#";
-        // At least this long between shouts, or the longest voice line, so lines never overlap.
+        // At least this long between shouts, or the line's length, so lines never overlap.
         private const float MinCooldown = 1.5f;
 
         private static float nextShoutTime;
+        private static int lastLine = -1;
 
         internal static void Update()
         {
@@ -41,14 +40,24 @@ namespace CommonSense
                 return;
             }
 
-            nextShoutTime = Time.time + Mathf.Max(MinCooldown, Voices.LongestSeconds + 0.2f);
+            // Pick the line here so everyone hears the same one, never the same twice in a row.
+            int line = UnityEngine.Random.Range(0, Voices.Lines.Length - 1);
+            if (line >= lastLine && lastLine >= 0)
+            {
+                line++;
+            }
+
+            lastLine = line;
+            string lineName = Voices.Lines[line];
+            nextShoutTime = Time.time + Mathf.Max(MinCooldown, Voices.Seconds(lineName, player.IsMale) + 0.2f);
 
             // On a host this reaches the AI in the same call, so vouch for it there. On a client
             // the server vouches for it when the audio package arrives.
             TrustedSound.EntityId = player.entityId;
             try
             {
-                player.PlayOneShot(Sound);
+                // "#" becomes 1 (male) or 2 (female) when vanilla plays a sound on a player.
+                player.PlayOneShot(SoundPrefix + "_" + lineName + "#");
             }
             finally
             {
