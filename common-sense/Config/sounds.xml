@@ -1,7 +1,8 @@
 <configs>
   <!-- Shout, played on the player by the shout key. "commonsense_shout#" picks 1 (male) or 2 (female).
        There is no vanilla shout clip, so these reuse the power attack yells.
-       Noise 40 is below a pistol shot (52) and a horn (60). Crouching doesn't quiet a shout. -->
+       Noise 40 is below a pistol shot (52) and a horn (60). Crouching alone doesn't quiet a shout;
+       the From the Shadows perk still does. -->
   <append xpath="/Sounds">
     <SoundDataNode name="commonsense_shout1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
       <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
