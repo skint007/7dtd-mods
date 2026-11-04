@@ -70,8 +70,11 @@ namespace CommonSense
                 return;
             }
 
+            // Turrets, blade traps, and dart traps credit their hits to their owner, but flag them as
+            // trap kills. The flag survives the network, so skip those wherever this runs.
             EntityPlayerLocal player = __instance.world?.GetPrimaryPlayer();
-            if (player == null || _dmResponse.Source == null || _dmResponse.Source.getEntityId() != player.entityId)
+            if (player == null || _dmResponse.Source == null || _dmResponse.Source.getEntityId() != player.entityId ||
+                _dmResponse.Source.bTrapKillXP)
             {
                 return;
             }
