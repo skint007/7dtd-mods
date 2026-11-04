@@ -315,15 +315,25 @@ namespace CommonSense
         }
 
         // Watches a volume and its group-mates for a noise heard at heardAt, and wakes the sleepers
-        // already there. The newest noise wins, so sleepers go where they last heard something.
+        // already there. A noise that reaches the volume beats one that doesn't, since sleepers are
+        // only woken within the noise's radius. Between two that both reach it, or both don't, the
+        // newer wins, so sleepers go where they last heard something. A watch that stays still
+        // gets its lifetime renewed, so it covers a volume that only starts spawning now.
         private static void Watch(World world, SleeperVolume volume, EntityPlayer player, Vector3 position, float radius,
             float heardAt, float now)
         {
             foreach (SleeperVolume member in Group(volume))
             {
-                if (watches.TryGetValue(member, out Noise current) && current.HeardAt > heardAt)
+                if (watches.TryGetValue(member, out Noise current))
                 {
-                    continue;
+                    bool reaches = Reaches(member, position, radius);
+                    bool currentReaches = Reaches(member, current.Position, current.Radius);
+                    if (currentReaches && !reaches || (currentReaches == reaches && current.HeardAt > heardAt))
+                    {
+                        current.Since = Mathf.Max(current.Since, now);
+                        current.LastBusyAt = now;
+                        continue;
+                    }
                 }
 
                 var watch = new Noise
@@ -476,6 +486,11 @@ namespace CommonSense
                     yield return mate;
                 }
             }
+        }
+
+        private static bool Reaches(SleeperVolume volume, Vector3 position, float radius)
+        {
+            return DistanceToBox(position, volume.BoxMin, volume.BoxMax) <= radius;
         }
 
         private static float DistanceToBox(Vector3 point, Vector3i min, Vector3i max)
