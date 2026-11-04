@@ -1,0 +1,50 @@
+using UnityEngine;
+
+namespace CommonSense
+{
+    /// <summary>
+    /// Reads the shout key for the local player and plays the shout on the player. The sound has a
+    /// noise entry in Config/sounds.xml, so vanilla's audio relay alerts nearby zombies and animals
+    /// on the server, the same way it handles a player's footsteps or gunshots.
+    /// </summary>
+    internal static class Shout
+    {
+        // "#" becomes 1 (male) or 2 (female) when vanilla plays a sound on a player.
+        private const string Sound = "commonsense_shout#";
+        private const float Cooldown = 1.5f;
+
+        private static float nextShoutTime;
+
+        internal static void Update()
+        {
+            if (!Input.GetKeyDown(CommonSenseMod.ShoutKey) || Time.time < nextShoutTime)
+            {
+                return;
+            }
+
+            // The prefab and world editors use X to rotate selections.
+            GameManager game = GameManager.Instance;
+            if (game == null || game.IsEditMode())
+            {
+                return;
+            }
+
+            // Skip while seated in a vehicle; vanilla uses X there for the horn.
+            EntityPlayerLocal player = game.World?.GetPrimaryPlayer();
+            if (player == null || player.IsDead() || player.AttachedToEntity != null || IsUiBlocking(player))
+            {
+                return;
+            }
+
+            nextShoutTime = Time.time + Cooldown;
+            player.PlayOneShot(Sound);
+        }
+
+        // Chat, console, inventory, map, and menus all take keyboard input while they are open.
+        private static bool IsUiBlocking(EntityPlayerLocal player)
+        {
+            GUIWindowManager windows = LocalPlayerUI.GetUIForPlayer(player)?.windowManager;
+            return windows == null || windows.IsInputActive() || windows.IsCursorWindowOpen() || windows.IsModalWindowOpen();
+        }
+    }
+}
