@@ -56,6 +56,8 @@ namespace CommonSense
     [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ProcessDamageResponseLocal))]
     internal static class TakedownPatch
     {
+        private static readonly FastTags<TagGroup.Global> RobotTag = FastTags<TagGroup.Global>.Parse("perkTurrets");
+
         [HarmonyPrefix]
         private static void Before(EntityAlive __instance, out (bool alive, bool standing) __state)
         {
@@ -70,11 +72,13 @@ namespace CommonSense
                 return;
             }
 
-            // Turrets, blade traps, and dart traps credit their hits to their owner, but flag them as
-            // trap kills. The flag survives the network, so skip those wherever this runs.
+            // Turrets and traps credit their hits to their owner. Placed turrets, blade traps, and
+            // dart traps flag them as trap kills. Junk Turrets, Junk Sledges, and drones attack with
+            // their own item, tagged perkTurrets. Both survive the network, so skip them anywhere.
             EntityPlayerLocal player = __instance.world?.GetPrimaryPlayer();
-            if (player == null || _dmResponse.Source == null || _dmResponse.Source.getEntityId() != player.entityId ||
-                _dmResponse.Source.bTrapKillXP)
+            DamageSource source = _dmResponse.Source;
+            if (player == null || source == null || source.getEntityId() != player.entityId || source.bTrapKillXP ||
+                source.AttackingItem?.ItemClass?.HasAnyTags(RobotTag) == true)
             {
                 return;
             }
