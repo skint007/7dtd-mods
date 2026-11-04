@@ -1,0 +1,21 @@
+<configs>
+  <!-- Zombies also hunt deer, pigs, and predators, at the same 12 m sight range they use for rabbits.
+       Every zombie inherits this list. Harmony/HuntingRules.cs skips zombie animals and keeps
+       blood moon zombies on the players. -->
+  <set xpath="/entity_classes/entity_class[@name='zombieTemplateMale']/property[@name='AITarget']/@value">
+	SetAsTargetIfHurt class=EntityPlayer,EntityBandit,EntityEnemyAnimal|
+	BlockingTargetTask|
+	SetNearestCorpseAsTarget flags=edible|
+	SetNearestEntityAsTarget class=EntityPlayer,0,0,EntityBandit,0,-10,EntityAnimalRabbit,0,12,EntityAnimalStag,0,12,EntityEnemyAnimal,0,12|
+	</set>
+
+  <!-- Predators already go after zombies in vanilla, but only within 5 to 8 m. Spot them from further away.
+       Coyotes, zombie dogs, and dire wolves have their own lists and are unchanged. -->
+  <set xpath="/entity_classes/entity_class[@name='animalWolf']/property[@name='AITarget-3']/@data">class=EntityPlayer,14,8,EntityBandit,0,-8,EntityAnimalStag,0,0,EntityZombie,0,-16</set>
+  <set xpath="/entity_classes/entity_class[@name='animalMountainLion']/property[@name='AITarget-3']/@data">class=EntityPlayer,14,9,EntityBandit,0,-8,EntityAnimalStag,0,0,EntityZombie,0,-12</set>
+  <set xpath="/entity_classes/entity_class[@name='animalBear']/property[@name='AITarget']/@value">
+	SetAsTargetIfHurt|
+	BlockingTargetTask|
+	SetNearestEntityAsTarget class=EntityPlayer,13,9,EntityBandit,0,-6,EntityAnimalStag,0,0,EntityZombie,0,-12|
+	</set>
+</configs>

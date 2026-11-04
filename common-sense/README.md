@@ -1,0 +1,42 @@
+# Common Sense
+
+Fixes for things that seem to be missing from the game. This first batch is about noise and how zombies and animals react to each other.
+
+## What it changes
+
+**Horns attract zombies.** Honking counts as loud noise from the driver, using vanilla's horn value of 60 (a pistol shot is 52). Zombies and other hostiles within 40 m wake up and come to check it out, and it adds a little heat. Vanilla gives horns a noise value but never passes it to the AI, because the game only listens to sounds played on a player and the horn plays on the vehicle. Only the horn changes. Engines and doors stay as quiet as vanilla. The noise counts against the driver, or a passenger if the driver's seat is empty. Honking an empty vehicle from outside makes no noise.
+
+**Horns and shouts reach into POIs.** In vanilla, a POI's sleepers don't exist until you walk up to them, so nothing you do outside can wake them. A horn or a shout now spawns the sleepers in range and wakes them. Only a few rooms spawn at a time across the server, so in a big POI the rest wait their turn for a few seconds. Cleared rooms stay cleared, rooms that only spawn when you open a door or hit a trigger still wait for you, and sleepers that are always passive stay put, unless they share a room group with sleepers the alarm wakes. That's the same thing that happens when you walk in. Anything already fighting keeps fighting. During a blood moon, or when the world is close to its zombie limit, a horn or shout still wakes what's already there but holds off on spawning new rooms. A room that hits the limit with nobody in it counts as cleared, and holding off makes that unlikely.
+
+**Shout to get attention.** Press **X** on foot to shout. Zombies and other hostiles within 25 m wake up and come looking, and deer and other timid animals run. Crouching doesn't make it quieter. The game has no shout clip, so this reuses the player's power attack yell, matched to the player's voice. There's a 1.5 second cooldown. In a vehicle, X is still the horn, and X still rotates a block selection when one is active.
+
+**Zombies hunt animals.** Zombies go after deer, pigs, wolves, bears, and other living animals they spot within about 12 m, the same range vanilla gives them for rabbits and chickens. They leave zombie dogs, dire wolves, and other zombie animals alone. During a blood moon, zombies don't go after animals and stay on the players, though a zombie an animal attacks can still fight back.
+
+**Predators hunt zombies.** Wolves, bears, and mountain lions already attack zombies in vanilla, but only within 5 to 8 m. Now wolves spot zombies at 16 m, and bears and mountain lions at 12 m.
+
+## Settings
+
+Edit `settings.xml` in the mod folder to change the shout key. `ShoutKey` takes a Unity `KeyCode` name such as `X`, `Mouse3`, or `Mouse4`. Each player's copy only affects that player.
+
+## Status
+
+Initial v3.x implementation, untested in-game.
+
+## Installation
+
+Install on the **server and every client**. EAC must be disabled.
+
+1. Build the DLL or download a packaged release.
+2. Copy the entire `common-sense` folder into `<game>/Mods/`.
+
+The server handles horns and AI targeting. Each player needs the mod for the shout key. It adds no network messages, so a client without it can still join, but that player can't shout. It changes no items, recipes, loot, or progression.
+
+## Building
+
+Requires the .NET SDK and a 7 Days to Die v3.x installation:
+
+```sh
+./build.sh /path/to/7-days-to-die
+```
+
+The build writes `CommonSense.dll` into this mod folder.

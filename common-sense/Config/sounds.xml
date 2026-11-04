@@ -1,0 +1,34 @@
+<configs>
+  <!-- Shout, played on the player by the shout key. "commonsense_shout#" picks 1 (male) or 2 (female).
+       There is no vanilla shout clip, so these reuse the power attack yells.
+       Noise 40 is below a pistol shot (52) and a horn (60), but Harmony/Alarms.cs also wakes and
+       pulls hostiles within 25 m, crouched or not. -->
+  <append xpath="/Sounds">
+    <SoundDataNode name="commonsense_shout1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="@:Sounds/Player_Male/player1powerattack1.wav"/>
+      <AudioClip ClipName="@:Sounds/Player_Male/player1powerattack2.wav"/>
+      <AudioClip ClipName="@:Sounds/Player_Male/player1powerattack3.wav"/>
+      <AudioClip ClipName="@:Sounds/Player_Male/player1powerattack4.wav"/>
+      <AudioClip ClipName="@:Sounds/Player_Male/player1powerattack5.wav"/>
+      <AudioClip ClipName="@:Sounds/Player_Male/player1powerattack6.wav"/>
+      <maxVoicesPerEntity value="1"/>
+      <LowestPitch name="0.9"/>
+      <HighestPitch name="1.0"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_shout2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <Noise noise="40" time="3" heat_map_strength="0.05" heat_map_time="60"/>
+      <AudioClip ClipName="@:Sounds/Player_Female/player2powerattack1.wav"/>
+      <AudioClip ClipName="@:Sounds/Player_Female/player2powerattack2.wav"/>
+      <AudioClip ClipName="@:Sounds/Player_Female/player2powerattack3.wav"/>
+      <AudioClip ClipName="@:Sounds/Player_Female/player2powerattack4.wav"/>
+      <AudioClip ClipName="@:Sounds/Player_Female/player2powerattack5.wav"/>
+      <AudioClip ClipName="@:Sounds/Player_Female/player2powerattack6.wav"/>
+      <maxVoicesPerEntity value="1"/>
+      <LowestPitch name="0.9"/>
+      <HighestPitch name="1.0"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
+    </SoundDataNode>
+  </append>
+</configs>
