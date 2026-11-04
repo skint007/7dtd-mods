@@ -1,0 +1,87 @@
+using HarmonyLib;
+using UnityEngine;
+
+namespace CommonSense
+{
+    /// <summary>
+    /// Now and then the local player yells an action movie one-liner after killing or knocking
+    /// down a hostile. Male and female voices have their own lines. The quip plays on the player
+    /// like a shout, so everyone nearby hears it, but its sound nodes have no noise entry, so it
+    /// doesn't alert the AI or raise an alarm.
+    /// </summary>
+    internal static class Quips
+    {
+        // Sound node names in Config/sounds.xml are this plus the line name. The WAV files are
+        // quip_<line>_m.wav or quip_<line>_f.wav.
+        private const string SoundPrefix = "commonsense_quip_";
+
+        internal static readonly string[] MaleLines =
+        {
+            "stay", "thought", "next", "pieces", "firsttime",
+            "funeral", "friends", "dates", "slow", "walkitoff",
+        };
+
+        internal static readonly string[] FemaleLines =
+        {
+            "sweetheart", "hurt", "byebye", "moisturize", "manicure",
+            "meat", "type", "rot", "mall", "callme",
+        };
+
+        private static int lastMale = -1, lastFemale = -1;
+
+        /// <summary>Rolls <see cref="CommonSenseMod.QuipChance"/> and, if the voice is free, plays a line.</summary>
+        internal static void TryPlay(EntityPlayerLocal player)
+        {
+            if (player.IsDead() || Time.time < Voices.BusyUntil || UnityEngine.Random.value >= CommonSenseMod.QuipChance)
+            {
+                return;
+            }
+
+            bool male = player.IsMale;
+            string line = male
+                ? MaleLines[Voices.Pick(MaleLines.Length, ref lastMale)]
+                : FemaleLines[Voices.Pick(FemaleLines.Length, ref lastFemale)];
+
+            Voices.BusyUntil = Time.time + Voices.Seconds("quip_" + line, male) + Shout.LineMargin;
+            player.PlayOneShot(SoundPrefix + line);
+        }
+    }
+
+    /// <summary>
+    /// Spots the local player's takedowns. The game runs this method for every hit on the
+    /// attacker's machine, on a host and on a client alike. A takedown is a hit that kills a
+    /// living hostile, or knocks a standing one to the ground or onto a knee. Checking the state
+    /// before and after the hit means a repeat of the same hit, or a hit on a corpse, never counts.
+    /// </summary>
+    [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ProcessDamageResponseLocal))]
+    internal static class TakedownPatch
+    {
+        [HarmonyPrefix]
+        private static void Before(EntityAlive __instance, out (bool alive, bool standing) __state)
+        {
+            __state = (!__instance.IsDead(), __instance.bodyDamage.CurrentStun == EnumEntityStunType.None);
+        }
+
+        [HarmonyPostfix]
+        private static void After(EntityAlive __instance, DamageResponse _dmResponse, (bool alive, bool standing) __state)
+        {
+            if (!__state.alive || __instance is EntityPlayer || __instance.EntityClass?.bIsEnemyEntity != true)
+            {
+                return;
+            }
+
+            EntityPlayerLocal player = __instance.world?.GetPrimaryPlayer();
+            if (player == null || _dmResponse.Source == null || _dmResponse.Source.getEntityId() != player.entityId)
+            {
+                return;
+            }
+
+            EnumEntityStunType stun = __instance.bodyDamage.CurrentStun;
+            bool knockedDown = __state.standing && (stun == EnumEntityStunType.Prone || stun == EnumEntityStunType.Kneel);
+            if (__instance.IsDead() || knockedDown)
+            {
+                Quips.TryPlay(player);
+            }
+        }
+    }
+}

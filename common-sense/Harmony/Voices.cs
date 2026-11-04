@@ -8,7 +8,7 @@ using UnityEngine;
 namespace CommonSense
 {
     /// <summary>
-    /// Loads the shout voice lines from the mod's Voices folder. Mod XML can only point at audio
+    /// Loads the shout and quip voice lines from the mod's Voices folder. Mod XML can only point at audio
     /// inside a Unity asset bundle, which needs the Unity editor to build. Instead, this reads each
     /// 16-bit PCM WAV, builds an <see cref="AudioClip"/>, and puts it in the game's clip cache under
     /// <c>CommonSense/Voices/&lt;file name&gt;</c>. Config/sounds.xml uses those names as ClipName,
@@ -31,6 +31,33 @@ namespace CommonSense
 
         // Played in place of the swear lines for players with the profanity filter on.
         internal const string CleanLine = "hey";
+
+        // The local player's voice is busy until this time, so a shout and a quip never overlap.
+        internal static float BusyUntil;
+
+        /// <summary>
+        /// Picks a random index below <paramref name="count"/>, never <paramref name="last"/>
+        /// twice in a row, and stores the pick in <paramref name="last"/>. Start it at -1.
+        /// </summary>
+        internal static int Pick(int count, ref int last)
+        {
+            int pick;
+            if (last < 0 || count < 2)
+            {
+                pick = UnityEngine.Random.Range(0, count);
+            }
+            else
+            {
+                pick = UnityEngine.Random.Range(0, count - 1);
+                if (pick >= last)
+                {
+                    pick++;
+                }
+            }
+
+            last = pick;
+            return pick;
+        }
 
         /// <summary>Length of a line's clip for the given voice, in seconds, or 0 if it didn't load.</summary>
         internal static float Seconds(string line, bool male)

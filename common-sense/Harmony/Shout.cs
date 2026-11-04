@@ -15,16 +15,15 @@ namespace CommonSense
 
         // At least this long between shouts, or the line's length plus a margin, so lines don't
         // overlap. Listeners hear each shout after a network delay that can vary, so the margin
-        // also absorbs some lag.
+        // also absorbs some lag. Quips use the same margin.
         private const float MinCooldown = 1.5f;
-        private const float LineMargin = 0.5f;
+        internal const float LineMargin = 0.5f;
 
-        private static float nextShoutTime;
         private static int lastLine = -1;
 
         internal static void Update()
         {
-            if (!Input.GetKeyDown(CommonSenseMod.ShoutKey) || Time.time < nextShoutTime)
+            if (!Input.GetKeyDown(CommonSenseMod.ShoutKey) || Time.time < Voices.BusyUntil)
             {
                 return;
             }
@@ -44,23 +43,8 @@ namespace CommonSense
             }
 
             // Pick the line here so everyone hears the same one, never the same twice in a row.
-            int line;
-            if (lastLine < 0)
-            {
-                line = UnityEngine.Random.Range(0, Voices.Lines.Length);
-            }
-            else
-            {
-                line = UnityEngine.Random.Range(0, Voices.Lines.Length - 1);
-                if (line >= lastLine)
-                {
-                    line++;
-                }
-            }
-
-            lastLine = line;
-            string lineName = Voices.Lines[line];
-            nextShoutTime = Time.time + Mathf.Max(MinCooldown, Voices.Seconds(lineName, player.IsMale) + LineMargin);
+            string lineName = Voices.Lines[Voices.Pick(Voices.Lines.Length, ref lastLine)];
+            Voices.BusyUntil = Time.time + Mathf.Max(MinCooldown, Voices.Seconds(lineName, player.IsMale) + LineMargin);
 
             // On a host this reaches the AI in the same call, so vouch for it there. On a client
             // the server vouches for it when the audio package arrives.
