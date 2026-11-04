@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Client-side settings. Each player can edit their own copy. -->
 <CommonSense>
-  <!-- Unity KeyCode name for shouting, such as X, G, or Mouse3. Vanilla uses X for the horn while driving. -->
+  <!-- Unity KeyCode name for shouting, such as X, Mouse3, or Mouse4. Vanilla uses X for the horn while driving. -->
   <ShoutKey value="X" />
 </CommonSense>

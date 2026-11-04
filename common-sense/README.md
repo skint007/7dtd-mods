@@ -4,9 +4,9 @@ Fixes for things that seem to be missing from the game. This first batch is abou
 
 ## What it changes
 
-**Horns attract zombies.** Honking counts as loud noise from the driver, using vanilla's horn value of 60 (a pistol is 30). Nearby zombies come to check it out, sleepers can wake, and it adds a little heat. Vanilla gives horns a noise value but never passes it to the AI, because the game only listens to sounds played on a player and the horn plays on the vehicle. Only the horn changes. Engines and doors stay as quiet as vanilla. Honking from outside the vehicle makes no noise, since nobody is in the driver's seat.
+**Horns attract zombies.** Honking counts as loud noise from the driver, using vanilla's horn value of 60 (a pistol shot is 52). Nearby zombies come to check it out, sleepers can wake, and it adds a little heat. Vanilla gives horns a noise value but never passes it to the AI, because the game only listens to sounds played on a player and the horn plays on the vehicle. Only the horn changes. Engines and doors stay as quiet as vanilla. The noise counts against the driver, or a passenger if the driver's seat is empty. Honking an empty vehicle from outside makes no noise.
 
-**Shout to get attention.** Press **X** on foot to shout. It's louder than a pistol and quieter than a horn, and crouching doesn't make it quieter. Zombies within roughly 25 m in daylight, and further at night, come looking, and deer and other timid animals run. The game has no shout clip, so this reuses the player's power attack yell, matched to the player's voice. There's a 1.5 second cooldown. In a vehicle, X is still the horn.
+**Shout to get attention.** Press **X** on foot to shout. It's quieter than a pistol shot or a horn, and crouching doesn't make it quieter. Zombies within roughly 25 m come looking, and deer and other timid animals run. The game has no shout clip, so this reuses the player's power attack yell, matched to the player's voice. There's a 1.5 second cooldown. In a vehicle, X is still the horn, and X still rotates a block selection when one is active.
 
 **Zombies hunt animals.** Zombies go after deer, pigs, wolves, bears, and other living animals they spot within about 12 m, the same range vanilla gives them for rabbits and chickens. They leave zombie dogs, dire wolves, and other zombie animals alone. Blood moon hordes ignore animals and stay on the players.
 
@@ -14,7 +14,7 @@ Fixes for things that seem to be missing from the game. This first batch is abou
 
 ## Settings
 
-Edit `settings.xml` in the mod folder to change the shout key. `ShoutKey` takes a Unity `KeyCode` name such as `X`, `G`, or `Mouse3`. Each player's copy only affects that player.
+Edit `settings.xml` in the mod folder to change the shout key. `ShoutKey` takes a Unity `KeyCode` name such as `X`, `Mouse3`, or `Mouse4`. Each player's copy only affects that player.
 
 ## Status
 

@@ -22,9 +22,9 @@ namespace CommonSense
                 return;
             }
 
-            // The prefab and world editors use X to rotate selections.
+            // The editors and the block selection tool use X to rotate a selection.
             GameManager game = GameManager.Instance;
-            if (game == null || game.IsEditMode())
+            if (game == null || game.IsEditMode() || (BlockToolSelection.Instance != null && BlockToolSelection.Instance.SelectionActive))
             {
                 return;
             }

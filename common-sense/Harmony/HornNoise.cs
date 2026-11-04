@@ -6,9 +6,11 @@ namespace CommonSense
     /// <summary>
     /// Makes vehicle horns alert the AI. Horn sounds already have a vanilla noise value, but
     /// <see cref="Audio.Manager.SignalAI"/> only passes on sounds played on a player, and the horn
-    /// plays on the vehicle. This credits the horn to the driver, so the noise raises the driver's
-    /// stealth noise and the heat map like any other loud player sound. Other vehicle sounds stay
-    /// silent to the AI, as in vanilla.
+    /// plays on the vehicle. This credits the horn to a player riding the vehicle, so the noise
+    /// raises that player's stealth noise and the heat map like any other loud player sound. Other
+    /// vehicle sounds stay silent to the AI, as in vanilla.
+    /// The server doesn't know who pressed the horn, so the driver gets the noise, or the first
+    /// passenger when the driver's seat is empty. An empty vehicle's horn stays silent to the AI.
     /// </summary>
     /// <remarks>
     /// SignalAI runs where the AI lives: on the dedicated server, or on the host for a listen
@@ -18,14 +20,28 @@ namespace CommonSense
     internal static class HornNoisePatch
     {
         [HarmonyPrefix]
-        private static void CreditHornToDriver(ref Entity _entity, string _soundName)
+        private static void CreditHornToRider(ref Entity _entity, string _soundName)
         {
             if (_entity is EntityVehicle vehicle &&
-                vehicle.AttachedMainEntity is EntityPlayer driver &&
-                string.Equals(vehicle.GetVehicle()?.GetHornSoundName(), _soundName, StringComparison.OrdinalIgnoreCase))
+                string.Equals(vehicle.GetVehicle()?.GetHornSoundName(), _soundName, StringComparison.OrdinalIgnoreCase) &&
+                FirstRider(vehicle) is EntityPlayer rider)
             {
-                _entity = driver;
+                _entity = rider;
             }
+        }
+
+        // Seat 0 is the driver.
+        private static EntityPlayer FirstRider(EntityVehicle vehicle)
+        {
+            for (int seat = 0; seat < vehicle.GetAttachMaxCount(); seat++)
+            {
+                if (vehicle.GetAttached(seat) is EntityPlayer player)
+                {
+                    return player;
+                }
+            }
+
+            return null;
         }
     }
 }
