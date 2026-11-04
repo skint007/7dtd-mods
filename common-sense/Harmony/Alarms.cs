@@ -11,16 +11,18 @@ namespace CommonSense
     /// </summary>
     /// <remarks>
     /// <para>
-    /// An alarm treats each volume in range the way vanilla treats a volume a player walks into: it
-    /// spawns the volume if needed, then activates it once spawning finishes. Activation is what
-    /// lets vanilla's own noise and sight checks reach the sleepers. The alarm then wakes every
-    /// active sleeper in range and sends it to the noise.
+    /// An alarm tracks the sleeper volumes in range, plus the volumes grouped with them, since
+    /// vanilla spawns a group together. It starts spawning the ones that haven't spawned, then
+    /// wakes their sleepers within range as they appear, and keeps watching until the volumes
+    /// have finished spawning. Other hostiles in range that are awake or merely asleep, rather
+    /// than passive, are woken and sent to the noise too.
     /// </para>
     /// <para>
     /// Some volumes are left alone so POIs still play the way they were built: cleared rooms,
     /// rooms that only spawn from a trigger such as opening a door, and always-passive sleepers,
-    /// which vanilla never wakes by noise. Spawning also stops while the world is near its enemy
-    /// cap, because a volume that can't spawn anything marks itself cleared for good.
+    /// which vanilla never wakes by noise. Anything already fighting keeps its target. Spawning
+    /// also stops while the world is near its enemy cap, because a volume that can't spawn
+    /// anything marks itself cleared for good.
     /// </para>
     /// </remarks>
     internal static class Alarms
@@ -31,7 +33,10 @@ namespace CommonSense
         // Keep alerting for at least this long, so hostiles walking into range still respond.
         private const float AlertSeconds = 6f;
 
-        // Give up on volumes that never finish spawning, for example when their POI unloads.
+        // Sleepers can still be created a moment after a volume stops spawning.
+        private const float SettleSeconds = 2f;
+
+        // Give up on volumes that never settle, for example when their POI unloads mid-spawn.
         private const float MaxSeconds = 30f;
 
         private const float UpdateInterval = 0.5f;
@@ -42,7 +47,7 @@ namespace CommonSense
         // Vanilla stops sleeper spawns at 2.1x MaxSpawnedZombies, and the enemy count only updates
         // once a second. Start new volumes only well under that, and only a few at a time.
         private const float SpawnHeadroom = 1.2f;
-        private const int MaxPendingVolumes = 4;
+        private const int MaxStartedBusy = 4;
 
         // About a minute, like vanilla's noise investigation.
         private const int InvestigateTicks = 1200;
@@ -53,7 +58,9 @@ namespace CommonSense
             public Vector3 Position;
             public float Radius;
             public float StartedAt;
-            public readonly List<SleeperVolume> Pending = new List<SleeperVolume>();
+            public float LastBusyAt;
+            public readonly HashSet<SleeperVolume> Volumes = new HashSet<SleeperVolume>();
+            public readonly HashSet<SleeperVolume> Started = new HashSet<SleeperVolume>();
             public readonly HashSet<int> Alerted = new HashSet<int>();
         }
 
@@ -84,14 +91,14 @@ namespace CommonSense
             }
 
             lastRaised[player.entityId] = now;
-            var alarm = new Alarm { Player = player, Position = source.position, Radius = radius, StartedAt = now };
+            var alarm = new Alarm { Player = player, Position = source.position, Radius = radius, StartedAt = now, LastBusyAt = now };
             lock (world.sleeperVolumes)
             {
-                TouchVolumes(world, alarm);
+                FindVolumes(world, alarm);
+                Alert(world, alarm);
             }
 
             active.Add(alarm);
-            Alert(world, alarm);
         }
 
         internal static void Update()
@@ -110,27 +117,22 @@ namespace CommonSense
                 return;
             }
 
-            for (int i = active.Count - 1; i >= 0; i--)
+            lock (world.sleeperVolumes)
             {
-                Alarm alarm = active[i];
-                if (alarm.Player == null || alarm.Player.IsDead() || now - alarm.StartedAt >= MaxSeconds)
+                for (int i = active.Count - 1; i >= 0; i--)
                 {
-                    active.RemoveAt(i);
-                    continue;
-                }
-
-                if (alarm.Pending.Count > 0)
-                {
-                    lock (world.sleeperVolumes)
+                    Alarm alarm = active[i];
+                    if (alarm.Player == null || alarm.Player.IsDead() || now - alarm.StartedAt >= MaxSeconds)
                     {
-                        ActivateSpawned(world, alarm);
+                        active.RemoveAt(i);
+                        continue;
                     }
-                }
 
-                Alert(world, alarm);
-                if (alarm.Pending.Count == 0 && now - alarm.StartedAt >= AlertSeconds)
-                {
-                    active.RemoveAt(i);
+                    Alert(world, alarm);
+                    if (now - alarm.StartedAt >= AlertSeconds && now - alarm.LastBusyAt >= SettleSeconds)
+                    {
+                        active.RemoveAt(i);
+                    }
                 }
             }
         }
@@ -141,8 +143,9 @@ namespace CommonSense
             lastRaised.Clear();
         }
 
-        // Activates volumes in range that are already spawned, and starts spawning the rest.
-        private static void TouchVolumes(World world, Alarm alarm)
+        // Collects the volumes in range and their group-mates, and starts spawning the ones that
+        // haven't spawned while there's room under the enemy cap.
+        private static void FindVolumes(World world, Alarm alarm)
         {
             Vector3 position = alarm.Position;
             float radius = alarm.Radius;
@@ -161,40 +164,18 @@ namespace CommonSense
                 }
             }
 
-            int pending = PendingCount();
+            int startedBusy = StartedBusyCount();
             foreach (int id in volumeIds)
             {
                 if (!world.sleeperVolumes.TryGetValue(id, out SleeperVolume volume) ||
+                    (SleeperVolume.ETriggerType)(volume.flags & 7) == SleeperVolume.ETriggerType.Passive ||
                     DistanceToBox(position, volume.BoxMin, volume.BoxMax) > radius)
                 {
                     continue;
                 }
 
-                var trigger = (SleeperVolume.ETriggerType)(volume.flags & 7);
-                if (trigger == SleeperVolume.ETriggerType.Passive)
-                {
-                    continue;
-                }
-
-                if (volume.isSpawned)
-                {
-                    // Same as vanilla's response to a loud noise inside a volume. A volume that's
-                    // still spawning gets activated when it finishes.
-                    if (volume.isSpawning)
-                    {
-                        alarm.Pending.Add(volume);
-                        pending++;
-                    }
-                    else
-                    {
-                        volume.TouchGroup(world, alarm.Player, setActive: true);
-                    }
-
-                    continue;
-                }
-
-                if (trigger == SleeperVolume.ETriggerType.Trigger || volume.wasCleared ||
-                    pending >= MaxPendingVolumes || !AIDirector.CanSpawn(SpawnHeadroom))
+                AddWithGroup(alarm.Volumes, volume);
+                if (!CanStart(volume) || startedBusy >= MaxStartedBusy || !AIDirector.CanSpawn(SpawnHeadroom))
                 {
                     continue;
                 }
@@ -205,64 +186,112 @@ namespace CommonSense
                     world.UncullPOI(volume.prefabInstance);
                 }
 
+                // Same call vanilla makes when a player walks into the volume's trigger area. It
+                // starts the whole group spawning.
                 volume.TouchGroup(world, alarm.Player, setActive: false);
-                alarm.Pending.Add(volume);
-                pending++;
+                AddWithGroup(alarm.Started, volume);
+                startedBusy++;
             }
 
             volumeIds.Clear();
         }
 
-        // Activates the alarm's volumes that have finished spawning.
-        private static void ActivateSpawned(World world, Alarm alarm)
-        {
-            for (int i = alarm.Pending.Count - 1; i >= 0; i--)
-            {
-                SleeperVolume volume = alarm.Pending[i];
-                if (volume.isSpawned && !volume.isSpawning)
-                {
-                    volume.TouchGroup(world, alarm.Player, setActive: true);
-                    alarm.Pending.RemoveAt(i);
-                }
-            }
-        }
-
-        // Wakes each active hostile in range once per alarm and sends it to the noise. Deer and
-        // other timid animals aren't hostiles; vanilla already makes them run from a loud player.
+        // Wakes each hostile in range once per alarm and sends it to the noise. Deer and other timid
+        // animals aren't hostiles; vanilla already makes them run from a loud player.
         private static void Alert(World world, Alarm alarm)
         {
+            // Sleepers from the alarm's volumes, including passive ones that just spawned.
+            foreach (SleeperVolume volume in alarm.Volumes)
+            {
+                if (IsBusy(volume))
+                {
+                    alarm.LastBusyAt = Time.time;
+                }
+
+                foreach (int entityId in volume.respawnMap.Keys)
+                {
+                    if (world.GetEntity(entityId) is EntityEnemy sleeper &&
+                        (sleeper.position - alarm.Position).sqrMagnitude <= alarm.Radius * alarm.Radius)
+                    {
+                        Wake(sleeper, alarm, activate: true);
+                    }
+                }
+            }
+
+            // Everything else in range. Passive sleepers here belong to volumes the alarm leaves alone.
             world.GetEntitiesAround(EntityFlags.AIHearing, alarm.Position, alarm.Radius, nearby);
             foreach (Entity entity in nearby)
             {
-                // Passive sleepers aren't marked alerted, so they respond if their volume activates later.
-                if (!(entity is EntityEnemy enemy) || enemy.IsDead() || enemy.IsSleeperPassive ||
-                    !alarm.Alerted.Add(enemy.entityId))
+                if (entity is EntityEnemy enemy && !enemy.IsSleeperPassive)
                 {
-                    continue;
+                    Wake(enemy, alarm, activate: false);
                 }
-
-                // Leave anything that's already fighting.
-                if (enemy.GetAttackTarget() != null)
-                {
-                    continue;
-                }
-
-                enemy.ConditionalTriggerSleeperWakeUp();
-                enemy.SetInvestigatePosition(alarm.Position, enemy.CalcInvestigateTicks(InvestigateTicks, alarm.Player));
             }
 
             nearby.Clear();
         }
 
-        private static int PendingCount()
+        private static void Wake(EntityEnemy enemy, Alarm alarm, bool activate)
+        {
+            if (enemy.IsDead() || !alarm.Alerted.Add(enemy.entityId) || enemy.GetAttackTarget() != null)
+            {
+                return;
+            }
+
+            if (activate)
+            {
+                enemy.SetSleeperActive();
+            }
+
+            enemy.ConditionalTriggerSleeperWakeUp();
+            enemy.SetInvestigatePosition(alarm.Position, enemy.CalcInvestigateTicks(InvestigateTicks, alarm.Player));
+        }
+
+        private static bool CanStart(SleeperVolume volume)
+        {
+            return !volume.isSpawned && !volume.wasCleared &&
+                   (SleeperVolume.ETriggerType)(volume.flags & 7) != SleeperVolume.ETriggerType.Trigger;
+        }
+
+        // Spawning, or still waiting on sleepers it asked the game to create.
+        private static bool IsBusy(SleeperVolume volume)
+        {
+            return volume.isSpawning || volume.pendingSpawnMap.Count > 0;
+        }
+
+        // Volumes the alarms started that are still spawning, server-wide.
+        private static int StartedBusyCount()
         {
             int count = 0;
             foreach (Alarm alarm in active)
             {
-                count += alarm.Pending.Count;
+                foreach (SleeperVolume volume in alarm.Started)
+                {
+                    if (IsBusy(volume))
+                    {
+                        count++;
+                    }
+                }
             }
 
             return count;
+        }
+
+        private static void AddWithGroup(HashSet<SleeperVolume> set, SleeperVolume volume)
+        {
+            set.Add(volume);
+            if (volume.groupId == 0 || volume.prefabInstance == null)
+            {
+                return;
+            }
+
+            foreach (SleeperVolume mate in volume.prefabInstance.sleeperVolumes)
+            {
+                if (mate.groupId == volume.groupId)
+                {
+                    set.Add(mate);
+                }
+            }
         }
 
         private static float DistanceToBox(Vector3 point, Vector3i min, Vector3i max)

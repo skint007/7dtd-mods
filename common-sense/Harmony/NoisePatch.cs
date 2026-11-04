@@ -17,7 +17,8 @@ namespace CommonSense
     /// <para>
     /// Horns and shouts also raise an <see cref="Alarms"/> alarm, which reaches further. The alarm
     /// is centred on the vehicle or player, not on the sound's position, because a client picks
-    /// that position when it asks the host to play a sound.
+    /// that position when it asks the server to play a sound. For the same reason, a sound a client
+    /// sent only raises an alarm when that client is the shouting player or rides the vehicle.
     /// </para>
     /// </summary>
     /// <remarks>
@@ -35,13 +36,30 @@ namespace CommonSense
                 FirstRider(vehicle) is EntityPlayer rider)
             {
                 _entity = rider;
-                Alarms.Raise(rider, vehicle, Alarms.HornRadius);
+                if (!AudioPackageSender.FromClient || IsRider(vehicle, AudioPackageSender.EntityId))
+                {
+                    Alarms.Raise(rider, vehicle, Alarms.HornRadius);
+                }
             }
             else if (_entity is EntityPlayer player && _soundName != null &&
-                     _soundName.StartsWith(Shout.SoundPrefix, StringComparison.OrdinalIgnoreCase))
+                     _soundName.StartsWith(Shout.SoundPrefix, StringComparison.OrdinalIgnoreCase) &&
+                     (!AudioPackageSender.FromClient || player.entityId == AudioPackageSender.EntityId))
             {
                 Alarms.Raise(player, player, Alarms.ShoutRadius);
             }
+        }
+
+        private static bool IsRider(EntityVehicle vehicle, int entityId)
+        {
+            for (int seat = 0; seat < vehicle.GetAttachMaxCount(); seat++)
+            {
+                if (vehicle.GetAttached(seat)?.entityId == entityId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // Seat 0 is the driver.
@@ -56,6 +74,32 @@ namespace CommonSense
             }
 
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Remembers which client sent the audio package the server is processing, so
+    /// <see cref="NoisePatch"/> can tell a client's own sound from one it claims for someone else.
+    /// Packages are processed on the main thread, one at a time.
+    /// </summary>
+    [HarmonyPatch(typeof(Audio.NetPackageAudio), nameof(Audio.NetPackageAudio.ProcessPackage))]
+    internal static class AudioPackageSender
+    {
+        internal static bool FromClient;
+        internal static int EntityId = -1;
+
+        [HarmonyPrefix]
+        private static void Remember(Audio.NetPackageAudio __instance)
+        {
+            FromClient = __instance.Sender != null;
+            EntityId = __instance.Sender?.entityId ?? -1;
+        }
+
+        [HarmonyFinalizer]
+        private static void Forget()
+        {
+            FromClient = false;
+            EntityId = -1;
         }
     }
 }
