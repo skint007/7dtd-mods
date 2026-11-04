@@ -73,12 +73,18 @@ namespace CommonSense
             }
 
             // Turrets and traps credit their hits to their owner. Placed turrets, blade traps, and
-            // dart traps flag them as trap kills. Junk Turrets, Junk Sledges, and drones attack with
-            // their own item, tagged perkTurrets. Both survive the network, so skip them anywhere.
+            // dart traps flag them as trap kills. Deployed Junk Turrets, Junk Sledges, and drones
+            // attack with their own item, tagged perkTurrets. Both survive the network, so skip them
+            // anywhere. A Junk Turret or Junk Sledge fired by hand is the player's own kill.
             EntityPlayerLocal player = __instance.world?.GetPrimaryPlayer();
             DamageSource source = _dmResponse.Source;
-            if (player == null || source == null || source.getEntityId() != player.entityId || source.bTrapKillXP ||
-                source.AttackingItem?.ItemClass?.HasAnyTags(RobotTag) == true)
+            if (player == null || source == null || source.getEntityId() != player.entityId || source.bTrapKillXP)
+            {
+                return;
+            }
+
+            ItemClass weapon = source.AttackingItem?.ItemClass;
+            if (weapon != null && weapon.HasAnyTags(RobotTag) && player.inventory?.holdingItem != weapon)
             {
                 return;
             }
