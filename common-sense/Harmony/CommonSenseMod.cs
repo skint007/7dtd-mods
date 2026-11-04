@@ -8,8 +8,8 @@ using UnityEngine;
 namespace CommonSense
 {
     /// <summary>
-    /// Entry point. Applies the Harmony patches, hooks the per-frame update for the shout key, and
-    /// loads the client-side settings from settings.xml in the mod folder.
+    /// Entry point. Applies the Harmony patches, hooks the per-frame update for the shout key and
+    /// alarms, and loads the client-side settings from settings.xml in the mod folder.
     /// </summary>
     public sealed class CommonSenseMod : IModApi
     {
@@ -22,11 +22,18 @@ namespace CommonSense
 
             new Harmony("com.skint007.commonsense").PatchAll(Assembly.GetExecutingAssembly());
             ModEvents.GameUpdate.RegisterHandler(OnGameUpdate);
+            ModEvents.WorldShuttingDown.RegisterHandler(OnWorldShuttingDown);
         }
 
         private static void OnGameUpdate(ref ModEvents.SGameUpdateData _)
         {
             Shout.Update();
+            Alarms.Update();
+        }
+
+        private static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _)
+        {
+            Alarms.Clear();
         }
 
         // A missing or invalid key keeps the default so a broken file never blocks shouting.

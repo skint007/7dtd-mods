@@ -5,12 +5,16 @@ namespace CommonSense
     /// <summary>
     /// Reads the shout key for the local player and plays the shout on the player. The sound has a
     /// noise entry in Config/sounds.xml, so vanilla's audio relay alerts nearby zombies and animals
-    /// on the server, the same way it handles a player's footsteps or gunshots.
+    /// on the server, the same way it handles a player's footsteps or gunshots. The server also
+    /// raises an <see cref="Alarms"/> alarm for it through <see cref="NoisePatch"/>.
     /// </summary>
     internal static class Shout
     {
+        // Sound node names in Config/sounds.xml start with this. NoisePatch matches it too.
+        internal const string SoundPrefix = "commonsense_shout";
+
         // "#" becomes 1 (male) or 2 (female) when vanilla plays a sound on a player.
-        private const string Sound = "commonsense_shout#";
+        private const string Sound = SoundPrefix + "#";
         private const float Cooldown = 1.5f;
 
         private static float nextShoutTime;
