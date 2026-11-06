@@ -1,0 +1,7 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,KeepLoaded,english
+teamPingTab,UI,Menu,x,,,General
+teamPingCategory,UI,Menu,x,,,Team Ping
+teamPingKey,UI,Menu,x,,,Ping
+teamPingKeyTooltip,UI,Menu,x,,,"Ping what you're looking at. Only your party sees it. Default: middle mouse."
+teamPingDuration,UI,Menu,x,,,Ping duration (seconds)
+teamPingDurationTooltip,UI,Menu,x,,,How long pings stay on your screen. Default: 10.

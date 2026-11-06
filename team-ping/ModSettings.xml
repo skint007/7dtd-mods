@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings page for the Gears mod (7.x). Gears only reads this when it is installed, and
+     TeamPingGears applies the values. Without Gears, edit settings.xml instead. -->
+<ModSettings>
+  <Global>
+    <Tab name="General" displayKey="teamPingTab">
+      <Category name="General" displayKey="teamPingCategory">
+        <Binding name="PingKey" displayKey="teamPingKey" tooltipKey="teamPingKeyTooltip" />
+        <Slider name="DurationSeconds" displayKey="teamPingDuration" tooltipKey="teamPingDurationTooltip" value="10" defaultValue="10">
+          <Property type="incrementalValuesInt" increment="1" minValue="3" maxValue="60" />
+        </Slider>
+      </Category>
+    </Tab>
+  </Global>
+</ModSettings>

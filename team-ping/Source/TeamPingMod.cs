@@ -1,22 +1,32 @@
 using System;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Xml;
+using InControl;
 using UnityEngine;
 
 namespace TeamPing
 {
     /// <summary>
-    /// Entry point. Hooks the game's per-frame update for ping input and expiry, and loads the
-    /// client-side settings from settings.xml in the mod folder.
+    /// Entry point. Hooks the game's per-frame update for ping input and expiry, creates the ping
+    /// key, and loads the client-side settings from settings.xml in the mod folder. When Gears is
+    /// installed, <see cref="TeamPingGears"/> replaces those settings with the player's Gears ones.
     /// </summary>
     public sealed class TeamPingMod : IModApi
     {
-        internal static KeyCode PingKey = KeyCode.Mouse2;
+        // Null on a dedicated server, which has no player input.
+        internal static PingActions Actions;
         internal static float DurationSeconds = 10f;
 
         public void InitMod(Mod mod)
         {
-            Debug.Log("[Team Ping] Loading 0.1.0");
+            Debug.Log("[Team Ping] Loading 0.2.0");
+            if (!GameManager.IsDedicatedServer)
+            {
+                Actions = new PingActions();
+            }
+
             LoadSettings(Path.Combine(mod.Path, "settings.xml"));
 
             ModEvents.GameUpdate.RegisterHandler(OnGameUpdate);
@@ -48,16 +58,23 @@ namespace TeamPing
                 var document = new XmlDocument();
                 document.Load(path);
 
-                string key = document.SelectSingleNode("/TeamPing/PingKey/@value")?.Value;
-                if (key != null && !Enum.TryParse(key, true, out PingKey))
+                string key = document.SelectSingleNode("/TeamPing/PingKey/@value")?.Value?.Trim();
+                if (key != null && Actions != null)
                 {
-                    Debug.LogWarning($"[Team Ping] Unknown PingKey '{key}', using {KeyCode.Mouse2}.");
-                    PingKey = KeyCode.Mouse2;
+                    BindingSource binding = PingActions.ParseKey(key);
+                    if (binding != null)
+                    {
+                        Actions.Ping.ClearBindings();
+                        Actions.Ping.AddBinding(binding);
+                    }
+                    else
+                    {
+                        Debug.LogWarning($"[Team Ping] Unknown PingKey '{key}', using middle mouse.");
+                    }
                 }
 
                 string duration = document.SelectSingleNode("/TeamPing/DurationSeconds/@value")?.Value;
-                if (float.TryParse(duration, System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture, out float seconds) && seconds > 0f)
+                if (float.TryParse(duration, NumberStyles.Float, CultureInfo.InvariantCulture, out float seconds) && seconds > 0f)
                 {
                     DurationSeconds = seconds;
                 }
@@ -67,7 +84,7 @@ namespace TeamPing
                 Debug.LogWarning($"[Team Ping] Could not read {path}: {e.Message}");
             }
 
-            Debug.Log($"[Team Ping] Ping key {PingKey}, duration {DurationSeconds}s");
+            Debug.Log($"[Team Ping] Ping key {Actions?.Ping.Bindings.FirstOrDefault()?.Name ?? "none"}, duration {DurationSeconds}s");
         }
     }
 }
