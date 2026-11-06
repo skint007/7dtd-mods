@@ -1,3 +1,4 @@
+using InControl;
 using UnityEngine;
 
 namespace CommonSense
@@ -23,7 +24,8 @@ namespace CommonSense
 
         internal static void Update()
         {
-            if (!Input.GetKeyDown(CommonSenseMod.ShoutKey) || Time.time < Voices.BusyUntil)
+            PlayerAction shout = CommonSenseMod.Actions?.Shout;
+            if (shout == null || !shout.WasPressed || Time.time < Voices.BusyUntil)
             {
                 return;
             }

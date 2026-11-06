@@ -1,0 +1,7 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,english
+commonSenseTab,UI,Menu,x,,General
+commonSenseCategory,UI,Menu,x,,Common Sense
+commonSenseShoutKey,UI,Menu,x,,Shout
+commonSenseShoutKeyTooltip,UI,Menu,x,,"Shout to wake and draw nearby zombies. Works on foot only. Default: X."
+commonSenseQuipChance,UI,Menu,x,,Quip chance (%)
+commonSenseQuipChanceTooltip,UI,Menu,x,,"Chance that a takedown makes your character yell a one-liner. 0 turns quips off. Default: 50."

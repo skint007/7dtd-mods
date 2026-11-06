@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings page for the Gears mod (7.x). Gears only reads this when it is installed, and
+     CommonSenseGears applies the values. Without Gears, edit settings.xml instead. -->
+<ModSettings>
+  <Global>
+    <Tab name="General" displayKey="commonSenseTab">
+      <Category name="General" displayKey="commonSenseCategory">
+        <Binding name="ShoutKey" displayKey="commonSenseShoutKey" tooltipKey="commonSenseShoutKeyTooltip" />
+        <Slider name="QuipChance" displayKey="commonSenseQuipChance" tooltipKey="commonSenseQuipChanceTooltip" value="50" defaultValue="50">
+          <Property type="incrementalValuesInt" increment="5" minValue="0" maxValue="100" />
+        </Slider>
+      </Category>
+    </Tab>
+  </Global>
+</ModSettings>

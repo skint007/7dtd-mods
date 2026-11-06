@@ -1,27 +1,37 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Xml;
 using HarmonyLib;
+using InControl;
 using UnityEngine;
 
 namespace CommonSense
 {
     /// <summary>
     /// Entry point. Applies the Harmony patches, hooks the per-frame update for the shout key and
-    /// alarms, loads the client-side settings from settings.xml, and loads the shout and quip voice lines.
+    /// alarms, creates the shout key, loads the client-side settings from settings.xml, and loads the
+    /// shout and quip voice lines. When Gears is installed, <see cref="CommonSenseGears"/> replaces
+    /// those settings with the player's Gears ones.
     /// </summary>
     public sealed class CommonSenseMod : IModApi
     {
-        internal static KeyCode ShoutKey = KeyCode.X;
+        // Null on a dedicated server, which has no player input.
+        internal static ShoutActions Actions;
 
         // Chance from 0 to 1 that a takedown plays a quip. 0 turns quips off.
         internal static float QuipChance = 0.5f;
 
         public void InitMod(Mod mod)
         {
-            Debug.Log("[Common Sense] Loading 0.2.0");
+            Debug.Log("[Common Sense] Loading 0.3.0");
+            if (!GameManager.IsDedicatedServer)
+            {
+                Actions = new ShoutActions();
+            }
+
             LoadSettings(Path.Combine(mod.Path, "settings.xml"));
             Voices.Load(mod.Path);
 
@@ -55,18 +65,17 @@ namespace CommonSense
                 document.Load(path);
 
                 string key = document.SelectSingleNode("/CommonSense/ShoutKey/@value")?.Value?.Trim();
-                if (key != null)
+                if (key != null && Actions != null)
                 {
-                    // Match names only. Enum.TryParse also takes numbers and comma lists, which can
-                    // turn a typo into some unrelated key.
-                    string name = Array.Find(Enum.GetNames(typeof(KeyCode)), n => n.Equals(key, StringComparison.OrdinalIgnoreCase));
-                    if (name != null)
+                    BindingSource binding = ShoutActions.ParseKey(key);
+                    if (binding != null)
                     {
-                        ShoutKey = (KeyCode)Enum.Parse(typeof(KeyCode), name);
+                        Actions.Shout.ClearBindings();
+                        Actions.Shout.AddBinding(binding);
                     }
                     else
                     {
-                        Debug.LogWarning($"[Common Sense] Unknown ShoutKey '{key}', using {ShoutKey}.");
+                        Debug.LogWarning($"[Common Sense] Unknown ShoutKey '{key}', using X.");
                     }
                 }
 
@@ -88,7 +97,7 @@ namespace CommonSense
                 Debug.LogWarning($"[Common Sense] Could not read {path}: {e.Message}");
             }
 
-            Debug.Log($"[Common Sense] Shout key {ShoutKey}, quip chance {QuipChance}");
+            Debug.Log($"[Common Sense] Shout key {Actions?.Shout.Bindings.FirstOrDefault()?.Name ?? "none"}, quip chance {QuipChance}");
         }
     }
 }

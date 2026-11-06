@@ -8,7 +8,7 @@ Fixes for things that seem to be missing from the game. This first batch is abou
 
 **Horns and shouts reach into POIs.** In vanilla, a POI's sleepers don't exist until you walk up to them, so nothing you do outside can wake them. A horn or a shout now spawns the sleepers in range and wakes them. Only a few rooms spawn at a time across the server, so in a big POI the rest wait their turn for a few seconds. Cleared rooms stay cleared, rooms that only spawn when you open a door or hit a trigger still wait for you, and sleepers that are always passive stay put, unless they share a room group with sleepers the alarm wakes. That's the same thing that happens when you walk in. Anything already fighting keeps fighting. During a blood moon, or when the world is close to its zombie limit, a horn or shout still wakes what's already there but holds off on spawning new rooms. A room that hits the limit with nobody in it counts as cleared, and holding off makes that unlikely.
 
-**Shout to get attention.** Press **X** on foot to shout. Zombies and other hostiles within 25 m wake up and come looking, and deer and other timid animals run. Crouching doesn't make it quieter. You can shout again once your line has finished, or after 1.5 seconds for a short one. In a vehicle, X is still the horn, and X still rotates a block selection when one is active.
+**Shout to get attention.** Press **X** on foot to shout, or the key you picked in the settings. Zombies and other hostiles within 25 m wake up and come looking, and deer and other timid animals run. Crouching doesn't make it quieter. You can shout again once your line has finished, or after 1.5 seconds for a short one. You can't shout in a vehicle, where X is the horn, or while a block selection is active, where X rotates it.
 
 Each shout is a random voice line, never the same one twice in a row, with separate male and female voices to match your character. Everyone nearby hears the same line you do. There are 12 lines, from "Hey!" and "Over here!" to "Yoo-hoo! Dinner's ready!" and "Hey! Free brains!". Two of them swear. Players with the game's profanity filter on hear "Hey!" in their place, so they can hear "Hey!" twice in a row. The voices were generated with OpenAI's gpt-audio and live in `Voices/` as plain WAV files, so you can swap in your own recordings with the same names (16-bit PCM).
 
@@ -20,9 +20,13 @@ Each shout is a random voice line, never the same one twice in a row, with separ
 
 ## Settings
 
-Edit `settings.xml` in the mod folder to change these. Each player's copy only affects that player.
+You can change the shout key and the quip chance. Each player's settings only affect that player.
 
-- `ShoutKey` takes a Unity `KeyCode` name such as `X`, `Mouse3`, or `Mouse4`.
+**With [Gears](https://github.com/s7092910/Gears) 7.x**, open Common Sense in Gears' mod settings menu. Click the shout key and press the new key, the same way you rebind vanilla controls. The quip chance is a percentage, and 0 turns quips off. Changes apply as soon as you press Apply. If the new key is one vanilla already uses on foot, the game warns you and offers to take it from that action, which unbinds it there. X is one of those keys (it rotates a block selection), so to go back to it, press Defaults on the Common Sense page instead. That also resets the quip chance. Gears 8 isn't supported yet.
+
+**Without Gears**, edit `settings.xml` in the mod folder. With Gears installed, the file is ignored.
+
+- `ShoutKey` takes a Unity `KeyCode` name such as `X`, `Mouse3`, `Mouse4`, or `Alpha5`.
 - `QuipChance` is the chance from 0 to 1 that a takedown plays a quip. The default is `0.5`, and `0` turns quips off.
 
 ## Status
@@ -35,6 +39,8 @@ Install on the **server and every client**. EAC must be disabled.
 
 1. Build the DLL or download a packaged release.
 2. Copy the entire `common-sense` folder into `<game>/Mods/`.
+
+Gears is optional. The mod folder carries its own copy of `GearsAPI.dll` so it loads without Gears.
 
 The server handles horns and AI targeting. Each player needs the mod for the shout key. It adds no network messages, so a client without it can still join, but that player can't shout or quip and won't hear anyone else's shouts or quips. Their game also logs a missing-clip warning for each one it hears, and vanilla leaves a small unused sound object behind each time, so it's best if everyone installs it. It changes no items, recipes, loot, or progression.
 

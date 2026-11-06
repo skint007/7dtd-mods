@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Client-side settings. Each player can edit their own copy. -->
+<!-- Client-side settings. Each player can edit their own copy. With the Gears mod installed,
+     this file is ignored. Change the settings in Gears' in-game menu instead. -->
 <CommonSense>
   <!-- Unity KeyCode name for shouting, such as X, Mouse3, or Mouse4. Vanilla uses X for the horn while driving. -->
   <ShoutKey value="X" />
