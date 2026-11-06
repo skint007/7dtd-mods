@@ -22,11 +22,11 @@ Each shout is a random voice line, never the same one twice in a row, with separ
 
 You can change the shout key and the quip chance. Each player's settings only affect that player.
 
-**With [Gears](https://github.com/s7092910/Gears) 7.x**, open Common Sense in Gears' mod settings menu. Click the shout key and press the new key, the same way you rebind vanilla controls. The quip chance is a percentage, and 0 turns quips off. Changes apply as soon as you press Apply. If the new key is one vanilla already uses on foot, the game warns you and offers to take it from that action, which unbinds it there. X is one of those keys (it rotates a block selection), so to go back to it, press Defaults on the Common Sense page instead. That also resets the quip chance. Gears 8 isn't supported yet.
+**With [Gears](https://github.com/s7092910/Gears) 7.x**, open Common Sense in Gears' mod settings menu. Click the shout key and press the new key, the same way you rebind vanilla controls. The quip chance is a percentage, and 0 turns quips off. Changes apply as soon as you press Apply. The shout key can share a key with a vanilla control, as X does by default, so check that the key you pick doesn't also do something you need. Gears 8 isn't supported yet, so with Gears 8 the mod still reads `settings.xml`.
 
-**Without Gears**, edit `settings.xml` in the mod folder. With Gears installed, the file is ignored.
+**Without Gears 7**, edit `settings.xml` in the mod folder. With Gears 7 installed, the file is ignored.
 
-- `ShoutKey` takes a Unity `KeyCode` name such as `X`, `Mouse3`, `Mouse4`, or `Alpha5`.
+- `ShoutKey` takes a Unity `KeyCode` name such as `X`, `Mouse3`, `Mouse4`, or `Alpha5`. A few rare keys, such as `Pause` and `ScrollLock`, aren't supported.
 - `QuipChance` is the chance from 0 to 1 that a takedown plays a quip. The default is `0.5`, and `0` turns quips off.
 
 ## Status

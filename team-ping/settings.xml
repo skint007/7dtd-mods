@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Client-side settings. Each player can edit their own copy. With the Gears mod installed,
+<!-- Client-side settings. Each player can edit their own copy. With the Gears mod 7.x installed,
      this file is ignored. Change the settings in Gears' in-game menu instead. -->
 <TeamPing>
   <!-- Unity KeyCode name: Mouse2 = middle mouse, Mouse3/Mouse4 = side buttons, Alpha5 = the 5 key,

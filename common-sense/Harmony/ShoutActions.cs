@@ -1,13 +1,14 @@
 using System;
 using System.Text.RegularExpressions;
 using InControl;
-using Platform;
 
 namespace CommonSense
 {
     /// <summary>
     /// The shout key as an InControl action, so Gears can rebind it with the game's own rebind
-    /// window. The game doesn't know about this set, so it never saves or loads it.
+    /// window. The game doesn't know about this set, so it never saves or loads it, and the
+    /// rebind window doesn't check it against vanilla's keys, so a key can do both, as the
+    /// default already does.
     /// <see cref="CommonSenseGears"/> keeps the binding in the player's prefs while Gears is
     /// installed. Without Gears, settings.xml picks the key through <see cref="ParseKey"/>.
     /// </summary>
@@ -20,10 +21,6 @@ namespace CommonSense
         public ShoutActions()
         {
             Name = "commonSenseShout";
-
-            // Have the rebind window warn when a new key is already one of vanilla's on-foot keys.
-            PlayerActionsLocal vanilla = PlatformManager.NativePlatform.Input.PrimaryPlayer;
-            UserData = new PlayerActionData.ActionSetUserData(vanilla, vanilla.PermanentActions);
         }
 
         public override void CreateActions()
@@ -59,7 +56,7 @@ namespace CommonSense
             SdPlayerPrefs.Save();
         }
 
-        private static readonly Regex NumberedKey = new Regex(@"^(Mouse|Alpha|Keypad)([0-9])$", RegexOptions.IgnoreCase);
+        private static readonly Regex MouseButton = new Regex(@"^Mouse([0-6])$", RegexOptions.IgnoreCase);
 
         private static readonly Mouse[] MouseButtons =
         {
@@ -68,28 +65,23 @@ namespace CommonSense
         };
 
         /// <summary>
-        /// Turns a Unity KeyCode name such as Mouse2, Alpha5, or F2 into a binding, or returns
-        /// null when it isn't a key. Only names count, never numbers or comma lists.
+        /// Turns a Unity KeyCode name such as Mouse2, Alpha5, KeypadEnter, or F2 into a binding, or
+        /// returns null when it isn't a key InControl knows. Only names count, never numbers or
+        /// comma lists. A few rare keys, such as Pause and ScrollLock, have no InControl name.
         /// </summary>
         internal static BindingSource ParseKey(string name)
         {
-            Match numbered = NumberedKey.Match(name);
-            if (numbered.Success)
+            Match mouse = MouseButton.Match(name);
+            if (mouse.Success)
             {
-                int digit = numbered.Groups[2].Value[0] - '0';
-                switch (numbered.Groups[1].Value.ToLowerInvariant())
-                {
-                    case "mouse":
-                        return digit < MouseButtons.Length ? new MouseBindingSource(MouseButtons[digit]) : null;
-                    case "alpha":
-                        return new KeyBindingSource(Key.Key0 + digit);
-                    default:
-                        return new KeyBindingSource(Key.Pad0 + digit);
-                }
+                return new MouseBindingSource(MouseButtons[mouse.Groups[1].Value[0] - '0']);
             }
 
-            // Most other KeyCode names, such as X, F2, Space, or LeftShift, match InControl's names.
-            string keyName = Array.Find(Enum.GetNames(typeof(Key)), n => n.Equals(name, StringComparison.OrdinalIgnoreCase));
+            // Unity's AlphaN and KeypadX are InControl's KeyN and PadX. Most other names, such as
+            // X, F2, Space, or LeftShift, are the same in both.
+            string renamed = Regex.Replace(name, "^Alpha", "Key", RegexOptions.IgnoreCase);
+            renamed = Regex.Replace(renamed, "^Keypad", "Pad", RegexOptions.IgnoreCase);
+            string keyName = Array.Find(Enum.GetNames(typeof(Key)), n => n.Equals(renamed, StringComparison.OrdinalIgnoreCase));
             if (keyName == null || keyName == nameof(Key.None))
             {
                 return null;
