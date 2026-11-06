@@ -1,3 +1,4 @@
+using InControl;
 using UnityEngine;
 
 namespace TeamPing
@@ -19,7 +20,8 @@ namespace TeamPing
 
         internal static void Update()
         {
-            if (!Input.GetKeyDown(TeamPingMod.PingKey) || Time.time < nextPingTime)
+            PlayerAction ping = TeamPingMod.Actions?.Ping;
+            if (ping == null || !ping.WasPressed || Time.time < nextPingTime)
             {
                 return;
             }

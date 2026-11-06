@@ -15,11 +15,17 @@ Press the **middle mouse button** while looking at something.
 
 Vanilla also uses middle mouse to swap shoulders in third person and to cycle 4x/8x scope zoom while aiming. The ping is skipped in those cases, so pinging works in first person when you aren't zooming a variable scope.
 
-To change the key or the duration, edit `settings.xml` in the mod folder. `PingKey` takes a Unity `KeyCode` name such as `Mouse3`, `Mouse4`, or `F2`. Each player's copy only affects that player.
+## Settings
+
+You can change the ping key and how long pings stay on screen. Each player's settings only affect that player.
+
+**With [Gears](https://github.com/s7092910/Gears) 7.x**, open Team Ping in Gears' mod settings menu. Click the ping key and press the new key, the same way you rebind vanilla controls. Changes apply as soon as you press Apply. If the new key is one vanilla already uses on foot, the game warns you and offers to take it from that action, which unbinds it there. Middle mouse is one of those keys (Flip Camera), so to go back to it, press Defaults on the Team Ping page instead. That also resets the duration. Gears 8 isn't supported yet.
+
+**Without Gears**, edit `settings.xml` in the mod folder. `PingKey` takes a Unity `KeyCode` name such as `Mouse3`, `Mouse4`, `Alpha5`, or `F2`. With Gears installed, the file is ignored.
 
 ## Status
 
-Initial v3.x implementation, tested in-game.
+Initial v3.x implementation, tested in-game. The Gears settings page is untested in-game.
 
 ## Installation
 
@@ -27,6 +33,8 @@ Install on the **server and every client**. EAC must be disabled.
 
 1. Build the DLL or download a packaged release.
 2. Copy the entire `team-ping` folder into `<game>/Mods/` on the server and on each player's game.
+
+Gears is optional. The mod folder carries its own copy of `GearsAPI.dll` so it loads without Gears.
 
 The mod adds a network message, so the game refuses to connect a client that doesn't have it installed ("unknown net package"). It doesn't need Harmony and changes no items, recipes, loot, or progression.
 
