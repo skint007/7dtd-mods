@@ -3,7 +3,7 @@
      this file is ignored. Change the settings in Gears' in-game menu instead. -->
 <TeamPing>
   <!-- Unity KeyCode name: Mouse2 = middle mouse, Mouse3/Mouse4 = side buttons, Alpha5 = the 5 key,
-       or a key such as F2. -->
+       or a key such as G. -->
   <PingKey value="Mouse2" />
   <!-- How long pings stay on screen, in seconds. -->
   <DurationSeconds value="10" />

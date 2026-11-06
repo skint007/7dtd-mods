@@ -22,7 +22,7 @@ Each shout is a random voice line, never the same one twice in a row, with separ
 
 You can change the shout key and the quip chance. Each player's settings only affect that player.
 
-**With [Gears](https://github.com/s7092910/Gears) 7.x**, open Common Sense in Gears' mod settings menu. Click the shout key and press the new key, the same way you rebind vanilla controls. The quip chance is a percentage, and 0 turns quips off. Changes apply as soon as you press Apply. The shout key can share a key with a vanilla control, as X does by default, so check that the key you pick doesn't also do something you need. Gears 8 isn't supported yet, so with Gears 8 the mod still reads `settings.xml`.
+**With [Gears](https://github.com/s7092910/Gears) 7.x**, open Common Sense in Gears' mod settings menu. Click the shout key and press the new key, the same way you rebind vanilla controls. Like vanilla's controls menu, it won't take F1 to F12. The quip chance is a percentage, and 0 turns quips off. Changes apply as soon as you press Apply. The shout key can share a key with a vanilla control, as X does by default, so check that the key you pick doesn't also do something you need. Gears 8 isn't supported yet. With Gears 8 the mod still reads `settings.xml`, and Gears logs errors about Common Sense's outdated settings at startup, which you can ignore.
 
 **Without Gears 7**, edit `settings.xml` in the mod folder. With Gears 7 installed, the file is ignored.
 

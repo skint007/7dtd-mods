@@ -19,9 +19,9 @@ Vanilla also uses middle mouse to swap shoulders in third person and to cycle 4x
 
 You can change the ping key and how long pings stay on screen. Each player's settings only affect that player.
 
-**With [Gears](https://github.com/s7092910/Gears) 7.x**, open Team Ping in Gears' mod settings menu. Click the ping key and press the new key, the same way you rebind vanilla controls. Changes apply as soon as you press Apply. The ping key can share a key with a vanilla control, as middle mouse does by default, so check that the key you pick doesn't also do something you need. Gears 8 isn't supported yet, so with Gears 8 the mod still reads `settings.xml`.
+**With [Gears](https://github.com/s7092910/Gears) 7.x**, open Team Ping in Gears' mod settings menu. Click the ping key and press the new key, the same way you rebind vanilla controls. Like vanilla's controls menu, it won't take F1 to F12. Changes apply as soon as you press Apply. The ping key can share a key with a vanilla control, as middle mouse does by default, so check that the key you pick doesn't also do something you need. Gears 8 isn't supported yet. With Gears 8 the mod still reads `settings.xml`, and Gears logs errors about Team Ping's outdated settings at startup, which you can ignore.
 
-**Without Gears 7**, edit `settings.xml` in the mod folder. `PingKey` takes a Unity `KeyCode` name such as `Mouse3`, `Mouse4`, `Alpha5`, or `F2`. A few rare keys, such as `Pause` and `ScrollLock`, aren't supported. With Gears 7 installed, the file is ignored.
+**Without Gears 7**, edit `settings.xml` in the mod folder. `PingKey` takes a Unity `KeyCode` name such as `Mouse3`, `Mouse4`, `Alpha5`, or `G`. A few rare keys, such as `Pause` and `ScrollLock`, aren't supported. With Gears 7 installed, the file is ignored.
 
 ## Status
 
