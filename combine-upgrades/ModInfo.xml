@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="CombineUpgrades" />
+  <DisplayName value="Combine Upgrades" />
+  <Description value="Combine two mods, workstation tools, batteries or solar cells of the same level at a combine station to make one a level higher." />
+  <Author value="skint007" />
+  <Version value="1.0.0" />
+  <Website value="https://github.com/skint007/7dtd-mods" />
+  <SkipWithAntiCheat value="true" />
+</xml>

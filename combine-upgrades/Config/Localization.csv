@@ -1,0 +1,3 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,KeepLoaded,english
+ttCombineUpgradeLevelMismatch,UI,Tooltip,,,,Both items must be the same level to combine them into a higher level.
+combineStationDesc,blocks,Block,,,,"Combine tools or weapons to merge their stats into one item. Combine two mods, workstation tools, batteries or solar cells of the same level to make one a level higher."
