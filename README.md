@@ -8,6 +8,7 @@ Mods for 7 Days to Die.
 | [`vanilla-pip-scopes`](vanilla-pip-scopes) | client testing needed | PiP lenses for the vanilla 2x, 4x, and 8x scopes on v3.x. |
 | [`lever-action-44`](lever-action-44) | untested in-game | Makes the lever action rifle use standard, HP, and AP .44 Magnum ammo. |
 | [`team-ping`](team-ping) | tested in-game | Ping what you're looking at; party members see it in the world, on the compass, and on the map. |
+| [`combine-upgrades`](combine-upgrades) | untested in-game | Combine two same-level mods, cooking tools, batteries, or solar cells at the combine station to make one a level higher. |
 | [`common-sense`](common-sense) | untested in-game | Horns and shouts attract zombies, your character yells one-liners after some takedowns, and zombies and animals hunt each other. |
 
 ## Installing

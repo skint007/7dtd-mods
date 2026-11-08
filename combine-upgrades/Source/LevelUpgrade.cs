@@ -1,0 +1,51 @@
+using UnityEngine;
+
+namespace CombineUpgrades
+{
+    // Two of the same leveled item at the same level make one item a level higher.
+    internal static class LevelUpgrade
+    {
+        public const string LevelMismatchKey = "ttCombineUpgradeLevelMismatch";
+        public const string MaxLevelKey = "ttCombineUpgradeMaxLevel";
+
+        // True for leveled mods, cooking/forge tools, batteries and solar cells. Gear (armor,
+        // clothing, and anything with an attack or tool action) keeps the vanilla combine.
+        public static bool Applies(ItemClass itemClass)
+        {
+            if (itemClass == null || !itemClass.HasQuality || itemClass is ItemClassArmor)
+            {
+                return false;
+            }
+
+            return itemClass.Actions == null || System.Array.TrueForAll(itemClass.Actions, action => action == null);
+        }
+
+        // Returns the upgraded stack, or an empty stack with deniedKey set to the tooltip to show.
+        // The result's remaining durability is the sum of both inputs, capped at the new level's max.
+        public static ItemStack Combine(ItemValue first, ItemValue second, out string deniedKey)
+        {
+            if (first.Quality != second.Quality)
+            {
+                deniedKey = LevelMismatchKey;
+                return ItemStack.Empty;
+            }
+
+            if (first.Quality >= ItemClass.MaxQualityTier)
+            {
+                deniedKey = MaxLevelKey;
+                return ItemStack.Empty;
+            }
+
+            float remaining = RemainingUses(first) + RemainingUses(second);
+            ItemValue upgraded = first.Clone();
+            upgraded.Quality++;
+            // MaxUseTimes is read from the item's tiered DegradationMax, so read it after the bump.
+            upgraded.UseTimes = Mathf.Max(0f, upgraded.MaxUseTimes - remaining);
+
+            deniedKey = null;
+            return new ItemStack(upgraded, 1);
+        }
+
+        private static float RemainingUses(ItemValue item) => Mathf.Max(0f, item.MaxUseTimes - item.UseTimes);
+    }
+}
