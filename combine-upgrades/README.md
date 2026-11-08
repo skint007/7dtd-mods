@@ -26,7 +26,9 @@ level, such as the Drone Medic Mod, are left alone.
 - Both items must be the same level. Mismatched levels show a tooltip and give no result.
 - Level 6 is the cap. Two level 6 items can't be combined.
 - The upgraded item keeps the remaining durability of both inputs added together, capped at
-  the new level's maximum. Two worn batteries make a worn upgraded battery.
+  the new level's maximum. Two worn batteries make a worn upgraded battery. If the server's
+  Item Repair Types option is Repair Only or None, it keeps the larger of the two instead, the
+  same as the vanilla combine.
 
 ## Installation
 

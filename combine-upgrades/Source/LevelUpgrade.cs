@@ -25,7 +25,8 @@ namespace CombineUpgrades
         }
 
         // Returns the upgraded stack, or an empty stack with deniedKey set to the tooltip to show.
-        // The result's remaining durability is the sum of both inputs, capped at the new level's max.
+        // The result's remaining durability is the sum of both inputs (or the larger one when the
+        // server disallows combine repair), capped at the new level's max.
         public static ItemStack Combine(ItemValue first, ItemValue second, out string deniedKey)
         {
             if (first.Quality != second.Quality)
@@ -40,7 +41,9 @@ namespace CombineUpgrades
                 return ItemStack.Empty;
             }
 
-            float remaining = RemainingUses(first) + RemainingUses(second);
+            float remaining = CombineAddsDurability
+                ? RemainingUses(first) + RemainingUses(second)
+                : Mathf.Max(RemainingUses(first), RemainingUses(second));
             // Remaining uses are summed, so the durability modifier only sets the new max. Keep the
             // higher one so slot order doesn't matter and a worn-down max never wins.
             ItemValue upgraded = (second.MaxDurabilityModifier > first.MaxDurabilityModifier ? second : first).Clone();
@@ -51,6 +54,11 @@ namespace CombineUpgrades
             deniedKey = null;
             return new ItemStack(upgraded, 1);
         }
+
+        // Mirrors vanilla's MergeBest: the "Item Repair Types" sandbox option (default Both) decides
+        // whether combining adds durability or just keeps the better input's.
+        private static bool CombineAddsDurability =>
+            ItemAction.RepairType == ItemAction.RepairTypes.Both || ItemAction.RepairType == ItemAction.RepairTypes.CombineOnly;
 
         private static float RemainingUses(ItemValue item) => Mathf.Max(0f, item.MaxUseTimes - item.UseTimes);
     }
