@@ -6,17 +6,18 @@ namespace CombineUpgrades
     internal static class LevelUpgrade
     {
         public const string LevelMismatchKey = "ttCombineUpgradeLevelMismatch";
-        public const string MaxLevelKey = "ttCombineUpgradeMaxLevel";
 
-        // True for leveled mods, workstation tools, batteries and solar cells. ShowQualityBar
-        // (XML ShowQuality) is the shown level; HasQuality alone is also true for unleveled mods.
-        // Gear (armor, clothing, and anything with an attack or tool action) keeps the vanilla combine,
-        // as do items with mod or cosmetic slots, whose installed mods only vanilla merges.
+        // True for leveled mods, workstation tools, batteries and solar cells below the max level.
+        // ShowQualityBar (XML ShowQuality) is the shown level; HasQuality alone is also true for
+        // unleveled mods. Everything else keeps the vanilla combine: gear (armor, clothing, and
+        // anything with an attack or tool action), items with mod or cosmetic slots, whose installed
+        // mods only vanilla merges, and max-level items, which vanilla can still repair by combining.
         public static bool Applies(ItemValue item)
         {
             ItemClass itemClass = item.ItemClass;
             if (itemClass == null || !itemClass.HasQuality || !itemClass.ShowQualityBar || itemClass is ItemClassArmor
-                || item.HasModSlots || (item.CosmeticMods?.Length ?? 0) != 0)
+                || item.HasModSlots || (item.CosmeticMods?.Length ?? 0) != 0
+                || item.Quality >= ItemClass.MaxQualityTier)
             {
                 return false;
             }
@@ -35,17 +36,11 @@ namespace CombineUpgrades
                 return ItemStack.Empty;
             }
 
-            if (first.Quality >= ItemClass.MaxQualityTier)
-            {
-                deniedKey = MaxLevelKey;
-                return ItemStack.Empty;
-            }
-
             float remaining = CombineAddsDurability
                 ? RemainingUses(first) + RemainingUses(second)
                 : Mathf.Max(RemainingUses(first), RemainingUses(second));
-            // Remaining uses are summed, so the durability modifier only sets the new max. Keep the
-            // higher one so slot order doesn't matter and a worn-down max never wins.
+            // Remaining uses come from both inputs, so the durability modifier only sets the new max.
+            // Keep the higher one so slot order doesn't matter and a worn-down max never wins.
             ItemValue upgraded = (second.MaxDurabilityModifier > first.MaxDurabilityModifier ? second : first).Clone();
             upgraded.Quality++;
             // MaxUseTimes is read from the item's tiered DegradationMax, so read it after the bump.
@@ -55,7 +50,7 @@ namespace CombineUpgrades
             return new ItemStack(upgraded, 1);
         }
 
-        // Mirrors vanilla's MergeBest: the "Item Repair Types" sandbox option (default Both) decides
+        // Mirrors vanilla's MergeBest: the "Repair Method" game option (default Both) decides
         // whether combining adds durability or just keeps the better input's.
         private static bool CombineAddsDurability =>
             ItemAction.RepairType == ItemAction.RepairTypes.Both || ItemAction.RepairType == ItemAction.RepairTypes.CombineOnly;
