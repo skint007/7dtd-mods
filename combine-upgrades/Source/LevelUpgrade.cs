@@ -8,11 +8,12 @@ namespace CombineUpgrades
         public const string LevelMismatchKey = "ttCombineUpgradeLevelMismatch";
         public const string MaxLevelKey = "ttCombineUpgradeMaxLevel";
 
-        // True for leveled mods, cooking/forge tools, batteries and solar cells. Gear (armor,
-        // clothing, and anything with an attack or tool action) keeps the vanilla combine.
+        // True for leveled mods, workstation tools, batteries and solar cells. ShowQualityBar
+        // (XML ShowQuality) is the shown level; HasQuality alone is also true for unleveled mods.
+        // Gear (armor, clothing, and anything with an attack or tool action) keeps the vanilla combine.
         public static bool Applies(ItemClass itemClass)
         {
-            if (itemClass == null || !itemClass.HasQuality || itemClass is ItemClassArmor)
+            if (itemClass == null || !itemClass.HasQuality || !itemClass.ShowQualityBar || itemClass is ItemClassArmor)
             {
                 return false;
             }
@@ -36,11 +37,14 @@ namespace CombineUpgrades
                 return ItemStack.Empty;
             }
 
-            float remaining = RemainingUses(first) + RemainingUses(second);
-            ItemValue upgraded = first.Clone();
+            float firstRemaining = RemainingUses(first);
+            float secondRemaining = RemainingUses(second);
+            // Like vanilla's equal-quality merge, the input with more uses left supplies the
+            // durability modifier, so slot order doesn't change the result.
+            ItemValue upgraded = (secondRemaining > firstRemaining ? second : first).Clone();
             upgraded.Quality++;
             // MaxUseTimes is read from the item's tiered DegradationMax, so read it after the bump.
-            upgraded.UseTimes = Mathf.Max(0f, upgraded.MaxUseTimes - remaining);
+            upgraded.UseTimes = Mathf.Max(0f, upgraded.MaxUseTimes - (firstRemaining + secondRemaining));
 
             deniedKey = null;
             return new ItemStack(upgraded, 1);

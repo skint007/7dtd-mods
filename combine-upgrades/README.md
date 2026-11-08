@@ -17,8 +17,9 @@ item at the same level in the station and you get one item a level higher.
 - Car Batteries and Solar Cells.
 
 Weapons, tools, armor, and clothing keep the vanilla combine, which merges the best stats of two
-items. The rule is general. Any item with levels that isn't armor and has no use action is
-included, so modded items of that kind are covered too.
+items. The rule is general. Any item that shows a level, isn't armor, and has no use action is
+included, so modded items of that kind are covered too. Mods that show no level, such as the
+Drone Medic Mod, are left alone.
 
 ## Rules
 
