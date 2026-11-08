@@ -10,10 +10,13 @@ namespace CombineUpgrades
 
         // True for leveled mods, workstation tools, batteries and solar cells. ShowQualityBar
         // (XML ShowQuality) is the shown level; HasQuality alone is also true for unleveled mods.
-        // Gear (armor, clothing, and anything with an attack or tool action) keeps the vanilla combine.
-        public static bool Applies(ItemClass itemClass)
+        // Gear (armor, clothing, and anything with an attack or tool action) keeps the vanilla combine,
+        // as do items with mod or cosmetic slots, whose installed mods only vanilla merges.
+        public static bool Applies(ItemValue item)
         {
-            if (itemClass == null || !itemClass.HasQuality || !itemClass.ShowQualityBar || itemClass is ItemClassArmor)
+            ItemClass itemClass = item.ItemClass;
+            if (itemClass == null || !itemClass.HasQuality || !itemClass.ShowQualityBar || itemClass is ItemClassArmor
+                || item.HasModSlots || (item.CosmeticMods?.Length ?? 0) != 0)
             {
                 return false;
             }
@@ -37,14 +40,13 @@ namespace CombineUpgrades
                 return ItemStack.Empty;
             }
 
-            float firstRemaining = RemainingUses(first);
-            float secondRemaining = RemainingUses(second);
-            // Like vanilla's equal-quality merge, the input with more uses left supplies the
-            // durability modifier, so slot order doesn't change the result.
-            ItemValue upgraded = (secondRemaining > firstRemaining ? second : first).Clone();
+            float remaining = RemainingUses(first) + RemainingUses(second);
+            // Remaining uses are summed, so the durability modifier only sets the new max. Keep the
+            // higher one so slot order doesn't matter and a worn-down max never wins.
+            ItemValue upgraded = (second.MaxDurabilityModifier > first.MaxDurabilityModifier ? second : first).Clone();
             upgraded.Quality++;
             // MaxUseTimes is read from the item's tiered DegradationMax, so read it after the bump.
-            upgraded.UseTimes = Mathf.Max(0f, upgraded.MaxUseTimes - (firstRemaining + secondRemaining));
+            upgraded.UseTimes = Mathf.Max(0f, upgraded.MaxUseTimes - remaining);
 
             deniedKey = null;
             return new ItemStack(upgraded, 1);

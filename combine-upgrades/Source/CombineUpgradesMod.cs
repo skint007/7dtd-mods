@@ -25,7 +25,8 @@ namespace CombineUpgrades
             ItemStack second = __instance.merge2.ItemStack;
             if (first.IsEmpty() || second.IsEmpty()
                 || first.itemValue.type != second.itemValue.type
-                || !LevelUpgrade.Applies(first.itemValue.ItemClass))
+                || !LevelUpgrade.Applies(first.itemValue)
+                || !LevelUpgrade.Applies(second.itemValue))
             {
                 return true;
             }
