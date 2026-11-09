@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configs>
+  <append xpath="/recipes">
+    <!-- Backpack recipes, always unlocked. No crafting XP, so packing and opening
+         crates over and over gives nothing. -->
+    <recipe name="ammoCrate9mmBulletBall" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammo9mmBulletBall" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrate9mmBulletHP" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammo9mmBulletHP" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrate9mmBulletAP" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammo9mmBulletAP" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrate44MagnumBulletBall" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammo44MagnumBulletBall" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrate44MagnumBulletHP" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammo44MagnumBulletHP" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrate44MagnumBulletAP" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammo44MagnumBulletAP" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrate762mmBulletBall" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammo762mmBulletBall" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrate762mmBulletHP" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammo762mmBulletHP" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrate762mmBulletAP" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammo762mmBulletAP" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateShotgunShell" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoShotgunShell" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateShotgunSlug" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoShotgunSlug" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateShotgunBreachingSlug" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoShotgunBreachingSlug" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateArrowStone" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoArrowStone" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateArrowIron" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoArrowIron" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateArrowSteelAP" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoArrowSteelAP" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateArrowFlaming" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoArrowFlaming" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateArrowExploding" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoArrowExploding" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateCrossbowBoltStone" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoCrossbowBoltStone" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateCrossbowBoltIron" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoCrossbowBoltIron" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateCrossbowBoltSteelAP" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoCrossbowBoltSteelAP" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateCrossbowBoltFlaming" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoCrossbowBoltFlaming" count="1000"/>
+    </recipe>
+    <recipe name="ammoCrateCrossbowBoltExploding" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoCrossbowBoltExploding" count="1000"/>
+    </recipe>
+
+    <!-- Vanilla robotic turret boxes already hold 1000, so pack straight into those. -->
+    <recipe name="ammoBundleJunkTurretRegular" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoJunkTurretRegular" count="1000"/>
+    </recipe>
+    <recipe name="ammoBundleJunkTurretShell" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoJunkTurretShell" count="1000"/>
+    </recipe>
+    <recipe name="ammoBundleJunkTurretAP" count="1" craft_time="1" craft_exp_gain="0">
+      <ingredient name="ammoJunkTurretAP" count="1000"/>
+    </recipe>
+  </append>
+</configs>
