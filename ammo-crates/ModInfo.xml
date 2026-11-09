@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="AmmoCrates" />
+  <DisplayName value="Ammo Crates" />
+  <Description value="Pack 1000 loose rounds of any boxed ammo into a crate, and open it to get them back." />
+  <Author value="skint007" />
+  <Version value="1.0.0" />
+  <Website value="https://github.com/skint007/7dtd-mods" />
+</xml>

@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configs>
+  <append xpath="/items">
+    <!-- Each crate extends the vanilla box for its ammo, so it keeps the icon, sounds, and
+         open action. Only the round count, value, and description change. The value keeps
+         the vanilla price per round. -->
+    <item name="ammoCrate9mmBulletBall">
+      <property name="Extends" value="ammoBundle9mmBulletBall"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="9000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrate9mmBulletHP">
+      <property name="Extends" value="ammoBundle9mmBulletHP"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="14000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrate9mmBulletAP">
+      <property name="Extends" value="ammoBundle9mmBulletAP"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="14000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrate44MagnumBulletBall">
+      <property name="Extends" value="ammoBundle44MagnumBulletBall"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="10000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrate44MagnumBulletHP">
+      <property name="Extends" value="ammoBundle44MagnumBulletHP"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="15000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrate44MagnumBulletAP">
+      <property name="Extends" value="ammoBundle44MagnumBulletAP"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="15000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrate762mmBulletBall">
+      <property name="Extends" value="ammoBundle762mmBulletBall"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="11000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrate762mmBulletHP">
+      <property name="Extends" value="ammoBundle762mmBulletHP"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="16000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrate762mmBulletAP">
+      <property name="Extends" value="ammoBundle762mmBulletAP"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="16000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateShotgunShell">
+      <property name="Extends" value="ammoBundleShotgunShell"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="11000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateShotgunSlug">
+      <property name="Extends" value="ammoBundleShotgunSlug"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="20000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateShotgunBreachingSlug">
+      <property name="Extends" value="ammoBundleShotgunBreachingSlug"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="20000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateArrowStone">
+      <property name="Extends" value="ammoBundleArrowStone"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="2400"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateArrowIron">
+      <property name="Extends" value="ammoBundleArrowIron"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="5000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateArrowSteelAP">
+      <property name="Extends" value="ammoBundleArrowSteelAP"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="11400"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateArrowFlaming">
+      <property name="Extends" value="ammoBundleArrowFlaming"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="44000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateArrowExploding">
+      <property name="Extends" value="ammoBundleArrowExploding"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="55000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateCrossbowBoltStone">
+      <property name="Extends" value="ammoBundleCrossbowBoltStone"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="2400"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateCrossbowBoltIron">
+      <property name="Extends" value="ammoBundleCrossbowBoltIron"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="5000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateCrossbowBoltSteelAP">
+      <property name="Extends" value="ammoBundleCrossbowBoltSteelAP"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="11400"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateCrossbowBoltFlaming">
+      <property name="Extends" value="ammoBundleCrossbowBoltFlaming"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="44000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+    <item name="ammoCrateCrossbowBoltExploding">
+      <property name="Extends" value="ammoBundleCrossbowBoltExploding"/>
+      <property name="DescriptionKey" value="ammoCrateGroupDesc"/>
+      <property name="EconomicValue" value="80000"/>
+      <property class="Action0">
+        <property name="Create_item_count" value="1000"/>
+      </property>
+    </item>
+  </append>
+</configs>
