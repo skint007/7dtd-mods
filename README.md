@@ -9,6 +9,7 @@ Mods for 7 Days to Die.
 | [`lever-action-44`](lever-action-44) | untested in-game | Makes the lever action rifle use standard, HP, and AP .44 Magnum ammo. |
 | [`team-ping`](team-ping) | tested in-game | Ping what you're looking at; party members see it in the world, on the compass, and on the map. |
 | [`combine-upgrades`](combine-upgrades) | tested in-game | Combine two same-level mods, workstation tools, batteries, or solar cells at the combine station to make one a level higher. |
+| [`party-map`](party-map) | tested in-game | Party members who are online share the map they uncover. |
 | [`common-sense`](common-sense) | untested in-game | Horns and shouts attract zombies, your character yells one-liners after some takedowns, and zombies and animals hunt each other. |
 | [`ammo-crates`](ammo-crates) | untested in-game | Pack 1000 loose rounds into a crate and open it to get them back. |
 
