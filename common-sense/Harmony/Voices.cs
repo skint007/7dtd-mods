@@ -66,11 +66,26 @@ namespace CommonSense
             return Audio.Manager.audioClipAssetCache.TryGetValue(name, out AudioClip clip) && clip != null ? clip.length : 0f;
         }
 
-        /// <summary>Call once at startup. Dedicated servers play no audio, so they skip this.</summary>
+        /// <summary>
+        /// Call once at startup. Loads Voices/ and Sounds/, which holds the car alarm, under
+        /// <c>CommonSense/Voices/</c> and <c>CommonSense/Sounds/</c>. Dedicated servers play no
+        /// audio, so they skip this.
+        /// </summary>
         internal static void Load(string modPath)
         {
-            string folder = Path.Combine(modPath, "Voices");
-            if (GameManager.IsDedicatedServer || !Directory.Exists(folder))
+            if (GameManager.IsDedicatedServer)
+            {
+                return;
+            }
+
+            LoadFolder(modPath, "Voices");
+            LoadFolder(modPath, "Sounds");
+        }
+
+        private static void LoadFolder(string modPath, string folderName)
+        {
+            string folder = Path.Combine(modPath, folderName);
+            if (!Directory.Exists(folder))
             {
                 return;
             }
@@ -78,7 +93,7 @@ namespace CommonSense
             int loaded = 0;
             foreach (string path in Directory.GetFiles(folder, "*.wav"))
             {
-                string name = ClipPrefix + Path.GetFileNameWithoutExtension(path);
+                string name = "CommonSense/" + folderName + "/" + Path.GetFileNameWithoutExtension(path);
                 try
                 {
                     Audio.Manager.audioClipAssetCache[name] = ReadWav(path, name);
@@ -90,7 +105,7 @@ namespace CommonSense
                 }
             }
 
-            Debug.Log($"[Common Sense] Loaded {loaded} voice lines");
+            Debug.Log($"[Common Sense] Loaded {loaded} clips from {folderName}");
         }
 
         // Reads a 16-bit PCM WAV of any rate and channel count.

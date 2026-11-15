@@ -9,6 +9,9 @@
         <Slider name="QuipChance" displayKey="commonSenseQuipChance" tooltipKey="commonSenseQuipChanceTooltip" value="50" defaultValue="50">
           <Property type="incrementalValuesInt" increment="5" minValue="0" maxValue="100" />
         </Slider>
+        <Slider name="CarAlarmChance" displayKey="commonSenseCarAlarmChance" tooltipKey="commonSenseCarAlarmChanceTooltip" value="20" defaultValue="20">
+          <Property type="incrementalValuesInt" increment="5" minValue="0" maxValue="100" />
+        </Slider>
       </Category>
     </Tab>
   </Global>

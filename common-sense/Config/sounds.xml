@@ -258,5 +258,19 @@
       <maxVoicesPerEntity value="1"/>
       <LocalCrouchVolumeScale value="1.0"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>
     </SoundDataNode>
+    <!-- Car alarm, played at the car by Harmony/CarAlarms.cs. The wail loops so the server can stop it,
+         which it does after 10 seconds, or straight away if the car is destroyed. Then it plays the chirp.
+         The clips are Sounds/caralarm_loop.wav and Sounds/caralarm_chirp.wav. They use the same audio
+         source and noise as vanilla's police car alarm, and Harmony/CarAlarms.cs also raises an alarm
+         that reaches 40 m. -->
+    <SoundDataNode name="commonsense_caralarm"> <AudioSource name="@:Sounds/Prefabs/AudioSource_Explosion.prefab"/>
+      <Noise ID="4" noise="60" time="2" heat_map_strength="0.2" heat_map_time="90"/>
+      <AudioClip ClipName="CommonSense/Sounds/caralarm_loop" Loop="true"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="0.5"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="commonsense_caralarm_chirp"> <AudioSource name="@:Sounds/Prefabs/AudioSource_Explosion.prefab"/>
+      <AudioClip ClipName="CommonSense/Sounds/caralarm_chirp"/>
+      <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="0.5"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
   </append>
 </configs>

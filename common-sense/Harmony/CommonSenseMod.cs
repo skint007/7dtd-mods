@@ -13,7 +13,7 @@ namespace CommonSense
     /// <summary>
     /// Entry point. Applies the Harmony patches, hooks the per-frame update for the shout key and
     /// alarms, creates the shout key, loads the client-side settings from settings.xml, and loads the
-    /// shout and quip voice lines. When Gears is installed, <see cref="CommonSenseGears"/> replaces
+    /// shout and quip voice lines and the car alarm. When Gears is installed, <see cref="CommonSenseGears"/> replaces
     /// those settings with the player's Gears ones.
     /// </summary>
     public sealed class CommonSenseMod : IModApi
@@ -26,7 +26,7 @@ namespace CommonSense
 
         public void InitMod(Mod mod)
         {
-            Debug.Log("[Common Sense] Loading 0.3.0");
+            Debug.Log("[Common Sense] Loading 0.4.0");
             if (!GameManager.IsDedicatedServer)
             {
                 Actions = new ShoutActions();
@@ -44,6 +44,7 @@ namespace CommonSense
         {
             Shout.Update();
             Quips.Update();
+            CarAlarms.Update();
             Alarms.Update();
         }
 
@@ -51,6 +52,7 @@ namespace CommonSense
         {
             Alarms.Clear();
             Quips.Clear();
+            CarAlarms.Clear();
         }
 
         // A missing or invalid value keeps its default so a broken file never blocks shouting.
@@ -93,13 +95,26 @@ namespace CommonSense
                         Debug.LogWarning($"[Common Sense] QuipChance '{chance}' isn't a number from 0 to 1, using {QuipChance}.");
                     }
                 }
+
+                string carAlarms = document.SelectSingleNode("/CommonSense/CarAlarmChance/@value")?.Value?.Trim();
+                if (carAlarms != null)
+                {
+                    if (float.TryParse(carAlarms, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) && value >= 0f && value <= 1f)
+                    {
+                        CarAlarms.Chance = value;
+                    }
+                    else
+                    {
+                        Debug.LogWarning($"[Common Sense] CarAlarmChance '{carAlarms}' isn't a number from 0 to 1, using {CarAlarms.Chance}.");
+                    }
+                }
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"[Common Sense] Could not read {path}: {e.Message}");
             }
 
-            Debug.Log($"[Common Sense] Shout key {Actions?.Shout.Bindings.FirstOrDefault()?.Name ?? "none"}, quip chance {QuipChance}");
+            Debug.Log($"[Common Sense] Shout key {Actions?.Shout.Bindings.FirstOrDefault()?.Name ?? "none"}, quip chance {QuipChance}, car alarm chance {CarAlarms.Chance}");
         }
     }
 }
