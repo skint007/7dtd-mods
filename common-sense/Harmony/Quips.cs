@@ -27,9 +27,22 @@ namespace CommonSense
             "meat", "type", "rot", "mall", "callme",
         };
 
+        // The quip waits this long after the takedown so it doesn't play over the hit and the
+        // hostile's death or stagger sounds.
+        private const float Delay = 0.75f;
+
         private static int lastMale = -1, lastFemale = -1;
 
-        /// <summary>Rolls <see cref="CommonSenseMod.QuipChance"/> and, if the voice is free, plays a line.</summary>
+        // The line waiting for its delay to pass, or null.
+        private static string pendingLine;
+        private static int pendingPlayerId = -1;
+        private static float pendingAt;
+
+        /// <summary>
+        /// Rolls <see cref="CommonSenseMod.QuipChance"/> and, if the voice is free, queues a line to
+        /// play after <see cref="Delay"/>. The voice counts as busy from now, so a shout can't start
+        /// during the wait and overlap the quip.
+        /// </summary>
         internal static void TryPlay(EntityPlayerLocal player)
         {
             if (player.IsDead() || Time.time < Voices.BusyUntil || UnityEngine.Random.value >= CommonSenseMod.QuipChance)
@@ -42,8 +55,38 @@ namespace CommonSense
                 ? MaleLines[Voices.Pick(MaleLines.Length, ref lastMale)]
                 : FemaleLines[Voices.Pick(FemaleLines.Length, ref lastFemale)];
 
-            Voices.BusyUntil = Time.time + Voices.Seconds("quip_" + line, male) + Shout.LineMargin;
+            pendingLine = line;
+            pendingPlayerId = player.entityId;
+            pendingAt = Time.time + Delay;
+            Voices.BusyUntil = pendingAt + Voices.Seconds("quip_" + line, male) + Shout.LineMargin;
+        }
+
+        /// <summary>Call every frame. Plays the queued line once its delay has passed.</summary>
+        internal static void Update()
+        {
+            if (pendingLine == null || Time.time < pendingAt)
+            {
+                return;
+            }
+
+            string line = pendingLine;
+            pendingLine = null;
+
+            // Skip the line if the player died or left during the wait, and free the voice.
+            EntityPlayerLocal player = GameManager.Instance?.World?.GetPrimaryPlayer();
+            if (player == null || player.entityId != pendingPlayerId || player.IsDead())
+            {
+                Voices.BusyUntil = Time.time;
+                return;
+            }
+
             player.PlayOneShot(SoundPrefix + line);
+        }
+
+        /// <summary>Drops a queued line, for when the world shuts down.</summary>
+        internal static void Clear()
+        {
+            pendingLine = null;
         }
     }
 

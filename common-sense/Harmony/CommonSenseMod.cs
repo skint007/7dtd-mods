@@ -43,12 +43,14 @@ namespace CommonSense
         private static void OnGameUpdate(ref ModEvents.SGameUpdateData _)
         {
             Shout.Update();
+            Quips.Update();
             Alarms.Update();
         }
 
         private static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _)
         {
             Alarms.Clear();
+            Quips.Clear();
         }
 
         // A missing or invalid value keeps its default so a broken file never blocks shouting.
