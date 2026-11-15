@@ -113,8 +113,20 @@ namespace CommonSense
         /// </summary>
         internal static void Raise(EntityPlayer player, Entity source, float radius)
         {
+            if (source != null)
+            {
+                Raise(player, source.position, radius);
+            }
+        }
+
+        /// <summary>
+        /// Raises an alarm centred on <paramref name="position"/>, credited to <paramref name="player"/>.
+        /// Only call it with a position the server worked out itself.
+        /// </summary>
+        internal static void Raise(EntityPlayer player, Vector3 position, float radius)
+        {
             World world = GameManager.Instance?.World;
-            if (world?.aiDirector == null || player == null || source == null || player.IsDead() ||
+            if (world?.aiDirector == null || player == null || player.IsDead() ||
                 player.IsIgnoredByAI() || !GameStats.GetBool(EnumGameStats.IsSpawnEnemies))
             {
                 return;
@@ -127,7 +139,6 @@ namespace CommonSense
             }
 
             lastRaised[player.entityId] = now;
-            Vector3 position = source.position;
             var sweep = new Noise { Player = player, Position = position, Radius = radius, HeardAt = now, Since = now };
             sweeps[player.entityId] = sweep;
 

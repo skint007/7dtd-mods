@@ -5,3 +5,5 @@ commonSenseShoutKey,UI,Menu,x,,,Shout
 commonSenseShoutKeyTooltip,UI,Menu,x,,,"Shout to wake and draw nearby zombies. Works on foot only. Default: X."
 commonSenseQuipChance,UI,Menu,x,,,Quip chance (%)
 commonSenseQuipChanceTooltip,UI,Menu,x,,,"Chance that a takedown makes your character yell a one-liner. 0 turns quips off. Default: 50."
+commonSenseCarAlarmChance,UI,Menu,x,,,Car alarm chance (%)
+commonSenseCarAlarmChanceTooltip,UI,Menu,x,,,"Share of cars with an alarm that goes off when you search or wrench them. Only the host's setting counts. A dedicated server uses CarAlarmChance in settings.xml. 0 turns car alarms off. Default: 20."

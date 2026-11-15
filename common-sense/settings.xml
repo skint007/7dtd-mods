@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Client-side settings. Each player can edit their own copy. With the Gears mod 7.x installed,
-     this file is ignored. Change the settings in Gears' in-game menu instead. -->
+<!-- Each player can edit their own copy. With the Gears mod 7.x installed, this file is ignored, except
+     on a dedicated server. Change the settings in Gears' in-game menu instead. -->
 <CommonSense>
   <!-- Unity KeyCode name for shouting, such as X, Mouse3, or Mouse4. Vanilla uses X for the horn while driving. -->
   <ShoutKey value="X" />
   <!-- Chance from 0 to 1 that killing or knocking down a zombie yells a one-liner. 0.5 is 50%. 0 turns them off. -->
   <QuipChance value="0.5" />
+  <!-- Only the host's or dedicated server's copy counts. Share of cars, from 0 to 1, that have an
+       alarm. 0.2 is one in five. 0 turns car alarms off. A dedicated server reads this even with Gears. -->
+  <CarAlarmChance value="0.2" />
 </CommonSense>

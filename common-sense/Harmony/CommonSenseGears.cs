@@ -31,6 +31,14 @@ namespace CommonSense
                 quipChance.OnSettingChanged += (_, value) => SetQuipChance(value);
             }
 
+            // Only the host's value counts. Nobody can open the menu on a dedicated server, so it
+            // keeps CarAlarmChance from settings.xml.
+            if (!GameManager.IsDedicatedServer && category.GetSetting("CarAlarmChance") is IGlobalValueSetting carAlarmChance)
+            {
+                SetCarAlarmChance(carAlarmChance.CurrentValue);
+                carAlarmChance.OnSettingChanged += (_, value) => SetCarAlarmChance(value);
+            }
+
             // A dedicated server has no keys to bind.
             ShoutActions actions = CommonSenseMod.Actions;
             if (actions != null && category.GetSetting("ShoutKey") is IControlBindingSetting key)
@@ -46,13 +54,28 @@ namespace CommonSense
         {
         }
 
-        // Gears shows the chance as a whole percentage.
         private static void SetQuipChance(string value)
         {
-            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int percent) && percent >= 0 && percent <= 100)
+            if (TryParsePercent(value, out float chance))
             {
-                CommonSenseMod.QuipChance = percent / 100f;
+                CommonSenseMod.QuipChance = chance;
             }
+        }
+
+        private static void SetCarAlarmChance(string value)
+        {
+            if (TryParsePercent(value, out float chance))
+            {
+                CarAlarms.Chance = chance;
+            }
+        }
+
+        // Gears shows chances as a whole percentage.
+        private static bool TryParsePercent(string value, out float chance)
+        {
+            bool valid = int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int percent) && percent >= 0 && percent <= 100;
+            chance = valid ? percent / 100f : 0f;
+            return valid;
         }
     }
 }

@@ -2,9 +2,9 @@
 <xml>
   <Name value="CommonSense" />
   <DisplayName value="Common Sense" />
-  <Description value="Fixes things that seem missing from the game. Horns and shouts attract zombies, players quip after takedowns, and zombies and animals fight each other." />
+  <Description value="Fixes things that seem missing from the game. Horns, shouts, and car alarms attract zombies, players quip after takedowns, and zombies and animals fight each other." />
   <Author value="skint007" />
-  <Version value="0.3.2" />
+  <Version value="0.4.0" />
   <Website value="https://github.com/skint007/7dtd-mods" />
   <SkipWithAntiCheat value="true" />
 </xml>
