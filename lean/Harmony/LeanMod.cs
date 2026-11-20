@@ -41,6 +41,10 @@ namespace Lean
         private static void OnGameUpdate(ref ModEvents.SGameUpdateData _)
         {
             LeanInput.Update();
+            if (SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true)
+            {
+                LeanSync.FlushPending();
+            }
         }
 
         private static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _)

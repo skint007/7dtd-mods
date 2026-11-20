@@ -74,14 +74,24 @@ namespace Lean
         // player who left mid-lean and rejoined doesn't stay tilted on everyone else's screen.
         private const float RepeatInterval = 1f;
 
-        // Half the client's send interval, so network jitter rarely drops an honest update.
+        // The server relays each client's lean at most this often: half the client's send
+        // interval, so an honest client is never held back.
         private const float MinRelayInterval = SendInterval / 2f;
 
         private static sbyte lastSent;
         private static float lastSentAt = float.NegativeInfinity;
 
-        // Server side: when each client's lean was last relayed.
-        private static readonly Dictionary<int, float> lastRelayedAt = new Dictionary<int, float>();
+        // Server side: when each client's lean was last relayed, and the newest value waiting
+        // for its turn, if any.
+        private struct RelayState
+        {
+            public float LastAt;
+            public bool HasPending;
+            public sbyte Pending;
+        }
+
+        private static readonly Dictionary<int, RelayState> relays = new Dictionary<int, RelayState>();
+        private static readonly List<int> due = new List<int>();
 
         /// <summary>Called every frame with the local player's lean, from -1 to 1.</summary>
         internal static void Update(EntityPlayerLocal player, float lean)
@@ -94,8 +104,7 @@ namespace Lean
 
             sbyte value = (sbyte)Mathf.RoundToInt(Mathf.Clamp(lean, -1f, 1f) * Leans.NetScale);
             float now = Time.time;
-            bool due = now >= lastSentAt + (value != lastSent ? SendInterval : RepeatInterval);
-            if (!due)
+            if (now < lastSentAt + (value != lastSent ? SendInterval : RepeatInterval))
             {
                 return;
             }
@@ -113,20 +122,46 @@ namespace Lean
         }
 
         /// <summary>
-        /// Server side: relays a client's lean, dropping updates that come faster than an
-        /// unmodified client sends them, so a broken or modified client can't flood everyone
-        /// else. The client repeats its lean every second, which repairs a dropped final value.
+        /// Server side: relays a client's lean at most every <see cref="MinRelayInterval"/>, so a
+        /// broken or modified client can't flood everyone else. An update that comes too soon
+        /// replaces any waiting one, and <see cref="FlushPending"/> sends the newest once its turn
+        /// comes, so the final value is never lost when packets arrive bunched together.
         /// </summary>
         internal static void RelayFromClient(int entityId, sbyte lean)
         {
             float now = Time.time;
-            if (lastRelayedAt.TryGetValue(entityId, out float last) && now < last + MinRelayInterval)
+            if (relays.TryGetValue(entityId, out RelayState state) && now < state.LastAt + MinRelayInterval)
             {
+                state.HasPending = true;
+                state.Pending = lean;
+                relays[entityId] = state;
                 return;
             }
 
-            lastRelayedAt[entityId] = now;
+            relays[entityId] = new RelayState { LastAt = now };
             Relay(entityId, lean);
+        }
+
+        /// <summary>Server side, every frame: relays waiting leans whose turn has come.</summary>
+        internal static void FlushPending()
+        {
+            float now = Time.time;
+            foreach (KeyValuePair<int, RelayState> entry in relays)
+            {
+                if (entry.Value.HasPending && now >= entry.Value.LastAt + MinRelayInterval)
+                {
+                    due.Add(entry.Key);
+                }
+            }
+
+            foreach (int entityId in due)
+            {
+                sbyte lean = relays[entityId].Pending;
+                relays[entityId] = new RelayState { LastAt = now };
+                Relay(entityId, lean);
+            }
+
+            due.Clear();
         }
 
         /// <summary>Server side: shows a player's lean to the host and forwards it to every other client.</summary>
@@ -143,7 +178,7 @@ namespace Lean
         {
             lastSent = 0;
             lastSentAt = float.NegativeInfinity;
-            lastRelayedAt.Clear();
+            relays.Clear();
         }
     }
 }
