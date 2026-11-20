@@ -64,13 +64,23 @@ namespace Lean
 
                 // A sphere cast ignores anything the sphere already touches where it starts, and
                 // near the top of the player's capsule a ledge can sit closer than the clearance.
-                // So start one clearance back from the lean side, then subtract that back-off.
-                Vector3 start = origin - side * WallClearance;
-                if (Physics.SphereCast(start, WallClearance, side, out RaycastHit hit, MaxOffset + WallClearance, CollisionMask, QueryTriggerInteraction.Ignore))
+                // So start one clearance back from the lean side and subtract that back-off. An
+                // angled ledge can still touch the backed-off sphere, so a ray along the lean line
+                // backs it up: a ray starts at a point and can't begin inside anything.
+                float reach = MaxOffset + WallClearance;
+                float clear = reach;
+                if (Physics.SphereCast(origin - side * WallClearance, WallClearance, side, out RaycastHit sphereHit, reach, CollisionMask, QueryTriggerInteraction.Ignore))
                 {
-                    float limit = Mathf.Max(0f, hit.distance - WallClearance) / MaxOffset;
-                    current = Mathf.Clamp(current, -limit, limit);
+                    clear = sphereHit.distance - WallClearance;
                 }
+
+                if (Physics.Raycast(origin, side, out RaycastHit rayHit, reach, CollisionMask, QueryTriggerInteraction.Ignore))
+                {
+                    clear = Mathf.Min(clear, rayHit.distance - WallClearance);
+                }
+
+                float limit = Mathf.Clamp01(clear / MaxOffset);
+                current = Mathf.Clamp(current, -limit, limit);
 
                 // In third person only the body leans. The camera stays where vanilla put it.
                 if (firstPerson)

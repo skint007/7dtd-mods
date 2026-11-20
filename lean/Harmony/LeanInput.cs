@@ -26,15 +26,14 @@ namespace Lean
             // Vanilla turns the camera off while you're dead or knocked down, which stops
             // LeanCamera. Stand up and tell everyone here instead, so you don't get back up
             // leaning on their screens.
-            if (player.IsDead() || player.m_vp_FPCamera == null || !player.m_vp_FPCamera.enabled)
+            bool cameraOff = player.IsDead() || player.m_vp_FPCamera == null || !player.m_vp_FPCamera.enabled;
+            if (cameraOff)
             {
-                Clear();
                 LeanCamera.Clear();
                 LeanSync.Update(player, 0f);
-                return;
             }
 
-            bool canLean = CanLean(player);
+            bool canLean = !cameraOff && CanLean(player);
             if (LeanMod.ToggleMode)
             {
                 if (!canLean)
