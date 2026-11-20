@@ -35,6 +35,11 @@ namespace Lean
         /// </summary>
         internal static float Current { get; private set; }
 
+        // The slide applied last frame, in the camera parent's space. Vanilla doesn't rebuild the
+        // first-person camera's position while the controller is off, as on ladders, so the slide
+        // would otherwise stay baked in until it turns back on.
+        private static Vector3 appliedOffset;
+
         [HarmonyPostfix]
         private static void Postfix(vp_FPCamera __instance)
         {
@@ -44,6 +49,17 @@ namespace Lean
             {
                 return;
             }
+
+            // Vanilla rebuilds the camera's position every frame except in first person with the
+            // controller off or the camera locked. Then the camera keeps last frame's position,
+            // so take last frame's slide back out.
+            bool rebuilt = !player.bFirstPersonView || (controller.enabled && !__instance.Locked3rdPerson);
+            if (!rebuilt && appliedOffset != Vector3.zero)
+            {
+                __instance.Transform.localPosition -= appliedOffset;
+            }
+
+            appliedOffset = Vector3.zero;
 
             // Vanilla leaves the camera alone in these cases, so there is no fresh pose to lean.
             bool canLean = controller.enabled && !__instance.Locked3rdPerson && player.AttachedToEntity == null;
@@ -94,7 +110,9 @@ namespace Lean
                 if (firstPerson)
                 {
                     Transform camera = __instance.Transform;
-                    camera.position += fullMove * Mathf.Abs(current);
+                    Vector3 offset = fullMove * Mathf.Abs(current);
+                    camera.position += offset;
+                    appliedOffset = camera.parent != null ? camera.parent.InverseTransformVector(offset) : offset;
                     camera.rotation = Quaternion.AngleAxis(-current * MaxRoll, camera.forward) * camera.rotation;
                 }
             }
@@ -119,9 +137,17 @@ namespace Lean
             return Mathf.Max(MinWallClearance, corner + NearPlaneMargin);
         }
 
+        /// <summary>Stands the lean up. Keeps the slide record, which the camera may still carry.</summary>
         internal static void Clear()
         {
             Current = 0f;
+        }
+
+        /// <summary>Forgets everything when the world shuts down and the camera goes away.</summary>
+        internal static void Reset()
+        {
+            Current = 0f;
+            appliedOffset = Vector3.zero;
         }
     }
 }

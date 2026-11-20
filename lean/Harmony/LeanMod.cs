@@ -51,7 +51,7 @@ namespace Lean
         {
             Leans.Clear();
             LeanInput.Clear();
-            LeanCamera.Clear();
+            LeanCamera.Reset();
             LeanSync.Clear();
         }
 
