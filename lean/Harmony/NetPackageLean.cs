@@ -115,10 +115,18 @@ namespace Lean
             {
                 Relay(player.entityId, value);
             }
-            else
+            else if (ServerHasLean())
             {
                 connections.SendToServer(NetPackageManager.GetPackage<NetPackageLean>().Setup(player.entityId, value));
             }
+        }
+
+        // A client only knows the packages the server listed when it joined. Sending one the
+        // server doesn't have fails in the send thread and disconnects the player, so on a
+        // server without Lean you still lean on your own screen and nobody else sees it.
+        private static bool ServerHasLean()
+        {
+            return NetPackageManager.packageClassToPackageId?.ContainsKey(typeof(NetPackageLean)) == true;
         }
 
         /// <summary>

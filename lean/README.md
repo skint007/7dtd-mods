@@ -33,7 +33,7 @@ Install on the **server and every client**. EAC must be disabled.
 
 Gears is optional. The mod folder carries its own copy of `GearsAPI.dll` so it loads without Gears.
 
-The mod adds a network message, so the game refuses to connect a client that doesn't have it installed ("unknown net package"). It uses Harmony and changes no items, recipes, loot, or progression.
+The mod adds a network message, so the game refuses to connect a client that doesn't have it installed ("unknown net package"). If you join a server that doesn't have it, you can still lean on your own screen, but nobody else sees it. It uses Harmony and changes no items, recipes, loot, or progression.
 
 ## Building
 
