@@ -259,16 +259,18 @@ namespace CommonSense
     }
 
     /// <summary>
-    /// Searching a car that nobody has searched yet. Runs on the server when it grants the player
-    /// the car's storage.
+    /// Searching a car that nobody has searched yet. Runs on the server after it grants the player
+    /// the car's storage, just before vanilla marks the storage as searched.
     /// </summary>
-    [HarmonyPatch(typeof(TEFeatureStorage), nameof(TEFeatureStorage.OnLockedServer))]
+    [HarmonyPatch(typeof(TEFeatureStorage), nameof(TEFeatureStorage.OnLockResponseServer))]
     internal static class CarSearchPatch
     {
         [HarmonyPrefix]
-        private static void Before(TEFeatureStorage __instance, bool _success, int _lockingPlayerID)
+        private static void Before(TEFeatureStorage __instance, int _lockingPlayerID)
         {
-            if (!_success || __instance.bTouched || CarAlarms.Chance <= 0f || __instance.Parent == null || __instance.Parent.PlayerPlaced)
+            // The same "first search" test vanilla uses to decide whether to fill the loot.
+            ItemStackGrid grid = __instance.itemGrid;
+            if (grid == null || grid.PlayerOwned || grid.Touched || CarAlarms.Chance <= 0f)
             {
                 return;
             }

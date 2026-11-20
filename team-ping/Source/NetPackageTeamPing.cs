@@ -61,11 +61,6 @@ namespace TeamPing
 
             Pings.Show(senderEntityId, position, targetEntityId);
         }
-
-        public override int GetLength()
-        {
-            return 20;
-        }
     }
 
     /// <summary>

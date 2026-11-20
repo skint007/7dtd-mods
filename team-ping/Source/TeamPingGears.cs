@@ -1,4 +1,3 @@
-using System.Globalization;
 using GearsAPI.Settings;
 using GearsAPI.Settings.Global;
 using GearsAPI.Settings.World;
@@ -7,7 +6,7 @@ namespace TeamPing
 {
     /// <summary>
     /// Gears finds this class by scanning the mod's DLL and calls it once the player's settings
-    /// load. ModSettings.xml in the mod folder describes the settings page. With Gears installed,
+    /// load. ModSettings.xml in the mod folder describes the settings page. With Gears 8 installed,
     /// its values replace settings.xml and changes apply as soon as the player hits Apply. Without
     /// Gears nothing calls this, and the copy of GearsAPI.dll in the mod folder only lets the DLL load.
     /// </summary>
@@ -25,10 +24,10 @@ namespace TeamPing
                 return;
             }
 
-            if (category.GetSetting("DurationSeconds") is IGlobalValueSetting duration)
+            if (category.GetSetting("DurationSeconds") is IGlobalValueSetting<int> duration)
             {
-                SetDuration(duration.CurrentValue);
-                duration.OnSettingChanged += (_, value) => SetDuration(value);
+                SetDuration(duration.SettingValue);
+                duration.OnValueChanged += (_, value) => SetDuration(value);
             }
 
             // A dedicated server has no keys to bind.
@@ -38,7 +37,7 @@ namespace TeamPing
                 // Load before handing the action to Gears, which remembers its binding for Cancel.
                 actions.LoadSavedBinding();
                 key.PlayerAction = actions.Ping;
-                key.OnSettingChanged += (_, _) => actions.SaveBinding();
+                key.OnSettingApplied += _ => actions.SaveBinding();
             }
         }
 
@@ -46,9 +45,9 @@ namespace TeamPing
         {
         }
 
-        private static void SetDuration(string value)
+        private static void SetDuration(int seconds)
         {
-            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seconds) && seconds > 0)
+            if (seconds > 0)
             {
                 TeamPingMod.DurationSeconds = seconds;
             }

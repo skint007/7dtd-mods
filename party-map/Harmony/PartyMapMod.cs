@@ -9,7 +9,7 @@ namespace PartyMap
     {
         public void InitMod(Mod mod)
         {
-            Debug.Log("[Party Map] Loading 0.1.0");
+            Debug.Log("[Party Map] Loading 0.1.1");
             new Harmony("com.skint007.partymap").PatchAll(Assembly.GetExecutingAssembly());
         }
     }
