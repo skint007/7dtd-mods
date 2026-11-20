@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="Lean" />
+  <DisplayName value="Lean" />
+  <Description value="Lean left and right to peek and shoot around corners. Other players see your body lean." />
+  <Author value="skint007" />
+  <Version value="0.1.0" />
+  <Website value="https://github.com/skint007/7dtd-mods" />
+  <SkipWithAntiCheat value="true" />
+</xml>

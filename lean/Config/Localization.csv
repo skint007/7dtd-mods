@@ -1,0 +1,11 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,KeepLoaded,english
+leanTab,UI,Menu,x,,,General
+leanCategory,UI,Menu,x,,,Lean
+leanLeftKey,UI,Menu,x,,,Lean left
+leanLeftKeyTooltip,UI,Menu,x,,,"Lean left to peek around a corner. Default: Q."
+leanRightKey,UI,Menu,x,,,Lean right
+leanRightKeyTooltip,UI,Menu,x,,,"Lean right to peek around a corner. Default: Z."
+leanToggleMode,UI,Menu,x,,,Toggle lean
+leanToggleModeTooltip,UI,Menu,x,,,"Off: hold a lean key to lean. On: press it to lean, press it again to stand up. Default: Off."
+leanToggleModeOff,UI,Menu,x,,,Off
+leanToggleModeOn,UI,Menu,x,,,On

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Client-side settings. Each player can edit their own copy. With the Gears mod 8.x installed,
+     this file is ignored. Change the settings in Gears' in-game menu instead. -->
+<Lean>
+  <!-- Unity KeyCode names, such as Q, Z, Mouse3, or Alpha5. -->
+  <LeanLeftKey value="Q" />
+  <LeanRightKey value="Z" />
+  <!-- false: hold a key to lean. true: press a key to lean, press it again to stand up. -->
+  <ToggleMode value="false" />
+</Lean>
