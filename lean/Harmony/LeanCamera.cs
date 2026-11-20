@@ -21,8 +21,7 @@ namespace Lean
         // How far the view rolls at full lean, in degrees.
         private const float MaxRoll = 12f;
 
-        // Keeps the camera this far from walls. Smaller than the player's own capsule, so the
-        // cast never starts inside a wall the player is standing against.
+        // Keeps the camera this far from walls.
         private const float WallClearance = 0.2f;
 
         // Layers vanilla's camera collision checks against.
@@ -62,9 +61,14 @@ namespace Lean
                 Vector3 origin = firstPerson
                     ? __instance.Transform.position
                     : controller.SmoothPosition + Vector3.up * (__instance.PositionOffset.y + __instance.AimingPositionOffset.y);
-                if (Physics.SphereCast(origin, WallClearance, side, out RaycastHit hit, MaxOffset, CollisionMask, QueryTriggerInteraction.Ignore))
+
+                // A sphere cast ignores anything the sphere already touches where it starts, and
+                // near the top of the player's capsule a ledge can sit closer than the clearance.
+                // So start one clearance back from the lean side, then subtract that back-off.
+                Vector3 start = origin - side * WallClearance;
+                if (Physics.SphereCast(start, WallClearance, side, out RaycastHit hit, MaxOffset + WallClearance, CollisionMask, QueryTriggerInteraction.Ignore))
                 {
-                    float limit = hit.distance / MaxOffset;
+                    float limit = Mathf.Max(0f, hit.distance - WallClearance) / MaxOffset;
                     current = Mathf.Clamp(current, -limit, limit);
                 }
 
