@@ -69,7 +69,8 @@ namespace Lean
         // updates, so the steps don't show.
         private const float SendInterval = 0.1f;
 
-        // Repeats a held lean this often, so a player who joins or comes into range sees it.
+        // Repeats the lean this often, even when upright, so a player who joins sees it, and a
+        // player who left mid-lean and rejoined doesn't stay tilted on everyone else's screen.
         private const float RepeatInterval = 1f;
 
         private static sbyte lastSent;
@@ -86,7 +87,7 @@ namespace Lean
 
             sbyte value = (sbyte)Mathf.RoundToInt(Mathf.Clamp(lean, -1f, 1f) * Leans.NetScale);
             float now = Time.time;
-            bool due = value != lastSent ? now >= lastSentAt + SendInterval : value != 0 && now >= lastSentAt + RepeatInterval;
+            bool due = now >= lastSentAt + (value != lastSent ? SendInterval : RepeatInterval);
             if (!due)
             {
                 return;

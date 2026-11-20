@@ -49,9 +49,10 @@ namespace Lean
             }
 
             // The tilt only stays put because the animator rewrites the bones every frame. Without
-            // a running animator it would add up frame after frame.
+            // a running animator it would add up frame after frame. While the game is paused no
+            // time passes, the animator doesn't rewrite them, and last frame's tilt is still there.
             Animator animator = model.avatarController != null ? model.avatarController.GetAnimator() : null;
-            if (animator == null || !animator.isActiveAndEnabled || model.boneCatalog == null)
+            if (Time.deltaTime <= 0f || animator == null || !animator.isActiveAndEnabled || model.boneCatalog == null)
             {
                 return;
             }

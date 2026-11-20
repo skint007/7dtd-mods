@@ -38,12 +38,6 @@ namespace Lean
             return value;
         }
 
-        internal static void Remove(int entityId)
-        {
-            targets.Remove(entityId);
-            shown.Remove(entityId);
-        }
-
         internal static void Clear()
         {
             targets.Clear();

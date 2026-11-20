@@ -35,29 +35,12 @@ namespace Lean
 
             new Harmony("com.skint007.lean").PatchAll(Assembly.GetExecutingAssembly());
             ModEvents.GameUpdate.RegisterHandler(OnGameUpdate);
-            ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
             ModEvents.WorldShuttingDown.RegisterHandler(OnWorldShuttingDown);
         }
 
         private static void OnGameUpdate(ref ModEvents.SGameUpdateData _)
         {
             LeanInput.Update();
-        }
-
-        private static void OnGameStartDone(ref ModEvents.SGameStartDoneData _)
-        {
-            World world = GameManager.Instance.World;
-            if (world != null)
-            {
-                world.EntityUnloadedDelegates += OnEntityUnloaded;
-            }
-        }
-
-        // A player who leaves while leaning keeps the same entity ID when they rejoin, so forget
-        // their lean instead of showing it again before their first update.
-        private static void OnEntityUnloaded(Entity entity, EnumRemoveEntityReason _)
-        {
-            Leans.Remove(entity.entityId);
         }
 
         private static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _)
