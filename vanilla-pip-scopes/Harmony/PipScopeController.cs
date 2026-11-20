@@ -123,8 +123,9 @@ namespace VanillaPipScopes
                 return true;
             }
 
-            foreach (ItemValue modification in itemValue.Modifications)
+            for (int i = 0; i < itemValue.ModificationCount; i++)
             {
+                ItemValue modification = itemValue.GetModification(i);
                 if (!(modification?.ItemClass is ItemClassModifier))
                 {
                     continue;

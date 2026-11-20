@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The settings page for the Gears mod (7.x). Gears only reads this when it is installed, and
+<!-- The settings page for the Gears mod (8.x). Gears only reads this when it is installed, and
      CommonSenseGears applies the values. Without Gears, edit settings.xml instead. -->
-<ModSettings>
+<ModSettings version="2">
   <Global>
     <Tab name="General" displayKey="commonSenseTab">
       <Category name="General" displayKey="commonSenseCategory">
-        <Binding name="ShoutKey" displayKey="commonSenseShoutKey" tooltipKey="commonSenseShoutKeyTooltip" />
-        <Slider name="QuipChance" displayKey="commonSenseQuipChance" tooltipKey="commonSenseQuipChanceTooltip" value="50" defaultValue="50">
-          <Property type="incrementalValuesInt" increment="5" minValue="0" maxValue="100" />
+        <Binding name="ShoutKey" displayKey="commonSenseShoutKey">
+          <Description key="commonSenseShoutKeyTooltip" />
+        </Binding>
+        <Slider name="QuipChance" displayKey="commonSenseQuipChance" type="int" defaultValue="50">
+          <Incremental increment="5" minValue="0" maxValue="100" />
+          <Description key="commonSenseQuipChanceTooltip" />
         </Slider>
-        <Slider name="CarAlarmChance" displayKey="commonSenseCarAlarmChance" tooltipKey="commonSenseCarAlarmChanceTooltip" value="20" defaultValue="20">
-          <Property type="incrementalValuesInt" increment="5" minValue="0" maxValue="100" />
+        <Slider name="CarAlarmChance" displayKey="commonSenseCarAlarmChance" type="int" defaultValue="20">
+          <Incremental increment="5" minValue="0" maxValue="100" />
+          <Description key="commonSenseCarAlarmChanceTooltip" />
         </Slider>
       </Category>
     </Tab>

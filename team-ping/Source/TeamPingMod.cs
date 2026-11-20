@@ -21,7 +21,7 @@ namespace TeamPing
 
         public void InitMod(Mod mod)
         {
-            Debug.Log("[Team Ping] Loading 0.2.0");
+            Debug.Log("[Team Ping] Loading 0.3.0");
             if (!GameManager.IsDedicatedServer)
             {
                 Actions = new PingActions();
