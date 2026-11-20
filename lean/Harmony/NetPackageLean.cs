@@ -79,13 +79,14 @@ namespace Lean
         private const float MinRelayInterval = SendInterval / 2f;
 
         private static sbyte lastSent;
-        private static float lastSentAt = float.NegativeInfinity;
+        private static double lastSentAt = double.NegativeInfinity;
 
         // Server side: when each client's lean was last relayed, and the newest value waiting
         // for its turn, if any.
         private struct RelayState
         {
-            public float LastAt;
+            // Double: a float game clock is too coarse for 50 ms after about 12 days of uptime.
+            public double LastAt;
             public bool HasPending;
             public sbyte Pending;
         }
@@ -103,7 +104,7 @@ namespace Lean
             }
 
             sbyte value = (sbyte)Mathf.RoundToInt(Mathf.Clamp(lean, -1f, 1f) * Leans.NetScale);
-            float now = Time.time;
+            double now = Time.timeAsDouble;
             if (now < lastSentAt + (value != lastSent ? SendInterval : RepeatInterval))
             {
                 return;
@@ -137,7 +138,7 @@ namespace Lean
         /// </summary>
         internal static void RelayFromClient(int entityId, sbyte lean)
         {
-            float now = Time.time;
+            double now = Time.timeAsDouble;
             if (relays.TryGetValue(entityId, out RelayState state) && now < state.LastAt + MinRelayInterval)
             {
                 state.HasPending = true;
@@ -153,7 +154,7 @@ namespace Lean
         /// <summary>Server side, every frame: relays waiting leans whose turn has come.</summary>
         internal static void FlushPending()
         {
-            float now = Time.time;
+            double now = Time.timeAsDouble;
             foreach (KeyValuePair<int, RelayState> entry in relays)
             {
                 if (entry.Value.HasPending && now >= entry.Value.LastAt + MinRelayInterval)
@@ -185,7 +186,7 @@ namespace Lean
         internal static void Clear()
         {
             lastSent = 0;
-            lastSentAt = float.NegativeInfinity;
+            lastSentAt = double.NegativeInfinity;
             relays.Clear();
         }
     }

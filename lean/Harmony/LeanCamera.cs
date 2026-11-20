@@ -21,8 +21,10 @@ namespace Lean
         // How far the view rolls at full lean, in degrees.
         private const float MaxRoll = 12f;
 
-        // Keeps the camera this far from walls.
-        private const float WallClearance = 0.2f;
+        // Keeps the camera at least this far from walls, more when the near plane is wider than
+        // that, as on ultrawide screens at a high field of view.
+        private const float MinWallClearance = 0.2f;
+        private const float NearPlaneMargin = 0.02f;
 
         // Layers vanilla's camera collision checks against.
         private const int CollisionMask = 1082195968;
@@ -67,16 +69,17 @@ namespace Lean
                 // So start one clearance back from the lean side and subtract that back-off. An
                 // angled ledge can still touch the backed-off sphere, so a ray along the lean line
                 // backs it up: a ray starts at a point and can't begin inside anything.
-                float reach = MaxOffset + WallClearance;
+                float clearance = firstPerson ? Clearance(player.playerCamera) : MinWallClearance;
+                float reach = MaxOffset + clearance;
                 float clear = reach;
-                if (Physics.SphereCast(origin - side * WallClearance, WallClearance, side, out RaycastHit sphereHit, reach, CollisionMask, QueryTriggerInteraction.Ignore))
+                if (Physics.SphereCast(origin - side * clearance, clearance, side, out RaycastHit sphereHit, reach, CollisionMask, QueryTriggerInteraction.Ignore))
                 {
-                    clear = sphereHit.distance - WallClearance;
+                    clear = sphereHit.distance - clearance;
                 }
 
                 if (Physics.Raycast(origin, side, out RaycastHit rayHit, reach, CollisionMask, QueryTriggerInteraction.Ignore))
                 {
-                    clear = Mathf.Min(clear, rayHit.distance - WallClearance);
+                    clear = Mathf.Min(clear, rayHit.distance - clearance);
                 }
 
                 float limit = Mathf.Clamp01(clear / MaxOffset);
@@ -94,6 +97,22 @@ namespace Lean
 
             Current = current;
             LeanSync.Update(player, current);
+        }
+
+        // How far the camera has to stay from walls so no corner of its near plane, however the
+        // roll turns it, reaches into one.
+        private static float Clearance(Camera camera)
+        {
+            if (camera == null)
+            {
+                return MinWallClearance;
+            }
+
+            float near = camera.nearClipPlane;
+            float halfHeight = near * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float halfWidth = halfHeight * camera.aspect;
+            float corner = Mathf.Sqrt(near * near + halfHeight * halfHeight + halfWidth * halfWidth);
+            return Mathf.Max(MinWallClearance, corner + NearPlaneMargin);
         }
 
         internal static void Clear()
