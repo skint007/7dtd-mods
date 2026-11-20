@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Scripting;
@@ -50,7 +51,7 @@ namespace Lean
                 // A connection that hasn't spawned a player yet has no entity to lean.
                 if (Sender != null && Sender.entityId != -1)
                 {
-                    LeanSync.Relay(Sender.entityId, lean);
+                    LeanSync.RelayFromClient(Sender.entityId, lean);
                 }
 
                 return;
@@ -73,8 +74,14 @@ namespace Lean
         // player who left mid-lean and rejoined doesn't stay tilted on everyone else's screen.
         private const float RepeatInterval = 1f;
 
+        // Half the client's send interval, so network jitter rarely drops an honest update.
+        private const float MinRelayInterval = SendInterval / 2f;
+
         private static sbyte lastSent;
         private static float lastSentAt = float.NegativeInfinity;
+
+        // Server side: when each client's lean was last relayed.
+        private static readonly Dictionary<int, float> lastRelayedAt = new Dictionary<int, float>();
 
         /// <summary>Called every frame with the local player's lean, from -1 to 1.</summary>
         internal static void Update(EntityPlayerLocal player, float lean)
@@ -105,6 +112,23 @@ namespace Lean
             }
         }
 
+        /// <summary>
+        /// Server side: relays a client's lean, dropping updates that come faster than an
+        /// unmodified client sends them, so a broken or modified client can't flood everyone
+        /// else. The client repeats its lean every second, which repairs a dropped final value.
+        /// </summary>
+        internal static void RelayFromClient(int entityId, sbyte lean)
+        {
+            float now = Time.time;
+            if (lastRelayedAt.TryGetValue(entityId, out float last) && now < last + MinRelayInterval)
+            {
+                return;
+            }
+
+            lastRelayedAt[entityId] = now;
+            Relay(entityId, lean);
+        }
+
         /// <summary>Server side: shows a player's lean to the host and forwards it to every other client.</summary>
         internal static void Relay(int entityId, sbyte lean)
         {
@@ -119,6 +143,7 @@ namespace Lean
         {
             lastSent = 0;
             lastSentAt = float.NegativeInfinity;
+            lastRelayedAt.Clear();
         }
     }
 }

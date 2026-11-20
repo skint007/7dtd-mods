@@ -55,11 +55,14 @@ namespace Lean
                 float yaw = firstPerson ? __instance.m_Yaw : player.rotation.y;
                 Vector3 side = Quaternion.Euler(0f, yaw, 0f) * Vector3.right * Mathf.Sign(current);
 
-                // Stop at walls. Cast from the head, where the first-person camera sits, so the
-                // check is the same in both views. Clamping the lean itself, not just the camera,
-                // keeps the body other players see out of the wall too.
-                Vector3 head = controller.SmoothPosition + Vector3.up * (__instance.PositionOffset.y + __instance.AimingPositionOffset.y);
-                if (Physics.SphereCast(head, WallClearance, side, out RaycastHit hit, MaxOffset, CollisionMask, QueryTriggerInteraction.Ignore))
+                // Stop at walls. In first person, cast from the camera itself, after vanilla has
+                // lowered it under low ceilings. In third person, cast from the head. Clamping the
+                // lean itself, not just the camera, keeps the body other players see out of the
+                // wall too.
+                Vector3 origin = firstPerson
+                    ? __instance.Transform.position
+                    : controller.SmoothPosition + Vector3.up * (__instance.PositionOffset.y + __instance.AimingPositionOffset.y);
+                if (Physics.SphereCast(origin, WallClearance, side, out RaycastHit hit, MaxOffset, CollisionMask, QueryTriggerInteraction.Ignore))
                 {
                     float limit = hit.distance / MaxOffset;
                     current = Mathf.Clamp(current, -limit, limit);

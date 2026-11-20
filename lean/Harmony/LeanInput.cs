@@ -17,30 +17,59 @@ namespace Lean
         {
             LeanActions actions = LeanMod.Actions;
             EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
-            if (actions == null || player == null || !CanLean(player))
+            if (actions == null || player == null)
             {
                 Clear();
                 return;
             }
 
-            if (actions.Left.WasPressed)
+            // Vanilla turns the camera off while you're dead, which stops LeanCamera. Stand up
+            // and tell everyone here instead, so you don't respawn leaning on their screens.
+            if (player.IsDead())
             {
-                latched = LeanMod.ToggleMode && latched == -1 ? 0 : -1;
+                Clear();
+                LeanCamera.Clear();
+                LeanSync.Update(player, 0f);
+                return;
             }
 
-            if (actions.Right.WasPressed)
-            {
-                latched = LeanMod.ToggleMode && latched == 1 ? 0 : 1;
-            }
-
+            bool canLean = CanLean(player);
             if (LeanMod.ToggleMode)
             {
+                if (!canLean)
+                {
+                    Clear();
+                    return;
+                }
+
+                if (actions.Left.WasPressed)
+                {
+                    latched = latched == -1 ? 0 : -1;
+                }
+
+                if (actions.Right.WasPressed)
+                {
+                    latched = latched == 1 ? 0 : 1;
+                }
+
                 Target = latched;
                 return;
             }
 
-            bool left = actions.Left.IsPressed;
-            bool right = actions.Right.IsPressed;
+            // Hold mode keeps tracking the last key pressed while leaning is blocked, so holding
+            // both keys through a reload resumes toward the right side.
+            if (actions.Left.WasPressed)
+            {
+                latched = -1;
+            }
+
+            if (actions.Right.WasPressed)
+            {
+                latched = 1;
+            }
+
+            bool left = canLean && actions.Left.IsPressed;
+            bool right = canLean && actions.Right.IsPressed;
             Target = left && right ? latched : left ? -1 : right ? 1 : 0;
         }
 
@@ -55,8 +84,7 @@ namespace Lean
         // once it ends if the key is still held. In toggle mode you stay upright.
         private static bool CanLean(EntityPlayerLocal player)
         {
-            return !player.IsDead() &&
-                   player.AttachedToEntity == null &&
+            return player.AttachedToEntity == null &&
                    !player.isLadderAttached &&
                    !player.isSwimming &&
                    !player.MovementRunning &&
