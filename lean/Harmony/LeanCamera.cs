@@ -64,33 +64,37 @@ namespace Lean
                     ? __instance.Transform.position
                     : controller.SmoothPosition + Vector3.up * (__instance.PositionOffset.y + __instance.AimingPositionOffset.y);
 
+                // Cast along the path a full lean moves the camera: sideways and slightly down.
+                Vector3 fullMove = side * MaxOffset + Vector3.down * MaxDrop;
+                float moveLength = fullMove.magnitude;
+                Vector3 path = fullMove / moveLength;
+
                 // A sphere cast ignores anything the sphere already touches where it starts, and
                 // near the top of the player's capsule a ledge can sit closer than the clearance.
-                // So start one clearance back from the lean side and subtract that back-off. An
-                // angled ledge can still touch the backed-off sphere, so a ray along the lean line
+                // So start one clearance back along the path and subtract that back-off. An
+                // angled ledge can still touch the backed-off sphere, so a ray along the path
                 // backs it up: a ray starts at a point and can't begin inside anything.
                 float clearance = firstPerson ? Clearance(player.playerCamera) : MinWallClearance;
-                float reach = MaxOffset + clearance;
+                float reach = moveLength + clearance;
                 float clear = reach;
-                if (Physics.SphereCast(origin - side * clearance, clearance, side, out RaycastHit sphereHit, reach, CollisionMask, QueryTriggerInteraction.Ignore))
+                if (Physics.SphereCast(origin - path * clearance, clearance, path, out RaycastHit sphereHit, reach, CollisionMask, QueryTriggerInteraction.Ignore))
                 {
                     clear = sphereHit.distance - clearance;
                 }
 
-                if (Physics.Raycast(origin, side, out RaycastHit rayHit, reach, CollisionMask, QueryTriggerInteraction.Ignore))
+                if (Physics.Raycast(origin, path, out RaycastHit rayHit, reach, CollisionMask, QueryTriggerInteraction.Ignore))
                 {
                     clear = Mathf.Min(clear, rayHit.distance - clearance);
                 }
 
-                float limit = Mathf.Clamp01(clear / MaxOffset);
+                float limit = Mathf.Clamp01(clear / moveLength);
                 current = Mathf.Clamp(current, -limit, limit);
 
                 // In third person only the body leans. The camera stays where vanilla put it.
                 if (firstPerson)
                 {
                     Transform camera = __instance.Transform;
-                    float amount = Mathf.Abs(current);
-                    camera.position += side * (amount * MaxOffset) + Vector3.down * (amount * MaxDrop);
+                    camera.position += fullMove * Mathf.Abs(current);
                     camera.rotation = Quaternion.AngleAxis(-current * MaxRoll, camera.forward) * camera.rotation;
                 }
             }
