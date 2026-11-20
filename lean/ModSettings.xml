@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings page for the Gears mod (8.x). Gears only reads this when it is installed, and
+     LeanGears applies the values. Without Gears, edit settings.xml instead. -->
+<ModSettings version="2">
+  <Global>
+    <Tab name="General" displayKey="leanTab">
+      <Category name="General" displayKey="leanCategory">
+        <Binding name="LeanLeftKey" displayKey="leanLeftKey">
+          <Description key="leanLeftKeyTooltip" />
+        </Binding>
+        <Binding name="LeanRightKey" displayKey="leanRightKey">
+          <Description key="leanRightKeyTooltip" />
+        </Binding>
+        <Switch name="ToggleMode" displayKey="leanToggleMode" type="string" defaultValue="Off">
+          <Buttons left="Off" right="On" />
+          <LocalizationPrefix prefix="leanToggleMode" />
+          <Description key="leanToggleModeTooltip" />
+        </Switch>
+      </Category>
+    </Tab>
+  </Global>
+</ModSettings>

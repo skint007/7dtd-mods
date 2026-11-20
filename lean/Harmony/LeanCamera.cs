@@ -1,0 +1,87 @@
+using HarmonyLib;
+using UnityEngine;
+
+namespace Lean
+{
+    /// <summary>
+    /// Leans the local player's first-person camera. Vanilla rebuilds the camera's position and
+    /// rotation from scratch in every LateUpdate, so this postfix slides and rolls it on top of
+    /// that each frame without the offsets adding up. The first-person arms and the gun hang
+    /// under the camera and lean with it, and shots come from the camera, so you can shoot from
+    /// the lean too. In third person the camera stays put and only the body leans. Also sends the
+    /// lean to other players through <see cref="LeanSync"/>.
+    /// </summary>
+    [HarmonyPatch(typeof(vp_FPCamera), nameof(vp_FPCamera.LateUpdate))]
+    internal static class LeanCamera
+    {
+        // How far the head slides sideways and drops at full lean, in metres.
+        private const float MaxOffset = 0.3f;
+        private const float MaxDrop = 0.06f;
+
+        // How far the view rolls at full lean, in degrees.
+        private const float MaxRoll = 12f;
+
+        // Keeps the camera this far from walls. Smaller than the player's own capsule, so the
+        // cast never starts inside a wall the player is standing against.
+        private const float WallClearance = 0.2f;
+
+        // Layers vanilla's camera collision checks against.
+        private const int CollisionMask = 1082195968;
+
+        /// <summary>
+        /// The local player's lean after easing and walls: -1 is a full lean left, 1 a full lean
+        /// right. <see cref="LeanBody"/> tilts the player's own model by it in third person.
+        /// </summary>
+        internal static float Current { get; private set; }
+
+        [HarmonyPostfix]
+        private static void Postfix(vp_FPCamera __instance)
+        {
+            vp_FPController controller = __instance.FPController;
+            EntityPlayerLocal player = controller != null ? controller.localPlayer : null;
+            if (player == null)
+            {
+                return;
+            }
+
+            // Vanilla leaves the camera alone in these cases, so there is no fresh pose to lean.
+            bool canLean = controller.enabled && !__instance.Locked3rdPerson && player.AttachedToEntity == null;
+            int target = canLean ? LeanInput.Target : 0;
+            float current = Mathf.MoveTowards(Current, target, Time.deltaTime / Leans.LeanSeconds);
+
+            if (canLean && current != 0f)
+            {
+                bool firstPerson = player.bFirstPersonView;
+                float yaw = firstPerson ? __instance.m_Yaw : player.rotation.y;
+                Vector3 side = Quaternion.Euler(0f, yaw, 0f) * Vector3.right * Mathf.Sign(current);
+
+                // Stop at walls. Cast from the head, where the first-person camera sits, so the
+                // check is the same in both views. Clamping the lean itself, not just the camera,
+                // keeps the body other players see out of the wall too.
+                Vector3 head = controller.SmoothPosition + Vector3.up * (__instance.PositionOffset.y + __instance.AimingPositionOffset.y);
+                if (Physics.SphereCast(head, WallClearance, side, out RaycastHit hit, MaxOffset, CollisionMask, QueryTriggerInteraction.Ignore))
+                {
+                    float limit = hit.distance / MaxOffset;
+                    current = Mathf.Clamp(current, -limit, limit);
+                }
+
+                // In third person only the body leans. The camera stays where vanilla put it.
+                if (firstPerson)
+                {
+                    Transform camera = __instance.Transform;
+                    float amount = Mathf.Abs(current);
+                    camera.position += side * (amount * MaxOffset) + Vector3.down * (amount * MaxDrop);
+                    camera.rotation = Quaternion.AngleAxis(-current * MaxRoll, camera.forward) * camera.rotation;
+                }
+            }
+
+            Current = current;
+            LeanSync.Update(player, current);
+        }
+
+        internal static void Clear()
+        {
+            Current = 0f;
+        }
+    }
+}

@@ -1,0 +1,123 @@
+using System.IO;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+namespace Lean
+{
+    /// <summary>
+    /// Carries one player's lean. Client to server: the client's own lean. Server to client:
+    /// another player's lean to show on their model. The server always uses the connection's
+    /// entity as the sender, so a client can only lean itself.
+    /// </summary>
+    [Preserve]
+    public class NetPackageLean : NetPackage
+    {
+        private int entityId;
+        private sbyte lean;
+
+        public NetPackageLean Setup(int _entityId, sbyte _lean)
+        {
+            entityId = _entityId;
+            lean = _lean;
+            return this;
+        }
+
+        public override void read(PooledBinaryReader _reader)
+        {
+            entityId = _reader.ReadInt32();
+            lean = _reader.ReadSByte();
+        }
+
+        public override void write(PooledBinaryWriter _writer)
+        {
+            base.write(_writer);
+            // The game's writer adds Span overloads the net48 reference assemblies lack; resolving
+            // against BinaryWriter still dispatches to the game's overrides.
+            BinaryWriter writer = _writer;
+            writer.Write(entityId);
+            writer.Write(lean);
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            if (_world == null)
+            {
+                return;
+            }
+
+            if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+            {
+                // A connection that hasn't spawned a player yet has no entity to lean.
+                if (Sender != null && Sender.entityId != -1)
+                {
+                    LeanSync.Relay(Sender.entityId, lean);
+                }
+
+                return;
+            }
+
+            Leans.Set(entityId, lean);
+        }
+    }
+
+    /// <summary>
+    /// Sends the local player's lean to everyone else, and relays clients' leans on the server.
+    /// </summary>
+    internal static class LeanSync
+    {
+        // Sends at most this often while the lean is moving. Other players' models ease between
+        // updates, so the steps don't show.
+        private const float SendInterval = 0.1f;
+
+        // Repeats a held lean this often, so a player who joins or comes into range sees it.
+        private const float RepeatInterval = 1f;
+
+        private static sbyte lastSent;
+        private static float lastSentAt = float.NegativeInfinity;
+
+        /// <summary>Called every frame with the local player's lean, from -1 to 1.</summary>
+        internal static void Update(EntityPlayerLocal player, float lean)
+        {
+            ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
+            if (connections == null || connections.IsSinglePlayer)
+            {
+                return;
+            }
+
+            sbyte value = (sbyte)Mathf.RoundToInt(Mathf.Clamp(lean, -1f, 1f) * Leans.NetScale);
+            float now = Time.time;
+            bool due = value != lastSent ? now >= lastSentAt + SendInterval : value != 0 && now >= lastSentAt + RepeatInterval;
+            if (!due)
+            {
+                return;
+            }
+
+            lastSent = value;
+            lastSentAt = now;
+            if (connections.IsServer)
+            {
+                Relay(player.entityId, value);
+            }
+            else
+            {
+                connections.SendToServer(NetPackageManager.GetPackage<NetPackageLean>().Setup(player.entityId, value));
+            }
+        }
+
+        /// <summary>Server side: shows a player's lean to the host and forwards it to every other client.</summary>
+        internal static void Relay(int entityId, sbyte lean)
+        {
+            Leans.Set(entityId, lean);
+            SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(
+                NetPackageManager.GetPackage<NetPackageLean>().Setup(entityId, lean),
+                _onlyClientsAttachedToAnEntity: true,
+                _allButAttachedToEntityId: entityId);
+        }
+
+        internal static void Clear()
+        {
+            lastSent = 0;
+            lastSentAt = float.NegativeInfinity;
+        }
+    }
+}
