@@ -22,7 +22,7 @@ You can change both lean keys and turn on toggle mode. Each player's settings on
 
 ## Status
 
-Built for game v3.4 and Gears 8. Untested in-game. The lean distance, camera roll, and body tilt are first guesses that may need tuning.
+Built for game v3.4 and Gears 8. Tested in-game in single player, including the first-person lean and the third-person body tilt. Multiplayer sync and whether other players can hit a leaning player's head and chest are untested.
 
 ## Installation
 

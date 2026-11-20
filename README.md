@@ -12,7 +12,7 @@ Mods for 7 Days to Die.
 | [`party-map`](party-map) | tested in-game | Party members who are online share the map they uncover. |
 | [`common-sense`](common-sense) | untested in-game | Horns, shouts, and car alarms attract zombies, your character yells one-liners after some takedowns, and zombies and animals hunt each other. |
 | [`ammo-crates`](ammo-crates) | untested in-game | Pack 1000 loose rounds into a crate and open it to get them back. |
-| [`lean`](lean) | untested in-game | Lean left and right to peek and shoot around corners. Other players see your body lean. |
+| [`lean`](lean) | tested in single player | Lean left and right to peek and shoot around corners. Other players see your body lean. |
 
 ## Installing
 
