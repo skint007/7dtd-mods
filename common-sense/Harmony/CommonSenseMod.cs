@@ -26,7 +26,7 @@ namespace CommonSense
 
         public void InitMod(Mod mod)
         {
-            Debug.Log("[Common Sense] Loading 0.4.0");
+            Debug.Log("[Common Sense] Loading 0.5.0");
             if (!GameManager.IsDedicatedServer)
             {
                 Actions = new ShoutActions();

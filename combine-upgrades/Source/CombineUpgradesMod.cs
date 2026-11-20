@@ -8,7 +8,7 @@ namespace CombineUpgrades
     {
         public void InitMod(Mod mod)
         {
-            Debug.Log("[Combine Upgrades] Loading 1.0.0");
+            Debug.Log("[Combine Upgrades] Loading 1.0.1");
             new Harmony("com.skint007.combineupgrades").PatchAll(Assembly.GetExecutingAssembly());
         }
     }

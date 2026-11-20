@@ -4,7 +4,7 @@
   <DisplayName value="Team Ping" />
   <Description value="Ping what you're looking at. Party members see the marker in the world, on the compass, and on the map." />
   <Author value="skint007" />
-  <Version value="0.2.0" />
+  <Version value="0.3.0" />
   <Website value="https://github.com/skint007/7dtd-mods" />
   <SkipWithAntiCheat value="true" />
 </xml>

@@ -16,7 +16,7 @@ namespace CombineUpgrades
         {
             ItemClass itemClass = item.ItemClass;
             if (itemClass == null || !itemClass.HasQuality || !itemClass.ShowQualityBar || itemClass is ItemClassArmor
-                || item.HasModSlots || (item.CosmeticMods?.Length ?? 0) != 0
+                || item.HasModSlots || item.CosmeticModCount != 0
                 || item.Quality >= ItemClass.MaxQualityTier)
             {
                 return false;
