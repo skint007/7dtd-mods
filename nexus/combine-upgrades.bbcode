@@ -1,0 +1,67 @@
+Name: Combine Upgrades
+Version: 1.0.1
+Category: Gameplay
+Requirements: EAC disabled
+Summary (350 max):
+Combine two of the same mod, workstation tool, car battery, or solar cell at the same level to make one a level higher. Two Fuel Saver 1s make a Fuel Saver 2. Weapons, tools, and armor keep the vanilla combine.
+
+==================== DESCRIPTION ====================
+
+[size=5][b]Combine Upgrades[/b][/size]
+
+The combine station can now level up items that have a level but no gear stats. Put two of the same item at the same level in the station and you get one item a level higher.
+
+[table]
+[tr][th]Inputs[/th][th]Result[/th][/tr]
+[tr][td]Fuel Saver mod 1 + Fuel Saver mod 1[/td][td]Fuel Saver mod 2[/td][/tr]
+[tr][td]Cooking Pot 3 + Cooking Pot 3[/td][td]Cooking Pot 4[/td][/tr]
+[tr][td]Car Battery 5 + Car Battery 5[/td][td]Car Battery 6[/td][/tr]
+[/table]
+
+[size=4][b]What it works on[/b][/size]
+
+[list]
+[*]Every mod with levels, such as Fuel Saver, Magazine Extender, Tempered Blade, Insulated Liners, and Fuel Tanks.
+[*]Cooking Pot, Cooking Grill, Bellows, and Anvil.
+[*]Car Batteries and Solar Cells.
+[/list]
+
+Weapons, tools, armor, and clothing keep the vanilla combine, which merges the best stats of two items. Mods that show no level, such as the Drone Medic Mod, are left alone.
+
+The rule is general: any item that shows a level, isn't armor, has no use action, and has no mod slots is included. Items of that kind added by other mods work too.
+
+[size=4][b]Rules[/b][/size]
+
+[list]
+[*]Both items must be the same level. Mismatched levels show a tooltip and give no result.
+[*]Level 6 is the cap. A pair that includes a level 6 item gets the vanilla combine, which can still restore durability but never raises the level.
+[*]The upgraded item keeps the remaining durability of both inputs added together, up to the new level's maximum. Two worn batteries make a worn upgraded battery.
+[*]If the server's Repair Method option is Repair Only or None, the upgraded item keeps the higher durability of the two instead, the same as the vanilla combine.
+[/list]
+
+[size=4][b]Installation[/b][/size]
+
+Install on the [b]server and every client[/b]. EAC must be disabled.
+
+[list=1]
+[*]Extract the [font=Courier New]combine-upgrades[/font] folder into [font=Courier New]<game>/Mods/[/font].
+[*]Do the same on the server and on each player's game.
+[/list]
+
+Combining happens on the player's game, so a player without the mod gets the vanilla combine.
+
+[size=4][b]Compatibility[/b][/size]
+
+[list]
+[*]Built for 7 Days to Die v3.x.
+[*]Uses Harmony through the game's bundled [font=Courier New]0_TFP_Harmony[/font]. Other mods that change the combine station could conflict.
+[*]Doesn't change items, recipes, loot, or progression. Safe to add to or remove from an existing save.
+[/list]
+
+[size=4][b]Status[/b][/size]
+
+Tested in-game.
+
+[size=4][b]Source[/b][/size]
+
+Source code: [url=https://github.com/skint007/7dtd-mods]github.com/skint007/7dtd-mods[/url]

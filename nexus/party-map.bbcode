@@ -1,0 +1,52 @@
+Name: Party Map
+Version: 0.1.1
+Category: Gameplay
+Requirements: EAC disabled
+Summary (350 max):
+Party members who are online share the map they uncover. When anyone in your party explores, the same area appears on everyone's map, and it stays there after the party splits up. Server-side only.
+
+==================== DESCRIPTION ====================
+
+[size=5][b]Party Map[/b][/size]
+
+Party members who are online share the map they uncover. When one member reveals part of the map, the same area appears on the map of every other member who's online.
+
+Shared areas are saved into each member's own map, so they stay after the party splits up.
+
+[size=4][b]How sharing works[/b][/size]
+
+Sharing happens live, as you move.
+
+[list]
+[*]Map you uncovered before joining the party isn't sent to the others.
+[*]If you're offline while your party explores, you don't get that area when you come back. It's only shared if someone walks through it again while you're online.
+[/list]
+
+[size=4][b]Installation[/b][/size]
+
+[list=1]
+[*]Extract the [font=Courier New]party-map[/font] folder into [font=Courier New]<game>/Mods/[/font] on the server, or on the host's game for a hosted game.
+[*]Launch with EAC disabled.
+[/list]
+
+The server does the sharing and sends the map with the game's own map packet, so clients shouldn't need the mod. This hasn't been tested yet, so if a client without the mod has trouble, install it on the client too.
+
+[size=4][b]Performance[/b][/size]
+
+An area a member already has isn't sent again, so walking together costs nothing extra. A member exploring alone sends about 4.5 KB per chunk crossed, before compression.
+
+[size=4][b]Compatibility[/b][/size]
+
+[list]
+[*]Built for 7 Days to Die v3.x.
+[*]Uses Harmony through the game's bundled [font=Courier New]0_TFP_Harmony[/font].
+[*]Doesn't change items, recipes, loot, or progression. Safe to add to an existing save.
+[/list]
+
+[size=4][b]Status[/b][/size]
+
+Tested in-game on v3.x.
+
+[size=4][b]Source[/b][/size]
+
+Source code: [url=https://github.com/skint007/7dtd-mods]github.com/skint007/7dtd-mods[/url]

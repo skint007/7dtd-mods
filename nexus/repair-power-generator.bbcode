@@ -1,0 +1,75 @@
+Name: Repair Power Generator
+Version: 1.0.1
+Category: Items
+Requirements: None. Pure XML, works with EAC
+Summary (350 max):
+Those dead generators in Restore Power POIs? Now you can fix them. Craft a Generator Repair Kit, hit the generator with a claw hammer or nailgun, and it becomes a working generator you can fuel and wire up. Server-side XML, works with EAC.
+
+==================== DESCRIPTION ====================
+
+[size=5][b]Repair Power Generator[/b][/size]
+
+Adds a [b]Generator Repair Kit[/b] that turns the dead generators in Restore Power POIs into working generators you can wire up.
+
+[size=4][b]How it works[/b][/size]
+
+121 vanilla POIs have a generator for the Restore Power quest. Outside the quest, those generators do nothing.
+
+With a repair kit in your inventory, hit one with a [b]claw hammer or nailgun[/b], the same way you upgrade a wood frame. It becomes a working generator you can open, fuel, and run wires from.
+
+[table]
+[tr][th][/th][th]Small[/th][th]Large[/th][/tr]
+[tr][td]Kits used[/td][td]1[/td][td]2[/td][/tr]
+[tr][td]Hits to convert[/td][td]8[/td][td]16[/td][/tr]
+[tr][td]Max fuel[/td][td]1000[/td][td]2000[/td][/tr]
+[tr][td]Output per engine[/td][td]100 W[/td][td]200 W[/td][/tr]
+[/table]
+
+Both hold six engines, run on gas, and scale output with engine quality, like a craftable generator bank. The stone axe doesn't work. You need at least a claw hammer.
+
+[size=4][b]Getting the kit[/b][/size]
+
+Read the [b]Generator Repair Kit Schematic[/b], then craft the kit at a workbench from:
+
+[list]
+[*]15 forged iron
+[*]15 mechanical parts
+[*]20 electrical parts
+[*]5 duct tape
+[/list]
+
+The schematic shows up in early general schematic loot and is common in electrical loot. Check Mo' Power crates and service trucks. Traders can stock it too. Salvaging with a wrench doesn't drop it.
+
+[size=4][b]Things to know[/b][/size]
+
+[list]
+[*][b]Not portable.[/b] The generator stays where the POI put it and can't be picked up.
+[*][b]Repair damaged generators first.[/b] If the generator is damaged, hitting it repairs it before it can be converted.
+[*][b]Restore Power quests reset it.[/b] Taking a Restore Power quest at that POI turns it back into a dead generator. That's the normal POI reset, and the mod can't prevent it.
+[/list]
+
+[size=4][b]Installation[/b][/size]
+
+Extract the [font=Courier New]repair-power-generator[/font] folder into [font=Courier New]<game>/Mods/[/font]. For multiplayer, install it on the server only. Clients don't need it.
+
+Pure XML modlet. Works with EAC on.
+
+[size=4][b]Updating from 1.0.0[/b][/size]
+
+1.0.1 makes the schematic easier to find. Replace the mod folder and restart the game or server.
+
+[size=4][b]Compatibility[/b][/size]
+
+[list]
+[*]Works on 7 Days to Die v3.4. Originally built for V2.x.
+[*]Mods that change the quest generator blocks or the claw hammer and nailgun upgrade lists could conflict.
+[*]Safe to add to an existing save.
+[/list]
+
+[size=4][b]Status[/b][/size]
+
+Tested in-game on v3.x. Please report problems in the Bugs tab.
+
+[size=4][b]Source[/b][/size]
+
+Source code: [url=https://github.com/skint007/7dtd-mods]github.com/skint007/7dtd-mods[/url]
