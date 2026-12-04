@@ -1,0 +1,17 @@
+<configs>
+  <!-- Headshots hit harder and everything else hits softer.
+
+       ItemActionAttack.Hit tags each hit on a living entity with the body part it landed on:
+       "head", "upperbody" (chest and arms), or "lowerbody" (legs). Those tags are passed to
+       the attacker's DamageModifier and HeadshotDamageModifier, so these effects only apply
+       when a player is the attacker. playerFemale extends playerMale and inherits them.
+
+       Both values come from cvars that Harmony/CombatDamage.cs writes on the attacking player
+       from the Gears settings (defaults: 3x headshots, 75% body hits). The cvars hold the
+       difference from vanilla, and an unset cvar is 0, which leaves vanilla damage. Perks add
+       on top. The world's Headshot Multiplier sandbox option still multiplies headshots. -->
+  <append xpath="/entity_classes/entity_class[@name='playerMale']/effect_group[1]">
+    <passive_effect name="HeadshotDamageModifier" operation="perc_add" value="@.cgHeadshotBonus" tags="head"/>
+    <passive_effect name="DamageModifier" operation="perc_add" value="@.cgBodyBonus" tags="upperbody,lowerbody"/>
+  </append>
+</configs>

@@ -1,0 +1,6 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,KeepLoaded,english
+cgCombatCategory,UI,Menu,x,,,Combat
+cgHeadshotDamage,UI,Menu,x,,,Headshot damage
+cgHeadshotDamageTooltip,UI,Menu,x,,,"Damage of a player's headshot compared with a normal hit. Vanilla is 2x. Headshot perks add on top. Default: 3x."
+cgBodyDamage,UI,Menu,x,,,Body damage
+cgBodyDamageTooltip,UI,Menu,x,,,"Damage of a player's chest, arm, and leg hits. Vanilla is 100%. Damage perks add on top. Default: 75%."

@@ -13,6 +13,7 @@ Mods for 7 Days to Die.
 | [`common-sense`](common-sense) | untested in-game | Horns, shouts, and car alarms attract zombies, your character yells one-liners after some takedowns, and zombies and animals hunt each other. |
 | [`ammo-crates`](ammo-crates) | untested in-game | Pack 1000 loose rounds into a crate and open it to get them back. |
 | [`lean`](lean) | tested in single player | Lean left and right to peek and shoot around corners. Other players see your body lean. |
+| [`contested-ground`](contested-ground) | early, untested in-game | Factions replace traders and fight over the map. So far: random blood moons with smaller hordes, and headshots that hit harder than body shots. |
 
 ## Installing
 
