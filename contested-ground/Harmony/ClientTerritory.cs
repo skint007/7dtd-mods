@@ -1,0 +1,127 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+namespace ContestedGround
+{
+    /// <summary>What a client knows about one base.</summary>
+    internal struct BaseView
+    {
+        internal int Id;
+        internal Vector3 Center;
+        internal float Radius;
+        internal Faction Owner;
+        internal float Strength;
+
+        internal bool Contains(Vector3 pos, float margin = 0f)
+        {
+            float dx = Center.x - pos.x;
+            float dz = Center.z - pos.z;
+            return dx * dx + dz * dz <= (Radius + margin) * (Radius + margin);
+        }
+
+        internal string Label => Owner != null ? $"{Owner.Name} base ({Mathf.RoundToInt(Strength)}%)" : "Fallen base, open to claim";
+    }
+
+    /// <summary>
+    /// The client's copy of the bases, sent by the server whenever they change and when the
+    /// player spawns. Used for map markers and trader prices. On a host or single player game
+    /// the server fills it directly.
+    /// </summary>
+    internal static class ClientTerritory
+    {
+        internal static readonly List<BaseView> Bases = new List<BaseView>();
+
+        internal static void Set(List<BaseView> bases)
+        {
+            Bases.Clear();
+            Bases.AddRange(bases);
+            if (!GameManager.IsDedicatedServer)
+            {
+                BaseMarkers.Refresh();
+            }
+        }
+
+        /// <summary>The base containing a position, such as a trader's, allowing a margin.</summary>
+        internal static BaseView? At(Vector3 pos, float margin = 0f)
+        {
+            foreach (BaseView b in Bases)
+            {
+                if (b.Contains(pos, margin))
+                {
+                    return b;
+                }
+            }
+
+            return null;
+        }
+
+        internal static void Clear()
+        {
+            Bases.Clear();
+            if (!GameManager.IsDedicatedServer)
+            {
+                BaseMarkers.Clear();
+            }
+        }
+    }
+
+    /// <summary>Server to client: the full list of bases.</summary>
+    [Preserve]
+    public class NetPackageCgBases : NetPackage
+    {
+        private readonly List<BaseView> bases = new List<BaseView>();
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
+
+        internal NetPackageCgBases Setup(List<BaseView> _bases)
+        {
+            bases.Clear();
+            bases.AddRange(_bases);
+            return this;
+        }
+
+        public override void read(PooledBinaryReader _reader)
+        {
+            bases.Clear();
+            int count = _reader.ReadInt32();
+            for (int i = 0; i < count; i++)
+            {
+                bases.Add(new BaseView
+                {
+                    Id = _reader.ReadInt32(),
+                    Center = new Vector3(_reader.ReadSingle(), _reader.ReadSingle(), _reader.ReadSingle()),
+                    Radius = _reader.ReadSingle(),
+                    Owner = Factions.ByIndex(_reader.ReadByte()),
+                    Strength = _reader.ReadSingle(),
+                });
+            }
+        }
+
+        public override void write(PooledBinaryWriter _writer)
+        {
+            base.write(_writer);
+            BinaryWriter writer = _writer;
+            writer.Write(bases.Count);
+            foreach (BaseView b in bases)
+            {
+                writer.Write(b.Id);
+                writer.Write(b.Center.x);
+                writer.Write(b.Center.y);
+                writer.Write(b.Center.z);
+                writer.Write(b.Radius);
+                writer.Write((byte)(b.Owner?.Index ?? 0));
+                writer.Write(b.Strength);
+            }
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            if (_world != null && !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+            {
+                ClientTerritory.Set(bases);
+            }
+        }
+    }
+}

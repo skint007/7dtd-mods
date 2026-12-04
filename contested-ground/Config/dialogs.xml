@@ -1,0 +1,37 @@
+<configs>
+  <!-- The quartermaster's faction menu. Each option runs DialogActionCg (Harmony/Traders.cs),
+       which asks the server; the server answers on screen. -->
+  <insertBefore xpath="/dialogs/dialog[@id='trader']/statement[@id='start']/response_entry[@id='done']">
+    <response_entry id="cg_faction"/>
+  </insertBefore>
+  <append xpath="/dialogs/dialog[@id='trader']">
+    <statement id="cg_faction" text="cgDialogFactionStatement">
+      <response_entry id="cg_standing"/>
+      <response_entry id="cg_contract"/>
+      <response_entry id="cg_turnin"/>
+      <response_entry id="cg_join"/>
+      <response_entry id="cg_leave"/>
+      <response_entry id="cg_abandon"/>
+      <response_entry id="nevermind"/>
+    </statement>
+    <response id="cg_faction" text="cgDialogFaction" nextstatementid="cg_faction"/>
+    <response id="cg_standing" text="cgDialogStanding" nextstatementid="cg_faction">
+      <action type="ContestedGround.Cg, ContestedGround" id="standing"/>
+    </response>
+    <response id="cg_contract" text="cgDialogContract" nextstatementid="cg_faction">
+      <action type="ContestedGround.Cg, ContestedGround" id="contract"/>
+    </response>
+    <response id="cg_turnin" text="cgDialogTurnIn" nextstatementid="cg_faction">
+      <action type="ContestedGround.Cg, ContestedGround" id="turnin"/>
+    </response>
+    <response id="cg_join" text="cgDialogJoin" nextstatementid="cg_faction">
+      <action type="ContestedGround.Cg, ContestedGround" id="join"/>
+    </response>
+    <response id="cg_leave" text="cgDialogLeave" nextstatementid="cg_faction">
+      <action type="ContestedGround.Cg, ContestedGround" id="leave"/>
+    </response>
+    <response id="cg_abandon" text="cgDialogAbandon" nextstatementid="cg_faction">
+      <action type="ContestedGround.Cg, ContestedGround" id="abandon"/>
+    </response>
+  </append>
+</configs>

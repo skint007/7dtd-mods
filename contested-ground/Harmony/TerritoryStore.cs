@@ -1,0 +1,102 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Xml;
+using UnityEngine;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// Saves and loads the bases to ContestedGround.xml in the save folder. Only the server
+    /// (or host) reads and writes it.
+    /// </summary>
+    internal static class TerritoryStore
+    {
+        private const string FileName = "ContestedGround.xml";
+
+        internal static string Path => System.IO.Path.Combine(GameIO.GetSaveGameDir(), FileName);
+
+        /// <summary>Loads saved bases into the territory. Returns false when there's no save yet.</summary>
+        internal static bool Load(Territory territory)
+        {
+            string path = Path;
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+
+            try
+            {
+                XmlDocument doc = new XmlDocument();
+                doc.Load(path);
+                territory.Bases.Clear();
+                foreach (XmlElement e in doc.DocumentElement.SelectNodes("Base"))
+                {
+                    territory.Bases.Add(new FactionBase
+                    {
+                        Id = Int(e, "id"),
+                        Position = new Vector3i(Int(e, "x"), Int(e, "y"), Int(e, "z")),
+                        Size = new Vector3i(Int(e, "sx"), Int(e, "sy"), Int(e, "sz")),
+                        Owner = Factions.Find(e.GetAttribute("owner")),
+                        Strength = float.Parse(e.GetAttribute("strength"), CultureInfo.InvariantCulture),
+                        Fortified = e.GetAttribute("fortified") == "true",
+                    });
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[ContestedGround] Couldn't read {path}, rebuilding the bases: {ex.Message}");
+                territory.Bases.Clear();
+                return false;
+            }
+        }
+
+        internal static void Save(Territory territory)
+        {
+            string path = Path;
+            try
+            {
+                XmlDocument doc = new XmlDocument();
+                XmlElement root = doc.CreateElement("ContestedGround");
+                doc.AppendChild(root);
+                foreach (FactionBase b in territory.Bases)
+                {
+                    XmlElement e = doc.CreateElement("Base");
+                    e.SetAttribute("id", b.Id.ToString(CultureInfo.InvariantCulture));
+                    e.SetAttribute("x", b.Position.x.ToString(CultureInfo.InvariantCulture));
+                    e.SetAttribute("y", b.Position.y.ToString(CultureInfo.InvariantCulture));
+                    e.SetAttribute("z", b.Position.z.ToString(CultureInfo.InvariantCulture));
+                    e.SetAttribute("sx", b.Size.x.ToString(CultureInfo.InvariantCulture));
+                    e.SetAttribute("sy", b.Size.y.ToString(CultureInfo.InvariantCulture));
+                    e.SetAttribute("sz", b.Size.z.ToString(CultureInfo.InvariantCulture));
+                    e.SetAttribute("owner", b.Owner?.Id ?? "");
+                    e.SetAttribute("strength", b.Strength.ToString("0.###", CultureInfo.InvariantCulture));
+                    if (b.Fortified)
+                    {
+                        e.SetAttribute("fortified", "true");
+                    }
+
+                    root.AppendChild(e);
+                }
+
+                // Write next to the old file first so a crash mid-write never loses the save.
+                string temp = path + ".tmp";
+                doc.Save(temp);
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+
+                File.Move(temp, path);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[ContestedGround] Couldn't save {path}: {ex.Message}");
+            }
+        }
+
+        private static int Int(XmlElement e, string name) => int.Parse(e.GetAttribute(name), CultureInfo.InvariantCulture);
+    }
+}

@@ -1,0 +1,98 @@
+<configs>
+  <!-- Map and compass markers. Harmony/BaseMarkers.cs registers one per base, using the class for
+       its owner, plus one for the local player's contract target. Colors match Harmony/Factions.cs. -->
+  <append xpath="/nav_object_classes">
+    <nav_object_class name="cg_base_whiteriver">
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="63,143,216,255" />
+      </map_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="1000" />
+        <property name="color" value="63,143,216,255" />
+        <property name="icon_clamped" value="false" />
+      </compass_settings>
+    </nav_object_class>
+    <nav_object_class name="cg_base_duke">
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="200,160,64,255" />
+      </map_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="1000" />
+        <property name="color" value="200,160,64,255" />
+        <property name="icon_clamped" value="false" />
+      </compass_settings>
+    </nav_object_class>
+    <nav_object_class name="cg_base_traders">
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="80,176,80,255" />
+      </map_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="1000" />
+        <property name="color" value="80,176,80,255" />
+        <property name="icon_clamped" value="false" />
+      </compass_settings>
+    </nav_object_class>
+    <nav_object_class name="cg_base_bandits">
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="192,64,64,255" />
+      </map_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="1000" />
+        <property name="color" value="192,64,64,255" />
+        <property name="icon_clamped" value="false" />
+      </compass_settings>
+    </nav_object_class>
+    <nav_object_class name="cg_base_fallen">
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="160,160,160,255" />
+      </map_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="1000" />
+        <property name="color" value="160,160,160,255" />
+        <property name="icon_clamped" value="false" />
+      </compass_settings>
+    </nav_object_class>
+    <nav_object_class name="cg_contract">
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_quest" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="255,200,0,255" />
+        <property name="has_pulse" value="true" />
+      </map_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_quest" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="255,200,0,255" />
+        <property name="icon_clamped" value="false" />
+        <property name="has_pulse" value="true" />
+      </compass_settings>
+    </nav_object_class>
+  </append>
+</configs>

@@ -4,3 +4,46 @@ cgHeadshotDamage,UI,Menu,x,,,Headshot damage
 cgHeadshotDamageTooltip,UI,Menu,x,,,"Damage of a player's headshot compared with a normal hit. Vanilla is 2x. Headshot perks add on top. Default: 3x."
 cgBodyDamage,UI,Menu,x,,,Body damage
 cgBodyDamageTooltip,UI,Menu,x,,,"Damage of a player's chest, arm, and leg hits. Vanilla is 100%. Damage perks add on top. Default: 75%."
+cgDialogFaction,Dialogs,Dialog,,,,"[Faction business]"
+cgDialogFactionStatement,Dialogs,Dialog,,,,"What do you need from us?"
+cgDialogStanding,Dialogs,Dialog,,,,"Where do I stand with everyone?"
+cgDialogContract,Dialogs,Dialog,,,,"Got any work against your rivals?"
+cgDialogTurnIn,Dialogs,Dialog,,,,"I brought you mutant samples."
+cgDialogJoin,Dialogs,Dialog,,,,"I want to join you."
+cgDialogLeave,Dialogs,Dialog,,,,"I'm leaving my faction."
+cgDialogAbandon,Dialogs,Dialog,,,,"I'm dropping my contract."
+cgMutantSample,items,Item,,,,Mutant Sample
+cgMutantSampleDesc,items,Item,,,,"Tissue from a special zombie. Every faction wants these. Quartermasters pay well, and handing them over through [Faction business] earns standing."
+cgBuffSnatchedName,buffs,Buff,,,,Snatched
+cgBuffSnatchedDesc,buffs,Buff,,,,"A snatcher has you. Kill it or get your friends to."
+cgZombieTank,entityclasses,Entity,,,,Tank
+cgZombieJogger,entityclasses,Entity,,,,Jogger
+cgZombieSpitter,entityclasses,Entity,,,,Spitter
+cgZombieSnatcher,entityclasses,Entity,,,,Snatcher
+cgNpc_whiteriver_melee,entityclasses,Entity,,,,Whiteriver Fighter
+cgNpc_whiteriver_ranged,entityclasses,Entity,,,,Whiteriver Gunner
+cgNpc_whiteriver_officer,entityclasses,Entity,,,,Whiteriver Officer
+cgNpc_whiteriver_captive,entityclasses,Entity,,,,Whiteriver Prisoner
+cgNpc_duke_melee,entityclasses,Entity,,,,Duke Fighter
+cgNpc_duke_ranged,entityclasses,Entity,,,,Duke Gunner
+cgNpc_duke_officer,entityclasses,Entity,,,,Duke Officer
+cgNpc_duke_captive,entityclasses,Entity,,,,Duke Prisoner
+cgNpc_traders_melee,entityclasses,Entity,,,,Free Trader Fighter
+cgNpc_traders_ranged,entityclasses,Entity,,,,Free Trader Gunner
+cgNpc_traders_officer,entityclasses,Entity,,,,Free Trader Officer
+cgNpc_traders_captive,entityclasses,Entity,,,,Free Trader Prisoner
+cgNpc_bandits_melee,entityclasses,Entity,,,,Bandit Fighter
+cgNpc_bandits_ranged,entityclasses,Entity,,,,Bandit Gunner
+cgNpc_bandits_officer,entityclasses,Entity,,,,Bandit Officer
+cgNpc_bandits_captive,entityclasses,Entity,,,,Bandit Prisoner
+cgNpc_neutral_melee,entityclasses,Entity,,,,Wanderer Fighter
+cgNpc_neutral_ranged,entityclasses,Entity,,,,Wanderer Gunner
+cgFactionsCategory,UI,Menu,x,,,Factions
+cgWarPace,UI,Menu,x,,,War pace
+cgWarPaceTooltip,UI,Menu,x,,,"How often factions raid each other's bases away from players. 0% stops the distant war. Default: 100%."
+cgPatrols,UI,Menu,x,,,NPC patrols
+cgPatrolsTooltip,UI,Menu,x,,,"How often faction patrols and wanderers turn up near players, and how many. 0% turns them off. Base guards and raids aren't affected. Default: 100%."
+cgBloodMoonSpecials,UI,Menu,x,,,Blood moon specials
+cgBloodMoonSpecialsTooltip,UI,Menu,x,,,"How often special zombies spawn at faction bases during a blood moon. 0% turns them off. Default: 100%."
+cgFortifyBases,UI,Menu,x,,,Fortify bases
+cgFortifyBasesTooltip,UI,Menu,x,,,"Build a concrete wall around each faction base the first time a player comes near it. The walls stay even if you turn this off later. Default: On."

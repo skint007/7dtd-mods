@@ -1,9 +1,26 @@
 using GearsAPI.Settings;
 using GearsAPI.Settings.Global;
 using GearsAPI.Settings.World;
+using UnityEngine;
 
 namespace ContestedGround
 {
+    /// <summary>
+    /// World settings, with the defaults that apply without Gears. The server and every
+    /// client get the same values from Gears.
+    /// </summary>
+    internal static class Settings
+    {
+        // Multiplies how often the distant war raids. 0 stops it.
+        internal static float WarPace = 1f;
+        // Multiplies how often patrols turn up and how many there can be. 0 stops them.
+        internal static float Patrols = 1f;
+        // Multiplies how often specials spawn at bases during blood moons. 0 stops them.
+        internal static float BloodMoonSpecials = 1f;
+        // Whether bases get a concrete wall the first time a player comes near.
+        internal static bool FortifyBases = true;
+    }
+
     /// <summary>
     /// Gears finds this class by scanning the mod's DLL. ModSettings.xml in the mod folder
     /// describes the settings, which are world settings: they're picked on the New Game or
@@ -28,6 +45,15 @@ namespace ContestedGround
             CombatDamage.Set(
                 Read(combat, "HeadshotDamage", CombatDamage.Headshot),
                 Read(combat, "BodyDamage", CombatDamage.Body));
+
+            IWorldModSettingsCategory factions = worldSettings.GetCategory("Factions");
+            Settings.WarPace = Mathf.Clamp(Read(factions, "WarPace", Settings.WarPace), 0f, 2f);
+            Settings.Patrols = Mathf.Clamp(Read(factions, "Patrols", Settings.Patrols), 0f, 2f);
+            Settings.BloodMoonSpecials = Mathf.Clamp(Read(factions, "BloodMoonSpecials", Settings.BloodMoonSpecials), 0f, 2f);
+            if (factions?.GetSetting("FortifyBases") is IValueModSetting<string> fortify)
+            {
+                Settings.FortifyBases = fortify.SettingValue != "Off";
+            }
         }
 
         private static float Read(IWorldModSettingsCategory category, string name, float fallback)

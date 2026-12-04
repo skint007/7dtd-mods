@@ -16,5 +16,26 @@
         <Description key="cgBodyDamageTooltip" />
       </Slider>
     </Category>
+    <Category name="Factions" displayKey="cgFactionsCategory">
+      <Slider name="WarPace" displayKey="cgWarPace" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgWarPaceTooltip" />
+      </Slider>
+      <Slider name="Patrols" displayKey="cgPatrols" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgPatrolsTooltip" />
+      </Slider>
+      <Slider name="BloodMoonSpecials" displayKey="cgBloodMoonSpecials" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgBloodMoonSpecialsTooltip" />
+      </Slider>
+      <Switch name="FortifyBases" displayKey="cgFortifyBases" type="string" defaultValue="On">
+        <Buttons left="Off" right="On" />
+        <Description key="cgFortifyBasesTooltip" />
+      </Switch>
+    </Category>
   </World>
 </ModSettings>

@@ -1,0 +1,338 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace ContestedGround
+{
+    internal enum ContractType
+    {
+        None,
+        // Kill an officer at a rival base. Weakens the base a lot.
+        Assassinate,
+        // Free one of your faction's people held at a rival base.
+        Rescue,
+        // Scout a rival base from close up. Weakens it a little.
+        Intel,
+    }
+
+    /// <summary>
+    /// Faction contracts: jobs a quartermaster hands out against a rival base. Server only,
+    /// except that clients read the contract cvars to show a map marker.
+    ///
+    /// The contract lives in player cvars, so it saves with the player: cgContract (type),
+    /// cgContractBase (target base id) and cgContractGiver (giver faction index). The officer
+    /// or captive only spawns once the player is near the target, and respawns if the player
+    /// leaves and comes back.
+    /// </summary>
+    internal static class Contracts
+    {
+        internal const string TypeCVar = "cgContract";
+        internal const string BaseCVar = "cgContractBase";
+        internal const string GiverCVar = "cgContractGiver";
+
+        private const float SpawnRange = 150f;
+        private const float IntelRange = 45f;
+        private const float IntelSeconds = 20f;
+        private const float RescueRange = 3f;
+        private const float RescueClearRange = 15f;
+        private const float UpdateSeconds = 2f;
+        private const float MaxTargetDistance = 4000f;
+
+        // Player entity id -> spawned officer or captive entity id.
+        private static readonly Dictionary<int, int> targets = new Dictionary<int, int>();
+        // Player entity id -> seconds spent scouting.
+        private static readonly Dictionary<int, float> scouting = new Dictionary<int, float>();
+        private static float nextUpdate;
+
+        internal static ContractType TypeOf(EntityPlayer player) => (ContractType)Mathf.RoundToInt(player.Buffs.GetCustomVar(TypeCVar));
+
+        internal static int BaseOf(EntityPlayer player) => Mathf.RoundToInt(player.Buffs.GetCustomVar(BaseCVar));
+
+        internal static Faction GiverOf(EntityPlayer player) => Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(GiverCVar)));
+
+        /// <summary>Describes a player's contract, or says they have none.</summary>
+        internal static string Describe(EntityPlayer player)
+        {
+            ContractType type = TypeOf(player);
+            FactionBase target = FactionServer.Territory?.Find(BaseOf(player));
+            if (type == ContractType.None || target == null)
+            {
+                return "You have no contract.";
+            }
+
+            string job = type switch
+            {
+                ContractType.Assassinate => $"Kill the officer at {target.Label}",
+                ContractType.Rescue => $"Free the {GiverOf(player)?.Name} prisoner held at {target.Label}",
+                _ => $"Scout {target.Label} from within {IntelRange:0} meters for {IntelSeconds:0} seconds",
+            };
+            return $"{job}. It's {Mathf.RoundToInt(target.DistanceTo(player.position))} m away and marked on your map.";
+        }
+
+        /// <summary>
+        /// Gives the player a contract from the faction that owns the base they're standing in.
+        /// Returns a message for the player.
+        /// </summary>
+        internal static string Offer(EntityPlayer player, ContractType wanted = ContractType.None)
+        {
+            Territory territory = FactionServer.Territory;
+            if (territory == null)
+            {
+                return "Contracts aren't available yet.";
+            }
+
+            if (TypeOf(player) != ContractType.None)
+            {
+                return "Finish or abandon your current contract first. " + Describe(player);
+            }
+
+            FactionBase here = territory.At(player.position, 30f);
+            Faction giver = here?.Owner;
+            if (giver == null)
+            {
+                return "Ask for contracts at a faction base.";
+            }
+
+            if (Standing.RankWith(player, giver) < Rank.Neutral)
+            {
+                return $"{giver.Name} doesn't trust you with work.";
+            }
+
+            FactionBase target = territory.Bases
+                .Where(b => b.Owner != null && giver.IsRivalOf(b.Owner) && b.DistanceTo(player.position) <= MaxTargetDistance)
+                .OrderBy(b => b.DistanceTo(player.position))
+                .FirstOrDefault();
+            if (target == null)
+            {
+                return $"{giver.Name} has no rival bases close enough for a job right now.";
+            }
+
+            ContractType type = wanted != ContractType.None ? wanted : (ContractType)Random.Range(1, 4);
+            player.Buffs.SetCustomVar(TypeCVar, (int)type);
+            player.Buffs.SetCustomVar(BaseCVar, target.Id);
+            player.Buffs.SetCustomVar(GiverCVar, giver.Index);
+            return $"{giver.Name} contract: " + Describe(player);
+        }
+
+        internal static string Abandon(EntityPlayer player)
+        {
+            ContractType type = TypeOf(player);
+            Faction giver = GiverOf(player);
+            if (type == ContractType.None)
+            {
+                return "You have no contract.";
+            }
+
+            End(player);
+            if (giver != null)
+            {
+                Standing.Change(player, giver, -3, "You abandoned a contract.");
+            }
+
+            return "Contract abandoned.";
+        }
+
+        private static void End(EntityPlayer player)
+        {
+            player.Buffs.SetCustomVar(TypeCVar, 0);
+            player.Buffs.SetCustomVar(BaseCVar, 0);
+            player.Buffs.SetCustomVar(GiverCVar, 0);
+            scouting.Remove(player.entityId);
+            if (targets.TryGetValue(player.entityId, out int id))
+            {
+                targets.Remove(player.entityId);
+                if (GameManager.Instance.World.GetEntity(id) is EntityAlive npc && npc.IsAlive() && Npcs.IsCaptive(npc))
+                {
+                    npc.ForceDespawn();
+                }
+            }
+        }
+
+        private static void Complete(EntityPlayer player, FactionBase target, Faction giver)
+        {
+            ContractType type = TypeOf(player);
+            End(player);
+            switch (type)
+            {
+                case ContractType.Assassinate:
+                    Standing.Change(player, giver, 20, "Contract complete: the officer is dead.");
+                    FactionServer.AddStrength(target, -30f, giver);
+                    break;
+                case ContractType.Rescue:
+                    Standing.Change(player, giver, 15, "Contract complete: the prisoner is free.");
+                    break;
+                case ContractType.Intel:
+                    Standing.Change(player, giver, 10, "Contract complete: the intel is in.");
+                    FactionServer.AddStrength(target, -15f, giver);
+                    break;
+            }
+        }
+
+        private static void Fail(EntityPlayer player, string why)
+        {
+            Faction giver = GiverOf(player);
+            End(player);
+            if (giver != null)
+            {
+                Standing.Change(player, giver, -5, $"Contract failed: {why}");
+            }
+            else
+            {
+                Standing.Notify(player, $"Contract failed: {why}");
+            }
+        }
+
+        internal static void Update()
+        {
+            float now = Time.time;
+            if (now < nextUpdate)
+            {
+                return;
+            }
+
+            nextUpdate = now + UpdateSeconds;
+            World world = GameManager.Instance.World;
+            foreach (EntityPlayer player in world.Players.list.ToList())
+            {
+                ContractType type = TypeOf(player);
+                if (type == ContractType.None || !player.IsAlive())
+                {
+                    continue;
+                }
+
+                FactionBase target = FactionServer.Territory.Find(BaseOf(player));
+                Faction giver = GiverOf(player);
+                if (target == null || giver == null || target.Owner == null || !giver.IsRivalOf(target.Owner))
+                {
+                    End(player);
+                    Standing.Notify(player, "Your contract was called off: the target base changed hands.");
+                    continue;
+                }
+
+                float distance = target.DistanceTo(player.position);
+                switch (type)
+                {
+                    case ContractType.Intel:
+                        UpdateIntel(player, target, giver, distance);
+                        break;
+                    case ContractType.Assassinate:
+                        if (distance <= SpawnRange)
+                        {
+                            EnsureTarget(player, target, target.Owner, NpcRole.Officer, "The officer is somewhere in the base.");
+                        }
+
+                        break;
+                    case ContractType.Rescue:
+                        if (distance <= SpawnRange)
+                        {
+                            EntityAlive captive = EnsureTarget(player, target, giver, NpcRole.Captive, "The prisoner is held somewhere in the base. Clear the guards near them.");
+                            CheckRescue(player, target, giver, captive);
+                        }
+
+                        break;
+                }
+            }
+        }
+
+        private static void UpdateIntel(EntityPlayer player, FactionBase target, Faction giver, float distance)
+        {
+            if (distance > IntelRange)
+            {
+                scouting.Remove(player.entityId);
+                return;
+            }
+
+            scouting.TryGetValue(player.entityId, out float held);
+            if (held == 0f)
+            {
+                Standing.Notify(player, $"Scouting {target.Label}. Stay within {IntelRange:0} m.");
+            }
+
+            held += UpdateSeconds;
+            scouting[player.entityId] = held;
+            if (held >= IntelSeconds)
+            {
+                Complete(player, target, giver);
+            }
+        }
+
+        // Spawns the officer or captive for a player's contract if it isn't there yet.
+        private static EntityAlive EnsureTarget(EntityPlayer player, FactionBase target, Faction faction, NpcRole role, string hint)
+        {
+            World world = GameManager.Instance.World;
+            if (targets.TryGetValue(player.entityId, out int id) && world.GetEntity(id) is EntityAlive existing && existing.IsAlive())
+            {
+                return existing;
+            }
+
+            if (!Npcs.FindGround(target.Center, 3f, Mathf.Max(6f, target.Radius * 0.7f), out Vector3 pos))
+            {
+                return null;
+            }
+
+            EntityAlive npc = Npcs.Spawn(faction, role, pos);
+            if (npc == null)
+            {
+                return null;
+            }
+
+            targets[player.entityId] = npc.entityId;
+            Standing.Notify(player, hint);
+            if (role == NpcRole.Captive)
+            {
+                // A couple of jailers stay next to the prisoner.
+                for (int i = 0; i < 2; i++)
+                {
+                    Npcs.Spawn(target.Owner, NpcRole.Ranged, pos + new Vector3(2f * (i == 0 ? 1 : -1), 0f, 1f));
+                }
+            }
+
+            return npc;
+        }
+
+        private static void CheckRescue(EntityPlayer player, FactionBase target, Faction giver, EntityAlive captive)
+        {
+            if (captive == null || (captive.position - player.position).sqrMagnitude > RescueRange * RescueRange)
+            {
+                return;
+            }
+
+            World world = GameManager.Instance.World;
+            bool guarded = world.Entities.list.OfType<EntityCgNpc>()
+                .Any(n => n.IsAlive() && n != captive && n.Faction == target.Owner && (n.position - captive.position).sqrMagnitude < RescueClearRange * RescueClearRange);
+            if (guarded)
+            {
+                Standing.Notify(player, "Guards are still too close to the prisoner.");
+                return;
+            }
+
+            captive.ForceDespawn();
+            Complete(player, target, giver);
+        }
+
+        /// <summary>Completes assassinations and fails rescues when the NPC involved dies.</summary>
+        internal static void OnNpcKilled(EntityAlive killed, EntityPlayer killer)
+        {
+            World world = GameManager.Instance.World;
+            foreach (KeyValuePair<int, int> entry in targets.ToList())
+            {
+                if (entry.Value != killed.entityId || !(world.GetEntity(entry.Key) is EntityPlayer holder))
+                {
+                    continue;
+                }
+
+                targets.Remove(entry.Key);
+                FactionBase target = FactionServer.Territory.Find(BaseOf(holder));
+                Faction giver = GiverOf(holder);
+                if (TypeOf(holder) == ContractType.Assassinate && target != null && giver != null)
+                {
+                    Complete(holder, target, giver);
+                }
+                else if (TypeOf(holder) == ContractType.Rescue)
+                {
+                    Fail(holder, "the prisoner was killed.");
+                }
+            }
+        }
+    }
+}
