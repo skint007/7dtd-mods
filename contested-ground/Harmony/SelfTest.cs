@@ -71,6 +71,7 @@ namespace ContestedGround
             Check(NavObjectClass.GetNavObjectClass("cg_contract") != null, "map marker cg_contract");
 
             Check(EAIManager.GetType("CgFactionTarget, ContestedGround") == typeof(EAICgFactionTarget), "AI task CgFactionTarget");
+            Check(EAIManager.GetType("CgShoot, ContestedGround") == typeof(EAICgShoot), "AI task CgShoot");
             Check(ReflectionHelpers.GetTypeWithPrefix("DialogAction", "ContestedGround.Cg, ContestedGround") == typeof(DialogActionCg), "dialog action ContestedGround.Cg");
 
             foreach (string faction in new[] { "whiteriver", "duke", "trader", "bandits" })

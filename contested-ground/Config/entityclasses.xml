@@ -57,10 +57,12 @@
       <property name="SoundJump" value="player1Jump"/>
       <property name="SoundLandSoft" value="player1LandSoft"/>
       <property name="SoundLandHard" value="player1LandHard"/>
-      <property name="AITask-1" value="ApproachAndAttackTarget" data="class=EntityZombie,0,EntityEnemyAnimal,0,EntityPlayer,0,EntityNPC,0"/>
-      <property name="AITask-2" value="ApproachSpot"/>
-      <property name="AITask-3" value="Look"/>
-      <property name="AITask-4" value="Wander"/>
+      <!-- CgShoot only runs for NPCs holding a gun: stand and shoot at any height. -->
+      <property name="AITask-1" value="CgShoot, ContestedGround"/>
+      <property name="AITask-2" value="ApproachAndAttackTarget" data="class=EntityZombie,0,EntityEnemyAnimal,0,EntityPlayer,0,EntityNPC,0"/>
+      <property name="AITask-3" value="ApproachSpot"/>
+      <property name="AITask-4" value="Look"/>
+      <property name="AITask-5" value="Wander"/>
       <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityZombie,EntityEnemyAnimal,EntityPlayer,EntityNPC"/>
       <property name="AITarget-2" value="CgFactionTarget, ContestedGround"/>
       <effect_group name="Base Effects">
@@ -104,6 +106,7 @@
       <property name="AITask-2" value="Look"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
+      <property name="AITask-5" value="Look"/>
       <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
       <property name="AITarget-2" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
       <property name="MoveSpeed" value="0"/>
@@ -147,6 +150,7 @@
       <property name="AITask-2" value="Look"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
+      <property name="AITask-5" value="Look"/>
       <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
       <property name="AITarget-2" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
       <property name="MoveSpeed" value="0"/>
@@ -190,6 +194,7 @@
       <property name="AITask-2" value="Look"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
+      <property name="AITask-5" value="Look"/>
       <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
       <property name="AITarget-2" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
       <property name="MoveSpeed" value="0"/>
@@ -233,6 +238,7 @@
       <property name="AITask-2" value="Look"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
+      <property name="AITask-5" value="Look"/>
       <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
       <property name="AITarget-2" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
       <property name="MoveSpeed" value="0"/>

@@ -2,7 +2,7 @@
 <xml>
   <Name value="ContestedGround" />
   <DisplayName value="Contested Ground" />
-  <Description value="Factions replace traders and fight over the map. Blood moons come every 3 to 10 days with smaller hordes, and headshots hit harder while body shots hit softer." />
+  <Description value="Factions take over the trader compounds and fight over the map. Earn standing, run contracts, and help your faction take and hold bases. Blood moons come at random with smaller hordes and new special zombies." />
   <Author value="skint007" />
   <Version value="0.1.0" />
   <Website value="https://github.com/skint007/7dtd-mods" />

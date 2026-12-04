@@ -1,15 +1,110 @@
 # Contested Ground
 
-Factions replace traders and fight over the map. You gain or lose standing with
-them, join one, and help it take and hold territory. Blood moons are smaller and
-come at random, and they hit faction bases as hard as they hit you.
+Factions take over the trader compounds and fight over the map. You gain or lose
+standing with them, join one, run contracts against its rivals, and help it take
+and hold bases. Blood moons come at random with smaller hordes, and they hit
+faction bases too, along with new special zombies.
 
-This is an early version. It has the blood moon and damage changes so far. The
-factions are planned in [DESIGN.md](DESIGN.md).
+[DESIGN.md](DESIGN.md) has the full plan and what's still to come.
 
-## What it does now
+## Factions
 
-### Blood moons
+Every trader compound becomes a faction base. On a new save the bases are split
+between four factions in contiguous regions:
+
+| Faction | Allies | Rivals | You start at |
+| --- | --- | --- | --- |
+| Whiteriver | Free Traders | The Duke, Bandits | Neutral (0) |
+| The Duke | none | Whiteriver, Free Traders, Bandits | Neutral (0) |
+| Free Traders | Whiteriver | The Duke, Bandits | Neutral (10) |
+| Bandits | none | everyone | Hostile (-60) |
+
+Bases show on the map and compass in their faction's color. Fallen bases are
+grey.
+
+### Standing
+
+Standing with each faction runs from -100 to 100:
+
+| Rank | Standing | At that faction's bases |
+| --- | --- | --- |
+| Hostile | -100 to -50 | The quartermaster won't deal with you, and its NPCs shoot on sight. |
+| Unfriendly | -49 to -11 | Prices 25% worse. |
+| Neutral | -10 to 24 | Normal prices, contracts available. |
+| Friendly | 25 to 59 | Prices 10% better. You can join. |
+| Honored | 60 to 100 | Prices 20% better. |
+
+Members get another 10% off at their own faction. Whatever you gain or lose with
+a faction, its allies move half as much the same way and its rivals half as much
+the other way.
+
+You gain standing by:
+
+- Finishing a trader's quests (more for higher tiers). It also strengthens that base.
+- Finishing a faction's contracts.
+- Killing zombies at one of its bases during a blood moon (up to 25 a night), and
+  killing special zombies near its bases.
+- Handing over mutant samples.
+- Claiming a fallen base for it.
+
+You lose standing by killing its NPCs, abandoning or failing its contracts, and
+leaving it.
+
+### The quartermaster
+
+Talk to a base's trader and pick **[Faction business]** to:
+
+- See your standing with everyone.
+- Ask for a contract.
+- Hand over mutant samples (3 standing each, up to 10 at a time; the rest stay
+  in your pack).
+- Join the faction (needs Friendly), or leave yours (costs 20 standing).
+- Drop your contract.
+
+The trader of a fallen base won't deal with anyone until a faction claims it.
+
+### Contracts
+
+A contract sends you against the nearest base of one of the giver's rivals. It's
+marked on your map. If the target base falls you can still finish the job, and
+if the giver's side takes it first, the contract pays out.
+
+| Contract | What to do | Reward |
+| --- | --- | --- |
+| Assassination | Kill the officer at the base. | 20 standing, and the base loses 30 strength. |
+| Rescue | Clear the guards near the prisoner, then reach them. | 15 standing. |
+| Intel | Stay within 45 m of the base for 20 seconds. | 10 standing, and the base loses 15 strength. |
+
+### Bases and territory
+
+Each base has a strength from 0 to 100.
+
+- Away from players, the war is played out as numbers every 4 in-game hours.
+  Bases regain strength and raid their rivals' bases, and a raided base can
+  change hands.
+- Near a player (within 200 m, and for 30 seconds after they leave), a base is
+  live. Guards stand there, more of them the stronger the base, and enemy squads
+  attack it for real. Each guard that dies costs the base strength. Guards don't
+  get reinforcements while a player is working an assassination or rescue there.
+- A base that drops to 0 goes to whoever brought it down: the raiding faction,
+  or the faction of the player who killed its last guards. With neither, it
+  falls and is open to anyone. A faction member who holds a fallen base for 30
+  seconds claims it.
+- Patrols of the local faction, and neutral wanderers, turn up near players in
+  faction territory.
+- The first time a player comes near a base, it gets a concrete wall with a gate
+  on each side and steel corner pillars.
+
+### NPCs
+
+Faction NPCs fight zombies, their faction's rivals, and players who are Hostile
+with them or belong to a rival faction. They fight back against anyone who
+attacks them. Gunners stand and shoot at targets they can see within 40 m,
+including players on walls and roofs. Zombies go after them the way they go
+after bandits. NPCs use the trader models
+for now, one look per faction.
+
+## Blood moons
 
 New games default to the **Contested Ground** sandbox preset. It's vanilla
 Adventurer difficulty with these changes:
@@ -22,7 +117,27 @@ Adventurer difficulty with these changes:
 
 You can still pick another preset or change any option on the new game screen.
 
-### Headshots and body shots
+During a blood moon:
+
+- Special zombies spawn near every live base and head for it. Each one inside a
+  base drains its strength until it's killed.
+- Players may stay inside trader compounds after closing to help defend them.
+- Bases no player came near during the night lose 10 to 40 strength by morning,
+  and may fall.
+
+### Special zombies
+
+| Zombie | What it does |
+| --- | --- |
+| Tank | Huge and very tough. Tears through walls and throws whoever it hits. |
+| Jogger | A fast runner that chases you down. Also shows up in normal hordes. |
+| Spitter | Spits acid that eats through walls. |
+| Snatcher | Grabs a player and drags them away from their group for a few seconds. Kill it to break free. |
+
+Every special drops a **mutant sample** (a Tank drops 3). Quartermasters buy
+them, or take them through [Faction business] for standing.
+
+## Headshots and body shots
 
 When a player hits a living target:
 
@@ -44,11 +159,33 @@ world, and the server sends them to everyone who joins.
 | --- | --- | --- |
 | Headshot damage | 3x | 1x to 5x (vanilla 2x) |
 | Body damage | 75% | 25% to 100% (vanilla 100%) |
+| War pace | 100% | 0% (no distant war) to 200% |
+| NPC patrols | 100% | 0% (none) to 200% |
+| Blood moon specials | 100% | 0% (none) to 200% |
+| Fortify bases | On | On or Off |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
 folder. Without Gears, the defaults apply.
 
-Blood moons stay in the game's own sandbox options, on the same New Game screen.
+Blood moon timing stays in the game's own sandbox options, on the same New Game
+screen.
+
+## Commands
+
+Players can use the console (F1):
+
+```text
+faction                  your standing with every faction
+faction join             join the faction whose base you're at
+faction leave            leave your faction
+faction contract         ask for a contract, or show yours
+faction contract abandon drop your contract
+```
+
+Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
+`cg capture`, `cg strength`, `cg standing`, `cg member`, `cg npc`, `cg special`,
+`cg raid`, `cg observe`, `cg rebuild`, and `cg selftest`. Run `help cg` for
+details.
 
 ## Installation
 
@@ -72,6 +209,10 @@ those three to the end of it instead.
 
 Uses a Harmony DLL, so EAC must be off.
 
+Base ownership and strength are saved in `ContestedGround.xml` in the save
+folder. Standing, membership, and contracts are saved with each player. Removing
+the mod leaves the base walls in the world.
+
 ## Building
 
 ```sh
@@ -83,19 +224,17 @@ into the mod folder.
 
 ## Verification
 
-Checked against the installed v3.x game files and decompiled code:
+Checked on a headless v3.4 dedicated server:
 
-- `ItemActionAttack.Hit` tags each hit on a living target with `head`,
-  `upperbody`, or `lowerbody` and passes the tag to the attacker's
-  `DamageModifier` and `HeadshotDamageModifier`. The patch adds to the first
-  effect group of `playerMale`, which is where vanilla sets both modifiers.
-- Both effects read their values from `.`-prefixed cvars, which the game never
-  syncs or saves. A Harmony prefix on `ItemActionAttack.Hit` writes them on the
-  attacking player before each hit, on whichever machine runs the attack.
-- Gears loads world settings on the server when it starts and sends them to
-  each joining client, then calls `OnWorldSettingsLoaded` on both.
-- The preset code uses the game's format: the version letter `A`, then three
-  letters per option (a two-letter enum index and a one-letter value index). The
-  enum indices and value lists match `SandboxOptionManager` in this build.
+- The mod loads, every XML patch applies, and `cg selftest` passes: every
+  entity class, item, buff, block, map marker, and XML-named C# type resolves.
+- Bases build from the trader compounds (15 on Pregen06k01, split 3/4/4/4),
+  and survive a restart unchanged.
+- War ticks capture bases, blood moon losses make bases fall, and admin
+  captures and strength changes report correctly.
+- A base near an observer gets its walls (632 blocks), fills up with guards,
+  and takes a raid squad.
 
-Not yet tested in-game.
+A dedicated server doesn't run AI or advance time with nobody connected, so NPC
+and zombie combat, trading, contracts, claims, the snatcher drag, and map markers
+are untested in-game.

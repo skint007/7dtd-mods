@@ -1,98 +1,107 @@
 # Contested Ground design
 
-The plan for the whole mod. README.md describes what ships today.
+The plan for the whole mod and how it's built. README.md describes what players see.
 
 ## Decisions
 
-- **Our own NPCs.** No 0-SCore or NPC Core dependency. NPCs build on the game's
-  `EntitySurvivor` and `EntityBandit` classes, which exist in the v3.x code but
-  aren't used by any vanilla entity.
-- **Multiplayer from day one.** Standing, territory, and faction state live on
-  the server and sync to clients. Nothing important is decided on a client.
-- **Traders become faction bases.** Each trader compound becomes a base with a
-  quartermaster who trades with you based on your standing. Later, custom
-  prefabs replace the fenced lots with fortified bases.
-- **Distant wars are numbers.** Each base has a strength value, and neighbouring
-  bases attack each other on a timer. Live NPC fights only happen near a player.
-  Areas no player is near aren't loaded, and simulating them wastes CPU on things
-  no one sees.
-- **Blood moons stay in this mod.**
-- **Settings live in Gears world settings.** They're per world, chosen on the New
-  Game or Continue Game screen, and synced from the server to every client, so
-  everyone plays by the same numbers. Without Gears, defaults apply. Options the
-  game already has, like blood moon frequency, stay in its sandbox options.
+- **Our own NPCs.** No 0-SCore or NPC Core dependency. NPCs are `EntityCgNpc`, a
+  subclass of the game's `EntitySurvivor`, with the task-based AI zombies use and a
+  custom faction-aware target task (`EAICgFactionTarget`). Vanilla bandits
+  (`EntityBandit`) are unfinished zombie code that kills itself on a timer, and the
+  commented-out vanilla survivor template doesn't load in v3.4.
+- **Multiplayer from day one.** The server owns bases, standing, membership, and
+  contracts. Standing and contracts live in player cvars, which the server sets and
+  the game saves with the player and sends to clients.
+- **Trader compounds become faction bases.** The trader becomes the faction's
+  quartermaster. Bases get concrete walls the first time a player comes near.
+  Hand-built fortified prefabs can replace the walls later.
+- **Distant wars are numbers.** Bases far from players fight as strength values on a
+  timer. Bases near players are live: guards, raids, and specials are real entities.
+- **Blood moons stay in this mod.** Timing is a sandbox preset, the base pressure is
+  code.
+- **Settings live in Gears world settings.** They're per world and synced from the
+  server, so everyone plays by the same numbers. Without Gears, defaults apply.
+  Options the game already has, like blood moon timing, stay in its sandbox options.
+- **Contracts instead of custom vanilla quests.** Vanilla quests run on the client,
+  which would let a client grant itself anything. Contracts run on the server, store
+  their state in player cvars, and spawn their officer or prisoner only when the
+  player gets close. Vanilla trader quests still earn standing; the client reports
+  completion and the server trusts it, as vanilla does for quest rewards.
+- **Base damage is strength, not blocks.** Vanilla makes trader compounds
+  indestructible, and players are teleported out after closing. We keep the
+  protection (no griefing the quartermaster), let players stay during blood moons,
+  and track damage as base strength. The walls we add sit outside the protection, so
+  they can be breached.
 
 ## Factions
 
-- No vanilla traders. Factions own areas of the map and run bases in them.
-- Each area has roaming NPCs from the controlling faction, plus neutrals.
-- Factions are allies or rivals. Changing standing with one also moves your
-  standing with its allies and rivals.
+| Faction | NPC faction (npc.xml) | Look | Allies | Rivals |
+| --- | --- | --- | --- | --- |
+| Whiteriver | whiteriver | TraderHugh | Free Traders | Duke, Bandits |
+| The Duke | duke | TraderJoel | | Whiteriver, Free Traders, Bandits |
+| Free Traders | trader | TraderBob | Whiteriver | Duke, Bandits |
+| Bandits | bandits | TraderRekt | | everyone |
+| (neutral wanderers) | none | TraderBob | | |
 
-### Standing
+Defined in `Harmony/Factions.cs`. NPC entity classes are `cgNpc_[faction]_[role]`
+with roles melee, ranged, officer, and captive; the code reads the faction from the
+class name.
 
-You gain or lose standing by:
+Bases are assigned by growing each faction's region from a spread-out seed base, one
+base per faction per turn, so regions are contiguous and counts differ by at most
+one.
 
-- Completing quests for a faction.
-- Attacking a faction's enemies.
-- Quests: kill high-value NPCs, rescue NPCs held by an enemy faction.
-- Holding out at a faction base during a blood moon.
-- Trading rare special-zombie drops to a faction.
+## How it's built
 
-### Joining and territory
-
-- You can join a faction and help it take more of the map.
-- Bases change hands from player actions and from the numbers-based war.
-- Ways to take a base:
-  - Direct assault.
-  - Quest route: gather intel and run assassinations to weaken it first.
-
-## Blood moons
-
-- Zombies are unchanged outside blood moons.
-- Blood moons come every 3 to 10 days with smaller hordes (shipped as a preset).
-- Every base has to defend itself. A badly defended base can fall to zombies and
-  be open for anyone to take.
-- Special zombies come out during blood moons and are drawn to faction bases.
-- Rival factions might call a truce for the night or use the chaos to attack.
-
-### Special zombies
-
-| Zombie | What it does | Likely approach |
+| Part | Files | Runs on |
 | --- | --- | --- |
-| Tank | Huge and tough. Smashes walls and throws players. | Tuned demolisher-style entity, plus code for the throw |
-| Jogger | Fast runner that chases you down. | Tuned existing zombie |
-| Screamer | Calls in more zombies. | Vanilla |
-| Spitter | Acid that damages base walls. | Start from the zombie cop's vomit attack |
-| Snatcher | Grabs a player and drags them away. | New code, careful with multiplayer sync |
+| Territory model, war tick, blood moon losses | Territory.cs, TerritoryStore.cs, FactionServer.cs | Server |
+| Standing, membership | Standing.cs, Factions.cs | Server (cvars read everywhere) |
+| NPCs and their AI | NpcEntity.cs, Npcs.cs | Server |
+| Guards, patrols, raids | NpcSpawner.cs | Server |
+| Kills to standing and strength | KillRewards.cs | Server |
+| Claiming fallen bases | Claims.cs | Server |
+| Contracts | Contracts.cs | Server, markers on clients |
+| Quartermaster gating | Traders.cs | Server |
+| Prices, quest completion, dialog | Traders.cs, Requests.cs | Client, asks server |
+| Base list and markers | ClientTerritory.cs, BaseMarkers.cs | Server sends, clients draw |
+| Blood moon tracking | BloodMoon.cs | Server |
+| Special zombies | SpecialZombies.cs, Config/entityclasses.xml | Server |
+| Snatcher drag | SnatchDrag.cs | The snatched player's client |
+| Walls | Fortifications.cs | Server |
+| Headshot damage | CombatDamage.cs | Wherever the attack runs |
+| Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
+| Commands, self test | Commands.cs, SelfTest.cs | Server |
 
-## Combat
+## Known limits
 
-- Headshots do more damage and body and limb hits do less (shipped, player
-  attackers only, tunable in Gears). Faction NPCs will get the same effects.
-- Arms count as `upperbody` with the chest in the game's hit tags, so weakening
-  arm hits separately from the chest would need code.
-
-## Build order
-
-1. Blood moon preset, headshot damage, and Gears settings. **Done (0.1.0).**
-2. Factions and standing on trader compounds: ally and rival chain, standing
-   stored on the server, trading gated by standing, faction quests.
-3. NPCs: faction and neutral NPCs on `EntitySurvivor`, roaming and fighting near
-   players.
-4. Territory: base strength, the numbers-based war, and taking bases by assault
-   or through the quest route.
-5. Special zombies and blood moon pressure on bases.
-6. Custom fortified base prefabs.
+- **NPC looks.** The only human models that ship are the traders', so every member
+  of a faction looks the same. Proper NPC models need a custom asset bundle.
+- **Untested AI.** A dedicated server doesn't run AI with nobody connected, so NPC
+  combat, aiming, and the zombie/NPC fights were checked against the game code but
+  not in-game. NPCs use trader models, which never walk in vanilla, so walking and
+  weapon animations may look off.
+- **Trust in clients.** Quest completions and sample turn-ins are reported by the
+  client, like vanilla quest rewards.
+- **Spitters and walls.** Spitter acid damages player-built walls but not faction
+  compounds (protected). At bases, specials drain strength instead.
+- **Arms vs chest.** The game tags arm hits as upper body with the chest, so body
+  damage can't treat arms separately without more code.
 
 ## Later
 
-- Voice lines generated with ElevenLabs, like Common Sense. For example, NPCs
-  yell "Screamer!" or "Tank!" when they spot a special zombie.
-- Hire NPCs and manage their loadouts (weapons and armor).
+- **Voice lines** generated with ElevenLabs, like Common Sense: NPCs yell "Tank!",
+  "Screamer!", "Spitter!" when they spot a special. Needs an ElevenLabs key and the
+  recorded lines; the trigger point is `EAICgFactionTarget` picking a special as its
+  target.
+- **Hiring NPCs** and managing their loadouts (weapons and armor). Vanilla has no
+  follower system for human NPCs; the drone's owner/follow/stay pattern
+  (`EntityDrone`) is the model to copy.
+- **Fortified base prefabs** built in the prefab editor, to replace the generated
+  walls.
+- **Distinct NPC models** per faction.
 
 ## Open questions
 
 - Blood moon frequency: 3 to 10 days is the starting point. Tune after playtests.
-- Should blood moon zombies still head for players, or mostly for bases? Vanilla
-  hordes target players, so pulling them to bases needs code.
+- War pace, raid size, guard counts, and standing amounts all need playtesting.

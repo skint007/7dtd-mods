@@ -30,6 +30,8 @@ namespace ContestedGround
         };
 
         private const float UpdateSeconds = 4f;
+        private const float SnatchSeconds = 0.5f;
+        private const float SampleLifetime = 300f;
         private const int MaxPerBase = 3;
         private const float MinWaveSeconds = 40f;
         private const float MaxWaveSeconds = 80f;
@@ -39,6 +41,9 @@ namespace ContestedGround
         // Special entity id -> base id it's heading for.
         private static readonly Dictionary<int, int> targets = new Dictionary<int, int>();
         private static float nextUpdate;
+        private static float nextSnatchUpdate;
+        // Snatcher entity id -> when it may pick a target again.
+        private static readonly Dictionary<int, float> fleeing = new Dictionary<int, float>();
 
         internal static bool IsSpecial(Entity entity) => entity is EntityZombie && KindOf(entity) >= 0;
 
@@ -81,11 +86,18 @@ namespace ContestedGround
         internal static void Clear()
         {
             NightEnded();
+            fleeing.Clear();
         }
 
         internal static void Update()
         {
             float now = Time.time;
+            if (now >= nextSnatchUpdate)
+            {
+                nextSnatchUpdate = now + SnatchSeconds;
+                UpdateSnatchers(GameManager.Instance.World, now);
+            }
+
             if (now < nextUpdate)
             {
                 return;
@@ -106,8 +118,6 @@ namespace ContestedGround
                 SpawnWaves(now);
                 DrainBases(world);
             }
-
-            UpdateSnatchers(world);
         }
 
         private static void SpawnWaves(float now)
@@ -215,9 +225,19 @@ namespace ContestedGround
             }
         }
 
-        // A snatcher holding a player runs away from the player's friends.
-        private static void UpdateSnatchers(World world)
+        // A snatcher holding a player runs away from the player's friends. While it flees it
+        // can't pick a target (see NoTargetWhileFleeing), so its own AI doesn't turn it back to
+        // keep hitting the player.
+        private static void UpdateSnatchers(World world, float now)
         {
+            foreach (int id in fleeing.Keys.ToList())
+            {
+                if (fleeing[id] < now)
+                {
+                    fleeing.Remove(id);
+                }
+            }
+
             foreach (EntityPlayer player in world.Players.list)
             {
                 if (!player.Buffs.HasBuff(SnatchedBuff))
@@ -230,6 +250,8 @@ namespace ContestedGround
                 {
                     continue;
                 }
+
+                fleeing[snatcher.entityId] = now + 1f;
 
                 Vector3 away = player.position - FriendsCenter(world, player);
                 away.y = 0f;
@@ -293,7 +315,16 @@ namespace ContestedGround
             if (!sample.IsEmpty())
             {
                 int count = KindOf(killed) == 0 ? 3 : 1;
-                GameManager.Instance.ItemDropServer(new ItemStack(sample, count), killed.position + Vector3.up, Vector3.zero);
+                GameManager.Instance.ItemDropServer(new ItemStack(sample, count), killed.position + Vector3.up, Vector3.zero, _lifetime: SampleLifetime);
+            }
+        }
+
+        [HarmonyLib.HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.SetAttackTarget))]
+        private static class NoTargetWhileFleeing
+        {
+            private static bool Prefix(EntityAlive __instance, EntityAlive _attackTarget)
+            {
+                return _attackTarget == null || !fleeing.TryGetValue(__instance.entityId, out float until) || until < Time.time;
             }
         }
     }

@@ -24,6 +24,8 @@ namespace ContestedGround
 
         private static readonly Dictionary<int, int> earnedTonight = new Dictionary<int, int>();
 
+        internal static void Clear() => earnedTonight.Clear();
+
         internal static void OnKilled(EntityAlive killed, EntityAlive killer)
         {
             if (killed == null || !FactionServer.Running)

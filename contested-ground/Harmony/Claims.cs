@@ -15,6 +15,8 @@ namespace ContestedGround
         // Player entity id -> (base id, seconds held so far).
         private static readonly Dictionary<int, (int baseId, float held)> progress = new Dictionary<int, (int, float)>();
 
+        internal static void Clear() => progress.Clear();
+
         internal static void Update(float elapsed)
         {
             Territory territory = FactionServer.Territory;

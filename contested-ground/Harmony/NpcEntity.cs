@@ -68,24 +68,28 @@ public class EntityCgNpc : EntitySurvivor
 /// <summary>
 /// Targets the nearest enemy of the NPC's faction that it can see: zombies, hostile animals,
 /// NPCs of rival factions, and players who are Hostile with the faction or belong to a rival.
-/// Neutral wanderers only fight zombies and animals.
+/// Neutral wanderers only fight zombies and animals. Anyone who hurts the NPC becomes its
+/// target too; vanilla's hurt task skips attackers of the same entity type, and NPCs share
+/// the player type.
 /// </summary>
 [Preserve]
 public class EAICgFactionTarget : EAITarget
 {
+    private const float FindRange = 60f;
     private EntityAlive target;
     private float findTime;
     private static readonly List<Entity> nearby = new List<Entity>();
 
     public override void Init(EntityAlive _theEntity)
     {
-        Init(_theEntity, 25f, _bNeedToSee: true);
+        // Keep a target out to 45 m, with vanilla's grace for losing sight of it.
+        Init(_theEntity, 45f, _bNeedToSee: true);
         MutexBits = 1;
     }
 
     public override bool CanExecute()
     {
-        target = FindTarget();
+        target = Revenge() ?? FindTarget();
         return target != null;
     }
 
@@ -97,13 +101,8 @@ public class EAICgFactionTarget : EAITarget
 
     public override bool Continue()
     {
-        if (target == null || target.IsDead())
+        if (target == null || theEntity.GetAttackTarget() != target || !base.Continue())
         {
-            if (theEntity.GetAttackTarget() == target)
-            {
-                theEntity.SetAttackTarget(null, 0);
-            }
-
             return false;
         }
 
@@ -111,48 +110,110 @@ public class EAICgFactionTarget : EAITarget
         if (findTime > 2f)
         {
             findTime = 0f;
-            EntityAlive closer = FindTarget();
-            if (closer != null && closer != target)
+            EntityAlive switchTo = Revenge() ?? FindTarget();
+            if (switchTo != null && switchTo != target && theEntity.GetDistanceSq(switchTo) < theEntity.GetDistanceSq(target) * 0.5f)
             {
                 return false;
             }
         }
 
-        if (theEntity.GetAttackTarget() != target)
+        theEntity.SetAttackTarget(target, 600);
+        return true;
+    }
+
+    // Whoever last hurt the NPC, if it's worth fighting back and can be seen.
+    private EntityAlive Revenge()
+    {
+        EntityAlive attacker = theEntity.GetRevengeTarget();
+        if (attacker == null)
         {
-            return false;
+            return null;
         }
 
-        if (check(target))
-        {
-            theEntity.SetAttackTarget(target, 600);
-            return true;
-        }
-
-        return false;
+        theEntity.SetRevengeTarget(null);
+        bool fightBack = attacker.IsAlive() && !(attacker is EntityPlayer p && p.IsIgnoredByAI()) && !Npcs.IsCaptive(attacker);
+        return fightBack && check(attacker) ? attacker : null;
     }
 
     private EntityAlive FindTarget()
     {
         CgFaction own = (theEntity as EntityCgNpc)?.Faction;
-        float range = theEntity.GetSeeDistance();
-        theEntity.world.GetEntitiesInBounds(typeof(EntityAlive), BoundsUtils.ExpandBounds(theEntity.boundingBox, range, 6f, range), nearby);
-        EntityAlive best = null;
-        float bestDistance = float.MaxValue;
+        theEntity.world.GetEntitiesInBounds(typeof(EntityAlive), BoundsUtils.ExpandBounds(theEntity.boundingBox, FindRange, 6f, FindRange), nearby);
+        nearby.RemoveAll(e => !(e is EntityAlive alive) || alive == theEntity || !alive.IsAlive() || !Npcs.IsEnemy(own, alive));
+        nearby.Sort((a, b) => theEntity.GetDistanceSq(a).CompareTo(theEntity.GetDistanceSq(b)));
+
+        // Nearest first, so the first one the NPC can see wins and sight checks stop there.
+        EntityAlive found = null;
         foreach (Entity entity in nearby)
         {
-            if (entity is EntityAlive alive && alive != theEntity && alive.IsAlive() && Npcs.IsEnemy(own, alive))
+            if (check((EntityAlive)entity))
             {
-                float distance = theEntity.GetDistance(alive);
-                if (distance < bestDistance && check(alive))
-                {
-                    best = alive;
-                    bestDistance = distance;
-                }
+                found = (EntityAlive)entity;
+                break;
             }
         }
 
         nearby.Clear();
-        return best;
+        return found;
+    }
+}
+
+/// <summary>
+/// Ranged NPCs stand and shoot at a visible attack target within range, whatever the height
+/// difference. Vanilla's approach task only attacks targets roughly level with the attacker,
+/// which would make players on walls and roofs safe. Out of range or out of sight, the approach
+/// task takes over and closes in.
+/// </summary>
+[Preserve]
+public class EAICgShoot : EAIBase
+{
+    private const float Range = 40f;
+    private EntityAlive target;
+    private int attackTimeout;
+
+    public override void Init(EntityAlive _theEntity)
+    {
+        base.Init(_theEntity);
+        MutexBits = 3;
+        executeDelay = 0.1f;
+    }
+
+    public override bool CanExecute()
+    {
+        target = theEntity.GetAttackTarget();
+        return CanShoot();
+    }
+
+    public override bool Continue() => target == theEntity.GetAttackTarget() && CanShoot();
+
+    private bool CanShoot()
+    {
+        return target != null && target.IsAlive()
+            && theEntity.inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged
+            && theEntity.GetDistanceSq(target) <= Range * Range
+            && theEntity.CanSee(target);
+    }
+
+    public override void Start()
+    {
+        attackTimeout = 5;
+        theEntity.navigator?.clearPath();
+    }
+
+    public override void Update()
+    {
+        Vector3 aim = target.getChestPosition();
+        theEntity.SetLookPosition(aim);
+        theEntity.RotateTo(aim.x, aim.y, aim.z, 30f, 30f);
+        if (--attackTimeout <= 0 && theEntity.Attack(_isReleased: false))
+        {
+            attackTimeout = theEntity.GetAttackTimeoutTicks();
+            theEntity.Attack(_isReleased: true);
+        }
+    }
+
+    public override void Reset()
+    {
+        theEntity.SetLookPosition(Vector3.zero);
     }
 }

@@ -2,7 +2,7 @@
   <append xpath="/items">
     <!-- NPC weapons. NPCs never run out of ammo or wear their weapons out (EntityCgNpc). -->
     <item name="cgNpcFists">
-      <property name="Extends" value="meleeHandZombie01"/>
+      <property name="Extends" value="meleeHandPlayer"/>
       <property name="CreativeMode" value="None"/>
       <property class="Action0">
         <property name="DamageEntity" value="15"/>

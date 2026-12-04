@@ -147,7 +147,13 @@ namespace ContestedGround
                 return;
             }
 
-            int count = local.bag.GetItemCount(sample) + local.inventory.GetItemCount(sample);
+            if (ClientTerritory.At(local.position, 30f)?.Owner == null)
+            {
+                return;
+            }
+
+            // The server credits up to 10 at a time, so only hand over that many.
+            int count = Mathf.Min(Requests.MaxTurnIn, local.bag.GetItemCount(sample) + local.inventory.GetItemCount(sample));
             if (count == 0)
             {
                 GameManager.ShowTooltip(local, "You don't have any mutant samples.");

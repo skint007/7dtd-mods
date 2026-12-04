@@ -44,6 +44,30 @@ namespace ContestedGround
         private static readonly Dictionary<int, float> scouting = new Dictionary<int, float>();
         private static float nextUpdate;
 
+        /// <summary>
+        /// Whether a player is working an assassination or rescue at this base right now. Its
+        /// guards stop refilling meanwhile, so clearing them is possible.
+        /// </summary>
+        internal static bool UnderContract(FactionBase b)
+        {
+            foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
+            {
+                ContractType type = TypeOf(player);
+                if ((type == ContractType.Assassinate || type == ContractType.Rescue) && BaseOf(player) == b.Id && b.DistanceTo(player.position) <= SpawnRange)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        internal static void Clear()
+        {
+            targets.Clear();
+            scouting.Clear();
+        }
+
         internal static ContractType TypeOf(EntityPlayer player) => (ContractType)Mathf.RoundToInt(player.Buffs.GetCustomVar(TypeCVar));
 
         internal static int BaseOf(EntityPlayer player) => Mathf.RoundToInt(player.Buffs.GetCustomVar(BaseCVar));
@@ -156,14 +180,22 @@ namespace ContestedGround
             {
                 case ContractType.Assassinate:
                     Standing.Change(player, giver, 20, "Contract complete: the officer is dead.");
-                    FactionServer.AddStrength(target, -30f, giver);
+                    if (target.Owner != null && giver.IsRivalOf(target.Owner))
+                    {
+                        FactionServer.AddStrength(target, -30f, giver);
+                    }
+
                     break;
                 case ContractType.Rescue:
                     Standing.Change(player, giver, 15, "Contract complete: the prisoner is free.");
                     break;
                 case ContractType.Intel:
                     Standing.Change(player, giver, 10, "Contract complete: the intel is in.");
-                    FactionServer.AddStrength(target, -15f, giver);
+                    if (target.Owner != null && giver.IsRivalOf(target.Owner))
+                    {
+                        FactionServer.AddStrength(target, -15f, giver);
+                    }
+
                     break;
             }
         }
@@ -202,10 +234,26 @@ namespace ContestedGround
 
                 FactionBase target = FactionServer.Territory.Find(BaseOf(player));
                 Faction giver = GiverOf(player);
-                if (target == null || giver == null || target.Owner == null || !giver.IsRivalOf(target.Owner))
+                if (target == null || giver == null)
                 {
                     End(player);
-                    Standing.Notify(player, "Your contract was called off: the target base changed hands.");
+                    continue;
+                }
+
+                // A fallen base can still be worked. Taken by the giver's side, the job's done;
+                // taken by anyone else who isn't the giver's rival, it's called off.
+                if (target.Owner != null && !giver.IsRivalOf(target.Owner))
+                {
+                    if (target.Owner == giver || giver.IsAllyOf(target.Owner))
+                    {
+                        Complete(player, target, giver);
+                    }
+                    else
+                    {
+                        End(player);
+                        Standing.Notify(player, "Your contract was called off: the target base changed hands.");
+                    }
+
                     continue;
                 }
 
@@ -299,7 +347,7 @@ namespace ContestedGround
 
             World world = GameManager.Instance.World;
             bool guarded = world.Entities.list.OfType<EntityCgNpc>()
-                .Any(n => n.IsAlive() && n != captive && n.Faction == target.Owner && (n.position - captive.position).sqrMagnitude < RescueClearRange * RescueClearRange);
+                .Any(n => n.IsAlive() && n != captive && n.Faction != null && n.Faction.IsRivalOf(giver) && (n.position - captive.position).sqrMagnitude < RescueClearRange * RescueClearRange);
             if (guarded)
             {
                 Standing.Notify(player, "Guards are still too close to the prisoner.");

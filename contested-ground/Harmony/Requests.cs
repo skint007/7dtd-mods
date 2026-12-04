@@ -25,6 +25,8 @@ namespace ContestedGround
     /// </summary>
     internal static class Requests
     {
+        internal const int MaxTurnIn = 10;
+
         /// <summary>Sends a request for the local player, or handles it directly on a host.</summary>
         internal static void Send(RequestType type, int arg = 0, Vector3 position = default)
         {
@@ -77,7 +79,7 @@ namespace ContestedGround
                 case RequestType.TurnIn:
                     if (here?.Owner != null && arg > 0)
                     {
-                        int counted = Mathf.Min(arg, 10);
+                        int counted = Mathf.Min(arg, MaxTurnIn);
                         Standing.Change(player, here.Owner, counted * 3, $"{here.Owner.Name} took {arg} mutant sample{(arg == 1 ? "" : "s")}.");
                     }
 

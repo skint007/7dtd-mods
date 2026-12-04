@@ -11,8 +11,10 @@ namespace ContestedGround
     /// </summary>
     internal static class FactionServer
     {
-        // A base is live while a player is within this many meters of it.
+        // A base is live while a player is within this many meters of it, and for a while after,
+        // so a player dying or stepping out doesn't make its fight vanish.
         internal const float LiveRange = 200f;
+        private const float LiveGraceSeconds = 30f;
         // Game time between rounds of the distant war: 4 in-game hours.
         private const ulong WarInterval = 4000;
         private const float LiveCheckSeconds = 2f;
@@ -25,6 +27,8 @@ namespace ContestedGround
         private static float nextLiveCheck;
         private static float nextSave;
         private static bool dirty;
+        private static bool broadcastPending;
+        private static float nextBroadcast;
 
         internal static bool Running => Territory != null;
 
@@ -78,9 +82,13 @@ namespace ContestedGround
             observers.Clear();
             Territory = null;
             dirty = false;
+            broadcastPending = false;
             NpcSpawner.Clear();
             SpecialZombies.Clear();
             BloodMoon.Reset();
+            Contracts.Clear();
+            Claims.Clear();
+            KillRewards.Clear();
         }
 
         internal static void Update()
@@ -97,6 +105,13 @@ namespace ContestedGround
                 UpdateLive();
                 Claims.Update(LiveCheckSeconds);
                 Fortifications.Update();
+            }
+
+            if (broadcastPending && now >= nextBroadcast)
+            {
+                broadcastPending = false;
+                nextBroadcast = now + 1f;
+                Broadcast();
             }
 
             BloodMoon.Update();
@@ -131,9 +146,19 @@ namespace ContestedGround
         private static void UpdateLive()
         {
             List<EntityPlayer> players = GameManager.Instance.World.Players.list;
+            float now = Time.time;
             foreach (FactionBase b in Territory.Bases)
             {
-                b.Live = observers.ContainsKey(b.Id) || players.Any(p => p.IsAlive() && b.DistanceTo(p.position) <= LiveRange);
+                if (observers.ContainsKey(b.Id) || players.Any(p => b.DistanceTo(p.position) <= LiveRange))
+                {
+                    b.LastPlayerNear = now;
+                }
+
+                b.Live = now - b.LastPlayerNear <= LiveGraceSeconds;
+                if (b.Live && BloodMoon.Active)
+                {
+                    b.DefendedTonight = true;
+                }
             }
         }
 
@@ -164,10 +189,15 @@ namespace ContestedGround
             return events;
         }
 
-        /// <summary>Applies blood moon losses to bases nobody was near.</summary>
+        /// <summary>Applies blood moon losses to bases nobody defended, then starts a fresh night.</summary>
         internal static void BloodMoonEnded()
         {
             Report(Territory.BloodMoon());
+            foreach (FactionBase b in Territory.Bases)
+            {
+                b.DefendedTonight = false;
+            }
+
             Changed();
         }
 
@@ -190,11 +220,14 @@ namespace ContestedGround
             Changed();
         }
 
-        /// <summary>Marks the territory changed: clients get the new list and it saves later.</summary>
+        /// <summary>
+        /// Marks the territory changed: clients get the new list on the next update (at most
+        /// once a second, however many changes there were) and it saves later.
+        /// </summary>
         internal static void Changed()
         {
             dirty = true;
-            Broadcast();
+            broadcastPending = true;
         }
 
         private static void Report(List<BaseEvent> events)

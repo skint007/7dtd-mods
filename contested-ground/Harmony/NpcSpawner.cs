@@ -121,8 +121,9 @@ namespace ContestedGround
                     groups.Add(group);
                 }
 
-                // Top up slowly, one at a time, so killing guards matters.
-                if (group.Members.Count < GuardsFor(b) && Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.8f), out Vector3 pos))
+                // Top up slowly, one at a time, so killing guards matters. No reinforcements while a
+                // player is working a contract here.
+                if (group.Members.Count < GuardsFor(b) && !Contracts.UnderContract(b) && Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.8f), out Vector3 pos))
                 {
                     NpcRole role = Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee;
                     Add(group, Npcs.Spawn(b.Owner, role, pos));

@@ -110,7 +110,8 @@ namespace ContestedGround
                     continue;
                 }
 
-                int y = world.GetHeight(x, z);
+                // Terrain height, so the fallback never puts NPCs on roofs.
+                int y = world.GetTerrainHeight(x, z);
                 if (y > 0)
                 {
                     position = new Vector3(x + 0.5f, y + 1, z + 0.5f);
@@ -131,13 +132,17 @@ namespace ContestedGround
         {
             private static bool Prefix(string _className, ref System.Type __result)
             {
-                if (_className == "CgFactionTarget, ContestedGround")
+                switch (_className)
                 {
-                    __result = typeof(EAICgFactionTarget);
-                    return false;
+                    case "CgFactionTarget, ContestedGround":
+                        __result = typeof(EAICgFactionTarget);
+                        return false;
+                    case "CgShoot, ContestedGround":
+                        __result = typeof(EAICgShoot);
+                        return false;
+                    default:
+                        return true;
                 }
-
-                return true;
             }
         }
 

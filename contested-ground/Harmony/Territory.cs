@@ -28,6 +28,12 @@ namespace ContestedGround
         // Whether the base has had its walls built (see Fortifications).
         internal bool Fortified;
 
+        // Whether a player was near the base at any point during the current blood moon.
+        internal bool DefendedTonight;
+
+        // When a player was last near the base, in real seconds (Time.time).
+        internal float LastPlayerNear = float.NegativeInfinity;
+
         internal Vector3 Center => new Vector3(Position.x + Size.x / 2f, Position.y, Position.z + Size.z / 2f);
 
         internal float Radius => Mathf.Max(Size.x, Size.z) / 2f;
@@ -234,13 +240,13 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Blood moon losses for bases nobody was near. Each loses 10 to 40 strength, and a base
-        /// that drops to 0 falls and is open for anyone to take.
+        /// Blood moon losses for bases nobody defended during the night. Each loses 10 to 40
+        /// strength, and a base that drops to 0 falls and is open for anyone to take.
         /// </summary>
         internal List<BaseEvent> BloodMoon()
         {
             List<BaseEvent> events = new List<BaseEvent>();
-            foreach (FactionBase b in Bases.Where(b => b.Owner != null && !b.Live))
+            foreach (FactionBase b in Bases.Where(b => b.Owner != null && !b.Live && !b.DefendedTonight))
             {
                 b.Strength -= 10f + random.Next(0, 31);
                 if (b.Strength <= 0f)
