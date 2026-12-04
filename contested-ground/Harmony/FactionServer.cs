@@ -118,6 +118,7 @@ namespace ContestedGround
             NpcSpawner.Update();
             SpecialZombies.Update();
             Contracts.Update();
+            NpcDebug.Update();
 
             World world = GameManager.Instance.World;
             if (world.worldTime >= nextWarTick)

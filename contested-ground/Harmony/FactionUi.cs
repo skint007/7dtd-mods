@@ -178,6 +178,7 @@ namespace ContestedGround
     public class XUiC_CgFactionsWindow : XUiController
     {
         private const int BaseRows = 15;
+        private static readonly string[] OwnBindings = { "membership", "hascontract", "nocontract", "contracttitle", "contractjob", "contractreward", "here", "hunted" };
         private float nextRefresh;
         private readonly List<BaseView> sortedBases = new List<BaseView>();
 
@@ -212,7 +213,7 @@ namespace ContestedGround
         private void Refresh()
         {
             nextRefresh = Time.time + 1f;
-            EntityPlayer player = xui.playerUI.entityPlayer;
+            EntityPlayer player = xui?.playerUI?.entityPlayer;
             sortedBases.Clear();
             if (player != null)
             {
@@ -224,13 +225,26 @@ namespace ContestedGround
 
         public override bool GetBindingValueInternal(ref string value, string bindingName)
         {
-            EntityPlayer player = xui.playerUI.entityPlayer;
+            bool row = bindingName.Length >= 3 && (bindingName[0] == 'f' || bindingName[0] == 'b') && char.IsDigit(bindingName[1]);
+            EntityPlayer player = xui?.playerUI?.entityPlayer;
             if (player == null)
             {
-                return base.GetBindingValueInternal(ref value, bindingName);
+                // The game wires each binding to the first controller that answers for it when
+                // the UI loads, before there's a player. Answer for ours anyway, or they're
+                // left unwired and stay blank.
+                if (!row && System.Array.IndexOf(OwnBindings, bindingName) < 0)
+                {
+                    return base.GetBindingValueInternal(ref value, bindingName);
+                }
+
+                value = bindingName.EndsWith("visible") || bindingName == "hascontract" || bindingName == "nocontract" ? "false"
+                    : bindingName.EndsWith("color") ? "255,255,255,255"
+                    : bindingName.EndsWith("fill") ? "0"
+                    : "";
+                return true;
             }
 
-            if (bindingName.Length >= 3 && (bindingName[0] == 'f' || bindingName[0] == 'b') && char.IsDigit(bindingName[1]))
+            if (row)
             {
                 int digits = char.IsDigit(bindingName[2]) ? 2 : 1;
                 int index = int.Parse(bindingName.Substring(1, digits));
@@ -390,7 +404,7 @@ namespace ContestedGround
             }
 
             nextRefresh = Time.time + 0.5f;
-            EntityPlayer player = xui.playerUI.entityPlayer;
+            EntityPlayer player = xui?.playerUI?.entityPlayer;
             if (player == null)
             {
                 return;
@@ -399,7 +413,7 @@ namespace ContestedGround
             string newTerritory = FactionInfo.Territory(player);
             string newContract = FactionInfo.Contract(player, out string title, out string job, out _) ? $"{title}: {job}" : "";
             Faction hunter = Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(NpcSpawner.HuntedCVar)));
-            string newHunted = hunter != null ? FactionInfo.Colored($"{hunter.Name} hunters are tracking you!", "E04040") : "";
+            string newHunted = hunter != null ? FactionInfo.Colored($"{hunter.Name} hunters are tracking you!{NearestOf(player, hunter)}", "E04040") : "";
             if (newTerritory != territory || newContract != contract || newHunted != hunted)
             {
                 territory = newTerritory;
@@ -407,6 +421,23 @@ namespace ContestedGround
                 hunted = newHunted;
                 RefreshBindings();
             }
+        }
+
+        // " Nearest: 60 m NW" for the closest NPC of a faction within 300 m, or "".
+        private static string NearestOf(EntityPlayer player, Faction faction)
+        {
+            EntityCgNpc nearest = null;
+            float best = 300f * 300f;
+            foreach (Entity entity in player.world.Entities.list)
+            {
+                if (entity is EntityCgNpc npc && npc.IsAlive() && npc.Faction == faction && (npc.position - player.position).sqrMagnitude < best)
+                {
+                    best = (npc.position - player.position).sqrMagnitude;
+                    nearest = npc;
+                }
+            }
+
+            return nearest != null ? $" Nearest: {FactionInfo.Where(player.position, nearest.position)}" : "";
         }
 
         public override bool GetBindingValueInternal(ref string value, string bindingName)

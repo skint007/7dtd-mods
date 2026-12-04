@@ -49,6 +49,7 @@ namespace ContestedGround
         private const float HuntSeconds = 480f;
         private const float HuntCooldownSeconds = 900f;
         private const float HuntLoseRange = 300f;
+        private const float HuntEngageRange = 50f;
 
         /// <summary>
         /// Player cvar: 1-based index of the faction hunting the player, or 0. Shown on the HUD.
@@ -213,6 +214,11 @@ namespace ContestedGround
                 return $"Base #{target.Id} isn't live: raids only happen where a player is within {FactionServer.LiveRange:0} m.";
             }
 
+            if (target.Owner == null)
+            {
+                return $"Base #{target.Id} has fallen, so there's nobody to raid. Give it to a faction first with cg capture.";
+            }
+
             if (target.Owner == attacker)
             {
                 return $"{attacker.Name} already holds base #{target.Id}.";
@@ -370,10 +376,18 @@ namespace ContestedGround
                     || now - group.Started > HuntSeconds || Standing.RankWith(player, group.Faction) != Rank.Hostile;
                 if (!over)
                 {
-                    // Keep them on the player's trail.
+                    // Keep them on the player's trail. Close in, they know where the player is and
+                    // go for them, seen or not.
                     foreach (int id in group.Members)
                     {
-                        (world.GetEntity(id) as EntityCgNpc)?.SetPost(player.position, 8f, true);
+                        if (world.GetEntity(id) is EntityCgNpc hunter)
+                        {
+                            hunter.SetPost(player.position, 8f, true);
+                            if (hunter.GetAttackTarget() == null && (hunter.position - player.position).sqrMagnitude < HuntEngageRange * HuntEngageRange)
+                            {
+                                hunter.SetRevengeTarget(player);
+                            }
+                        }
                     }
 
                     continue;

@@ -108,7 +108,8 @@ Each base has a strength from 0 to 100.
   faction territory.
 - A faction you're Hostile with may send a squad of 2 to 4 after you when you're
   within 1.5 km of one of its bases. They come from the direction of its nearest
-  base and track you for up to 8 minutes. The worse your standing, the more often
+  base, track you for up to 8 minutes, and go for you once they're within 50 m. The
+  HUD shows how far away the nearest one is. The worse your standing, the more often
   they come (at most every 15 minutes per faction).
 - The first time a player comes near a base, it gets a concrete wall with a gate
   on each side and steel corner pillars.
@@ -218,14 +219,22 @@ faction contract abandon drop your contract
 
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg capture`, `cg strength`, `cg standing`, `cg member`, `cg npc`, `cg npcs`,
-`cg special`, `cg raid`, `cg hunt`, `cg observe`, `cg rebuild`, and `cg selftest`.
+`cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg rebuild`, and `cg selftest`.
 Run `help cg` for details. To see NPCs in action:
 
-- `cg raid` sends a rival squad at the base you're nearest (you need to be within
-  200 m of it).
+- `cg raid` sends a rival squad at the faction base you're nearest (you need to be
+  within 200 m of it, and it needs guards to fight).
 - `cg hunt` sends a hunt squad after you.
 - `cg npc duke ranged` spawns a Duke gunner in front of you.
 - `cg npcs` lists every NPC with its health, target, and what its AI is doing.
+
+NPCs only attack their enemies: zombies, rival factions' NPCs, and players who are
+Hostile with them or in a rival faction. To get shot at, make yourself Hostile, for
+example `cg standing duke -80`.
+
+While NPCs are being tuned, the host or server writes NPC diagnostics to the game log
+(lines starting with `[CG-NPC]`): targets, attacks, hits, walks, and a snapshot of
+each NPC near a player every 5 seconds. `cg debug` turns them off.
 
 ## Installation
 

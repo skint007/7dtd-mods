@@ -93,6 +93,7 @@ namespace ContestedGround
             "cg member <faction|none> [player]  - set membership\n" +
             "cg npc <faction|neutral> <melee|ranged|officer|captive> [base] - spawn an NPC near you, or guarding a base\n" +
             "cg npcs                            - list NPCs with health, target and AI tasks\n" +
+            "cg debug                           - turn the NPC diagnostics in the game log off or on\n" +
             "cg special <tank|jogger|spitter|snatcher> [base] - spawn a special near you, or heading for a base\n" +
             "cg raid [base] [faction]           - send a squad at a base a player is near (default: nearest base, a rival)\n" +
             "cg hunt [faction] [player]         - send a hunt squad after a player (default: you, a faction hostile to you)\n" +
@@ -226,6 +227,10 @@ namespace ContestedGround
                 case "npcs":
                     ListNpcs();
                     break;
+                case "debug":
+                    NpcDebug.On = !NpcDebug.On;
+                    CommandUtil.Out($"NPC diagnostics in the game log ([CG-NPC] lines): {(NpcDebug.On ? "on" : "off")}.");
+                    break;
                 case "hunt":
                 {
                     EntityPlayer player = CommandUtil.Player(Arg(2), sender);
@@ -265,9 +270,9 @@ namespace ContestedGround
                 }
                 case "raid":
                 {
-                    // Defaults: the base nearest the caller, attacked by one of its owner's rivals.
+                    // Defaults: the faction base nearest the caller, attacked by one of its owner's rivals.
                     EntityPlayer caller = CommandUtil.Caller(sender);
-                    FactionBase b = Base(1) ?? (caller != null ? territory.Nearest(caller.position) : null);
+                    FactionBase b = Base(1) ?? (caller != null ? territory.Bases.Where(x => x.Owner != null).OrderBy(x => x.DistanceTo(caller.position)).FirstOrDefault() : null);
                     Faction f = FactionArg(2) ?? Factions.All.Where(x => x.IsRivalOf(b?.Owner)).OrderBy(_ => Random.value).FirstOrDefault()
                         ?? Factions.All.FirstOrDefault(x => x != b?.Owner);
                     if (b == null || f == null)

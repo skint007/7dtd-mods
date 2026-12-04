@@ -119,6 +119,7 @@ public class EAICgFactionTarget : EAITarget
     private const float FindRange = 60f;
     private const float AlertRange = 30f;
     private EntityAlive target;
+    private bool revenge;
     private float findTime;
     private static readonly List<Entity> nearby = new List<Entity>();
 
@@ -131,14 +132,23 @@ public class EAICgFactionTarget : EAITarget
 
     public override bool CanExecute()
     {
-        target = Revenge() ?? FindTarget();
+        target = Revenge();
+        revenge = target != null;
+        target ??= FindTarget();
         return target != null;
     }
 
     public override void Start()
     {
         theEntity.SetAttackTarget(target, 200);
+        NpcDebug.Log(theEntity, $"targets {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away ({(revenge ? "fighting back" : "spotted")})");
         base.Start();
+    }
+
+    public override void Reset()
+    {
+        NpcDebug.Log(theEntity, $"drops target {NpcDebug.Name(target)} ({(target == null || !target.IsAlive() ? "dead" : theEntity.CanSee(target) ? "out of range or replaced" : "lost sight")})");
+        base.Reset();
     }
 
     public override bool Continue()
@@ -265,6 +275,7 @@ public class EAICgShoot : EAIBase
 
     public override void Start()
     {
+        NpcDebug.Log(theEntity, $"stands to shoot at {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away");
         attackTimeout = 5;
         theEntity.navigator?.clearPath();
         theEntity.moveHelper?.Stop();
@@ -334,7 +345,9 @@ public class EAICgPatrol : EAIBase
     {
         time = 0f;
         bool run = returning && ((EntityCgNpc)theEntity).Rush;
-        theEntity.FindPath(destination, run ? theEntity.GetMoveSpeedAggro() : theEntity.GetMoveSpeed(), false, this);
+        float speed = run ? theEntity.GetMoveSpeedAggro() : theEntity.GetMoveSpeed();
+        theEntity.FindPath(destination, speed, false, this);
+        NpcDebug.Log(theEntity, $"{(run ? "runs" : "walks")} {Vector3.Distance(theEntity.position, destination):0} m to {destination.x:0} {destination.y:0} {destination.z:0}{(returning ? " (back to its post)" : "")}, move speed {speed:0.00}");
     }
 
     public override bool Continue()
@@ -349,6 +362,8 @@ public class EAICgPatrol : EAIBase
 
     public override void Reset()
     {
+        string why = !Idle() ? "interrupted" : time >= 30f ? "took too long" : theEntity.moveHelper.BlockedTime > 1f ? "blocked" : "arrived or no path";
+        NpcDebug.Log(theEntity, $"stops walking after {time:0.0}s, {Vector3.Distance(theEntity.position, destination):0} m short: {why}");
         theEntity.moveHelper.Stop();
         // A short pause after heading back or rushing (also so an unreachable post doesn't ask for
         // a path every half second), a longer look around after a stroll.
