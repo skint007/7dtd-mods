@@ -1,5 +1,7 @@
 <configs>
   <append xpath="/items">
+    <!-- Extends copies only properties; ItemEffects.cs adds the parent's effect groups (range,
+         spread, damage, on-hit buffs) to every cg item. -->
     <!-- NPC weapons. NPCs never run out of ammo or wear their weapons out (EntityCgNpc). -->
     <!-- A bat on the simple melee action zombies use. The player's swing action needs player
          input and never lands for an AI. Damage comes from the bat's own effects (20). -->

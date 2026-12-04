@@ -35,10 +35,30 @@ public class EModelCgNpc : EModelSDCS
         archetype = NpcLooks.Body((entity as EntityCgNpc)?.Look ?? default);
         ragdollChance = entityClass.RagdollOnDeathChance;
         bHasRagdoll = entityClass.HasRagdoll;
-        modelTransformParent = FindModel(transform);
+        modelTransformParent = ModelParent(transform);
         IsFPV = false;
         createModel(_world, entityClass);
         createAvatarController(entityClass);
+    }
+
+    // Player prefabs keep the body under "Graphics/Model", and vanilla code that treats the
+    // NPC as an SDCS body looks there (bleeding and burning effects find their bone through
+    // it). The NPC prefab has no such child, so add one.
+    private static Transform ModelParent(Transform root)
+    {
+        return Child(Child(root, "Graphics"), "Model");
+    }
+
+    private static Transform Child(Transform parent, string name)
+    {
+        Transform child = parent.Find(name);
+        if (!child)
+        {
+            child = new GameObject(name).transform;
+            child.SetParent(parent, false);
+        }
+
+        return child;
     }
 
     public override void createModel(World _world, EntityClass _ec)

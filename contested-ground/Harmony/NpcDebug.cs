@@ -1,4 +1,5 @@
 using System.Linq;
+using GamePath;
 using HarmonyLib;
 using UnityEngine;
 
@@ -67,8 +68,23 @@ namespace ContestedGround
                 string path = npc.navigator == null ? "none" : npc.navigator.isPlanningPath() ? "planning" : npc.navigator.noPath() ? "none" : "following";
                 Log(npc, $"at {npc.position.x:0} {npc.position.y:0} {npc.position.z:0}, health {npc.Health}, speed {speed:0.0} m/s, forward {npc.speedForward:0.00}, "
                     + $"ground {npc.onGround}, blocked {npc.moveHelper?.BlockedTime ?? 0f:0.0}s, path {path}, target {Name(target)} {(target != null ? Distance(npc, target) + (npc.CanSee(target) ? " seen" : " unseen") : "")}, "
-                    + $"tasks [{tasks}], AI rate {npc.aiActiveScale:0.#}, animator {AnimatorState(npc)}");
+                    + $"tasks [{tasks}], AI rate {npc.aiActiveScale:0.#}, {Heading(npc)}, animator {AnimatorState(npc)}");
             }
+        }
+
+        // Which way the NPC faces against where its path goes next, and its move state.
+        // Facing far from the path makes the game slow it to a crawl.
+        private static string Heading(EntityAlive npc)
+        {
+            PathEntity path = npc.navigator?.getPath();
+            string next = "no path";
+            if (path != null && path.HasPoints() && !path.isFinished())
+            {
+                Vector3 to = path.CurrentPoint.projectedLocation - npc.position;
+                next = $"path point {to.magnitude:0.0} m away at bearing {Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg:0}, {path.NodeCountRemaining()} points left, path ends {Vector3.Distance(path.GetEndPos(), npc.position):0} m away";
+            }
+
+            return $"facing {npc.rotation.y:0}, {next}, move helper {(npc.moveHelper?.IsActive == true ? $"active at speed {npc.moveHelper.moveSpeed:0.00}" : "idle")}, speed modifier {npc.speedModifier:0.00}";
         }
 
         private static string AnimatorState(EntityAlive npc)
@@ -98,6 +114,22 @@ namespace ContestedGround
                 if (__instance is EntityCgNpc || attacker is EntityCgNpc)
                 {
                     Log(attacker, $"hit {Name(__instance)} for {__result} ({_strength} before armor), {Distance(attacker, __instance)} away; health now {__instance.Health}");
+                }
+            }
+        }
+
+        // Each NPC shot or swing that connected, and the damage it carried. A miss shows as an
+        // attack that fired with no line here.
+        [HarmonyPatch(typeof(ItemActionAttack), nameof(ItemActionAttack.Hit))]
+        private static class LogShotHits
+        {
+            private static void Prefix(WorldRayHitInfo hitInfo, int _attackerEntityId, float _entityDamage, bool _forceNoDamage)
+            {
+                Entity attacker = On ? GameManager.Instance.World?.GetEntity(_attackerEntityId) : null;
+                if (attacker is EntityCgNpc && hitInfo?.tag != null)
+                {
+                    string what = hitInfo.tag.StartsWith("E_") ? $"{Name(ItemActionAttack.FindHitEntityNoTagCheck(hitInfo, out string part))} ({part})" : $"{hitInfo.tag} at {hitInfo.hit.blockPos}";
+                    Log(attacker, $"struck {what}, {Mathf.Sqrt(hitInfo.hit.distanceSq):0.0} m away, damage {_entityDamage:0}{(_forceNoDamage ? " (no damage forced)" : "")}");
                 }
             }
         }
