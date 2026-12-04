@@ -318,7 +318,7 @@ namespace ContestedGround
                 return null;
             }
 
-            EntityAlive npc = Npcs.Spawn(faction, role, pos);
+            EntityCgNpc npc = Npcs.Spawn(faction, role, pos);
             if (npc == null)
             {
                 return null;
@@ -328,11 +328,16 @@ namespace ContestedGround
             Standing.Notify(player, hint);
             if (role == NpcRole.Captive)
             {
-                // A couple of jailers stay next to the prisoner.
+                // A couple of jailers stay next to the prisoner, who stays put.
                 for (int i = 0; i < 2; i++)
                 {
-                    Npcs.Spawn(target.Owner, NpcRole.Ranged, pos + new Vector3(2f * (i == 0 ? 1 : -1), 0f, 1f));
+                    Npcs.Spawn(target.Owner, NpcRole.Ranged, pos + new Vector3(2f * (i == 0 ? 1 : -1), 0f, 1f))?.SetPost(pos, 4f, false);
                 }
+            }
+            else
+            {
+                // The officer walks around a small part of the base.
+                npc.SetPost(pos, 8f, false);
             }
 
             return npc;

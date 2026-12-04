@@ -13,6 +13,8 @@ namespace ContestedGround
         internal float Radius;
         internal Faction Owner;
         internal float Strength;
+        // The faction raiding it right now, or null.
+        internal Faction Raider;
 
         internal bool Contains(Vector3 pos, float margin = 0f)
         {
@@ -95,6 +97,7 @@ namespace ContestedGround
                     Radius = _reader.ReadSingle(),
                     Owner = Factions.ByIndex(_reader.ReadByte()),
                     Strength = _reader.ReadSingle(),
+                    Raider = Factions.ByIndex(_reader.ReadByte()),
                 });
             }
         }
@@ -113,6 +116,7 @@ namespace ContestedGround
                 writer.Write(b.Radius);
                 writer.Write((byte)(b.Owner?.Index ?? 0));
                 writer.Write(b.Strength);
+                writer.Write((byte)(b.Raider?.Index ?? 0));
             }
         }
 

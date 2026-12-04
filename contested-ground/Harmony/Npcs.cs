@@ -35,10 +35,17 @@ namespace ContestedGround
             return Factions.Find(end > 0 ? className.Substring(Prefix.Length, end - Prefix.Length) : null);
         }
 
+        /// <summary>Role from a class name like cgNpc_whiteriver_ranged. Melee if it doesn't say.</summary>
+        internal static NpcRole RoleFromClassName(string className)
+        {
+            int end = className?.LastIndexOf('_') ?? -1;
+            return end >= 0 && System.Enum.TryParse(className.Substring(end + 1), true, out NpcRole role) ? role : NpcRole.Melee;
+        }
+
         /// <summary>The faction of one of our NPCs, or null for neutral NPCs and anything else.</summary>
         internal static Faction FactionOf(Entity entity) => (entity as EntityCgNpc)?.Faction;
 
-        internal static bool IsCaptive(Entity entity) => entity is EntityCgNpc && EntityClass.list[entity.entityClass].entityClassName.EndsWith("_captive");
+        internal static bool IsCaptive(Entity entity) => entity is EntityCgNpc npc && npc.Role == NpcRole.Captive;
 
         /// <summary>
         /// Whether an NPC of faction <paramref name="own"/> (null for neutral) should attack
@@ -66,7 +73,7 @@ namespace ContestedGround
         }
 
         /// <summary>Spawns an NPC at a position. Returns null if the class doesn't exist.</summary>
-        internal static EntityAlive Spawn(Faction faction, NpcRole role, Vector3 position)
+        internal static EntityCgNpc Spawn(Faction faction, NpcRole role, Vector3 position)
         {
             int classId = EntityClass.FromString(ClassName(faction, role));
             if (!EntityClass.list.ContainsKey(classId))
@@ -75,7 +82,7 @@ namespace ContestedGround
                 return null;
             }
 
-            EntityAlive npc = EntityFactory.CreateEntity(classId, position, new Vector3(0f, Random.Range(0f, 360f), 0f)) as EntityAlive;
+            EntityCgNpc npc = EntityFactory.CreateEntity(classId, position, new Vector3(0f, Random.Range(0f, 360f), 0f)) as EntityCgNpc;
             if (npc == null)
             {
                 return null;
@@ -139,6 +146,9 @@ namespace ContestedGround
                         return false;
                     case "CgShoot, ContestedGround":
                         __result = typeof(EAICgShoot);
+                        return false;
+                    case "CgPatrol, ContestedGround":
+                        __result = typeof(EAICgPatrol);
                         return false;
                     default:
                         return true;

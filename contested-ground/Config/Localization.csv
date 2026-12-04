@@ -6,7 +6,7 @@ cgBodyDamage,UI,Menu,x,,,Body damage
 cgBodyDamageTooltip,UI,Menu,x,,,"Damage of a player's chest, arm, and leg hits. Vanilla is 100%. Damage perks add on top. Default: 75%."
 cgDialogFaction,Dialogs,Dialog,,,,"[Faction business]"
 cgDialogFactionStatement,Dialogs,Dialog,,,,"What do you need from us?"
-cgDialogStanding,Dialogs,Dialog,,,,"Where do I stand with everyone?"
+cgDialogStanding,Dialogs,Dialog,,,,"Where do I stand with everyone? (opens the faction screen)"
 cgDialogContract,Dialogs,Dialog,,,,"Got any work against your rivals?"
 cgDialogTurnIn,Dialogs,Dialog,,,,"I brought you mutant samples."
 cgDialogJoin,Dialogs,Dialog,,,,"I want to join you."
@@ -45,5 +45,13 @@ cgPatrols,UI,Menu,x,,,NPC patrols
 cgPatrolsTooltip,UI,Menu,x,,,"How often faction patrols and wanderers turn up near players, and how many. 0% turns them off. Base guards and raids aren't affected. Default: 100%."
 cgBloodMoonSpecials,UI,Menu,x,,,Blood moon specials
 cgBloodMoonSpecialsTooltip,UI,Menu,x,,,"How often special zombies spawn at faction bases during a blood moon. 0% turns them off. Default: 100%."
+cgHunts,UI,Menu,x,,,Hunt squads
+cgHuntsTooltip,UI,Menu,x,,,"How often a faction sends a squad after a player who's Hostile with it and near its land. 0% turns them off. Default: 100%."
 cgFortifyBases,UI,Menu,x,,,Fortify bases
 cgFortifyBasesTooltip,UI,Menu,x,,,"Build a concrete wall around each faction base the first time a player comes near it. The walls stay even if you turn this off later. Default: On."
+xuicgFactions,UI,XUI,,,,Factions
+cgUiStandings,UI,XUI,,,,Standing
+cgUiContract,UI,XUI,,,,Contract
+cgUiNoContract,UI,XUI,,,,"No contract. Ask a faction quartermaster for work: talk to the trader at a base you're Neutral or better with and pick [Faction business]."
+cgUiAbandon,UI,XUI,,,,Abandon
+cgUiBases,UI,XUI,,,,Bases

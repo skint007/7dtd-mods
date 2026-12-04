@@ -179,6 +179,23 @@ namespace ContestedGround
             return true;
         }
 
+        // The game only runs AI for entities near a player, and none at all with nobody online.
+        // While a base is observed, run everyone's AI, so NPC fights can be tested headless.
+        [HarmonyLib.HarmonyPatch(typeof(World), nameof(World.EntityActivityUpdate))]
+        private static class FullAiWhileObserving
+        {
+            private static void Postfix(World __instance)
+            {
+                if (observers.Count > 0 && __instance.Players.list.Count == 0)
+                {
+                    foreach (EntityAlive entity in __instance.EntityAlives)
+                    {
+                        entity.aiActiveScale = 1f;
+                    }
+                }
+            }
+        }
+
         /// <summary>Runs the distant war once right now. For testing.</summary>
         internal static List<BaseEvent> ForceWarTick()
         {
@@ -259,6 +276,7 @@ namespace ContestedGround
                 Radius = b.Radius,
                 Owner = b.Owner,
                 Strength = b.Strength,
+                Raider = b.RaidingFaction,
             }).ToList();
         }
 

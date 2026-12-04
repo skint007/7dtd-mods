@@ -15,10 +15,12 @@
     <passive_effect name="DamageModifier" operation="perc_add" value="@.cgBodyBonus" tags="upperbody,lowerbody"/>
   </append>
 
-  <!-- Faction NPCs. Harmony/NpcEntity.cs has the C# class (EntityCgNpc) and the faction-aware
-       targeting task (CgFactionTarget). Names are cgNpc_[faction]_[role]; the code reads the
-       faction from the name, so keep that pattern. The only human models that ship are the
-       traders', so each faction wears one trader's look. -->
+  <!-- Faction NPCs. Harmony/NpcEntity.cs has the C# class (EntityCgNpc) and the AI tasks
+       (CgFactionTarget, CgShoot, CgPatrol). Names are cgNpc_[faction]_[role]; the code reads the
+       faction and role from the name, so keep that pattern.
+
+       The body is the player character system (Harmony/NpcModel.cs), so NPCs animate like
+       players. Each faction wears its own armor sets (Harmony/NpcLooks.cs). -->
   <append xpath="/entity_classes">
     <entity_class name="cgNpcTemplate">
       <property name="Class" value="EntityCgNpc, ContestedGround"/>
@@ -26,28 +28,31 @@
       <property name="Tags" value="entity,npc,human,cgnpc"/>
       <property name="EntityType" value="Player"/>
       <property name="Faction" value="none"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderHugh.prefab"/>
-      <property name="AvatarController" value="AvatarNpcController"/>
-      <property name="ModelType" value="Npc"/>
-      <property name="HasRagdoll" value="false"/>
+      <property name="ModelType" value="CgNpc, ContestedGround"/>
+      <property name="AvatarController" value="AvatarSDCSController"/>
+      <property name="PhysicsBody" value="PlayerSDCS"/>
+      <property name="RightHandJointName" value="RightWeapon"/>
+      <property name="HasRagdoll" value="true"/>
+      <property name="RagdollOnDeathChance" value="1"/>
+      <property name="HasDeathAnim" value="false"/>
       <property name="Prefab" value="NPC"/>
       <property name="Parent" value="Players"/>
-      <property name="PhysicsBody" value="Player"/>
       <property name="Weight" value="70"/>
       <property name="WalkType" value="7"/>
       <property name="MaxViewAngle" value="180"/>
       <property name="LookAtAngle" value="60"/>
-      <property name="HandItem" value="cgNpcFists"/>
+      <property name="HandItem" value="cgNpcClub"/>
       <property name="MoveSpeed" value="0.6"/>
       <property name="MoveSpeedAggro" value="1.0, 1.15"/>
       <property name="MoveSpeedPanic" value="1.2"/>
-      <property name="AttackTimeoutDay" value="1"/>
-      <property name="AttackTimeoutNight" value="1"/>
+      <!-- Longer than the club's swing delay, or every other swing would be dropped. Gunners
+           override it. -->
+      <property name="AttackTimeoutDay" value="1.2"/>
+      <property name="AttackTimeoutNight" value="1.2"/>
       <property name="CanClimbLadders" value="true"/>
       <property name="IsEnemyEntity" value="true"/>
       <property name="SurfaceCategory" value="organic"/>
       <property name="ParticleOnDeath" value="blood_death"/>
-      <property name="HasDeathAnim" value="true"/>
       <property name="TimeStayAfterDeath" value="30"/>
       <property name="LootList" value="traderNPC"/>
       <property name="ExperienceGain" value="300"/>
@@ -57,14 +62,13 @@
       <property name="SoundJump" value="player1Jump"/>
       <property name="SoundLandSoft" value="player1LandSoft"/>
       <property name="SoundLandHard" value="player1LandHard"/>
-      <!-- CgShoot only runs for NPCs holding a gun: stand and shoot at any height. -->
+      <!-- CgShoot only runs for NPCs holding a gun: stand and shoot at any height. CgPatrol walks
+           them around the post the spawner gave them when there's nothing to fight. -->
       <property name="AITask-1" value="CgShoot, ContestedGround"/>
       <property name="AITask-2" value="ApproachAndAttackTarget" data="class=EntityZombie,0,EntityEnemyAnimal,0,EntityPlayer,0,EntityNPC,0"/>
-      <property name="AITask-3" value="ApproachSpot"/>
+      <property name="AITask-3" value="CgPatrol, ContestedGround"/>
       <property name="AITask-4" value="Look"/>
-      <property name="AITask-5" value="Wander"/>
-      <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityZombie,EntityEnemyAnimal,EntityPlayer,EntityNPC"/>
-      <property name="AITarget-2" value="CgFactionTarget, ContestedGround"/>
+      <property name="AITarget-1" value="CgFactionTarget, ContestedGround"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="200"/>
       </effect_group>
@@ -72,15 +76,13 @@
 
     <entity_class name="cgNpc_whiteriver_melee" extends="cgNpcTemplate">
       <property name="Faction" value="whiteriver"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderHugh.prefab"/>
-      <property name="HandItem" value="cgNpcFists"/>
+      <property name="HandItem" value="cgNpcClub"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="200"/>
       </effect_group>
     </entity_class>
     <entity_class name="cgNpc_whiteriver_ranged" extends="cgNpcTemplate">
       <property name="Faction" value="whiteriver"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderHugh.prefab"/>
       <property name="HandItem" value="cgNpcPistol"/>
       <property name="AttackTimeoutDay" value="0.6"/>
       <property name="AttackTimeoutNight" value="0.6"/>
@@ -90,7 +92,6 @@
     </entity_class>
     <entity_class name="cgNpc_whiteriver_officer" extends="cgNpcTemplate">
       <property name="Faction" value="whiteriver"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderHugh.prefab"/>
       <property name="HandItem" value="cgNpcRifle"/>
       <property name="AttackTimeoutDay" value="0.8"/>
       <property name="AttackTimeoutNight" value="0.8"/>
@@ -101,30 +102,26 @@
     </entity_class>
     <entity_class name="cgNpc_whiteriver_captive" extends="cgNpcTemplate">
       <property name="Faction" value="whiteriver"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderHugh.prefab"/>
       <property name="AITask-1" value="Look"/>
       <property name="AITask-2" value="Look"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
-      <property name="AITask-5" value="Look"/>
       <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
-      <property name="AITarget-2" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
       <property name="MoveSpeed" value="0"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="150"/>
       </effect_group>
     </entity_class>
     <entity_class name="cgNpc_duke_melee" extends="cgNpcTemplate">
       <property name="Faction" value="duke"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderJoel.prefab"/>
-      <property name="HandItem" value="cgNpcFists"/>
+      <property name="HandItem" value="cgNpcClub"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="200"/>
       </effect_group>
     </entity_class>
     <entity_class name="cgNpc_duke_ranged" extends="cgNpcTemplate">
       <property name="Faction" value="duke"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderJoel.prefab"/>
       <property name="HandItem" value="cgNpcPistol"/>
       <property name="AttackTimeoutDay" value="0.6"/>
       <property name="AttackTimeoutNight" value="0.6"/>
@@ -134,7 +131,6 @@
     </entity_class>
     <entity_class name="cgNpc_duke_officer" extends="cgNpcTemplate">
       <property name="Faction" value="duke"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderJoel.prefab"/>
       <property name="HandItem" value="cgNpcRifle"/>
       <property name="AttackTimeoutDay" value="0.8"/>
       <property name="AttackTimeoutNight" value="0.8"/>
@@ -145,30 +141,26 @@
     </entity_class>
     <entity_class name="cgNpc_duke_captive" extends="cgNpcTemplate">
       <property name="Faction" value="duke"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderJoel.prefab"/>
       <property name="AITask-1" value="Look"/>
       <property name="AITask-2" value="Look"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
-      <property name="AITask-5" value="Look"/>
       <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
-      <property name="AITarget-2" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
       <property name="MoveSpeed" value="0"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="150"/>
       </effect_group>
     </entity_class>
     <entity_class name="cgNpc_traders_melee" extends="cgNpcTemplate">
       <property name="Faction" value="trader"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderBob.prefab"/>
-      <property name="HandItem" value="cgNpcFists"/>
+      <property name="HandItem" value="cgNpcClub"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="200"/>
       </effect_group>
     </entity_class>
     <entity_class name="cgNpc_traders_ranged" extends="cgNpcTemplate">
       <property name="Faction" value="trader"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderBob.prefab"/>
       <property name="HandItem" value="cgNpcPistol"/>
       <property name="AttackTimeoutDay" value="0.6"/>
       <property name="AttackTimeoutNight" value="0.6"/>
@@ -178,7 +170,6 @@
     </entity_class>
     <entity_class name="cgNpc_traders_officer" extends="cgNpcTemplate">
       <property name="Faction" value="trader"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderBob.prefab"/>
       <property name="HandItem" value="cgNpcRifle"/>
       <property name="AttackTimeoutDay" value="0.8"/>
       <property name="AttackTimeoutNight" value="0.8"/>
@@ -189,30 +180,26 @@
     </entity_class>
     <entity_class name="cgNpc_traders_captive" extends="cgNpcTemplate">
       <property name="Faction" value="trader"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderBob.prefab"/>
       <property name="AITask-1" value="Look"/>
       <property name="AITask-2" value="Look"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
-      <property name="AITask-5" value="Look"/>
       <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
-      <property name="AITarget-2" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
       <property name="MoveSpeed" value="0"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="150"/>
       </effect_group>
     </entity_class>
     <entity_class name="cgNpc_bandits_melee" extends="cgNpcTemplate">
       <property name="Faction" value="bandits"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderRekt.prefab"/>
-      <property name="HandItem" value="cgNpcFists"/>
+      <property name="HandItem" value="cgNpcClub"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="200"/>
       </effect_group>
     </entity_class>
     <entity_class name="cgNpc_bandits_ranged" extends="cgNpcTemplate">
       <property name="Faction" value="bandits"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderRekt.prefab"/>
       <property name="HandItem" value="cgNpcPistol"/>
       <property name="AttackTimeoutDay" value="0.6"/>
       <property name="AttackTimeoutNight" value="0.6"/>
@@ -222,7 +209,6 @@
     </entity_class>
     <entity_class name="cgNpc_bandits_officer" extends="cgNpcTemplate">
       <property name="Faction" value="bandits"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderRekt.prefab"/>
       <property name="HandItem" value="cgNpcRifle"/>
       <property name="AttackTimeoutDay" value="0.8"/>
       <property name="AttackTimeoutNight" value="0.8"/>
@@ -233,30 +219,26 @@
     </entity_class>
     <entity_class name="cgNpc_bandits_captive" extends="cgNpcTemplate">
       <property name="Faction" value="bandits"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderRekt.prefab"/>
       <property name="AITask-1" value="Look"/>
       <property name="AITask-2" value="Look"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
-      <property name="AITask-5" value="Look"/>
       <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
-      <property name="AITarget-2" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
       <property name="MoveSpeed" value="0"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="150"/>
       </effect_group>
     </entity_class>
     <entity_class name="cgNpc_neutral_melee" extends="cgNpcTemplate">
       <property name="Faction" value="none"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderBob.prefab"/>
-      <property name="HandItem" value="cgNpcFists"/>
+      <property name="HandItem" value="cgNpcClub"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="200"/>
       </effect_group>
     </entity_class>
     <entity_class name="cgNpc_neutral_ranged" extends="cgNpcTemplate">
       <property name="Faction" value="none"/>
-      <property name="Mesh" value="@:Entities/Traders/Prefabs/TraderBob.prefab"/>
       <property name="HandItem" value="cgNpcPistol"/>
       <property name="AttackTimeoutDay" value="0.6"/>
       <property name="AttackTimeoutNight" value="0.6"/>

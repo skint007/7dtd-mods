@@ -91,9 +91,11 @@ namespace ContestedGround
             "cg strength <base> <0-100>         - set a base's strength\n" +
             "cg standing <faction> <value> [player] - set standing\n" +
             "cg member <faction|none> [player]  - set membership\n" +
-            "cg npc <faction|neutral> <melee|ranged|officer|captive> - spawn an NPC near you\n" +
+            "cg npc <faction|neutral> <melee|ranged|officer|captive> [base] - spawn an NPC near you, or guarding a base\n" +
+            "cg npcs                            - list NPCs with health, target and AI tasks\n" +
             "cg special <tank|jogger|spitter|snatcher> [base] - spawn a special near you, or heading for a base\n" +
-            "cg raid <base> <faction>           - send a squad at a base (needs a player near it)\n" +
+            "cg raid [base] [faction]           - send a squad at a base a player is near (default: nearest base, a rival)\n" +
+            "cg hunt [faction] [player]         - send a hunt squad after a player (default: you, a faction hostile to you)\n" +
             "cg rebuild                         - rebuild bases from the trader compounds\n" +
             "cg observe <base>                  - keep a base loaded and live without a player (testing); again to stop\n" +
             "cg selftest                        - check the mod's XML loaded";
@@ -197,14 +199,46 @@ namespace ContestedGround
                 {
                     EntityPlayer player = CommandUtil.Caller(sender);
                     Faction f = FactionArg(1);
-                    if (player == null || (f == null && Arg(1)?.ToLowerInvariant() != Npcs.NeutralId) || !System.Enum.TryParse(Arg(2) ?? "ranged", true, out NpcRole role))
+                    FactionBase b = Base(3);
+                    if ((player == null && b == null) || (f == null && Arg(1)?.ToLowerInvariant() != Npcs.NeutralId) || !System.Enum.TryParse(Arg(2) ?? "ranged", true, out NpcRole role))
                     {
-                        CommandUtil.Out("Usage (as a player): cg npc <faction|neutral> <melee|ranged|officer|captive>");
+                        CommandUtil.Out("Usage: cg npc <faction|neutral> <melee|ranged|officer|captive> [base]");
                         break;
                     }
 
-                    EntityAlive npc = Npcs.Spawn(f, role, player.position + player.GetLookVector().normalized * 4f + Vector3.up);
-                    CommandUtil.Out(npc != null ? $"Spawned {Npcs.ClassName(f, role)} ({npc.entityId})." : "Spawn failed.");
+                    // At a base it guards the base; next to a player it stays where it is.
+                    Vector3 pos = player != null ? player.position + player.GetLookVector().normalized * 4f + Vector3.up : b.Center;
+                    if (b != null && !Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.6f), out pos))
+                    {
+                        CommandUtil.Out("No loaded ground at that base.");
+                        break;
+                    }
+
+                    EntityCgNpc npc = Npcs.Spawn(f, role, pos);
+                    if (npc != null && b != null)
+                    {
+                        npc.SetPost(b.Center, Mathf.Max(6f, b.Radius * 0.7f), false);
+                    }
+
+                    CommandUtil.Out(npc != null ? $"Spawned {Npcs.ClassName(f, role)} ({npc.entityId}) at {pos}." : "Spawn failed.");
+                    break;
+                }
+                case "npcs":
+                    ListNpcs();
+                    break;
+                case "hunt":
+                {
+                    EntityPlayer player = CommandUtil.Player(Arg(2), sender);
+                    if (player == null)
+                    {
+                        CommandUtil.Out("Usage: cg hunt [faction] [player]");
+                        break;
+                    }
+
+                    Faction f = FactionArg(1) ?? Factions.All.FirstOrDefault(x => Standing.RankWith(player, x) == Rank.Hostile) ?? Factions.Find("bandits");
+                    FactionBase from = territory.Bases.Where(x => x.Owner == f).OrderBy(x => x.DistanceTo(player.position)).FirstOrDefault()
+                        ?? territory.Nearest(player.position);
+                    CommandUtil.Out(from == null ? "There are no bases." : NpcSpawner.StartHunt(player, f, from) ?? $"{f.Name} hunters are after {player.EntityName}.");
                     break;
                 }
                 case "special":
@@ -231,15 +265,18 @@ namespace ContestedGround
                 }
                 case "raid":
                 {
-                    FactionBase b = Base(1);
-                    Faction f = FactionArg(2);
+                    // Defaults: the base nearest the caller, attacked by one of its owner's rivals.
+                    EntityPlayer caller = CommandUtil.Caller(sender);
+                    FactionBase b = Base(1) ?? (caller != null ? territory.Nearest(caller.position) : null);
+                    Faction f = FactionArg(2) ?? Factions.All.Where(x => x.IsRivalOf(b?.Owner)).OrderBy(_ => Random.value).FirstOrDefault()
+                        ?? Factions.All.FirstOrDefault(x => x != b?.Owner);
                     if (b == null || f == null)
                     {
-                        CommandUtil.Out("Usage: cg raid <base> <faction>");
+                        CommandUtil.Out("Usage: cg raid [base] [faction]");
                         break;
                     }
 
-                    CommandUtil.Out(NpcSpawner.StartRaid(b, f) ? "Raid started." : "Couldn't start a raid there (already raided, or no loaded ground nearby).");
+                    CommandUtil.Out(NpcSpawner.StartRaid(b, f) ?? $"{f.Name} raid on base #{b.Id} started.");
                     break;
                 }
                 case "observe":
@@ -258,6 +295,25 @@ namespace ContestedGround
                 default:
                     CommandUtil.Out(getHelp());
                     break;
+            }
+        }
+
+        // For testing NPC behavior: every NPC with where it is, its health, what it's fighting,
+        // and the AI tasks it's running.
+        private static void ListNpcs()
+        {
+            List<EntityCgNpc> npcs = GameManager.Instance.World.Entities.list.OfType<EntityCgNpc>().ToList();
+            CommandUtil.Out($"{npcs.Count} NPCs.");
+            foreach (EntityCgNpc npc in npcs)
+            {
+                EntityAlive target = npc.GetAttackTarget();
+                string tasks = npc.aiManager == null ? "" : string.Join(",", npc.aiManager.tasks.GetExecutingTasks().Select(t => t.action.GetType().Name.Replace("EAI", "")));
+                string targets = npc.aiManager == null ? "" : string.Join(",", npc.aiManager.targetTasks.GetExecutingTasks().Select(t => t.action.GetType().Name.Replace("EAI", "")));
+                CommandUtil.Out($"  {npc.entityId} {EntityClass.list[npc.entityClass].entityClassName} at {npc.position.x:0} {npc.position.y:0} {npc.position.z:0}, "
+                    + $"health {npc.Health}/{npc.GetMaxHealth()}, holding {npc.inventory.holdingItem.Name}, "
+                    + $"target {(target != null ? $"{target.EntityName} {target.entityId} ({Mathf.Sqrt(npc.GetDistanceSq(target)):0} m)" : "none")}, "
+                    + $"body {npc.Look.Body} in {npc.Look.Set} ({npc.equipment.GetArmor().Count} armor pieces, head bone {(npc.emodel?.GetHeadTransform() != null ? "yes" : "no")}, hit colliders {(npc.emodel?.physicsBody != null ? "yes" : "no")}), "
+                    + $"tasks [{tasks}] targeting [{targets}] (of {npc.aiManager?.tasks.Tasks.Count ?? 0}, AI rate {npc.aiActiveScale:0.#}, updating {npc.CanUpdateEntity()}), post {(npc.PostRadius > 0f ? $"{npc.Post.x:0} {npc.Post.z:0} r{npc.PostRadius:0}{(npc.Rush ? " rush" : "")}" : "none")}");
             }
         }
 

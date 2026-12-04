@@ -28,7 +28,7 @@ Standing with each faction runs from -100 to 100:
 
 | Rank | Standing | At that faction's bases |
 | --- | --- | --- |
-| Hostile | -100 to -50 | The quartermaster won't deal with you, and its NPCs shoot on sight. |
+| Hostile | -100 to -50 | The quartermaster won't deal with you, its NPCs shoot on sight, and it sends hunt squads after you near its land. |
 | Unfriendly | -49 to -11 | Prices 25% worse. |
 | Neutral | -10 to 24 | Normal prices, contracts available. |
 | Friendly | 25 to 59 | Prices 10% better. You can join. |
@@ -50,11 +50,25 @@ You gain standing by:
 You lose standing by killing its NPCs, abandoning or failing its contracts, and
 leaving it.
 
+### The faction screen
+
+Open the inventory and click the **Factions** tab (the shield at the right end of the
+top bar), or type `factions` in the console (F1). It shows:
+
+- Your standing with each faction, its allies and rivals, how many bases it holds,
+  and what your rank means there (prices, whether you can join).
+- Your contract: what to do, where, and the reward, with a button to abandon it.
+- Every base, nearest first, with its owner, strength, distance, and direction, and
+  whether it's under attack.
+
+The HUD in the top left shows the base or territory you're in and your rank there,
+your contract, and a warning when a hunt squad is after you.
+
 ### The quartermaster
 
 Talk to a base's trader and pick **[Faction business]** to:
 
-- See your standing with everyone.
+- Open the faction screen.
 - Ask for a contract.
 - Hand over mutant samples (3 standing each, up to 10 at a time; the rest stay
   in your pack).
@@ -92,17 +106,35 @@ Each base has a strength from 0 to 100.
   seconds claims it.
 - Patrols of the local faction, and neutral wanderers, turn up near players in
   faction territory.
+- A faction you're Hostile with may send a squad of 2 to 4 after you when you're
+  within 1.5 km of one of its bases. They come from the direction of its nearest
+  base and track you for up to 8 minutes. The worse your standing, the more often
+  they come (at most every 15 minutes per faction).
 - The first time a player comes near a base, it gets a concrete wall with a gate
   on each side and steel corner pillars.
 
 ### NPCs
 
+NPCs are built like players, so they walk, run, aim, shoot, and swing like
+players do. Each faction wears its own armor:
+
+| Faction | Wears |
+| --- | --- |
+| Whiteriver | Commando, Ranger, Assassin |
+| The Duke | Enforcer, Biker |
+| Free Traders | Farmer, Lumberjack, Nerd |
+| Bandits | Raider, Scavenger, Nomad, Rogue |
+| Neutral wanderers | Preacher, Miner, Athletic |
+
+Officers always wear a helmet. Prisoners wear rags. The armor protects them, so aim
+for the head.
+
 Faction NPCs fight zombies, their faction's rivals, and players who are Hostile
-with them or belong to a rival faction. They fight back against anyone who
-attacks them. Gunners stand and shoot at targets they can see within 40 m,
-including players on walls and roofs. Zombies go after them the way they go
-after bandits. NPCs use the trader models
-for now, one look per faction.
+with them or belong to a rival faction. Anyone who attacks one gets fought back,
+seen or not, and its friends nearby join in. Guards walk around their base, and
+raiders and hunters run to their target. Gunners stand and shoot at targets they
+can see within 40 m, including players on walls and roofs. Zombies go after NPCs
+the way they go after bandits.
 
 ## Blood moons
 
@@ -162,6 +194,7 @@ world, and the server sends them to everyone who joins.
 | War pace | 100% | 0% (no distant war) to 200% |
 | NPC patrols | 100% | 0% (none) to 200% |
 | Blood moon specials | 100% | 0% (none) to 200% |
+| Hunt squads | 100% | 0% (none) to 200% |
 | Fortify bases | On | On or Off |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
@@ -175,6 +208,7 @@ screen.
 Players can use the console (F1):
 
 ```text
+factions                 open the faction screen
 faction                  your standing with every faction
 faction join             join the faction whose base you're at
 faction leave            leave your faction
@@ -183,9 +217,15 @@ faction contract abandon drop your contract
 ```
 
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
-`cg capture`, `cg strength`, `cg standing`, `cg member`, `cg npc`, `cg special`,
-`cg raid`, `cg observe`, `cg rebuild`, and `cg selftest`. Run `help cg` for
-details.
+`cg capture`, `cg strength`, `cg standing`, `cg member`, `cg npc`, `cg npcs`,
+`cg special`, `cg raid`, `cg hunt`, `cg observe`, `cg rebuild`, and `cg selftest`.
+Run `help cg` for details. To see NPCs in action:
+
+- `cg raid` sends a rival squad at the base you're nearest (you need to be within
+  200 m of it).
+- `cg hunt` sends a hunt squad after you.
+- `cg npc duke ranged` spawns a Duke gunner in front of you.
+- `cg npcs` lists every NPC with its health, target, and what its AI is doing.
 
 ## Installation
 
@@ -227,14 +267,19 @@ into the mod folder.
 Checked on a headless v3.4 dedicated server:
 
 - The mod loads, every XML patch applies, and `cg selftest` passes: every
-  entity class, item, buff, block, map marker, and XML-named C# type resolves.
+  entity class, item, buff, block, map marker, XML-named C# type, and NPC outfit
+  resolves.
+- NPCs build their player-style body with their faction's armor, a head, and hit
+  colliders.
 - Bases build from the trader compounds (15 on Pregen06k01, split 3/4/4/4),
   and survive a restart unchanged.
 - War ticks capture bases, blood moon losses make bases fall, and admin
   captures and strength changes report correctly.
 - A base near an observer gets its walls (632 blocks), fills up with guards,
-  and takes a raid squad.
+  and takes a raid squad. `cg raid` refuses bases nobody is near.
+- The UI patches' XPaths all match the vanilla XUi files.
 
-A dedicated server doesn't run AI or advance time with nobody connected, so NPC
-and zombie combat, trading, contracts, claims, the snatcher drag, and map markers
-are untested in-game.
+A dedicated server with nobody connected never builds terrain collision, so NPCs
+can't move there and their AI doesn't run. NPC movement, animations, and combat,
+the faction screen and HUD, trading, contracts, claims, hunts, the snatcher drag,
+and map markers are untested in-game.

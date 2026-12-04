@@ -15,7 +15,8 @@
       <response_entry id="nevermind"/>
     </statement>
     <response id="cg_faction" text="cgDialogFaction" nextstatementid="cg_faction"/>
-    <response id="cg_standing" text="cgDialogStanding" nextstatementid="cg_faction">
+    <!-- No next statement: the dialog closes and the faction screen opens. -->
+    <response id="cg_standing" text="cgDialogStanding">
       <action type="ContestedGround.Cg, ContestedGround" id="standing"/>
     </response>
     <response id="cg_contract" text="cgDialogContract" nextstatementid="cg_faction">

@@ -7,10 +7,11 @@ namespace ContestedGround
     /// <summary>
     /// Keeps NPCs only where players can see them. Server only.
     ///
-    /// - Guards stand at each live base, more of them the stronger the base is.
+    /// - Guards walk around each live base, more of them the stronger the base is.
     /// - Patrols of the local faction, or neutral wanderers, turn up near players in
     ///   faction territory.
     /// - Raid squads attack a live base when the war picks it as a target.
+    /// - Hunt squads go after players who are Hostile with a faction that has a base nearby.
     ///
     /// NPCs are never saved. Everything here despawns once no player is near.
     /// </summary>
@@ -21,6 +22,7 @@ namespace ContestedGround
             Guard,
             Patrol,
             Raid,
+            Hunt,
         }
 
         private sealed class Group
@@ -28,6 +30,8 @@ namespace ContestedGround
             internal Kind Kind;
             internal Faction Faction;
             internal FactionBase Base;
+            // The hunted player's entity id, for hunts.
+            internal int Target;
             internal readonly List<int> Members = new List<int>();
             internal float Started;
         }
@@ -40,21 +44,39 @@ namespace ContestedGround
         private const int MaxPatrolNpcs = 12;
         private const float RaidSeconds = 600f;
 
+        private const float HuntCheckSeconds = 120f;
+        private const float HuntRange = 1500f;
+        private const float HuntSeconds = 480f;
+        private const float HuntCooldownSeconds = 900f;
+        private const float HuntLoseRange = 300f;
+
+        /// <summary>
+        /// Player cvar: 1-based index of the faction hunting the player, or 0. Shown on the HUD.
+        /// Cleared when the player spawns, so a hunt cut short by a restart doesn't linger.
+        /// </summary>
+        internal const string HuntedCVar = "cgHunted";
+
         private static readonly List<Group> groups = new List<Group>();
+        // (player entity id, faction index) -> time the faction may hunt that player again.
+        private static readonly Dictionary<(int, int), float> huntCooldowns = new Dictionary<(int, int), float>();
         private static float nextUpdate;
         private static float nextPatrolCheck;
+        private static float nextHuntCheck;
 
         internal static void Clear()
         {
             groups.Clear();
+            huntCooldowns.Clear();
         }
+
+        internal static bool IsHunted(int playerId) => groups.Any(g => g.Kind == Kind.Hunt && g.Target == playerId);
 
         /// <summary>Number of NPCs this spawner has alive, for the status command.</summary>
         internal static string Summary()
         {
             World world = GameManager.Instance.World;
             int Count(Kind kind) => groups.Where(g => g.Kind == kind).Sum(g => g.Members.Count(id => world.GetEntity(id) != null));
-            return $"{Count(Kind.Guard)} guards, {Count(Kind.Patrol)} patrol NPCs, {Count(Kind.Raid)} raiders";
+            return $"{Count(Kind.Guard)} guards, {Count(Kind.Patrol)} patrol NPCs, {Count(Kind.Raid)} raiders, {Count(Kind.Hunt)} hunters";
         }
 
         internal static void Update()
@@ -74,10 +96,17 @@ namespace ContestedGround
 
             UpdateGuards();
             UpdateRaids(now);
+            UpdateHunts(now);
             if (now >= nextPatrolCheck)
             {
                 nextPatrolCheck = now + PatrolCheckSeconds;
                 SpawnPatrols();
+            }
+
+            if (now >= nextHuntCheck)
+            {
+                nextHuntCheck = now + HuntCheckSeconds;
+                SpawnHunts(now);
             }
 
             DespawnFarAway();
@@ -126,7 +155,9 @@ namespace ContestedGround
                 if (group.Members.Count < GuardsFor(b) && !Contracts.UnderContract(b) && Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.8f), out Vector3 pos))
                 {
                     NpcRole role = Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee;
-                    Add(group, Npcs.Spawn(b.Owner, role, pos));
+                    EntityCgNpc guard = Npcs.Spawn(b.Owner, role, pos);
+                    guard?.SetPost(b.Center, Mathf.Max(6f, b.Radius * 0.7f), false);
+                    Add(group, guard);
                 }
             }
         }
@@ -155,16 +186,14 @@ namespace ContestedGround
                     continue;
                 }
 
+                // They walk over to where the player was and look around there.
                 Group group = new Group { Kind = Kind.Patrol, Faction = faction, Started = Time.time };
                 int size = Random.Range(2, 4);
                 for (int i = 0; i < size; i++)
                 {
-                    Add(group, Npcs.Spawn(faction, i == 0 ? NpcRole.Ranged : (Random.value < 0.5f ? NpcRole.Ranged : NpcRole.Melee), pos + new Vector3(i, 0f, i % 2)));
-                }
-
-                foreach (int id in group.Members)
-                {
-                    (world.GetEntity(id) as EntityAlive)?.SetInvestigatePosition(player.position, 1200, isAlert: false);
+                    EntityCgNpc npc = Npcs.Spawn(faction, i == 0 ? NpcRole.Ranged : (Random.value < 0.5f ? NpcRole.Ranged : NpcRole.Melee), pos + new Vector3(i, 0f, i % 2));
+                    npc?.SetPost(player.position, 20f, false);
+                    Add(group, npc);
                 }
 
                 groups.Add(group);
@@ -174,64 +203,197 @@ namespace ContestedGround
 
         /// <summary>
         /// Sends a squad of <paramref name="attacker"/> at a live base. Their kills of its guards
-        /// cost it strength, and if it drops to 0 while they're attacking, they take it.
+        /// cost it strength, and if it drops to 0 while they're attacking, they take it. Returns
+        /// why it couldn't, or null once the raid is on.
         /// </summary>
-        internal static bool StartRaid(FactionBase target, Faction attacker)
+        internal static string StartRaid(FactionBase target, Faction attacker)
         {
-            if (target.RaidingFaction != null || !Npcs.FindGround(target.Center, 60f, 80f, out Vector3 pos))
+            if (!target.Live)
             {
-                return false;
+                return $"Base #{target.Id} isn't live: raids only happen where a player is within {FactionServer.LiveRange:0} m.";
+            }
+
+            if (target.Owner == attacker)
+            {
+                return $"{attacker.Name} already holds base #{target.Id}.";
+            }
+
+            if (target.RaidingFaction != null)
+            {
+                return $"{target.RaidingFaction.Name} is already raiding base #{target.Id}.";
+            }
+
+            if (!Npcs.FindGround(target.Center, target.Radius + 35f, target.Radius + 55f, out Vector3 pos))
+            {
+                return "No loaded ground near the base to spawn the raiders on.";
             }
 
             Group group = new Group { Kind = Kind.Raid, Faction = attacker, Base = target, Started = Time.time };
             int size = 3 + Mathf.FloorToInt(Random.value * 3);
             for (int i = 0; i < size; i++)
             {
-                Add(group, Npcs.Spawn(attacker, i % 3 == 2 ? NpcRole.Melee : NpcRole.Ranged, pos + new Vector3(i % 3, 0f, i / 3)));
+                EntityCgNpc raider = Npcs.Spawn(attacker, i % 3 == 2 ? NpcRole.Melee : NpcRole.Ranged, pos + new Vector3(i % 3, 0f, i / 3));
+                raider?.SetPost(target.Center, Mathf.Max(5f, target.Radius * 0.6f), true);
+                Add(group, raider);
             }
 
             if (group.Members.Count == 0)
             {
-                return false;
+                return "The raiders failed to spawn.";
             }
 
             groups.Add(group);
             target.RaidingFaction = attacker;
+            FactionServer.Changed();
             Debug.Log($"[ContestedGround] {attacker.Name} raid on base #{target.Id}: {group.Members.Count} fighters at {pos}");
             Standing.Announce($"{attacker.Name} fighters are attacking {target.Label}!");
-            return true;
+            return null;
         }
 
         private static void UpdateRaids(float now)
         {
-            World world = GameManager.Instance.World;
             foreach (Group group in groups.Where(g => g.Kind == Kind.Raid).ToList())
             {
                 bool over = group.Members.Count == 0 || now - group.Started > RaidSeconds || group.Base.Owner == group.Faction || !group.Base.Live;
-                if (over)
+                if (!over)
                 {
-                    if (group.Base.RaidingFaction == group.Faction)
-                    {
-                        group.Base.RaidingFaction = null;
-                        if (group.Members.Count == 0 && group.Base.Owner != group.Faction)
-                        {
-                            Standing.Announce($"The {group.Faction.Name} attack on {group.Base.Label} was beaten back.");
-                        }
-                    }
-
-                    // Survivors stay around as a patrol until players leave.
-                    group.Kind = Kind.Patrol;
                     continue;
                 }
 
-                // Keep them heading for the base; seeing a target overrides this, which is what we want.
-                foreach (int id in group.Members)
+                if (group.Base.RaidingFaction == group.Faction)
                 {
-                    if (world.GetEntity(id) is EntityAlive npc && npc.GetAttackTarget() == null)
+                    group.Base.RaidingFaction = null;
+                    FactionServer.Changed();
+                    if (group.Members.Count == 0 && group.Base.Owner != group.Faction)
                     {
-                        npc.SetInvestigatePosition(group.Base.Center, 600, isAlert: true);
+                        Standing.Announce($"The {group.Faction.Name} attack on {group.Base.Label} was beaten back.");
                     }
                 }
+
+                // Survivors stay around as a patrol until players leave.
+                group.Kind = Kind.Patrol;
+            }
+        }
+
+        private static void SpawnHunts(float now)
+        {
+            if (Settings.Hunts <= 0f)
+            {
+                return;
+            }
+
+            foreach (EntityPlayer player in GameManager.Instance.World.Players.list.ToList())
+            {
+                if (!player.IsAlive() || player.IsIgnoredByAI() || IsHunted(player.entityId))
+                {
+                    continue;
+                }
+
+                foreach (Faction faction in Factions.All)
+                {
+                    int standing = Standing.Get(player, faction);
+                    if (Factions.RankOf(standing) != Rank.Hostile
+                        || (huntCooldowns.TryGetValue((player.entityId, faction.Index), out float allowed) && now < allowed))
+                    {
+                        continue;
+                    }
+
+                    FactionBase home = FactionServer.Territory.Bases
+                        .Where(b => b.Owner == faction)
+                        .OrderBy(b => b.DistanceTo(player.position))
+                        .FirstOrDefault();
+                    if (home == null || home.DistanceTo(player.position) > HuntRange)
+                    {
+                        continue;
+                    }
+
+                    // From 5% a check at -50 to 35% at -100. Bandits start at -60, about 11%:
+                    // roughly one squad per 20 minutes near their land.
+                    float chance = (0.05f + 0.3f * Mathf.InverseLerp(-50f, -100f, standing)) * Settings.Hunts;
+                    if (Random.value < chance && StartHunt(player, faction, home) == null)
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Sends a squad of <paramref name="faction"/> after <paramref name="player"/>, coming from
+        /// the direction of <paramref name="from"/>. Returns why it couldn't, or null once it's on.
+        /// </summary>
+        internal static string StartHunt(EntityPlayer player, Faction faction, FactionBase from)
+        {
+            Vector3 toward = from.Center - player.position;
+            toward.y = 0f;
+            if (toward.sqrMagnitude < 1f)
+            {
+                Vector2 random = Random.insideUnitCircle.normalized;
+                toward = new Vector3(random.x, 0f, random.y);
+            }
+
+            if (!Npcs.FindGround(player.position + toward.normalized * 70f, 0f, 20f, out Vector3 pos))
+            {
+                return "No loaded ground near the player to spawn the hunters on.";
+            }
+
+            Group group = new Group { Kind = Kind.Hunt, Faction = faction, Target = player.entityId, Started = Time.time };
+            int size = 2 + Random.Range(0, 3);
+            for (int i = 0; i < size; i++)
+            {
+                EntityCgNpc hunter = Npcs.Spawn(faction, i == 0 || Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee, pos + new Vector3(i % 2, 0f, i / 2));
+                hunter?.SetPost(player.position, 8f, true);
+                Add(group, hunter);
+            }
+
+            if (group.Members.Count == 0)
+            {
+                return "The hunters failed to spawn.";
+            }
+
+            groups.Add(group);
+            huntCooldowns[(player.entityId, faction.Index)] = Time.time + HuntCooldownSeconds;
+            player.Buffs.SetCustomVar(HuntedCVar, faction.Index);
+            Debug.Log($"[ContestedGround] {faction.Name} hunt after {player.EntityName}: {group.Members.Count} fighters at {pos}");
+            Standing.Notify(player, $"{faction.Name} sent a squad to hunt you down.");
+            return null;
+        }
+
+        private static void UpdateHunts(float now)
+        {
+            World world = GameManager.Instance.World;
+            foreach (Group group in groups.Where(g => g.Kind == Kind.Hunt).ToList())
+            {
+                EntityPlayer player = world.GetEntity(group.Target) as EntityPlayer;
+                bool lost = player != null && group.Members.All(id => !(world.GetEntity(id) is Entity npc) || (npc.position - player.position).sqrMagnitude > HuntLoseRange * HuntLoseRange);
+                bool over = group.Members.Count == 0 || player == null || !player.IsAlive() || lost
+                    || now - group.Started > HuntSeconds || Standing.RankWith(player, group.Faction) != Rank.Hostile;
+                if (!over)
+                {
+                    // Keep them on the player's trail.
+                    foreach (int id in group.Members)
+                    {
+                        (world.GetEntity(id) as EntityCgNpc)?.SetPost(player.position, 8f, true);
+                    }
+
+                    continue;
+                }
+
+                if (player != null)
+                {
+                    if (Mathf.RoundToInt(player.Buffs.GetCustomVar(HuntedCVar)) == group.Faction.Index)
+                    {
+                        player.Buffs.SetCustomVar(HuntedCVar, 0f);
+                    }
+
+                    if (group.Members.Count == 0 && player.IsAlive())
+                    {
+                        Standing.Notify(player, $"You fought off the {group.Faction.Name} hunters.");
+                    }
+                }
+
+                // Survivors stay around as a patrol until players leave.
+                group.Kind = Kind.Patrol;
             }
         }
 
@@ -239,7 +401,7 @@ namespace ContestedGround
         {
             World world = GameManager.Instance.World;
             List<EntityPlayer> players = world.Players.list;
-            foreach (Group group in groups.Where(g => g.Kind != Kind.Guard))
+            foreach (Group group in groups.Where(g => g.Kind != Kind.Guard && g.Kind != Kind.Hunt))
             {
                 // A raid lasts as long as its base is live, wherever the players stand.
                 if (group.Kind == Kind.Raid)

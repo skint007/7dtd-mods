@@ -43,6 +43,7 @@ namespace ContestedGround
             {
                 SnatchDrag.Update();
                 BaseMarkers.UpdateContract();
+                FactionInfo.Update();
             }
         }
 
@@ -56,9 +57,21 @@ namespace ContestedGround
         // has the bases to send.
         private static void OnPlayerSpawnedInWorld(ref ModEvents.SPlayerSpawnedInWorldData data)
         {
-            if (IsServer && data.ClientInfo != null)
+            if (!IsServer)
+            {
+                return;
+            }
+
+            if (data.ClientInfo != null)
             {
                 FactionServer.SendTo(data.ClientInfo);
+            }
+
+            // A hunt ends on death and doesn't survive a restart, so neither should its HUD
+            // warning. Teleports also count as spawning, so leave it while a hunt is on.
+            if (GameManager.Instance.World.GetEntity(data.EntityId) is EntityPlayer player && !NpcSpawner.IsHunted(player.entityId))
+            {
+                player.Buffs.SetCustomVar(NpcSpawner.HuntedCVar, 0f);
             }
         }
 

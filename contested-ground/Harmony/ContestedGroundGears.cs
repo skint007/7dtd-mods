@@ -17,6 +17,8 @@ namespace ContestedGround
         internal static float Patrols = 1f;
         // Multiplies how often specials spawn at bases during blood moons. 0 stops them.
         internal static float BloodMoonSpecials = 1f;
+        // Multiplies how often factions send hunt squads after players Hostile with them. 0 stops them.
+        internal static float Hunts = 1f;
         // Whether bases get a concrete wall the first time a player comes near.
         internal static bool FortifyBases = true;
     }
@@ -50,6 +52,7 @@ namespace ContestedGround
             Settings.WarPace = Mathf.Clamp(Read(factions, "WarPace", Settings.WarPace), 0f, 2f);
             Settings.Patrols = Mathf.Clamp(Read(factions, "Patrols", Settings.Patrols), 0f, 2f);
             Settings.BloodMoonSpecials = Mathf.Clamp(Read(factions, "BloodMoonSpecials", Settings.BloodMoonSpecials), 0f, 2f);
+            Settings.Hunts = Mathf.Clamp(Read(factions, "Hunts", Settings.Hunts), 0f, 2f);
             if (factions?.GetSetting("FortifyBases") is IValueModSetting<string> fortify)
             {
                 Settings.FortifyBases = fortify.SettingValue != "Off";

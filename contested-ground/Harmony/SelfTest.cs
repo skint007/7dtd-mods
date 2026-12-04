@@ -49,7 +49,7 @@ namespace ContestedGround
                 }
             }
 
-            foreach (string item in new[] { SpecialZombies.SampleItem, "cgNpcPistol", "cgNpcRifle", "cgNpcFists", "cgMeleeHandTank", "cgMeleeHandSpitter", "cgMeleeHandSnatcher", "cgProjectileAcid" })
+            foreach (string item in new[] { SpecialZombies.SampleItem, "cgNpcPistol", "cgNpcRifle", "cgNpcClub", "cgMeleeHandTank", "cgMeleeHandSpitter", "cgMeleeHandSnatcher", "cgProjectileAcid" })
             {
                 Check(!ItemClass.GetItem(item).IsEmpty(), $"item {item}");
             }
@@ -72,7 +72,22 @@ namespace ContestedGround
 
             Check(EAIManager.GetType("CgFactionTarget, ContestedGround") == typeof(EAICgFactionTarget), "AI task CgFactionTarget");
             Check(EAIManager.GetType("CgShoot, ContestedGround") == typeof(EAICgShoot), "AI task CgShoot");
+            Check(EAIManager.GetType("CgPatrol, ContestedGround") == typeof(EAICgPatrol), "AI task CgPatrol");
+            Check(ReflectionHelpers.GetTypeWithPrefix("EModel", "CgNpc, ContestedGround") == typeof(EModelCgNpc), "model EModelCgNpc");
+            Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgFactionsWindow, ContestedGround") == typeof(XUiC_CgFactionsWindow), "UI controller CgFactionsWindow");
+            Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgHud, ContestedGround") == typeof(XUiC_CgHud), "UI controller CgHud");
             Check(ReflectionHelpers.GetTypeWithPrefix("DialogAction", "ContestedGround.Cg, ContestedGround") == typeof(DialogActionCg), "dialog action ContestedGround.Cg");
+
+            // Every look's armor and face exists.
+            foreach (Faction faction in new List<Faction>(Factions.All) { null })
+            {
+                for (int id = 0; id < 40; id++)
+                {
+                    NpcLook look = NpcLooks.For(id, faction, id % 10 == 0 ? NpcRole.Captive : NpcRole.Ranged);
+                    Check(Archetype.GetArchetype(look.Body) != null, $"archetype {look.Body}");
+                    Check(ItemClass.GetItemClass("armor" + look.Set + "Outfit") is ItemClassArmor, $"armor set {look.Set}");
+                }
+            }
 
             foreach (string faction in new[] { "whiteriver", "duke", "trader", "bandits" })
             {

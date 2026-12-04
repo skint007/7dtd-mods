@@ -1,0 +1,86 @@
+using System;
+using ContestedGround;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+/// <summary>
+/// A faction NPC's body: the same character system (SDCS) players use, so NPCs get the full
+/// third-person animation set (walking, running, aiming, shooting, swinging, reloading) and
+/// wear real armor that shows. Entity classes use it with ModelType "CgNpc, ContestedGround"
+/// and AvatarController AvatarSDCSController, like remote players.
+///
+/// Vanilla's EModelSDCS builds from a player's profile and expects an EntityPlayer, so this
+/// takes the body from <see cref="NpcLooks"/> instead and skips the player-only parts. The
+/// armor comes from the NPC's equipment, which <see cref="EntityCgNpc"/> fills in before the
+/// model is built. Both are picked from the entity id, so every machine builds the same NPC
+/// without syncing anything.
+///
+/// In the global namespace because the game finds it by name from XML.
+/// </summary>
+[Preserve]
+public class EModelCgNpc : EModelSDCS
+{
+    // EModelBase.SwitchModelAndView, called without going through EModelSDCS's override,
+    // which sets IsMale on a player entity we don't have.
+    private static readonly Action<EModelBase, bool, bool> baseSwitchModelAndView =
+        AccessTools.MethodDelegate<Action<EModelBase, bool, bool>>(
+            AccessTools.Method(typeof(EModelBase), nameof(EModelBase.SwitchModelAndView)), null, false);
+
+    public override void Init(World _world, Entity _entity, EModelInstanceAssets _assets)
+    {
+        entity = _entity;
+        assets = _assets;
+        entityClass = EntityClass.list[entity.entityClass];
+        archetype = NpcLooks.Body((entity as EntityCgNpc)?.Look ?? default);
+        ragdollChance = entityClass.RagdollOnDeathChance;
+        bHasRagdoll = entityClass.HasRagdoll;
+        modelTransformParent = FindModel(transform);
+        IsFPV = false;
+        createModel(_world, entityClass);
+        createAvatarController(entityClass);
+    }
+
+    public override void createModel(World _world, EntityClass _ec)
+    {
+        if (modelTransformParent == null)
+        {
+            return;
+        }
+
+        SDCSUtils.CreateVizTP(archetype, ref baseRig, ref boneCatalog, entity as EntityAlive, false);
+        ClothSimInit();
+        playerModelTransform = baseRig.transform;
+        playerModelTransform.name = modelName = "player_" + archetype.Sex + "Ragdoll";
+        playerModelTransform.tag = "E_BP_Body";
+        playerModelTransform.SetParent(modelTransformParent, false);
+        playerModelTransform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        playerModelTransform.gameObject.GetOrAddComponent<AnimationEventBridge>();
+        updateLightScript = playerModelTransform.gameObject.GetOrAddComponent<UpdateLightOnPlayers>();
+        updateLightScript.IsDynamicObject = true;
+        (entity as EntityAlive)?.ReassignEquipmentTransforms();
+        baseRig.transform.FindInChilds("Origin").tag = "E_BP_BipedRoot";
+    }
+
+    public override void SwitchModelAndView(bool _bFPV, bool _isMale)
+    {
+        IsFPV = false;
+        baseSwitchModelAndView(this, false, isMale);
+        meshTransform = modelTransform.FindInChildren("Spine1");
+    }
+
+    // The game sets a skin texture on every non-player entity it creates. The player version
+    // would look for a "body" mesh and fail on the empty texture name; the body is built
+    // from SDCS parts and has no texture to swap.
+    public override void SetSkinTexture(string _textureName)
+    {
+    }
+
+    // NPCs come and go far more often than players, so free the body's stitched meshes,
+    // materials and asset handles, which vanilla only does for UI previews.
+    public new void OnDestroy()
+    {
+        SDCSUtils.UnloadViz(baseRig);
+        assets?.Release();
+    }
+}

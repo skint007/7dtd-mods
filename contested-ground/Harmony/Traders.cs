@@ -105,7 +105,8 @@ namespace ContestedGround
     /// <summary>
     /// The quartermaster's faction options in the trader dialog (Config/dialogs.xml), as
     /// type="ContestedGround.Cg, ContestedGround" with id = standing, join, leave, contract,
-    /// abandon or turnin. Runs on the client and asks the server.
+    /// abandon or turnin. Runs on the client: standing opens the faction screen, the rest ask
+    /// the server.
     /// </summary>
     [Preserve]
     public class DialogActionCg : BaseDialogAction
@@ -117,7 +118,8 @@ namespace ContestedGround
             switch (ID)
             {
                 case "standing":
-                    Requests.Send(RequestType.Standing);
+                    // The dialog closes on this option; the faction screen opens after it.
+                    FactionInfo.OpenSoon();
                     break;
                 case "join":
                     Requests.Send(RequestType.Join);
