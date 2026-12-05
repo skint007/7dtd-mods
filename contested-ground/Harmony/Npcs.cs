@@ -13,6 +13,8 @@ namespace ContestedGround
         Officer,
         // A prisoner for rescue contracts. Doesn't fight.
         Captive,
+        // A rifleman on a fort's corner pillar. Shoots from there and never walks off.
+        Sentry,
     }
 
     /// <summary>Who's who among the NPCs, and spawning them. Server only unless noted.</summary>

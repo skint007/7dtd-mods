@@ -117,8 +117,12 @@ namespace ContestedGround
         /// <summary>Guards a live base should have: 2 plus 1 per 25 strength, none once it falls.</summary>
         internal static int GuardsFor(FactionBase b) => b.Owner == null ? 0 : 2 + Mathf.FloorToInt(b.Strength / 25f);
 
+        /// <summary>Sentries on a fortified base's corner pillars: 1 plus 1 per 30 strength, up to 4.</summary>
+        internal static int SentriesFor(FactionBase b) => b.Owner == null || !b.Fortified ? 0 : Mathf.Min(4, 1 + Mathf.FloorToInt(b.Strength / 30f));
+
         private static void UpdateGuards()
         {
+            World world = GameManager.Instance.World;
             foreach (FactionBase b in FactionServer.Territory.Bases)
             {
                 Group group = groups.Find(g => g.Kind == Kind.Guard && g.Base == b);
@@ -153,12 +157,33 @@ namespace ContestedGround
 
                 // Top up slowly, one at a time, so killing guards matters. No reinforcements while a
                 // player is working a contract here.
-                if (group.Members.Count < GuardsFor(b) && !Contracts.UnderContract(b) && Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.8f), out Vector3 pos))
+                if (Contracts.UnderContract(b))
+                {
+                    continue;
+                }
+
+                List<EntityCgNpc> sentries = group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n != null && n.Role == NpcRole.Sentry).ToList();
+                if (group.Members.Count - sentries.Count < GuardsFor(b) && Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.8f), out Vector3 pos))
                 {
                     NpcRole role = Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee;
                     EntityCgNpc guard = Npcs.Spawn(b.Owner, role, pos);
                     guard?.SetPost(b.Center, Mathf.Max(6f, b.Radius * 0.7f), false);
                     Add(group, guard);
+                }
+
+                // A sentry stands on its pillar for good; its post marks the pillar as taken.
+                if (sentries.Count < SentriesFor(b))
+                {
+                    foreach (Vector3 spot in Fortifications.Lookouts(b))
+                    {
+                        if (!sentries.Any(s => (s.Post - spot).sqrMagnitude < 4f))
+                        {
+                            EntityCgNpc sentry = Npcs.Spawn(b.Owner, NpcRole.Sentry, spot);
+                            sentry?.SetPost(spot, 0f, false);
+                            Add(group, sentry);
+                            break;
+                        }
+                    }
                 }
             }
         }

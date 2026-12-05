@@ -107,6 +107,36 @@ namespace ContestedGround
             return true;
         }
 
+        /// <summary>
+        /// Standing spots on top of the corner pillars, for sentries. Leaves out corners whose
+        /// pillar is gone or isn't loaded.
+        /// </summary>
+        internal static List<Vector3> Lookouts(FactionBase b)
+        {
+            World world = GameManager.Instance.World;
+            int steel = Block.GetBlockValue("steelShapes:cube").type;
+            int x0 = b.Position.x - Offset;
+            int z0 = b.Position.z - Offset;
+            int x1 = b.Position.x + b.Size.x + Offset - 1;
+            int z1 = b.Position.z + b.Size.z + Offset - 1;
+            List<Vector3> spots = new List<Vector3>();
+            foreach (Vector2i corner in new[] { new Vector2i(x0, z0), new Vector2i(x1, z0), new Vector2i(x0, z1), new Vector2i(x1, z1) })
+            {
+                if (world.GetChunkFromWorldPos(corner.x, 0, corner.y) == null)
+                {
+                    continue;
+                }
+
+                Vector3i top = new Vector3i(corner.x, world.GetTerrainHeight(corner.x, corner.y) + PillarHeight, corner.y);
+                if (world.GetBlock(top).type == steel && world.GetBlock(top + Vector3i.up).isair && world.GetBlock(top + 2 * Vector3i.up).isair)
+                {
+                    spots.Add(new Vector3(corner.x + 0.5f, top.y + 1f, corner.y + 0.5f));
+                }
+            }
+
+            return spots;
+        }
+
         private static List<Vector2i> Perimeter(int x0, int z0, int x1, int z1)
         {
             List<Vector2i> cells = new List<Vector2i>();

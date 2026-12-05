@@ -66,7 +66,7 @@ namespace ContestedGround
                 string tasks = npc.aiManager == null ? "" : string.Join(",", npc.aiManager.tasks.GetExecutingTasks().Select(t => t.action.GetType().Name.Replace("EAI", "")));
                 float speed = new Vector2(npc.motion.x, npc.motion.z).magnitude * 20f;
                 string path = npc.navigator == null ? "none" : npc.navigator.isPlanningPath() ? "planning" : npc.navigator.noPath() ? "none" : "following";
-                Log(npc, $"at {npc.position.x:0} {npc.position.y:0} {npc.position.z:0}, health {npc.Health}, speed {speed:0.0} m/s, forward {npc.speedForward:0.00}, "
+                Log(npc, $"({npc.Skill.Name}) at {npc.position.x:0} {npc.position.y:0} {npc.position.z:0}, health {npc.Health}, speed {speed:0.0} m/s, forward {npc.speedForward:0.00}, "
                     + $"ground {npc.onGround}, blocked {npc.moveHelper?.BlockedTime ?? 0f:0.0}s, path {path}, target {Name(target)} {(target != null ? Distance(npc, target) + (npc.CanSee(target) ? " seen" : " unseen") : "")}, "
                     + $"tasks [{tasks}], AI rate {npc.aiActiveScale:0.#}, {Heading(npc)}, animator {AnimatorState(npc)}");
             }

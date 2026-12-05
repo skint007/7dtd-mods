@@ -20,6 +20,7 @@ public class EntityCgNpc : EntitySurvivor
     private CgFaction faction;
     private bool factionResolved;
     private NpcLook? look;
+    private NpcSkill skill;
 
     // Where the NPC stays and how far it roams from there (server only, set by NpcSpawner).
     // Guards hold their base; raiders and hunters run to theirs. No post: it stays put.
@@ -45,6 +46,8 @@ public class EntityCgNpc : EntitySurvivor
     internal NpcRole Role => Npcs.RoleFromClassName(EntityClass.list[entityClass].entityClassName);
 
     internal NpcLook Look => look ??= NpcLooks.For(entityId, Faction, Role);
+
+    internal NpcSkill Skill => skill ??= NpcSkill.For(entityId, Role);
 
     internal void SetPost(Vector3 position, float radius, bool rush)
     {
@@ -83,9 +86,19 @@ public class EntityCgNpc : EntitySurvivor
         return target != null ? target.getChestPosition() - getHeadPosition() : base.GetLookVector();
     }
 
+    // Guns fire along this ray. Shots at a target miss by up to the NPC's aim error, mostly by
+    // less: the angle is picked evenly, so misses bunch up around the target.
     public override Ray GetLookRay()
     {
-        return new Ray(getHeadPosition(), GetLookVector());
+        Vector3 look = GetLookVector();
+        if (GetAttackTarget() != null && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged)
+        {
+            Vector3 side = Vector3.Cross(look, Vector3.up);
+            Vector3 axis = Quaternion.AngleAxis(UnityEngine.Random.value * 360f, look) * (side.sqrMagnitude > 1e-6f ? side : Vector3.right);
+            look = Quaternion.AngleAxis(UnityEngine.Random.value * Skill.AimError, axis) * look;
+        }
+
+        return new Ray(getHeadPosition(), look);
     }
 
     public override bool UseHoldingItem(int _actionIndex, bool _isReleased)
@@ -275,8 +288,9 @@ public class EAICgShoot : EAIBase
 
     public override void Start()
     {
-        NpcDebug.Log(theEntity, $"stands to shoot at {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away");
-        attackTimeout = 5;
+        NpcSkill skill = ((EntityCgNpc)theEntity).Skill;
+        NpcDebug.Log(theEntity, $"({skill.Name}) stands to shoot at {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away");
+        attackTimeout = (int)(skill.Reaction * 20f);
         theEntity.navigator?.clearPath();
         theEntity.moveHelper?.Stop();
     }
@@ -288,7 +302,7 @@ public class EAICgShoot : EAIBase
         theEntity.RotateTo(aim.x, aim.y, aim.z, 30f, 30f);
         if (--attackTimeout <= 0 && theEntity.Attack(_isReleased: false))
         {
-            attackTimeout = theEntity.GetAttackTimeoutTicks();
+            attackTimeout = (int)(theEntity.GetAttackTimeoutTicks() * ((EntityCgNpc)theEntity).Skill.FireDelay);
             theEntity.Attack(_isReleased: true);
         }
     }
