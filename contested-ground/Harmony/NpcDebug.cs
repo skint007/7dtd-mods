@@ -96,7 +96,14 @@ namespace ContestedGround
             }
 
             return $"{anim.runtimeAnimatorController?.name ?? "no controller"} {(anim.enabled ? "on" : "off")}, visible {npc.emodel.visible}, "
-                + $"Forward {anim.GetFloat("Forward"):0.00}, IsMoving {anim.GetBool("IsMoving")}, hold type {anim.GetInteger("WeaponHoldType")}";
+                + $"Forward {anim.GetFloat("Forward"):0.00}, IsMoving {anim.GetBool("IsMoving")}, hold type {anim.GetInteger("WeaponHoldType")}, {Held(npc)}";
+        }
+
+        // The held item's model and what it's attached to: the hand bone when it shows.
+        private static string Held(EntityAlive npc)
+        {
+            Transform held = npc.inventory?.GetHoldingItemTransform();
+            return held == null ? "held model none" : $"held model {held.name} in {(held.parent ? held.parent.name : "nothing")}{(held.gameObject.activeInHierarchy ? "" : " (hidden)")}";
         }
 
         // Every hit by or on one of our NPCs.

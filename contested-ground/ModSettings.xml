@@ -41,6 +41,10 @@
         <Buttons left="Off" right="On" />
         <Description key="cgFortifyBasesTooltip" />
       </Switch>
+      <Switch name="FactionOutposts" displayKey="cgFactionOutposts" type="string" defaultValue="On">
+        <Buttons left="Off" right="On" />
+        <Description key="cgFactionOutpostsTooltip" />
+      </Switch>
     </Category>
   </World>
 </ModSettings>

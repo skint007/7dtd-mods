@@ -23,10 +23,12 @@ public class EntityCgNpc : EntitySurvivor
     private NpcSkill skill;
 
     // Where the NPC stays and how far it roams from there (server only, set by NpcSpawner).
-    // Guards hold their base; raiders and hunters run to theirs. No post: it stays put.
+    // Guards hold their base; raiders run to theirs; hunters search their way toward the
+    // player. No post: it stays put.
     internal Vector3 Post;
     internal float PostRadius;
     internal bool Rush;
+    internal bool Search;
 
     /// <summary>The NPC's faction, or null for neutral wanderers.</summary>
     internal CgFaction Faction
@@ -49,11 +51,12 @@ public class EntityCgNpc : EntitySurvivor
 
     internal NpcSkill Skill => skill ??= NpcSkill.For(entityId, Role);
 
-    internal void SetPost(Vector3 position, float radius, bool rush)
+    internal void SetPost(Vector3 position, float radius, bool rush, bool search = false)
     {
         Post = position;
         PostRadius = radius;
         Rush = rush;
+        Search = search;
     }
 
     public override void CopyPropertiesFromEntityClass()
@@ -74,6 +77,31 @@ public class EntityCgNpc : EntitySurvivor
     {
         base.InitCommon();
         NpcLooks.Dress(this, Look);
+    }
+
+    // The gun goes in the hand before the body has one, and vanilla only puts it back for
+    // remote entities, so on the host the NPC held nothing. Seat it once the hand exists.
+    public override void OnUpdateLive()
+    {
+        base.OnUpdateLive();
+        Transform hand = emodel?.avatarController?.GetRightHandTransform();
+        Transform held = inventory?.GetHoldingItemTransform();
+        if (hand != null && held != null && held.parent != hand)
+        {
+            inventory.ReconcileHeldItem();
+        }
+    }
+
+    // The player animator wants speeds in meters per second, which is what a remote player
+    // sends. Vanilla's NPC version gives about a tenth of that, so the legs barely moved.
+    public override void updateSpeedForwardAndStrafe(Vector3 _dist, float _partialTicks)
+    {
+        float sin = Mathf.Sin(-rotation.y * Mathf.Deg2Rad);
+        float cos = Mathf.Cos(-rotation.y * Mathf.Deg2Rad);
+        speedForward = Mathf.Lerp(speedForward, (cos * _dist.z - sin * _dist.x) * 20f, 0.5f);
+        speedStrafe = Mathf.Lerp(speedStrafe, (cos * _dist.x + sin * _dist.z) * 20f, 0.5f);
+        speedVertical = _dist.y;
+        ReplicateSpeeds();
     }
 
     // NpcSpawner decides when our NPCs go away. Vanilla would despawn them whenever no player
@@ -278,12 +306,14 @@ public class EAICgShoot : EAIBase
 
     public override bool Continue() => target == theEntity.GetAttackTarget() && CanShoot();
 
+    // A fresh look every time rather than the AI's sight cache, which keeps a target "seen"
+    // for a while after it ducks behind cover, so NPCs kept shooting at walls.
     private bool CanShoot()
     {
         return target != null && target.IsAlive()
             && theEntity.inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged
             && theEntity.GetDistanceSq(target) <= Range * Range
-            && theEntity.CanSee(target);
+            && theEntity.CanEntityBeSeen(target, false);
     }
 
     public override void Start()
@@ -315,8 +345,9 @@ public class EAICgShoot : EAIBase
 
 /// <summary>
 /// Moves the NPC around its post (<see cref="EntityCgNpc.Post"/>) when it has nothing to fight:
-/// guards walk between spots in their base and stop to look around; raiders and hunters run
-/// to their post and search around it. Vanilla's wander only runs with a player right next to
+/// guards walk between spots in their base and stop to look around; raiders run to their
+/// post; hunters walk toward theirs in short, wandering legs, like a search. NPCs only run
+/// when rushing or chasing a target. Vanilla's wander only runs with a player right next to
 /// the NPC, which left guards standing still.
 /// </summary>
 [Preserve]
@@ -350,6 +381,15 @@ public class EAICgPatrol : EAIBase
         // ground height, since a base's position is the bottom of its prefab.
         Vector3 offset = npc.Post - npc.position;
         returning = offset.x * offset.x + offset.z * offset.z > npc.PostRadius * npc.PostRadius;
+        if (returning && npc.Search)
+        {
+            // Searching: a walk of 15 to 25 m roughly toward the post, up to 35 degrees off.
+            offset.y = 0f;
+            Vector3 leg = Quaternion.Euler(0f, UnityEngine.Random.Range(-35f, 35f), 0f) * offset.normalized * Mathf.Min(UnityEngine.Random.Range(15f, 25f), offset.magnitude);
+            destination = Ground(npc.position.x + leg.x, npc.position.z + leg.z, npc.position.y);
+            return true;
+        }
+
         Vector2 spot = returning ? Vector2.zero : UnityEngine.Random.insideUnitCircle * npc.PostRadius;
         destination = Ground(npc.Post.x + spot.x, npc.Post.z + spot.y, npc.Post.y);
         return true;

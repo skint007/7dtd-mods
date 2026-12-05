@@ -49,6 +49,8 @@ cgHunts,UI,Menu,x,,,Hunt squads
 cgHuntsTooltip,UI,Menu,x,,,"How often a faction sends a squad after a player who's Hostile with it and near its land. 0% turns them off. Default: 100%."
 cgFortifyBases,UI,Menu,x,,,Fortify bases
 cgFortifyBasesTooltip,UI,Menu,x,,,"Build a concrete wall around each faction base the first time a player comes near it. The walls stay even if you turn this off later. Default: On."
+cgFactionOutposts,UI,Menu,x,,,Open outposts to enemies
+cgFactionOutpostsTooltip,UI,Menu,x,,,"Players can damage, build and place land claims in fallen bases, bases held by a faction they're Hostile with, and their own faction's bases. Other bases keep trader protection. Only applies while the Trader Protection sandbox option is at its default. Default: On."
 xuicgFactions,UI,XUI,,,,Factions
 cgUiStandings,UI,XUI,,,,Standing
 cgUiContract,UI,XUI,,,,Contract

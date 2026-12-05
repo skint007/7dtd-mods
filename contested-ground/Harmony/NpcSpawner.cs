@@ -34,6 +34,9 @@ namespace ContestedGround
             internal int Target;
             internal readonly List<int> Members = new List<int>();
             internal float Started;
+            // Guards: when they last fought a player or rival NPC, and when more may arrive.
+            internal float LastFight = float.MinValue;
+            internal float NextReinforcement;
         }
 
         private const float UpdateSeconds = 3f;
@@ -43,6 +46,13 @@ namespace ContestedGround
         private const float DespawnRange = 180f;
         private const int MaxPatrolNpcs = 12;
         private const float RaidSeconds = 600f;
+
+        // A base under attack gets 1 or 2 more defenders this often, from somewhere out of
+        // sight, while it has strength left and until it has this many more than its usual guards.
+        private const float ReinforceSeconds = 30f;
+        private const float FightMemorySeconds = 45f;
+        private const int ExtraDefenders = 4;
+        private const float MinReinforceStrength = 10f;
 
         private const float HuntCheckSeconds = 120f;
         private const float HuntRange = 1500f;
@@ -163,7 +173,30 @@ namespace ContestedGround
                 }
 
                 List<EntityCgNpc> sentries = group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n != null && n.Role == NpcRole.Sentry).ToList();
-                if (group.Members.Count - sentries.Count < GuardsFor(b) && Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.8f), out Vector3 pos))
+                int guards = group.Members.Count - sentries.Count;
+                float now = Time.time;
+                if (group.Members.Any(id => world.GetEntity(id) is EntityAlive m && (m.GetAttackTarget() is EntityPlayer || m.GetAttackTarget() is EntityCgNpc)))
+                {
+                    group.LastFight = now;
+                }
+
+                if (now - group.LastFight < FightMemorySeconds)
+                {
+                    // Mid-fight, nobody appears inside the base. Help comes from out of sight.
+                    if (now >= group.NextReinforcement && b.Strength >= MinReinforceStrength && guards < GuardsFor(b) + ExtraDefenders && HiddenSpot(b, out Vector3 spot))
+                    {
+                        group.NextReinforcement = now + ReinforceSeconds;
+                        for (int i = Random.Range(1, 3); i > 0; i--)
+                        {
+                            EntityCgNpc helper = Npcs.Spawn(b.Owner, Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee, spot + new Vector3(i, 0f, 0f));
+                            helper?.SetPost(b.Center, Mathf.Max(6f, b.Radius * 0.7f), true);
+                            Add(group, helper);
+                        }
+
+                        Debug.Log($"[ContestedGround] Reinforcements for base #{b.Id} at {spot}");
+                    }
+                }
+                else if (guards < GuardsFor(b) && Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.8f), out Vector3 pos))
                 {
                     NpcRole role = Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee;
                     EntityCgNpc guard = Npcs.Spawn(b.Owner, role, pos);
@@ -172,7 +205,8 @@ namespace ContestedGround
                 }
 
                 // A sentry stands on its pillar for good; its post marks the pillar as taken.
-                if (sentries.Count < SentriesFor(b))
+                // Dead sentries are only replaced once the fighting is over.
+                if (sentries.Count < SentriesFor(b) && now - group.LastFight >= FightMemorySeconds)
                 {
                     foreach (Vector3 spot in Fortifications.Lookouts(b))
                     {
@@ -186,6 +220,34 @@ namespace ContestedGround
                     }
                 }
             }
+        }
+
+        // Ground outside a base that no player near it can see, for reinforcements to come from.
+        private static bool HiddenSpot(FactionBase b, out Vector3 spot)
+        {
+            World world = GameManager.Instance.World;
+            for (int tries = 0; tries < 8; tries++)
+            {
+                if (!Npcs.FindGround(b.Center, b.Radius + 20f, b.Radius + 45f, out spot))
+                {
+                    continue;
+                }
+
+                Vector3 eye = spot + Vector3.up * 1.5f;
+                bool seen = world.Players.list.Any(p =>
+                {
+                    Vector3 look = eye - p.getHeadPosition();
+                    return look.sqrMagnitude < 35f * 35f || (look.sqrMagnitude < 150f * 150f
+                        && !Voxel.Raycast(world, new Ray(p.getHeadPosition(), look), look.magnitude - 0.5f, -1612492829, 64, 0f));
+                });
+                if (!seen)
+                {
+                    return true;
+                }
+            }
+
+            spot = default;
+            return false;
         }
 
         private static void SpawnPatrols()
@@ -373,7 +435,7 @@ namespace ContestedGround
             for (int i = 0; i < size; i++)
             {
                 EntityCgNpc hunter = Npcs.Spawn(faction, i == 0 || Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee, pos + new Vector3(i % 2, 0f, i / 2));
-                hunter?.SetPost(player.position, 8f, true);
+                hunter?.SetPost(player.position, 8f, false, true);
                 Add(group, hunter);
             }
 
@@ -401,13 +463,13 @@ namespace ContestedGround
                     || now - group.Started > HuntSeconds || Standing.RankWith(player, group.Faction) != Rank.Hostile;
                 if (!over)
                 {
-                    // Keep them on the player's trail. Close in, they know where the player is and
-                    // go for them, seen or not.
+                    // Keep them searching toward the player. Close in, they know where the player
+                    // is and go for them, seen or not.
                     foreach (int id in group.Members)
                     {
                         if (world.GetEntity(id) is EntityCgNpc hunter)
                         {
-                            hunter.SetPost(player.position, 8f, true);
+                            hunter.SetPost(player.position, 8f, false, true);
                             if (hunter.GetAttackTarget() == null && (hunter.position - player.position).sqrMagnitude < HuntEngageRange * HuntEngageRange)
                             {
                                 hunter.SetRevengeTarget(player);

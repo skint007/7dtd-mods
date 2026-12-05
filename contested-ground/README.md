@@ -98,8 +98,11 @@ Each base has a strength from 0 to 100.
   change hands.
 - Near a player (within 200 m, and for 30 seconds after they leave), a base is
   live. Guards stand there, more of them the stronger the base, and enemy squads
-  attack it for real. Each guard that dies costs the base strength. Guards don't
-  get reinforcements while a player is working an assassination or rescue there.
+  attack it for real. Each guard that dies costs the base strength. While a base
+  is fighting players or rival NPCs, 1 or 2 more defenders arrive every 30
+  seconds from somewhere out of sight, up to 4 more than its usual guards, until
+  its strength drops below 10. Guards don't get reinforcements while a player is
+  working an assassination or rescue there.
 - A base that drops to 0 goes to whoever brought it down: the raiding faction,
   or the faction of the player who killed its last guards. With neither, it
   falls and is open to anyone. A faction member who holds a fallen base for 30
@@ -108,11 +111,18 @@ Each base has a strength from 0 to 100.
   faction territory.
 - A faction you're Hostile with may send a squad of 2 to 4 after you when you're
   within 1.5 km of one of its bases. They come from the direction of its nearest
-  base, track you for up to 8 minutes, and go for you once they're within 50 m. The
+  base and walk your way in short, wandering legs for up to 8 minutes, then go for
+  you once they're within 50 m. The
   HUD shows how far away the nearest one is. The worse your standing, the more often
   they come (at most every 15 minutes per faction).
 - The first time a player comes near a base, it gets a concrete wall with a gate
-  on each side and steel corner pillars.
+  on each side and steel corner pillars. Riflemen stand on the pillars, 1 to 4 by
+  strength, and are replaced once the fighting stops.
+- With the open outposts setting on, you can damage, build and place land claims
+  in fallen bases, bases held by a faction you're Hostile with, and your own
+  faction's bases. Other bases keep trader protection. The vanilla Trader
+  Protection sandbox option still works on its own: set it to Claimable or Not
+  Claimable to open every compound to everyone.
 
 ### NPCs
 
@@ -132,10 +142,15 @@ for the head.
 
 Faction NPCs fight zombies, their faction's rivals, and players who are Hostile
 with them or belong to a rival faction. Anyone who attacks one gets fought back,
-seen or not, and its friends nearby join in. Guards walk around their base, and
-raiders and hunters run to their target. Gunners stand and shoot at targets they
-can see within 40 m, including players on walls and roofs. Zombies go after NPCs
-the way they go after bandits.
+seen or not, and its friends nearby join in. Guards walk around their base,
+raiders run to their target, and hunters search their way toward you. Gunners
+stand and shoot at targets they can see within 40 m, including players on walls
+and roofs, and stop once you're out of sight.
+
+Each NPC is a rookie (40%), regular (40%) or veteran (20%). Rookies miss by up to
+6 degrees, wait twice as long between shots and take 1.5 seconds to open fire.
+Veterans miss by up to 1.5 degrees at the gun's full rate after half a second.
+Officers are always veterans. Zombies go after NPCs the way they go after bandits.
 
 ## Blood moons
 
@@ -197,6 +212,7 @@ world, and the server sends them to everyone who joins.
 | Blood moon specials | 100% | 0% (none) to 200% |
 | Hunt squads | 100% | 0% (none) to 200% |
 | Fortify bases | On | On or Off |
+| Open outposts to enemies | On | On or Off |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
 folder. Without Gears, the defaults apply.

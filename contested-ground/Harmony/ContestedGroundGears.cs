@@ -21,6 +21,8 @@ namespace ContestedGround
         internal static float Hunts = 1f;
         // Whether bases get a concrete wall the first time a player comes near.
         internal static bool FortifyBases = true;
+        // Whether bases are open to their enemies and members (see OutpostProtection).
+        internal static bool FactionOutposts = true;
     }
 
     /// <summary>
@@ -56,6 +58,11 @@ namespace ContestedGround
             if (factions?.GetSetting("FortifyBases") is IValueModSetting<string> fortify)
             {
                 Settings.FortifyBases = fortify.SettingValue != "Off";
+            }
+
+            if (factions?.GetSetting("FactionOutposts") is IValueModSetting<string> outposts)
+            {
+                Settings.FactionOutposts = outposts.SettingValue != "Off";
             }
         }
 
