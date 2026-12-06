@@ -56,7 +56,7 @@ namespace ContestedGround
         /// <summary>Sets standing with one faction exactly, without spreading it. Server only.</summary>
         internal static void Set(EntityPlayer player, Faction faction, int value)
         {
-            player.Buffs.SetCustomVar(faction.StandingCVar, Mathf.Clamp(value, Factions.MinStanding, Factions.MaxStanding));
+            Store(player, faction, Mathf.Clamp(value, Factions.MinStanding, Factions.MaxStanding));
             CheckMembership(player);
         }
 
@@ -124,10 +124,17 @@ namespace ContestedGround
                 return;
             }
 
-            player.Buffs.SetCustomVar(faction.StandingCVar, after);
+            Store(player, faction, after);
             Rank rank = Factions.RankOf(after);
             string rankNote = rank != Factions.RankOf(before) ? $", now {rank}" : "";
             message.Append($" [{faction.Color}]{faction.Name} {(after > before ? "+" : "")}{after - before}{rankNote}[-]");
+        }
+
+        // Vanilla leaves cvars that are exactly 0 out of the player save, which would bring a
+        // standing of 0 back as the faction's starting standing. A hair above 0 still reads as 0.
+        private static void Store(EntityPlayer player, Faction faction, int value)
+        {
+            player.Buffs.SetCustomVar(faction.StandingCVar, value == 0 ? 0.01f : value);
         }
 
         /// <summary>Shows a short message on one player's screen.</summary>

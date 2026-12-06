@@ -40,6 +40,8 @@ namespace ContestedGround
 
         // Player entity id -> spawned officer or captive entity id.
         private static readonly Dictionary<int, int> targets = new Dictionary<int, int>();
+        // Player entity id -> the captive's jailers.
+        private static readonly Dictionary<int, List<int>> jailers = new Dictionary<int, List<int>>();
         // Player entity id -> seconds spent scouting.
         private static readonly Dictionary<int, float> scouting = new Dictionary<int, float>();
         private static float nextUpdate;
@@ -162,13 +164,31 @@ namespace ContestedGround
             player.Buffs.SetCustomVar(BaseCVar, 0);
             player.Buffs.SetCustomVar(GiverCVar, 0);
             scouting.Remove(player.entityId);
+            // The contract's officer or captive and the jailers go with it, so repeat contracts
+            // don't pile NPCs up at a base that stays loaded.
             if (targets.TryGetValue(player.entityId, out int id))
             {
                 targets.Remove(player.entityId);
-                if (GameManager.Instance.World.GetEntity(id) is EntityAlive npc && npc.IsAlive() && Npcs.IsCaptive(npc))
-                {
-                    npc.ForceDespawn();
-                }
+                Despawn(id);
+            }
+
+            DespawnJailers(player);
+        }
+
+        private static void Despawn(int id)
+        {
+            if (GameManager.Instance.World.GetEntity(id) is EntityAlive npc && npc.IsAlive())
+            {
+                npc.ForceDespawn();
+            }
+        }
+
+        private static void DespawnJailers(EntityPlayer player)
+        {
+            if (jailers.TryGetValue(player.entityId, out List<int> ids))
+            {
+                jailers.Remove(player.entityId);
+                ids.ForEach(Despawn);
             }
         }
 
@@ -328,11 +348,21 @@ namespace ContestedGround
             Standing.Notify(player, hint);
             if (role == NpcRole.Captive)
             {
-                // A couple of jailers stay next to the prisoner, who stays put.
+                // A couple of jailers stay next to the prisoner, who stays put. A new prisoner
+                // gets new jailers; any left from the last one go.
+                DespawnJailers(player);
+                List<int> ids = new List<int>();
                 for (int i = 0; i < 2; i++)
                 {
-                    Npcs.Spawn(target.Owner, NpcRole.Ranged, pos + new Vector3(2f * (i == 0 ? 1 : -1), 0f, 1f))?.SetPost(pos, 4f, false);
+                    EntityCgNpc jailer = Npcs.Spawn(target.Owner, NpcRole.Ranged, pos + new Vector3(2f * (i == 0 ? 1 : -1), 0f, 1f));
+                    if (jailer != null)
+                    {
+                        jailer.SetPost(pos, 4f, false);
+                        ids.Add(jailer.entityId);
+                    }
                 }
+
+                jailers[player.entityId] = ids;
             }
             else
             {

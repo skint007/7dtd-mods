@@ -81,15 +81,18 @@ namespace ContestedGround
                     root.AppendChild(e);
                 }
 
-                // Write next to the old file first so a crash mid-write never loses the save.
+                // Write next to the old file, then swap it in one step, so a crash at any point
+                // leaves a whole save behind.
                 string temp = path + ".tmp";
                 doc.Save(temp);
                 if (File.Exists(path))
                 {
-                    File.Delete(path);
+                    File.Replace(temp, path, null);
                 }
-
-                File.Move(temp, path);
+                else
+                {
+                    File.Move(temp, path);
+                }
             }
             catch (Exception ex)
             {

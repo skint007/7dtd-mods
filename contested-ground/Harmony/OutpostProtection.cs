@@ -15,6 +15,8 @@ namespace ContestedGround
     /// </summary>
     internal static class OutpostProtection
     {
+        private const float Margin = 35f;
+
         [System.ThreadStatic]
         private static EntityPlayer actor;
 
@@ -26,10 +28,13 @@ namespace ContestedGround
                 return false;
             }
 
+            // Bases are looked up as circles but vanilla protects the prefab's rectangle and a
+            // strip around it. The margin covers the corners; bases are far enough apart that the
+            // nearest one is still the right one.
             Faction owner;
             if (FactionServer.Running)
             {
-                FactionBase b = FactionServer.Territory.At(pos, 10f);
+                FactionBase b = FactionServer.Territory.At(pos, Margin);
                 if (b == null)
                 {
                     return false;
@@ -39,7 +44,7 @@ namespace ContestedGround
             }
             else
             {
-                BaseView? b = ClientTerritory.At(pos, 10f);
+                BaseView? b = ClientTerritory.At(pos, Margin);
                 if (b == null)
                 {
                     return false;

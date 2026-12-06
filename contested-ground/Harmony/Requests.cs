@@ -85,7 +85,10 @@ namespace ContestedGround
 
                     break;
                 case RequestType.QuestDone:
-                    FactionBase giver = FactionServer.Territory.At(position, 10f);
+                    // The quest keeps the compound's corner (its prefab position), which is what
+                    // bases are recorded by.
+                    FactionBase giver = FactionServer.Territory.Bases.Find(b =>
+                        Mathf.Abs(b.Position.x - position.x) < 1f && Mathf.Abs(b.Position.z - position.z) < 1f);
                     if (giver?.Owner != null)
                     {
                         Standing.Change(player, giver.Owner, 4 + 2 * Mathf.Clamp(arg, 0, 6), $"You finished a job for {giver.Owner.Name}.");
