@@ -37,6 +37,8 @@ namespace ContestedGround
             // Guards: when they last fought a player or rival NPC, and when more may arrive.
             internal float LastFight = float.MinValue;
             internal float NextReinforcement;
+            // Guards: the garrison has been full once, so a contract here may stop the top-ups.
+            internal bool Manned;
         }
 
         private const float UpdateSeconds = 3f;
@@ -44,6 +46,8 @@ namespace ContestedGround
         private const float PatrolChance = 0.35f;
         private const float TerritoryRange = 900f;
         private const float DespawnRange = 180f;
+        private const float PatrolSeconds = 600f;
+        private const float StalePatrolRange = 60f;
         private const int MaxPatrolNpcs = 12;
         private const float RaidSeconds = 600f;
 
@@ -168,15 +172,20 @@ namespace ContestedGround
                     groups.Add(group);
                 }
 
+                List<EntityCgNpc> sentries = group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n != null && n.Role == NpcRole.Sentry).ToList();
+                int guards = group.Members.Count - sentries.Count;
+                if (guards >= GuardsFor(b))
+                {
+                    group.Manned = true;
+                }
+
                 // Top up slowly, one at a time, so killing guards matters. No reinforcements while a
-                // player is working a contract here.
-                if (Contracts.UnderContract(b))
+                // player is working a contract here, once the base has had its garrison.
+                if (group.Manned && Contracts.UnderContract(b))
                 {
                     continue;
                 }
 
-                List<EntityCgNpc> sentries = group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n != null && n.Role == NpcRole.Sentry).ToList();
-                int guards = group.Members.Count - sentries.Count;
                 float now = Time.time;
                 if (group.Members.Any(id => world.GetEntity(id) is EntityAlive m && (m.GetAttackTarget() is EntityPlayer || m.GetAttackTarget() is EntityCgNpc)))
                 {
@@ -523,9 +532,12 @@ namespace ContestedGround
                     continue;
                 }
 
+                // Patrols (left-over raiders and hunters among them) that have been around a while
+                // go once nobody is close, so they don't pile up around a player who stays put.
+                float range = Time.time - group.Started > PatrolSeconds ? StalePatrolRange : DespawnRange;
                 foreach (int id in group.Members.ToList())
                 {
-                    if (world.GetEntity(id) is EntityAlive npc && !players.Any(p => (p.position - npc.position).sqrMagnitude < DespawnRange * DespawnRange))
+                    if (world.GetEntity(id) is EntityAlive npc && !players.Any(p => (p.position - npc.position).sqrMagnitude < range * range))
                     {
                         npc.ForceDespawn();
                         group.Members.Remove(id);

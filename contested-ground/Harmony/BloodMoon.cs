@@ -13,7 +13,9 @@ namespace ContestedGround
 
         internal static void Update()
         {
-            bool now = GameManager.Instance.World.aiDirector?.BloodMoonComponent?.BloodMoonActive == true;
+            // With enemy spawning off, vanilla still runs blood moon nights but sends nothing, so
+            // neither does the faction side: no specials, no losses for undefended bases.
+            bool now = GameManager.Instance.World.aiDirector?.BloodMoonComponent?.BloodMoonActive == true && GameStats.GetBool(EnumGameStats.IsSpawnEnemies);
             if (now == Active)
             {
                 return;

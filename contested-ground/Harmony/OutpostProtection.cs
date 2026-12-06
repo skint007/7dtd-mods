@@ -126,6 +126,16 @@ namespace ContestedGround
             private static void Finalizer(EntityPlayer __state) => actor = __state;
         }
 
+        // Claim checks, such as taking back a workbench.
+        [HarmonyPatch(typeof(World), nameof(World.IsMyLandProtectedBlock), typeof(Vector3i), typeof(PersistentPlayerData), typeof(bool))]
+        private static class LandProtected
+        {
+            private static void Prefix(World __instance, PersistentPlayerData lpRelative, out EntityPlayer __state) =>
+                Begin((lpRelative != null ? __instance.GetEntity(lpRelative.EntityId) : null) ?? actor, out __state);
+
+            private static void Finalizer(EntityPlayer __state) => actor = __state;
+        }
+
         [HarmonyPatch(typeof(Explosion), nameof(Explosion.AttackBlocks))]
         private static class ExplosionBlocks
         {

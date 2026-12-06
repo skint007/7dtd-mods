@@ -100,9 +100,10 @@ namespace ContestedGround
             }
         }
 
-        // Server: while a "go to a trader" quest step picks its trader, list traders who won't
-        // deal with the player as already visited, so it sends them to one who will. Not when
-        // that would rule out every trader.
+        // Server: while a "go to a trader" quest step picks a trader for a player, the search
+        // skips traders who won't deal with them, so it sends them to one who will. Not when
+        // that would rule out every trader. The host picks in ObjectiveGoto.GetPosition; a
+        // dedicated server picks for remote players in NetPackageQuestGotoPoint.
         [System.ThreadStatic]
         private static EntityPlayer questPlayer;
 
@@ -118,10 +119,25 @@ namespace ContestedGround
             private static void Finalizer(EntityPlayer __state) => questPlayer = __state;
         }
 
-        [HarmonyPatch(typeof(QuestJournal), nameof(QuestJournal.GetTraderList))]
+        [HarmonyPatch(typeof(NetPackageQuestGotoPoint), nameof(NetPackageQuestGotoPoint.ProcessPackage))]
+        private static class RemoteQuestTraderPick
+        {
+            private static void Prefix(NetPackageQuestGotoPoint __instance, World _world, out EntityPlayer __state)
+            {
+                __state = questPlayer;
+                if (_world != null && __instance.GotoType == NetPackageQuestGotoPoint.QuestGotoTypes.Trader)
+                {
+                    questPlayer = _world.GetEntity(__instance.playerId) as EntityPlayer;
+                }
+            }
+
+            private static void Finalizer(EntityPlayer __state) => questPlayer = __state;
+        }
+
+        [HarmonyPatch(typeof(DynamicPrefabDecorator), nameof(DynamicPrefabDecorator.GetClosestPOIToWorldPos))]
         private static class SkipRefusingTraders
         {
-            private static void Postfix(ref List<Vector2> __result)
+            private static void Prefix(ref List<Vector2> excludeList)
             {
                 EntityPlayer player = questPlayer;
                 if (player == null || !FactionServer.Running)
@@ -137,10 +153,10 @@ namespace ContestedGround
                     return;
                 }
 
-                // A copy: the journal's own list is what it saves.
-                List<Vector2> visited = __result != null ? new List<Vector2>(__result) : new List<Vector2>();
-                visited.AddRange(refusing);
-                __result = visited;
+                // A copy: the caller's list may be the player's saved quest journal.
+                List<Vector2> skip = excludeList != null ? new List<Vector2>(excludeList) : new List<Vector2>();
+                skip.AddRange(refusing);
+                excludeList = skip;
             }
         }
 
