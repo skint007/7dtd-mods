@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Scripting;
@@ -95,6 +97,50 @@ namespace ContestedGround
                 {
                     __result = Mathf.Max(0, Mathf.RoundToInt(__result / BuyMultiplier(_xui.playerUI.entityPlayer, faction)));
                 }
+            }
+        }
+
+        // Server: while a "go to a trader" quest step picks its trader, list traders who won't
+        // deal with the player as already visited, so it sends them to one who will. Not when
+        // that would rule out every trader.
+        [System.ThreadStatic]
+        private static EntityPlayer questPlayer;
+
+        [HarmonyPatch(typeof(ObjectiveGoto), nameof(ObjectiveGoto.GetPosition))]
+        private static class QuestTraderPick
+        {
+            private static void Prefix(EntityPlayer entityPlayer, out EntityPlayer __state)
+            {
+                __state = questPlayer;
+                questPlayer = entityPlayer;
+            }
+
+            private static void Finalizer(EntityPlayer __state) => questPlayer = __state;
+        }
+
+        [HarmonyPatch(typeof(QuestJournal), nameof(QuestJournal.GetTraderList))]
+        private static class SkipRefusingTraders
+        {
+            private static void Postfix(ref List<Vector2> __result)
+            {
+                EntityPlayer player = questPlayer;
+                if (player == null || !FactionServer.Running)
+                {
+                    return;
+                }
+
+                List<FactionBase> bases = FactionServer.Territory.Bases;
+                List<Vector2> refusing = bases.Where(b => b.Owner == null || Standing.RankWith(player, b.Owner) == Rank.Hostile)
+                    .Select(b => new Vector2(b.Position.x, b.Position.z)).ToList();
+                if (refusing.Count == 0 || refusing.Count >= bases.Count)
+                {
+                    return;
+                }
+
+                // A copy: the journal's own list is what it saves.
+                List<Vector2> visited = __result != null ? new List<Vector2>(__result) : new List<Vector2>();
+                visited.AddRange(refusing);
+                __result = visited;
             }
         }
 

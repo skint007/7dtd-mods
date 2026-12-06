@@ -80,8 +80,8 @@ namespace ContestedGround
             huntCooldowns.Clear();
         }
 
-        /// <summary>Whether the NPC is one of the base's guards, sentries included.</summary>
-        internal static bool IsGuardOf(int entityId, FactionBase b) => groups.Any(g => g.Kind == Kind.Guard && g.Base == b && g.Members.Contains(entityId));
+        /// <summary>The base the NPC guards (sentries included), or null.</summary>
+        internal static FactionBase GuardedBy(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Guard && g.Members.Contains(entityId))?.Base;
 
         internal static bool IsHunted(int playerId) => groups.Any(g => g.Kind == Kind.Hunt && g.Target == playerId);
 

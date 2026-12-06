@@ -1,11 +1,12 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace ContestedGround
 {
     /// <summary>
-    /// Turns a trader compound's fence into a fort: a ring of concrete wall two blocks outside
-    /// the compound, three high with crenellations on top, a gate gap in the middle of each
+    /// Turns a trader compound's fence into a fort: a ring of concrete wall just outside the
+    /// compound's trader protection, three high with crenellations on top, a gate gap in the middle of each
     /// side, and a steel pillar at each corner. Server only.
     ///
     /// Each base is fortified once, the first time a player is near enough for all of its
@@ -55,10 +56,7 @@ namespace ContestedGround
                 return true;
             }
 
-            int x0 = b.Position.x - Offset;
-            int z0 = b.Position.z - Offset;
-            int x1 = b.Position.x + b.Size.x + Offset - 1;
-            int z1 = b.Position.z + b.Size.z + Offset - 1;
+            Ring(world, b, out int x0, out int z0, out int x1, out int z1);
             List<Vector2i> ring = Perimeter(x0, z0, x1, z1);
             foreach (Vector2i cell in ring)
             {
@@ -115,12 +113,16 @@ namespace ContestedGround
         {
             World world = GameManager.Instance.World;
             int steel = Block.GetBlockValue("steelShapes:cube").type;
-            int x0 = b.Position.x - Offset;
-            int z0 = b.Position.z - Offset;
-            int x1 = b.Position.x + b.Size.x + Offset - 1;
-            int z1 = b.Position.z + b.Size.z + Offset - 1;
+            Ring(world, b, out int x0, out int z0, out int x1, out int z1);
+            // Forts built before the ring moved out have their pillars one step in.
+            int ox0 = b.Position.x - 2, oz0 = b.Position.z - 2, ox1 = b.Position.x + b.Size.x + 1, oz1 = b.Position.z + b.Size.z + 1;
             List<Vector3> spots = new List<Vector3>();
-            foreach (Vector2i corner in new[] { new Vector2i(x0, z0), new Vector2i(x1, z0), new Vector2i(x0, z1), new Vector2i(x1, z1) })
+            Vector2i[] corners =
+            {
+                new Vector2i(x0, z0), new Vector2i(x1, z0), new Vector2i(x0, z1), new Vector2i(x1, z1),
+                new Vector2i(ox0, oz0), new Vector2i(ox1, oz0), new Vector2i(ox0, oz1), new Vector2i(ox1, oz1),
+            };
+            foreach (Vector2i corner in corners.Distinct())
             {
                 if (world.GetChunkFromWorldPos(corner.x, 0, corner.y) == null)
                 {
@@ -135,6 +137,26 @@ namespace ContestedGround
             }
 
             return spots;
+        }
+
+        // The wall's footprint: one block outside vanilla's trader protection (the prefab plus
+        // its protect padding, edges included), so zombies and attackers can break every side.
+        private static void Ring(World world, FactionBase b, out int x0, out int z0, out int x1, out int z1)
+        {
+            TraderArea area = world.TraderAreas?.Find(a => a.Position.x == b.Position.x && a.Position.z == b.Position.z);
+            if (area != null)
+            {
+                x0 = area.AreaBounds.xMin - 1;
+                z0 = area.AreaBounds.zMin - 1;
+                x1 = area.AreaBounds.xMax + 1;
+                z1 = area.AreaBounds.zMax + 1;
+                return;
+            }
+
+            x0 = b.Position.x - Offset;
+            z0 = b.Position.z - Offset;
+            x1 = b.Position.x + b.Size.x + Offset;
+            z1 = b.Position.z + b.Size.z + Offset;
         }
 
         private static List<Vector2i> Perimeter(int x0, int z0, int x1, int z1)

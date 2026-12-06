@@ -303,8 +303,15 @@ namespace ContestedGround
                         UpdateIntel(player, target, giver, distance);
                         break;
                     case ContractType.Assassinate:
-                        // Fallen before the officer turned up: there's nobody left to kill.
-                        if (target.Owner == null && !(targets.TryGetValue(player.entityId, out int officer) && world.GetEntity(officer) is EntityAlive alive && alive.IsAlive()))
+                        // The base changed hands: the old owner's officer no longer runs it. The
+                        // new owner's officer takes over, and a fallen base has nobody left.
+                        if (targets.TryGetValue(player.entityId, out int officerId) && world.GetEntity(officerId) is EntityCgNpc officer && officer.IsAlive() && officer.Faction != target.Owner)
+                        {
+                            targets.Remove(player.entityId);
+                            officer.ForceDespawn();
+                        }
+
+                        if (target.Owner == null)
                         {
                             End(player);
                             Standing.Notify(player, "Your contract was called off: the target base fell.");

@@ -39,13 +39,14 @@ namespace ContestedGround
             Faction npcFaction = Npcs.FactionOf(killed);
             if (npcFaction != null)
             {
-                // A guard dying weakens its own faction's base, whoever killed it. A player who
-                // brings it to 0 takes it for their faction; without one, it falls. Only the base's
-                // own guards count; a hunter passing by doesn't.
-                if (near != null && near.Owner == npcFaction && near.Live && NpcSpawner.IsGuardOf(killed.entityId, near))
+                // A guard dying weakens its own faction's base, whoever killed it and wherever it
+                // was lured to. A player who brings it to 0 takes it for their faction; without
+                // one, it falls. Only the base's own guards count; a hunter passing by doesn't.
+                FactionBase guarded = NpcSpawner.GuardedBy(killed.entityId);
+                if (guarded != null && guarded.Owner == npcFaction && guarded.Live)
                 {
                     Faction attacker = killer is EntityPlayer p ? Standing.MemberOf(p) : Npcs.FactionOf(killer);
-                    FactionServer.AddStrength(near, -GuardStrengthLoss, attacker);
+                    FactionServer.AddStrength(guarded, -GuardStrengthLoss, attacker);
                 }
 
                 if (killer is EntityPlayer player)
