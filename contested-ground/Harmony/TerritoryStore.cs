@@ -44,6 +44,7 @@ namespace ContestedGround
                         Owner = Factions.Find(e.GetAttribute("owner")),
                         Strength = float.Parse(e.GetAttribute("strength"), CultureInfo.InvariantCulture),
                         Fortified = e.GetAttribute("fortified") == "true",
+                        DefendedTonight = e.GetAttribute("defended") == "true",
                     });
                 }
 
@@ -82,6 +83,12 @@ namespace ContestedGround
                     if (b.Fortified)
                     {
                         e.SetAttribute("fortified", "true");
+                    }
+
+                    // A restart mid blood moon shouldn't forget who held a base tonight.
+                    if (b.DefendedTonight)
+                    {
+                        e.SetAttribute("defended", "true");
                     }
 
                     root.AppendChild(e);

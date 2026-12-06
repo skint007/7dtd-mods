@@ -39,9 +39,12 @@ namespace ContestedGround
         /// Client: whether this trader will turn the player away, as the server decides in
         /// GatePatch: the base has fallen or its faction is Hostile with them.
         /// </summary>
-        internal static bool WontDeal(EntityPlayer player, Entity trader)
+        internal static bool WontDeal(EntityPlayer player, Entity trader) => trader != null && WontDealAt(player, trader.position);
+
+        /// <summary>Client: the same, for the trader standing at this spot.</summary>
+        internal static bool WontDealAt(EntityPlayer player, Vector3 pos)
         {
-            BaseView? b = BaseOf(trader);
+            BaseView? b = ClientTerritory.At(pos, 10f);
             return b != null && player != null && (b.Value.Owner == null || Standing.RankWith(player, b.Value.Owner) == Rank.Hostile);
         }
 

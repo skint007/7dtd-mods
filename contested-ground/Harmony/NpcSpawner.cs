@@ -497,10 +497,7 @@ namespace ContestedGround
                         if (world.GetEntity(id) is EntityCgNpc hunter)
                         {
                             hunter.SetPost(player.position, 8f, false, true);
-                            if (hunter.GetAttackTarget() == null && (hunter.position - player.position).sqrMagnitude < HuntEngageRange * HuntEngageRange)
-                            {
-                                hunter.SetRevengeTarget(player);
-                            }
+                            hunter.HuntTarget = (hunter.position - player.position).sqrMagnitude < HuntEngageRange * HuntEngageRange ? player : null;
                         }
                     }
 

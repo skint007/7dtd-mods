@@ -41,6 +41,12 @@ public class EntityCgNpc : EntitySurvivor
     /// <summary>Server: reloading, which needs the gun lowered out of the aim pose.</summary>
     internal bool Reloading;
 
+    /// <summary>
+    /// Server: the player a hunter knows is close, seen or not (NpcSpawner). Only while they're
+    /// still an enemy; unlike someone who attacked the NPC, they're dropped once they aren't.
+    /// </summary>
+    internal EntityPlayer HuntTarget;
+
     /// <summary>The NPC's faction, or null for neutral wanderers.</summary>
     internal CgFaction Faction
     {
@@ -305,7 +311,7 @@ public class EAICgFactionTarget : EAITarget
         {
             target = Revenge();
             revenge = target != null;
-            target ??= FindTarget();
+            target ??= Hunted() ?? FindTarget();
         }
 
         switchTo = null;
@@ -350,10 +356,17 @@ public class EAICgFactionTarget : EAITarget
         if (findTime > 2f)
         {
             findTime = 0f;
-            EntityAlive attacker = Revenge();
+            // Only take the attacker off the books when turning on them; otherwise they're
+            // still there to fight back against once this target is done.
+            EntityAlive attacker = Revenge(consume: false);
             EntityAlive other = attacker ?? FindTarget();
             if (other != null && other != target && theEntity.GetDistanceSq(other) < theEntity.GetDistanceSq(target) * 0.5f)
             {
+                if (attacker != null)
+                {
+                    Revenge();
+                }
+
                 switchTo = other;
                 switchToRevenge = attacker != null;
                 dropReason = $"switching to {NpcDebug.Name(other)}";
@@ -369,7 +382,8 @@ public class EAICgFactionTarget : EAITarget
     // in sight: the NPC turns on them, and the approach task brings it into view. Only kinds
     // the approach task can go after (its class list in entityclasses.xml); anything else, like
     // a turret or a vulture, would leave the NPC standing still with a target it can't reach.
-    private EntityAlive Revenge()
+    // Consuming takes the attacker off the books and calls in friends; a peek leaves both.
+    private EntityAlive Revenge(bool consume = true)
     {
         EntityAlive attacker = theEntity.GetRevengeTarget();
         if (attacker == null)
@@ -377,18 +391,31 @@ public class EAICgFactionTarget : EAITarget
             return null;
         }
 
-        theEntity.SetRevengeTarget(null);
         CgFaction own = (theEntity as EntityCgNpc)?.Faction;
         bool friend = (theEntity as EntityCgNpc)?.IsFriend(attacker) == true;
         bool reachable = attacker is EntityZombie || attacker is EntityEnemyAnimal || attacker is EntityPlayer || attacker is EntityNPC;
         if (attacker == theEntity || !reachable || !attacker.IsAlive() || attacker.IsIgnoredByAI() || Npcs.IsCaptive(attacker) || friend
             || theEntity.GetDistanceSq(attacker) > FindRange * FindRange)
         {
+            theEntity.SetRevengeTarget(null);
             return null;
         }
 
-        AlertFriends(own, attacker);
+        if (consume)
+        {
+            theEntity.SetRevengeTarget(null);
+            AlertFriends(own, attacker);
+        }
+
         return attacker;
+    }
+
+    // A hunter's quarry, seen or not, while they're still an enemy and in range.
+    private EntityAlive Hunted()
+    {
+        EntityPlayer player = (theEntity as EntityCgNpc)?.HuntTarget;
+        return player != null && player.IsAlive() && !player.IsIgnoredByAI() && Npcs.IsEnemy((theEntity as EntityCgNpc).Faction, player)
+            && theEntity.GetDistanceSq(player) <= FindRange * FindRange ? player : null;
     }
 
     // Friends nearby who aren't busy fighting take on the attacker too.

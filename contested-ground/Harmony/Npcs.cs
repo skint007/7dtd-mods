@@ -200,6 +200,29 @@ namespace ContestedGround
         }
 
         /// <summary>
+        /// A "talk to the trader" step stays bound to the trader it picked. If that trader's base
+        /// has since fallen or gone Hostile to the player, the trader won't talk, so another
+        /// trader counts instead.
+        /// </summary>
+        [HarmonyPatch(typeof(ObjectiveInteractWithNPC), nameof(ObjectiveInteractWithNPC.Current_NPCInteract))]
+        private static class RefusedQuestGiver
+        {
+            private static void Prefix(ObjectiveInteractWithNPC __instance, EntityNPC npc)
+            {
+                Quest quest = __instance.OwnerQuest;
+                if (quest == null || quest.QuestGiverID == -1 || npc?.NPCInfo == null || quest.CheckIsQuestGiver(npc.entityId))
+                {
+                    return;
+                }
+
+                if (quest.GetPositionData(out Vector3 giver, Quest.PositionDataTypes.QuestGiver) && Traders.WontDealAt(GameManager.Instance.World.GetPrimaryPlayer(), giver))
+                {
+                    quest.QuestGiverID = -1;
+                }
+            }
+        }
+
+        /// <summary>
         /// The game looks up AI task classes it doesn't know with Type.GetType and logs a warning
         /// each time an NPC spawns. Answer for ours directly.
         /// </summary>
