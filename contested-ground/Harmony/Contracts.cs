@@ -418,7 +418,10 @@ namespace ContestedGround
             Complete(player, target, giver);
         }
 
-        /// <summary>Completes assassinations and fails rescues when the NPC involved dies.</summary>
+        /// <summary>
+        /// Completes assassinations the holder carried out and fails rescues when the prisoner
+        /// dies. An officer killed by anyone else is replaced: EnsureTarget spawns a new one.
+        /// </summary>
         internal static void OnNpcKilled(EntityAlive killed, EntityPlayer killer)
         {
             World world = GameManager.Instance.World;
@@ -434,7 +437,14 @@ namespace ContestedGround
                 Faction giver = GiverOf(holder);
                 if (TypeOf(holder) == ContractType.Assassinate && target != null && giver != null)
                 {
-                    Complete(holder, target, giver);
+                    if (killer == holder)
+                    {
+                        Complete(holder, target, giver);
+                    }
+                    else
+                    {
+                        Standing.Notify(holder, "Someone else got the officer. A replacement has taken over.");
+                    }
                 }
                 else if (TypeOf(holder) == ContractType.Rescue)
                 {

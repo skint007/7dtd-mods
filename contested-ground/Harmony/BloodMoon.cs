@@ -40,15 +40,15 @@ namespace ContestedGround
 
         /// <summary>
         /// Vanilla teleports players out of a closed trader compound, and traders close at night.
-        /// During a blood moon that would stop anyone defending a base, so players may stay.
-        /// Runs on the server.
+        /// During a blood moon that would stop anyone defending a base, so players may stay; so
+        /// may anyone the open outposts setting lets build there. Runs on the server.
         /// </summary>
         [HarmonyPatch(typeof(EntityAlive), "checkForTeleportOutOfTraderArea")]
         private static class StayInBasePatch
         {
             private static bool Prefix(EntityAlive __instance)
             {
-                return !(Active && __instance is EntityPlayer);
+                return !(__instance is EntityPlayer player && (Active || OutpostProtection.OpenFor(player, player.position)));
             }
         }
     }

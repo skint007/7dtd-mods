@@ -22,9 +22,11 @@ namespace ContestedGround
         [System.ThreadStatic]
         private static EntityPlayer actor;
 
-        private static bool OpenTo(Vector3 pos)
+        private static bool OpenTo(Vector3 pos) => OpenFor(actor, pos);
+
+        /// <summary>Whether the player may damage and build at this spot of an outpost.</summary>
+        internal static bool OpenFor(EntityPlayer player, Vector3 pos)
         {
-            EntityPlayer player = actor;
             if (player == null || !Settings.FactionOutposts)
             {
                 return false;

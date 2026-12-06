@@ -164,6 +164,40 @@ namespace ContestedGround
         }
 
         /// <summary>
+        /// "Talk to the trader" quest steps take the first NPC within 50 m as the trader and read
+        /// its trader info. Our NPCs have none, so one standing nearer than the trader threw and
+        /// broke the starter quest. Same search, skipping NPCs without trader info.
+        /// </summary>
+        [HarmonyPatch(typeof(ObjectiveInteractWithNPC), nameof(ObjectiveInteractWithNPC.AddHooks))]
+        private static class TraderOnlyQuestGiver
+        {
+            private static bool Prefix(ObjectiveInteractWithNPC __instance)
+            {
+                QuestEventManager.Current.NPCInteract += __instance.Current_NPCInteract;
+                if (!__instance.useClosest)
+                {
+                    return false;
+                }
+
+                Quest quest = __instance.OwnerQuest;
+                foreach (Entity entity in GameManager.Instance.World.GetEntitiesInBounds(null, new Bounds(quest.Position, new Vector3(50f, 50f, 50f))))
+                {
+                    if (entity is EntityNPC npc && npc.NPCInfo != null)
+                    {
+                        quest.SetPositionData(Quest.PositionDataTypes.QuestGiver, npc.position);
+                        quest.QuestGiverID = npc.entityId;
+                        quest.QuestFaction = npc.NPCInfo.QuestFaction;
+                        quest.RallyMarkerActivated = true;
+                        quest.HandleMapObject(Quest.PositionDataTypes.QuestGiver, __instance.NavObjectName);
+                        break;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>
         /// The game looks up AI task classes it doesn't know with Type.GetType and logs a warning
         /// each time an NPC spawns. Answer for ours directly.
         /// </summary>

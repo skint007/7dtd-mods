@@ -122,6 +122,12 @@ namespace ContestedGround
 
         private static void SpawnWaves(float now)
         {
+            // Off with enemy spawning, like vanilla's blood moon waves.
+            if (!GameStats.GetBool(EnumGameStats.IsSpawnEnemies))
+            {
+                return;
+            }
+
             foreach (FactionBase b in FactionServer.Territory.Bases)
             {
                 if (!b.Live || b.Owner == null || Settings.BloodMoonSpecials <= 0f)

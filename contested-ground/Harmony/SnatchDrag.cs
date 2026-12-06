@@ -26,9 +26,16 @@ namespace ContestedGround
                 return;
             }
 
+            // Killed or lost: the player is free to move again straight away.
             EntityAlive snatcher = SpecialZombies.NearestSnatcher(world, player.position, GrabRange);
+            if (snatcher == null)
+            {
+                player.Buffs.RemoveBuff(SpecialZombies.SnatchedBuff);
+                return;
+            }
+
             vp_FPController controller = player.vp_FPController;
-            if (snatcher == null || controller == null)
+            if (controller == null)
             {
                 return;
             }

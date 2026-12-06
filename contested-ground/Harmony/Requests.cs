@@ -77,10 +77,17 @@ namespace ContestedGround
                     reply = Contracts.Abandon(player);
                     break;
                 case RequestType.TurnIn:
-                    if (here?.Owner != null && arg > 0)
+                    int counted = Mathf.Clamp(arg, 0, MaxTurnIn);
+                    if (here?.Owner != null && counted > 0)
                     {
-                        int counted = Mathf.Min(arg, MaxTurnIn);
-                        Standing.Change(player, here.Owner, counted * 3, $"{here.Owner.Name} took {arg} mutant sample{(arg == 1 ? "" : "s")}.");
+                        Standing.Change(player, here.Owner, counted * 3, $"{here.Owner.Name} took {counted} mutant sample{(counted == 1 ? "" : "s")}.");
+                    }
+                    else if (counted > 0)
+                    {
+                        // The base fell or the player moved off before this arrived: the client
+                        // already took the samples, so hand them back.
+                        GameManager.Instance.ItemDropServer(new ItemStack(ItemClass.GetItem(SpecialZombies.SampleItem), counted), player.GetPosition() + Vector3.up, Vector3.zero, _lifetime: 300f);
+                        reply = "Nobody here to take the samples. They're at your feet.";
                     }
 
                     break;
