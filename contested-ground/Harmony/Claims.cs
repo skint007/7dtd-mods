@@ -32,7 +32,7 @@ namespace ContestedGround
             foreach (EntityPlayer player in players)
             {
                 Faction faction = Standing.MemberOf(player);
-                FactionBase b = faction != null && player.IsAlive() ? territory.At(player.position) : null;
+                FactionBase b = faction != null && player.IsAlive() ? territory.Bases.Find(x => x.InCompound(player.position)) : null;
                 if (b == null || b.Owner != null)
                 {
                     progress.Remove(player.entityId);

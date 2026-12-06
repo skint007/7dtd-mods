@@ -135,8 +135,8 @@ namespace ContestedGround
         }
 
         // When skipping them leaves nothing that fits the search (a biome-limited one, say), it
-        // looks for a willing trader in any biome, then for any trader at all: vanilla doesn't
-        // cope with finding none.
+        // looks for a willing trader in any biome, then for any trader in any biome: vanilla
+        // doesn't cope with finding none.
         [HarmonyPatch(typeof(DynamicPrefabDecorator), nameof(DynamicPrefabDecorator.GetClosestPOIToWorldPos))]
         private static class SkipRefusingTraders
         {
@@ -153,7 +153,7 @@ namespace ContestedGround
                 try
                 {
                     __result = __instance.GetClosestPOIToWorldPos(questTag, worldPos, excludeList, maxSearchDistanceSquared, ignoreCurrentPOI, BiomeFilterTypes.AnyBiome, "", questKey)
-                        ?? __instance.GetClosestPOIToWorldPos(questTag, worldPos, __state.Count > 0 ? __state : null, maxSearchDistanceSquared, ignoreCurrentPOI, biomeFilterType, biomeFilter, questKey);
+                        ?? __instance.GetClosestPOIToWorldPos(questTag, worldPos, __state.Count > 0 ? __state : null, maxSearchDistanceSquared, ignoreCurrentPOI, BiomeFilterTypes.AnyBiome, "", questKey);
                 }
                 finally
                 {

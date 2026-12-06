@@ -403,7 +403,8 @@ namespace ContestedGround
 
             foreach (EntityPlayer player in GameManager.Instance.World.Players.list.ToList())
             {
-                if (!player.IsAlive() || player.IsIgnoredByAI() || IsHunted(player.entityId))
+                // Not while a hunt is on, nor while survivors of the last one are still around.
+                if (!player.IsAlive() || player.IsIgnoredByAI() || groups.Any(g => g.Target == player.entityId && g.Members.Count > 0))
                 {
                     continue;
                 }

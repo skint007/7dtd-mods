@@ -283,6 +283,7 @@ public class EAICgFactionTarget : EAITarget
     private float findTime;
     private string dropReason;
     private EntityAlive switchTo;
+    private bool switchToRevenge;
     private static readonly List<Entity> nearby = new List<Entity>();
 
     public override void Init(EntityAlive _theEntity)
@@ -295,10 +296,19 @@ public class EAICgFactionTarget : EAITarget
     public override bool CanExecute()
     {
         // A target picked while dropping the last one: Revenge() can't find it twice.
-        target = switchTo != null && switchTo.IsAlive() ? switchTo : Revenge();
+        if (switchTo != null && switchTo.IsAlive())
+        {
+            target = switchTo;
+            revenge = switchToRevenge;
+        }
+        else
+        {
+            target = Revenge();
+            revenge = target != null;
+            target ??= FindTarget();
+        }
+
         switchTo = null;
-        revenge = target != null;
-        target ??= FindTarget();
         return target != null;
     }
 
@@ -340,10 +350,12 @@ public class EAICgFactionTarget : EAITarget
         if (findTime > 2f)
         {
             findTime = 0f;
-            EntityAlive other = Revenge() ?? FindTarget();
+            EntityAlive attacker = Revenge();
+            EntityAlive other = attacker ?? FindTarget();
             if (other != null && other != target && theEntity.GetDistanceSq(other) < theEntity.GetDistanceSq(target) * 0.5f)
             {
                 switchTo = other;
+                switchToRevenge = attacker != null;
                 dropReason = $"switching to {NpcDebug.Name(other)}";
                 return false;
             }
