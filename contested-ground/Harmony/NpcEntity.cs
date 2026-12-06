@@ -118,9 +118,15 @@ public class EntityCgNpc : EntitySurvivor
 
     // Vanilla only equips the hand item when a toolbelt slot is picked, which NPCs never do,
     // so the weapon model was never made. Equip it, and seat it once the body has a hand.
+    // Gunners keep the gun raised for as long as they have someone to fight.
     public override void OnUpdateLive()
     {
         base.OnUpdateLive();
+        if (!isEntityRemote)
+        {
+            AimingGun = IsAlive() && GetAttackTarget() != null && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged;
+        }
+
         Transform hand = emodel?.avatarController?.GetRightHandTransform();
         Transform held = inventory?.GetHoldingItemTransform();
         if (hand != null && (held == null || held.parent != hand))
@@ -206,6 +212,20 @@ public class EntityCgNpc : EntitySurvivor
         {
             ItemValue item = attack.invData.itemValue;
             item.UseTimes = item.MaxUseTimes * 0.8f - 1f;
+        }
+
+        // Guns keep to their own fire rate. Vanilla also waits out 0.3 seconds of firing
+        // animation per shot, which held an AK to about 3 rounds a second.
+        if (_actionIndex == 0 && !_isReleased && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged)
+        {
+            if (!IsAttackValid())
+            {
+                return false;
+            }
+
+            attackingTime = 60;
+            inventory.holdingItem.Actions[0].ExecuteAction(inventory.holdingItemData.actionData[0], false);
+            return true;
         }
 
         return base.UseHoldingItem(_actionIndex, _isReleased);
@@ -427,7 +447,6 @@ public class EAICgShoot : EAIBase
         restUntil = Time.time + skill.Reaction;
         theEntity.navigator?.clearPath();
         theEntity.moveHelper?.Stop();
-        theEntity.AimingGun = true;
     }
 
     public override void Update()
@@ -449,7 +468,6 @@ public class EAICgShoot : EAIBase
     public override void Reset()
     {
         Release();
-        theEntity.AimingGun = false;
         theEntity.SetLookPosition(Vector3.zero);
         theEntity.SetMoveForward(0f);
     }

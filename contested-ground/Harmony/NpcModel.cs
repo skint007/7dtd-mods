@@ -21,6 +21,8 @@ using UnityEngine.Scripting;
 [Preserve]
 public class EModelCgNpc : EModelSDCS
 {
+    private Material eyeMaterial;
+
     // EModelBase.SwitchModelAndView, called without going through EModelSDCS's override,
     // which sets IsMale on a player entity we don't have.
     private static readonly Action<EModelBase, bool, bool> baseSwitchModelAndView =
@@ -70,6 +72,7 @@ public class EModelCgNpc : EModelSDCS
 
         SDCSUtils.CreateVizTP(archetype, ref baseRig, ref boneCatalog, entity as EntityAlive, false);
         ClothSimInit();
+        FixEyes();
         playerModelTransform = baseRig.transform;
         playerModelTransform.name = modelName = "player_" + archetype.Sex + "Ragdoll";
         playerModelTransform.tag = "E_BP_Body";
@@ -80,6 +83,25 @@ public class EModelCgNpc : EModelSDCS
         updateLightScript.IsDynamicObject = true;
         (entity as EntityAlive)?.ReassignEquipmentTransforms();
         baseRig.transform.FindInChilds("Origin").tag = "E_BP_BipedRoot";
+    }
+
+    // The eye shader turns each eye around a point given by the gaze controller, and on NPCs
+    // the eyes ended up outside the head. Turn the controller off and point the eyes straight
+    // ahead, which leaves them where the head mesh puts them.
+    private void FixEyes()
+    {
+        CharacterGazeController gaze = baseRig.GetComponentInChildren<CharacterGazeController>(true);
+        if (gaze == null || gaze.eyeSkinnedMeshRenderer == null)
+        {
+            return;
+        }
+
+        gaze.enabled = false;
+        eyeMaterial = gaze.eyeSkinnedMeshRenderer.material;
+        eyeMaterial.SetVector("_LeftEyeRotation", new Vector4(0f, 0f, 0f, 1f));
+        eyeMaterial.SetVector("_RightEyeRotation", new Vector4(0f, 0f, 0f, 1f));
+        eyeMaterial.SetVector("_LeftEyePosition", gaze.leftEyeLocalPosition);
+        eyeMaterial.SetVector("_RightEyePosition", gaze.rightEyeLocalPosition);
     }
 
     public override void SwitchModelAndView(bool _bFPV, bool _isMale)
@@ -100,6 +122,11 @@ public class EModelCgNpc : EModelSDCS
     // materials and asset handles, which vanilla only does for UI previews.
     public new void OnDestroy()
     {
+        if (eyeMaterial != null)
+        {
+            Destroy(eyeMaterial);
+        }
+
         SDCSUtils.UnloadViz(baseRig);
         assets?.Release();
     }

@@ -19,7 +19,6 @@ namespace ContestedGround
         private const float SnapshotSeconds = 5f;
         private const float SnapshotRange = 120f;
         private static float nextSnapshot;
-        private static bool eyesLogged;
 
         internal static void Log(Entity npc, string text)
         {
@@ -77,16 +76,6 @@ namespace ContestedGround
             {
                 Debug.Log($"[CG-NPC] player {player.EntityName} moves at {new Vector2(player.speedForward, player.speedStrafe).magnitude:0.0} m/s");
             }
-
-            // NPC eyes sit outside the head; compare their eye setup with a player's, once.
-            EntityCgNpc first = world.Entities.list.OfType<EntityCgNpc>().FirstOrDefault(n => n.IsAlive());
-            EntityPlayer local = world.GetPrimaryPlayer();
-            if (!eyesLogged && first != null && local != null)
-            {
-                eyesLogged = true;
-                Log(first, $"eyes: {Eyes(first)}");
-                Debug.Log($"[CG-NPC] player {local.EntityName} eyes: {Eyes(local)}");
-            }
         }
 
         // Which way the NPC faces against where its path goes next, and its move state.
@@ -114,21 +103,6 @@ namespace ContestedGround
 
             return $"{anim.runtimeAnimatorController?.name ?? "no controller"} {(anim.enabled ? "on" : "off")}, visible {npc.emodel.visible}, "
                 + $"Forward {anim.GetFloat("Forward"):0.00}, IsMoving {anim.GetBool("IsMoving")}, hold type {anim.GetInteger("WeaponHoldType")}, {Held(npc)}";
-        }
-
-        private static string Eyes(Entity entity)
-        {
-            CharacterGazeController[] gazes = entity.GetComponentsInChildren<CharacterGazeController>(true);
-            int meshes = entity.GetComponentsInChildren<SkinnedMeshRenderer>(true).Count(r => r.name == "eyes");
-            if (gazes.Length == 0)
-            {
-                return $"no gaze controller, {meshes} eye meshes";
-            }
-
-            CharacterGazeController gaze = gazes[0];
-            return $"{gazes.Length} gaze controllers (enabled {gaze.enabled}), {meshes} eye meshes, eye scale {gaze.leftEyeTransform.lossyScale.ToString("F4")}, "
-                + $"eye offset {gaze.leftEyeLocalPosition.ToString("F4")}, head scale {gaze.headTransform.lossyScale.ToString("F4")}, root scale {entity.transform.lossyScale.ToString("F4")}, "
-                + $"eye bone at {gaze.headTransform.InverseTransformPoint(gaze.leftEyeTransform.position).ToString("F4")} from the head";
         }
 
         // The held item's model and what it's attached to: the hand bone when it shows.
