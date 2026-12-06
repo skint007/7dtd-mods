@@ -122,9 +122,15 @@ public class EntityCgNpc : EntitySurvivor
     // Vanilla only equips the hand item when a toolbelt slot is picked, which NPCs never do,
     // so the weapon model was never made. Equip it, and seat it once the body has a hand.
     // Gunners keep the gun raised for as long as they have someone to fight.
+    //
+    // The hold poses also need the weapon's carry style (misc.xml), which a player's own
+    // controller sets and sends to everyone else. Nothing sets it for NPCs, so it stayed at
+    // the empty-hand style and the gun hung at the side between shots. Every machine sets it.
     public override void OnUpdateLive()
     {
         base.OnUpdateLive();
+        int holdType = inventory?.holdingItem?.HoldType.Value ?? 0;
+        emodel?.avatarController?.UpdateInt(AvatarController.weaponCarryHash, AnimationDelayData.AnimationDelay[holdType].Carry, false);
         if (!isEntityRemote)
         {
             AimingGun = IsAlive() && GetAttackTarget() != null && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged;

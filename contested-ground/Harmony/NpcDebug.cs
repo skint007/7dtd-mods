@@ -129,7 +129,7 @@ namespace ContestedGround
                 string clip = clips.Length > 0 ? clips[0].clip.name : "-";
                 return $"{anim.GetLayerName(i)} {anim.GetLayerWeight(i):0.#} {clip}{(next.Length > 0 ? " -> " + next[0].clip.name : "")}";
             }));
-            return $"aiming {npc.AimingGun} (IsAiming {anim.GetBool("IsAiming")}), layers [{layers}]";
+            return $"aiming {npc.AimingGun} (IsAiming {anim.GetBool("IsAiming")}), carry {anim.GetInteger("WeaponCarry")}, layers [{layers}]";
         }
 
         // The held item's model and what it's attached to: the hand bone when it shows.
