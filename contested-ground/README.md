@@ -118,7 +118,8 @@ Each base has a strength from 0 to 100.
   they come (at most every 15 minutes per faction).
 - The first time a player comes near a base, it gets a concrete wall with a gate
   on each side and steel corner pillars. Riflemen stand on the pillars, 1 to 4 by
-  strength, and are replaced once the fighting stops.
+  strength, and are replaced once the fighting stops. They watch all around and
+  see out to 65 m, so they pick off what comes at the walls from outside.
 - With the open outposts setting on, you can damage, build and place land claims
   in fallen bases, bases held by a faction you're Hostile with, and your own
   faction's bases. Other bases keep trader protection. The vanilla Trader

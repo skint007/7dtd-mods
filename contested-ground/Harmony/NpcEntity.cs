@@ -367,10 +367,13 @@ public class EAICgFactionTarget : EAITarget
         nearby.Clear();
     }
 
+    // Sentries keep watch all around, not just where they face: they're up on a pillar to
+    // spot what comes at the walls from any side.
     private EntityAlive FindTarget()
     {
         CgFaction own = (theEntity as EntityCgNpc)?.Faction;
-        theEntity.world.GetEntitiesInBounds(typeof(EntityAlive), BoundsUtils.ExpandBounds(theEntity.boundingBox, FindRange, 6f, FindRange), nearby);
+        bool lookout = (theEntity as EntityCgNpc)?.Role == NpcRole.Sentry;
+        theEntity.world.GetEntitiesInBounds(typeof(EntityAlive), BoundsUtils.ExpandBounds(theEntity.boundingBox, FindRange, 12f, FindRange), nearby);
         nearby.RemoveAll(e => !(e is EntityAlive alive) || alive == theEntity || !alive.IsAlive() || !Npcs.IsEnemy(own, alive));
         nearby.Sort((a, b) => theEntity.GetDistanceSq(a).CompareTo(theEntity.GetDistanceSq(b)));
 
@@ -378,7 +381,8 @@ public class EAICgFactionTarget : EAITarget
         EntityAlive found = null;
         foreach (Entity entity in nearby)
         {
-            if (check((EntityAlive)entity))
+            EntityAlive alive = (EntityAlive)entity;
+            if (check(alive) || (lookout && !alive.IsIgnoredByAI() && theEntity.CanEntityBeSeen(alive, false)))
             {
                 found = (EntityAlive)entity;
                 break;
