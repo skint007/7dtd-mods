@@ -134,11 +134,35 @@ namespace ContestedGround
             private static void Finalizer(EntityPlayer __state) => questPlayer = __state;
         }
 
+        // When skipping them leaves nothing that fits the search (a biome-limited one, say), the
+        // search runs again without skipping: vanilla doesn't cope with finding no trader.
         [HarmonyPatch(typeof(DynamicPrefabDecorator), nameof(DynamicPrefabDecorator.GetClosestPOIToWorldPos))]
         private static class SkipRefusingTraders
         {
-            private static void Prefix(ref List<Vector2> excludeList)
+            private static void Postfix(DynamicPrefabDecorator __instance, ref PrefabInstance __result, FastTags<TagGroup.Global> questTag, Vector2 worldPos,
+                int maxSearchDistanceSquared, bool ignoreCurrentPOI, BiomeFilterTypes biomeFilterType, string biomeFilter, string questKey, List<Vector2> __state)
             {
+                if (__result != null || __state == null)
+                {
+                    return;
+                }
+
+                EntityPlayer player = questPlayer;
+                questPlayer = null;
+                try
+                {
+                    __result = __instance.GetClosestPOIToWorldPos(questTag, worldPos, __state.Count > 0 ? __state : null, maxSearchDistanceSquared, ignoreCurrentPOI, biomeFilterType, biomeFilter, questKey);
+                }
+                finally
+                {
+                    questPlayer = player;
+                }
+            }
+
+            // __state: the caller's own skip list when this added to it, otherwise null.
+            private static void Prefix(ref List<Vector2> excludeList, out List<Vector2> __state)
+            {
+                __state = null;
                 EntityPlayer player = questPlayer;
                 if (player == null || !FactionServer.Running)
                 {
@@ -154,7 +178,8 @@ namespace ContestedGround
                 }
 
                 // A copy: the caller's list may be the player's saved quest journal.
-                List<Vector2> skip = excludeList != null ? new List<Vector2>(excludeList) : new List<Vector2>();
+                __state = excludeList ?? new List<Vector2>();
+                List<Vector2> skip = new List<Vector2>(__state);
                 skip.AddRange(refusing);
                 excludeList = skip;
             }

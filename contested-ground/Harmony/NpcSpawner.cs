@@ -84,6 +84,13 @@ namespace ContestedGround
             huntCooldowns.Clear();
         }
 
+        /// <summary>Despawns every NPC the spawner placed, and forgets them.</summary>
+        internal static void DespawnAll()
+        {
+            groups.ForEach(Despawn);
+            groups.Clear();
+        }
+
         /// <summary>The base the NPC guards (sentries included), or null.</summary>
         internal static FactionBase GuardedBy(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Guard && g.Members.Contains(entityId))?.Base;
 

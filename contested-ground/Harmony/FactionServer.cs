@@ -57,12 +57,14 @@ namespace ContestedGround
             }
 
             Territory.Assign(Factions.All);
-            TerritoryStore.Save(Territory);
+            dirty = !TerritoryStore.Save(Territory);
         }
 
         /// <summary>Throws away the bases and builds them again from the trader compounds.</summary>
         internal static void Rebuild()
         {
+            // The old guards belong to the old bases.
+            NpcSpawner.DespawnAll();
             BuildFromTraders(GameManager.Instance.World);
             Broadcast();
         }

@@ -16,6 +16,10 @@ namespace ContestedGround
 
         internal static string Path => System.IO.Path.Combine(GameIO.GetSaveGameDir(), FileName);
 
+        // The save exists but couldn't be read. The next save moves it aside instead of writing
+        // over it, so nothing that might still be recovered is lost.
+        private static bool unreadable;
+
         /// <summary>Loads saved bases into the territory. Returns false when there's no save yet.</summary>
         internal static bool Load(Territory territory)
         {
@@ -49,6 +53,7 @@ namespace ContestedGround
             {
                 Debug.LogError($"[ContestedGround] Couldn't read {path}, rebuilding the bases: {ex.Message}");
                 territory.Bases.Clear();
+                unreadable = true;
                 return false;
             }
         }
@@ -86,6 +91,14 @@ namespace ContestedGround
                 // leaves a whole save behind.
                 string temp = path + ".tmp";
                 doc.Save(temp);
+                if (unreadable && File.Exists(path))
+                {
+                    string aside = path + ".unreadable-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+                    File.Move(path, aside);
+                    Debug.LogWarning($"[ContestedGround] Kept the unreadable save as {aside}.");
+                }
+
+                unreadable = false;
                 if (File.Exists(path))
                 {
                     File.Replace(temp, path, null);
