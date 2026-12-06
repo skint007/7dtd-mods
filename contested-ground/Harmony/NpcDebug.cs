@@ -19,6 +19,7 @@ namespace ContestedGround
         private const float SnapshotSeconds = 5f;
         private const float SnapshotRange = 120f;
         private static float nextSnapshot;
+        private static bool parametersLogged;
 
         internal static void Log(Entity npc, string text)
         {
@@ -102,7 +103,33 @@ namespace ContestedGround
             }
 
             return $"{anim.runtimeAnimatorController?.name ?? "no controller"} {(anim.enabled ? "on" : "off")}, visible {npc.emodel.visible}, "
-                + $"Forward {anim.GetFloat("Forward"):0.00}, IsMoving {anim.GetBool("IsMoving")}, hold type {anim.GetInteger("WeaponHoldType")}, {Held(npc)}";
+                + $"Forward {anim.GetFloat("Forward"):0.00}, IsMoving {anim.GetBool("IsMoving")}, hold type {anim.GetInteger("WeaponHoldType")}, {Held(npc)}, {Layers(npc)}";
+        }
+
+        // Which clip each animator layer plays, and the aim flag, to see what lowers the gun
+        // between shots. The animator's parameters are logged once.
+        internal static string Layers(EntityAlive npc)
+        {
+            Animator anim = npc.emodel?.avatarController?.GetAnimator();
+            if (anim == null)
+            {
+                return "no animator";
+            }
+
+            if (!parametersLogged)
+            {
+                parametersLogged = true;
+                Debug.Log($"[CG-NPC] animator {anim.runtimeAnimatorController?.name} parameters: {string.Join(", ", anim.parameters.Select(p => $"{p.name} ({p.type})"))}");
+            }
+
+            string layers = string.Join("; ", Enumerable.Range(0, anim.layerCount).Select(i =>
+            {
+                AnimatorClipInfo[] clips = anim.GetCurrentAnimatorClipInfo(i);
+                AnimatorClipInfo[] next = anim.GetNextAnimatorClipInfo(i);
+                string clip = clips.Length > 0 ? clips[0].clip.name : "-";
+                return $"{anim.GetLayerName(i)} {anim.GetLayerWeight(i):0.#} {clip}{(next.Length > 0 ? " -> " + next[0].clip.name : "")}";
+            }));
+            return $"aiming {npc.AimingGun} (IsAiming {anim.GetBool("IsAiming")}), layers [{layers}]";
         }
 
         // The held item's model and what it's attached to: the hand bone when it shows.
@@ -167,7 +194,7 @@ namespace ContestedGround
                 {
                     if (left < __state)
                     {
-                        Log(__instance, $"fires {__instance.inventory.holdingItem.Name} at {Name(target)} {Distance(__instance, target)}, {left} left");
+                        Log(__instance, $"fires {__instance.inventory.holdingItem.Name} at {Name(target)} {Distance(__instance, target)}, {left} left, {Layers(__instance)}");
                     }
                 }
                 else

@@ -552,6 +552,7 @@ public class EAICgShoot : EAIBase
             {
                 firing = true;
                 shotsLeft = UnityEngine.Random.Range(gun.BurstMin, gun.BurstMax + 1);
+                NpcDebug.Log(theEntity, $"pulls the trigger, {NpcDebug.Layers(theEntity)}");
             }
 
             return;
