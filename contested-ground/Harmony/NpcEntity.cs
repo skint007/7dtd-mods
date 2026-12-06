@@ -329,6 +329,13 @@ public class EAICgFactionTarget : EAITarget
             return false;
         }
 
+        // Standing can change mid-fight. Someone who attacked the NPC stays a target.
+        if (!revenge && !Npcs.IsEnemy((theEntity as EntityCgNpc)?.Faction, target))
+        {
+            dropReason = "no longer an enemy";
+            return false;
+        }
+
         findTime += 0.05f;
         if (findTime > 2f)
         {

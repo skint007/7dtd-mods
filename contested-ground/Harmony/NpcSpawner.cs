@@ -371,7 +371,9 @@ namespace ContestedGround
         {
             foreach (Group group in groups.Where(g => g.Kind == Kind.Raid).ToList())
             {
-                bool over = group.Members.Count == 0 || now - group.Started > RaidSeconds || group.Base.Owner == group.Faction || !group.Base.Live;
+                // Over once nobody the raiders could take it from holds it.
+                Faction owner = group.Base.Owner;
+                bool over = group.Members.Count == 0 || now - group.Started > RaidSeconds || owner == null || owner == group.Faction || group.Faction.IsAllyOf(owner) || !group.Base.Live;
                 if (!over)
                 {
                     continue;

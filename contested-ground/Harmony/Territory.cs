@@ -276,7 +276,9 @@ namespace ContestedGround
                 return null;
             }
 
-            Faction taker = attacker != null && attacker != b.Owner ? attacker : b.RaidingFaction;
+            // A raid still on the books against a base an ally of the raiders took since doesn't count.
+            Faction raider = b.RaidingFaction != null && !b.RaidingFaction.IsAllyOf(b.Owner) ? b.RaidingFaction : null;
+            Faction taker = attacker != null && attacker != b.Owner ? attacker : raider;
             return taker != null && taker != b.Owner ? Capture(b, taker) : Fall(b);
         }
 

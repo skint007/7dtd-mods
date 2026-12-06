@@ -134,12 +134,13 @@ namespace ContestedGround
             private static void Finalizer(EntityPlayer __state) => questPlayer = __state;
         }
 
-        // When skipping them leaves nothing that fits the search (a biome-limited one, say), the
-        // search runs again without skipping: vanilla doesn't cope with finding no trader.
+        // When skipping them leaves nothing that fits the search (a biome-limited one, say), it
+        // looks for a willing trader in any biome, then for any trader at all: vanilla doesn't
+        // cope with finding none.
         [HarmonyPatch(typeof(DynamicPrefabDecorator), nameof(DynamicPrefabDecorator.GetClosestPOIToWorldPos))]
         private static class SkipRefusingTraders
         {
-            private static void Postfix(DynamicPrefabDecorator __instance, ref PrefabInstance __result, FastTags<TagGroup.Global> questTag, Vector2 worldPos,
+            private static void Postfix(DynamicPrefabDecorator __instance, ref PrefabInstance __result, FastTags<TagGroup.Global> questTag, Vector2 worldPos, List<Vector2> excludeList,
                 int maxSearchDistanceSquared, bool ignoreCurrentPOI, BiomeFilterTypes biomeFilterType, string biomeFilter, string questKey, List<Vector2> __state)
             {
                 if (__result != null || __state == null)
@@ -151,7 +152,8 @@ namespace ContestedGround
                 questPlayer = null;
                 try
                 {
-                    __result = __instance.GetClosestPOIToWorldPos(questTag, worldPos, __state.Count > 0 ? __state : null, maxSearchDistanceSquared, ignoreCurrentPOI, biomeFilterType, biomeFilter, questKey);
+                    __result = __instance.GetClosestPOIToWorldPos(questTag, worldPos, excludeList, maxSearchDistanceSquared, ignoreCurrentPOI, BiomeFilterTypes.AnyBiome, "", questKey)
+                        ?? __instance.GetClosestPOIToWorldPos(questTag, worldPos, __state.Count > 0 ? __state : null, maxSearchDistanceSquared, ignoreCurrentPOI, biomeFilterType, biomeFilter, questKey);
                 }
                 finally
                 {

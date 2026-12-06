@@ -222,8 +222,10 @@ namespace ContestedGround
 
                 // The game can hand back a lesser zombie for a special (the Max Enemy Type
                 // setting), which drains nothing.
+                // Inside the compound itself: the fort's walls stand a little outside it.
                 int kind = KindOf(zombie);
-                if (kind >= 0 && b.Contains(zombie.position, 4f))
+                Vector3 c = b.Center;
+                if (kind >= 0 && Mathf.Abs(zombie.position.x - c.x) <= b.Size.x / 2f && Mathf.Abs(zombie.position.z - c.z) <= b.Size.z / 2f)
                 {
                     FactionServer.AddStrength(b, -kinds[kind].drain);
                 }
