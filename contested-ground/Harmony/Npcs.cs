@@ -97,9 +97,41 @@ namespace ContestedGround
         }
 
         /// <summary>
+        /// Feet height of the lowest spot at x, z with room to stand: two free blocks over a
+        /// solid one, searching up from the terrain. Plain terrain height is under any floor
+        /// built over it, so NPCs put there ended up sunk into it. Starting low keeps them off
+        /// roofs. 0 if there's nowhere to stand within a few blocks.
+        /// </summary>
+        internal static int StandingHeight(World world, int x, int z)
+        {
+            int terrain = world.GetTerrainHeight(x, z);
+            if (terrain <= 0)
+            {
+                return 0;
+            }
+
+            for (int y = terrain + 1; y < terrain + 8; y++)
+            {
+                if (!Blocked(world, x, y, z) && !Blocked(world, x, y + 1, z) && Blocked(world, x, y - 1, z))
+                {
+                    return y;
+                }
+            }
+
+            return 0;
+        }
+
+        private static bool Blocked(World world, int x, int y, int z)
+        {
+            Vector3i pos = new Vector3i(x, y, z);
+            BlockValue block = world.GetBlock(pos);
+            return block.Block.IsMovementBlocked(world, pos, block, BlockFace.None);
+        }
+
+        /// <summary>
         /// A spot on the ground between <paramref name="minRange"/> and <paramref name="maxRange"/>
         /// meters from <paramref name="center"/>, in a loaded chunk. Tries the game's mob spawn
-        /// check first, then plain terrain height (trader compound floors refuse mob spawns).
+        /// check first, then <see cref="StandingHeight"/> (trader compound floors refuse mob spawns).
         /// </summary>
         internal static bool FindGround(Vector3 center, float minRange, float maxRange, out Vector3 position)
         {
@@ -119,11 +151,10 @@ namespace ContestedGround
                     continue;
                 }
 
-                // Terrain height, so the fallback never puts NPCs on roofs.
-                int y = world.GetTerrainHeight(x, z);
+                int y = StandingHeight(world, x, z);
                 if (y > 0)
                 {
-                    position = new Vector3(x + 0.5f, y + 1, z + 0.5f);
+                    position = new Vector3(x + 0.5f, y, z + 0.5f);
                     return true;
                 }
             }

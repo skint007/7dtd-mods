@@ -38,6 +38,9 @@ public class EntityCgNpc : EntitySurvivor
     /// <summary>Server: only the target's head shows past cover, so shots go there.</summary>
     internal bool AimAtHead;
 
+    /// <summary>Server: reloading, which needs the gun lowered out of the aim pose.</summary>
+    internal bool Reloading;
+
     /// <summary>The NPC's faction, or null for neutral wanderers.</summary>
     internal CgFaction Faction
     {
@@ -133,7 +136,7 @@ public class EntityCgNpc : EntitySurvivor
         emodel?.avatarController?.UpdateInt(AvatarController.weaponCarryHash, AnimationDelayData.AnimationDelay[holdType].Carry, false);
         if (!isEntityRemote)
         {
-            AimingGun = IsAlive() && GetAttackTarget() != null && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged;
+            AimingGun = IsAlive() && GetAttackTarget() != null && !Reloading && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged;
         }
 
         Transform hand = emodel?.avatarController?.GetRightHandTransform();
@@ -533,9 +536,13 @@ public class EAICgShoot : EAIBase
         float now = Time.time;
         if (reloadUntil > 0f)
         {
-            if (now >= reloadUntil)
+            // Done once the time is up and the reload animation has played out, so the NPC
+            // doesn't snap back to aiming mid-animation (2 seconds' grace if it never ends).
+            bool animating = theEntity.emodel.avatarController.TryGetBool(AvatarController.reloadHash, out bool reload) && reload;
+            if (now >= reloadUntil && (!animating || now >= reloadUntil + 2f))
             {
                 reloadUntil = 0f;
+                Npc.Reloading = false;
                 Magazine = MagazineSize;
                 theEntity.OnReloadEnd();
             }
@@ -547,6 +554,9 @@ public class EAICgShoot : EAIBase
         {
             Release();
             reloadUntil = now + gun.ReloadSeconds * Npc.Skill.Slowness;
+            // Out of the aim pose first: the reload animation fights it otherwise.
+            Npc.Reloading = true;
+            theEntity.AimingGun = false;
             theEntity.OnReloadStart();
             NpcDebug.Log(theEntity, $"reloads its {gun.Item}");
             return;
@@ -823,10 +833,10 @@ public class EAICgPatrol : EAIBase
         return theEntity.GetAttackTarget() == null && !theEntity.sleepingOrWakingUp && theEntity.bodyDamage.CurrentStun == EnumEntityStunType.None;
     }
 
-    // Standing height at x, z: the terrain, or the post's height if that chunk isn't loaded.
+    // Where to stand at x, z, or the post's height if there's nowhere (or the chunk isn't loaded).
     private Vector3 Ground(float x, float z, float fallbackY)
     {
-        int height = theEntity.world.GetTerrainHeight(Mathf.FloorToInt(x), Mathf.FloorToInt(z));
-        return new Vector3(x, height > 0 ? height + 1 : fallbackY, z);
+        int height = Npcs.StandingHeight(theEntity.world, Mathf.FloorToInt(x), Mathf.FloorToInt(z));
+        return new Vector3(x, height > 0 ? height : fallbackY, z);
     }
 }
