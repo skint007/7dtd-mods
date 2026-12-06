@@ -42,11 +42,12 @@
       <property name="MaxViewAngle" value="180"/>
       <property name="LookAtAngle" value="60"/>
       <property name="HandItem" value="cgNpcClub"/>
-      <!-- About 1.1 m/s per 1.0 of speed: walk 1.5 m/s, run 3 to 3.5 m/s. Slower made the
-           player walk animation take tiny steps. -->
-      <property name="MoveSpeed" value="1.4"/>
-      <property name="MoveSpeedAggro" value="2.7, 3.2"/>
-      <property name="MoveSpeedPanic" value="3.2"/>
+      <!-- About 2.35 m/s per 1.0 of speed: walk 1.8 m/s, run 4 m/s, a bit slower than a
+           player so you can get away. Fixed, unlike zombies' day and night speed settings
+           (EntityCgNpc). -->
+      <property name="MoveSpeed" value="0.75"/>
+      <property name="MoveSpeedAggro" value="1.7, 1.7"/>
+      <property name="MoveSpeedPanic" value="1.9"/>
       <property name="MaxTurnSpeed" value="360"/>
       <!-- Jump right away, like a player. The default waits a second for a zombie's crouch. -->
       <property name="JumpDelay" value="0.1"/>

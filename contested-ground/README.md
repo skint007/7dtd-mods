@@ -100,7 +100,8 @@ Each base has a strength from 0 to 100.
   live. Guards stand there, more of them the stronger the base, and enemy squads
   attack it for real. Each guard that dies costs the base strength. While a base
   is fighting players or rival NPCs, 1 or 2 more defenders arrive every 30
-  seconds from somewhere out of sight, up to 4 more than its usual guards, until
+  seconds where no player can see them appear (inside the walls if they can,
+  outside if not), up to 4 more than its usual guards, until
   its strength drops below 10. Guards don't get reinforcements while a player is
   working an assassination or rescue there.
 - A base that drops to 0 goes to whoever brought it down: the raiding faction,
@@ -143,9 +144,12 @@ for the head.
 Faction NPCs fight zombies, their faction's rivals, and players who are Hostile
 with them or belong to a rival faction. Anyone who attacks one gets fought back,
 seen or not, and its friends nearby join in. Guards walk around their base,
-raiders run to their target, and hunters search their way toward you. Gunners
-stand and shoot at targets they can see within 40 m, including players on walls
-and roofs, and stop once you're out of sight.
+raiders run to their target, and hunters search their way toward you. NPCs walk
+and run a little slower than a player, and open unlocked doors. Gunners shoot at
+targets they can see within 40 m, including players on walls and roofs, and stop
+once you're out of sight. While shooting they step closer, sideways, or back,
+except sentries, who hold their pillar. They don't shoot through their friends
+and can't hurt them.
 
 Each NPC is a rookie (40%), regular (40%) or veteran (20%). Rookies miss by up to
 6 degrees, wait twice as long between shots and take 1.5 seconds to open fire.

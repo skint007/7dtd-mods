@@ -70,6 +70,12 @@ namespace ContestedGround
                     + $"ground {npc.onGround}, blocked {npc.moveHelper?.BlockedTime ?? 0f:0.0}s, path {path}, target {Name(target)} {(target != null ? Distance(npc, target) + (npc.CanSee(target) ? " seen" : " unseen") : "")}, "
                     + $"tasks [{tasks}], AI rate {npc.aiActiveScale:0.#}, {Heading(npc)}, animator {AnimatorState(npc)}");
             }
+
+            // To compare NPC speeds against.
+            foreach (EntityPlayer player in world.Players.list)
+            {
+                Debug.Log($"[CG-NPC] player {player.EntityName} moves at {new Vector2(player.speedForward, player.speedStrafe).magnitude:0.0} m/s");
+            }
         }
 
         // Which way the NPC faces against where its path goes next, and its move state.

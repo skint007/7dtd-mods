@@ -182,7 +182,7 @@ namespace ContestedGround
 
                 if (now - group.LastFight < FightMemorySeconds)
                 {
-                    // Mid-fight, nobody appears inside the base. Help comes from out of sight.
+                    // Mid-fight, help arrives where no player can see it appear.
                     if (now >= group.NextReinforcement && b.Strength >= MinReinforceStrength && guards < GuardsFor(b) + ExtraDefenders && HiddenSpot(b, out Vector3 spot))
                     {
                         group.NextReinforcement = now + ReinforceSeconds;
@@ -222,25 +222,17 @@ namespace ContestedGround
             }
         }
 
-        // Ground outside a base that no player near it can see, for reinforcements to come from.
+        // Ground no player can see for reinforcements to come from: inside the walls first, so
+        // walls and shut gates don't keep them out, outside if everything inside is in view.
         private static bool HiddenSpot(FactionBase b, out Vector3 spot)
         {
-            World world = GameManager.Instance.World;
-            for (int tries = 0; tries < 8; tries++)
+            for (int tries = 0; tries < 12; tries++)
             {
-                if (!Npcs.FindGround(b.Center, b.Radius + 20f, b.Radius + 45f, out spot))
-                {
-                    continue;
-                }
-
-                Vector3 eye = spot + Vector3.up * 1.5f;
-                bool seen = world.Players.list.Any(p =>
-                {
-                    Vector3 look = eye - p.getHeadPosition();
-                    return look.sqrMagnitude < 35f * 35f || (look.sqrMagnitude < 150f * 150f
-                        && !Voxel.Raycast(world, new Ray(p.getHeadPosition(), look), look.magnitude - 0.5f, -1612492829, 64, 0f));
-                });
-                if (!seen)
+                bool inside = tries < 6;
+                bool found = inside
+                    ? Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.8f), out spot)
+                    : Npcs.FindGround(b.Center, b.Radius + 20f, b.Radius + 45f, out spot);
+                if (found && !Seen(spot, inside ? 15f : 35f))
                 {
                     return true;
                 }
@@ -248,6 +240,19 @@ namespace ContestedGround
 
             spot = default;
             return false;
+        }
+
+        // A player is closer than nearest, or within 150 m with a clear line to the spot.
+        private static bool Seen(Vector3 spot, float nearest)
+        {
+            World world = GameManager.Instance.World;
+            Vector3 eye = spot + Vector3.up * 1.5f;
+            return world.Players.list.Any(p =>
+            {
+                Vector3 look = eye - p.getHeadPosition();
+                return look.sqrMagnitude < nearest * nearest || (look.sqrMagnitude < 150f * 150f
+                    && !Voxel.Raycast(world, new Ray(p.getHeadPosition(), look), look.magnitude - 0.5f, -1612492829, 64, 0f));
+            });
         }
 
         private static void SpawnPatrols()
