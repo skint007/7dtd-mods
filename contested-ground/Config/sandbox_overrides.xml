@@ -1,0 +1,22 @@
+<configs>
+  <!-- New games default to this preset. It's vanilla's default Adventurer code with three
+       blood moon settings added. A code replaces every sandbox option, so it has to carry
+       Adventurer's values too.
+
+       Code format: "A" (version), then 3 letters per option. The first two letters are the
+       SandboxOptions enum index in base 26 (AA = 0) and the third is the index into that
+       option's value list (A = 0).
+
+         AAAJABJACJADJARFBNC  vanilla Adventurer (from serverconfig.xml's SandboxCode)
+         BWD  BloodMoonFrequency (48), value 3 days
+         BXF  BloodMoonRange (49), value 7 days, so a blood moon lands on day 3 to 10
+         BZB  BloodMoonEnemyCount (51), value 6 per player, down from 8
+
+       Dedicated servers ignore presets. README.md has the matching serverconfig.xml line. -->
+  <append xpath="/sandbox_overrides">
+    <preset name="Contested Ground"
+            description="Adventurer difficulty with blood moons every 3 to 10 days and smaller hordes."
+            code="AAAJABJACJADJARFBNCBWDBXFBZB"
+            default="true" />
+  </append>
+</configs>

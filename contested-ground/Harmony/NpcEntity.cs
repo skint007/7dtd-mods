@@ -1,0 +1,912 @@
+using System.Collections.Generic;
+using ContestedGround;
+using CgFaction = ContestedGround.Faction;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+// These classes are in the global namespace because the game finds them by name from XML:
+// entity_class Class="EntityCgNpc, ContestedGround" and AITask-N value="CgFactionTarget,
+// ContestedGround", which the game turns into "EAICgFactionTarget, ContestedGround".
+
+/// <summary>
+/// A faction NPC. Vanilla EntitySurvivor plus aiming at its attack target, its own gun
+/// (<see cref="NpcGun"/>), and weapons that never wear out. Its faction and role come from
+/// its entity class name (cgNpc_[faction]_[role]); see <see cref="Npcs.FactionOf"/>. Its body
+/// and armor come from <see cref="NpcLooks"/> and are built by <see cref="EModelCgNpc"/>.
+/// </summary>
+[Preserve]
+public class EntityCgNpc : EntitySurvivor
+{
+    private CgFaction faction;
+    private bool factionResolved;
+    private NpcLook? look;
+    private NpcSkill skill;
+    private NpcGun gun;
+    private bool gunResolved;
+
+    /// <summary>Server: the magazine has been filled once. Guns come out of the box empty.</summary>
+    internal bool GunLoaded;
+
+    // Where the NPC stays and how far it roams from there (server only, set by NpcSpawner).
+    // Guards hold their base; raiders run to theirs; hunters search their way toward the
+    // player. No post: it stays put.
+    internal Vector3 Post;
+    internal float PostRadius;
+    internal bool Rush;
+    internal bool Search;
+
+    /// <summary>Server: only the target's head shows past cover, so shots go there.</summary>
+    internal bool AimAtHead;
+
+    /// <summary>Server: reloading, which needs the gun lowered out of the aim pose.</summary>
+    internal bool Reloading;
+
+    /// <summary>
+    /// Server: the player a hunter knows is close, seen or not (NpcSpawner). Only while they're
+    /// still an enemy; unlike someone who attacked the NPC, they're dropped once they aren't.
+    /// </summary>
+    internal EntityPlayer HuntTarget;
+
+    /// <summary>The NPC's faction, or null for neutral wanderers.</summary>
+    internal CgFaction Faction
+    {
+        get
+        {
+            if (!factionResolved)
+            {
+                factionResolved = true;
+                faction = Npcs.FactionFromClassName(EntityClass.list[entityClass].entityClassName);
+            }
+
+            return faction;
+        }
+    }
+
+    internal NpcRole Role => Npcs.RoleFromClassName(EntityClass.list[entityClass].entityClassName);
+
+    internal NpcLook Look => look ??= NpcLooks.For(entityId, Faction, Role);
+
+    internal NpcSkill Skill => skill ??= NpcSkill.For(entityId, Role);
+
+    /// <summary>The NPC's gun, or null if it fights with a club or not at all.</summary>
+    internal NpcGun Gun
+    {
+        get
+        {
+            if (!gunResolved)
+            {
+                gunResolved = true;
+                gun = NpcGun.For(entityId, Faction, Role);
+            }
+
+            return gun;
+        }
+    }
+
+    internal void SetPost(Vector3 position, float radius, bool rush, bool search = false)
+    {
+        Post = position;
+        PostRadius = radius;
+        Rush = rush;
+        Search = search;
+    }
+
+    public override void CopyPropertiesFromEntityClass()
+    {
+        base.CopyPropertiesFromEntityClass();
+        IsMale = Look.IsMale;
+        if (!IsMale)
+        {
+            soundHurt = "player2painlg";
+            soundHurtSmall = "player2painsm";
+            soundDeath = "player2death";
+            soundJump = "player2Jump";
+        }
+
+        // The entity class's hand item stands in until the NPC's own gun is picked here.
+        // Quality 2: an everyday gun with its usual magazine.
+        if (Gun != null)
+        {
+            Hand.SetBareHandItem(ItemClass.CreateItemValue(Gun.Item, 2));
+        }
+    }
+
+    // Armor goes on before the model is built, so the model shows it.
+    public override void InitCommon()
+    {
+        base.InitCommon();
+        NpcLooks.Dress(this, Look);
+    }
+
+    // Open unlocked doors on the way, like vanilla bandits, so gates don't shut NPCs out.
+    public override void PostInit()
+    {
+        base.PostInit();
+        if (moveHelper != null)
+        {
+            moveHelper.CanOpenDoors = true;
+        }
+    }
+
+    // Vanilla only equips the hand item when a toolbelt slot is picked, which NPCs never do,
+    // so the weapon model was never made. Equip it, and seat it once the body has a hand.
+    // Gunners keep the gun raised for as long as they have someone to fight.
+    //
+    // The hold poses also need the weapon's carry style (misc.xml), which a player's own
+    // controller sets and sends to everyone else. Nothing sets it for NPCs, so it stayed at
+    // the empty-hand style and the gun hung at the side between shots. Every machine sets it.
+    public override void OnUpdateLive()
+    {
+        base.OnUpdateLive();
+        int holdType = inventory?.holdingItem?.HoldType.Value ?? 0;
+        emodel?.avatarController?.UpdateInt(AvatarController.weaponCarryHash, AnimationDelayData.AnimationDelay[holdType].Carry, false);
+        if (!isEntityRemote)
+        {
+            AimingGun = IsAlive() && GetAttackTarget() != null && !Reloading && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged;
+        }
+
+        Transform hand = emodel?.avatarController?.GetRightHandTransform();
+        Transform held = inventory?.GetHoldingItemTransform();
+        if (hand != null && (held == null || held.parent != hand))
+        {
+            inventory.ReconcileHeldItem();
+        }
+    }
+
+    // Plain walk and run speeds from the entity class. Vanilla scales them with the zombie
+    // speed settings, day and night, which made NPCs sprint at night.
+    public override float GetMoveSpeed() => moveSpeed;
+
+    public override float GetMoveSpeedAggro() => moveSpeedAggro;
+
+    /// <summary>Same faction, or an ally. Neutral wanderers are friends with each other.</summary>
+    internal bool IsFriend(Entity other)
+    {
+        return other is EntityCgNpc npc && npc != this && (npc.Faction == Faction || (Faction != null && Faction.IsAllyOf(npc.Faction)));
+    }
+
+    // No friendly fire: a gunner's misses hit whoever stands in the way.
+    public override int DamageEntity(DamageSource _damageSource, int _strength, bool _criticalHit, float impulseScale = 1f)
+    {
+        if (IsFriend(world.GetEntity(_damageSource.getEntityId())))
+        {
+            return 0;
+        }
+
+        return base.DamageEntity(_damageSource, _strength, _criticalHit, impulseScale);
+    }
+
+    // The player animator wants speeds in meters per second, which is what a remote player
+    // sends. Vanilla's NPC version gives about a tenth of that, so the legs barely moved.
+    public override void updateSpeedForwardAndStrafe(Vector3 _dist, float _partialTicks)
+    {
+        float sin = Mathf.Sin(-rotation.y * Mathf.Deg2Rad);
+        float cos = Mathf.Cos(-rotation.y * Mathf.Deg2Rad);
+        speedForward = Mathf.Lerp(speedForward, (cos * _dist.z - sin * _dist.x) * 20f, 0.5f);
+        speedStrafe = Mathf.Lerp(speedStrafe, (cos * _dist.x + sin * _dist.z) * 20f, 0.5f);
+        speedVertical = _dist.y;
+        ReplicateSpeeds();
+    }
+
+    // NpcSpawner decides when our NPCs go away. Vanilla would despawn them whenever no player
+    // is online, which on a server includes the moment a raid starts after everyone logs off.
+    public override bool canDespawn() => false;
+
+    public override Vector3 GetLookVector()
+    {
+        EntityAlive target = GetAttackTarget();
+        return target != null ? (AimAtHead ? target.getHeadPosition() : target.getChestPosition()) - getHeadPosition() : base.GetLookVector();
+    }
+
+    // Guns fire along this ray, aimed at a spot near the target's chest: within the NPC's
+    // spread out to 12 m, wider beyond. Worse while either of them is on the move.
+    public override Ray GetLookRay()
+    {
+        Vector3 look = GetLookVector();
+        EntityAlive target = GetAttackTarget();
+        if (target != null && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged)
+        {
+            float spread = Skill.Spread * Mathf.Max(1f, look.magnitude / 12f);
+            if (new Vector2(speedForward, speedStrafe).sqrMagnitude > 0.25f)
+            {
+                spread *= 1.4f;
+            }
+
+            if (target is EntityPlayer player && new Vector2(player.speedForward, player.speedStrafe).sqrMagnitude > 9f)
+            {
+                spread *= 1.3f;
+            }
+
+            look += UnityEngine.Random.insideUnitSphere * spread;
+        }
+
+        return new Ray(getHeadPosition(), look);
+    }
+
+    // Weapons never wear out. Magazines do run dry; EAICgShoot reloads them.
+    public override bool UseHoldingItem(int _actionIndex, bool _isReleased)
+    {
+        if (!_isReleased && inventory.holdingItemData.actionData[0] is ItemActionAttackData attack)
+        {
+            ItemValue item = attack.invData.itemValue;
+            item.UseTimes = item.MaxUseTimes * 0.8f - 1f;
+        }
+
+        // Guns keep to their own fire rate. Vanilla also waits out 0.3 seconds of firing
+        // animation per shot, which held an AK to about 3 rounds a second.
+        if (_actionIndex == 0 && !_isReleased && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged)
+        {
+            if (!IsAttackValid())
+            {
+                return false;
+            }
+
+            attackingTime = 60;
+            inventory.holdingItem.Actions[0].ExecuteAction(inventory.holdingItemData.actionData[0], false);
+            return true;
+        }
+
+        return base.UseHoldingItem(_actionIndex, _isReleased);
+    }
+}
+
+/// <summary>
+/// Vanilla's gun code asks a drone in the line of fire whether the shooter is its owner's ally,
+/// passing the shooter as a player. For our NPCs that's null, which the drone dereferences.
+/// Nobody is a drone's ally without being a player.
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(EntityDrone), nameof(EntityDrone.isAlly))]
+internal static class DroneAllyNullShooter
+{
+    private static bool Prefix(EntityAlive _target, ref bool __result)
+    {
+        if (_target == null)
+        {
+            __result = false;
+            return false;
+        }
+
+        return true;
+    }
+}
+
+/// <summary>
+/// Targets the nearest enemy of the NPC's faction that it can see: zombies, hostile animals,
+/// NPCs of rival factions, and players who are Hostile with the faction or belong to a rival.
+/// Neutral wanderers only fight zombies and animals.
+///
+/// Anyone who hurts the NPC becomes its target, seen or not, and nearby friends join in.
+/// Vanilla's hurt task can't do this: it skips attackers of the same entity type, and NPCs
+/// share the player type.
+/// </summary>
+[Preserve]
+public class EAICgFactionTarget : EAITarget
+{
+    private const float FindRange = 60f;
+    private const float AlertRange = 30f;
+    private EntityAlive target;
+    private bool revenge;
+    private float findTime;
+    private string dropReason;
+    private EntityAlive switchTo;
+    private bool switchToRevenge;
+    private static readonly List<Entity> nearby = new List<Entity>();
+
+    public override void Init(EntityAlive _theEntity)
+    {
+        // Keep a target out to 60 m, with vanilla's grace for losing sight of it.
+        Init(_theEntity, FindRange, _bNeedToSee: true);
+        MutexBits = 1;
+    }
+
+    public override bool CanExecute()
+    {
+        // A target picked while dropping the last one: Revenge() can't find it twice.
+        if (switchTo != null && switchTo.IsAlive())
+        {
+            target = switchTo;
+            revenge = switchToRevenge;
+        }
+        else
+        {
+            target = Revenge();
+            revenge = target != null;
+            target ??= Hunted() ?? FindTarget();
+        }
+
+        switchTo = null;
+        return target != null;
+    }
+
+    public override void Start()
+    {
+        theEntity.SetAttackTarget(target, 200);
+        NpcDebug.Log(theEntity, $"targets {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away ({(revenge ? "fighting back" : "spotted")})");
+        base.Start();
+    }
+
+    public override void Reset()
+    {
+        NpcDebug.Log(theEntity, $"drops target {NpcDebug.Name(target)} ({(target == null || !target.IsAlive() ? "dead" : dropReason ?? "lost sight or out of range")})");
+        dropReason = null;
+        base.Reset();
+    }
+
+    public override bool Continue()
+    {
+        if (target == null || !base.Continue())
+        {
+            return false;
+        }
+
+        if (theEntity.GetAttackTarget() != target)
+        {
+            dropReason = $"attack target changed to {NpcDebug.Name(theEntity.GetAttackTarget())}";
+            return false;
+        }
+
+        // Standing can change mid-fight. Someone who attacked the NPC stays a target.
+        if (!revenge && !Npcs.IsEnemy((theEntity as EntityCgNpc)?.Faction, target))
+        {
+            dropReason = "no longer an enemy";
+            return false;
+        }
+
+        findTime += 0.05f;
+        if (findTime > 2f)
+        {
+            findTime = 0f;
+            // Only take the attacker off the books when turning on them; otherwise they're
+            // still there to fight back against once this target is done.
+            EntityAlive attacker = Revenge(consume: false);
+            EntityAlive other = attacker ?? FindTarget();
+            if (other != null && other != target && theEntity.GetDistanceSq(other) < theEntity.GetDistanceSq(target) * 0.5f)
+            {
+                if (attacker != null)
+                {
+                    Revenge();
+                }
+
+                switchTo = other;
+                switchToRevenge = attacker != null;
+                dropReason = $"switching to {NpcDebug.Name(other)}";
+                return false;
+            }
+        }
+
+        theEntity.SetAttackTarget(target, 600);
+        return true;
+    }
+
+    // Whoever last hurt the NPC, unless it's a friend who hit it by accident. Doesn't need to be
+    // in sight: the NPC turns on them, and the approach task brings it into view. Only kinds
+    // the approach task can go after (its class list in entityclasses.xml); anything else, like
+    // a turret or a vulture, would leave the NPC standing still with a target it can't reach.
+    // Consuming takes the attacker off the books and calls in friends; a peek leaves both.
+    private EntityAlive Revenge(bool consume = true)
+    {
+        EntityAlive attacker = theEntity.GetRevengeTarget();
+        if (attacker == null)
+        {
+            return null;
+        }
+
+        CgFaction own = (theEntity as EntityCgNpc)?.Faction;
+        bool friend = (theEntity as EntityCgNpc)?.IsFriend(attacker) == true;
+        bool reachable = attacker is EntityZombie || attacker is EntityEnemyAnimal || attacker is EntityPlayer || attacker is EntityNPC;
+        if (attacker == theEntity || !reachable || !attacker.IsAlive() || attacker.IsIgnoredByAI() || Npcs.IsCaptive(attacker) || friend
+            || theEntity.GetDistanceSq(attacker) > FindRange * FindRange)
+        {
+            theEntity.SetRevengeTarget(null);
+            return null;
+        }
+
+        if (consume)
+        {
+            theEntity.SetRevengeTarget(null);
+            AlertFriends(own, attacker);
+        }
+
+        return attacker;
+    }
+
+    // A hunter's quarry, seen or not, while they're still an enemy and in range.
+    private EntityAlive Hunted()
+    {
+        EntityPlayer player = (theEntity as EntityCgNpc)?.HuntTarget;
+        return player != null && player.IsAlive() && !player.IsIgnoredByAI() && Npcs.IsEnemy((theEntity as EntityCgNpc).Faction, player)
+            && theEntity.GetDistanceSq(player) <= FindRange * FindRange ? player : null;
+    }
+
+    // Friends nearby who aren't busy fighting take on the attacker too.
+    private void AlertFriends(CgFaction own, EntityAlive attacker)
+    {
+        theEntity.world.GetEntitiesInBounds(typeof(EntityCgNpc), BoundsUtils.ExpandBounds(theEntity.boundingBox, AlertRange, 6f, AlertRange), nearby);
+        foreach (Entity entity in nearby)
+        {
+            if (entity is EntityCgNpc friend && friend != theEntity && friend.IsAlive() && friend.Faction == own && !Npcs.IsCaptive(friend) && friend.GetAttackTarget() == null)
+            {
+                friend.SetRevengeTarget(attacker);
+            }
+        }
+
+        nearby.Clear();
+    }
+
+    // Sentries keep watch all around, not just where they face: they're up on a pillar to
+    // spot what comes at the walls from any side.
+    private EntityAlive FindTarget()
+    {
+        CgFaction own = (theEntity as EntityCgNpc)?.Faction;
+        bool lookout = (theEntity as EntityCgNpc)?.Role == NpcRole.Sentry;
+        theEntity.world.GetEntitiesInBounds(typeof(EntityAlive), BoundsUtils.ExpandBounds(theEntity.boundingBox, FindRange, 12f, FindRange), nearby);
+        nearby.RemoveAll(e => !(e is EntityAlive alive) || alive == theEntity || !alive.IsAlive() || !Npcs.IsEnemy(own, alive));
+        nearby.Sort((a, b) => theEntity.GetDistanceSq(a).CompareTo(theEntity.GetDistanceSq(b)));
+
+        // Nearest first, so the first one the NPC can see wins and sight checks stop there.
+        EntityAlive found = null;
+        foreach (Entity entity in nearby)
+        {
+            EntityAlive alive = (EntityAlive)entity;
+            if (check(alive) || (lookout && !alive.IsIgnoredByAI() && theEntity.CanEntityBeSeen(alive, false)))
+            {
+                found = (EntityAlive)entity;
+                break;
+            }
+        }
+
+        nearby.Clear();
+        return found;
+    }
+}
+
+/// <summary>
+/// Ranged NPCs shoot at a visible attack target within their gun's range, whatever the height
+/// difference. Vanilla's approach task only attacks targets roughly level with the attacker,
+/// which would make players on walls and roofs safe. Out of range or out of sight, the approach
+/// task takes over and closes in.
+///
+/// They aim the gun, fire single shots or bursts at the gun's own rate (<see cref="NpcGun"/>),
+/// and reload when the magazine runs dry. Meanwhile they keep facing the target and take steps:
+/// closer when far, sideways at mid range, back when close. Sentries hold still. Nobody fires
+/// through a friend.
+/// </summary>
+[Preserve]
+public class EAICgShoot : EAIBase
+{
+    private static readonly List<Entity> nearby = new List<Entity>();
+    private EntityAlive target;
+    private bool firing;
+    private int shotsLeft;
+    private float nextPull;
+    private float reloadUntil;
+    private float stepYaw;
+    private float stepUntil;
+    private float restUntil;
+
+    private EntityCgNpc Npc => (EntityCgNpc)theEntity;
+
+    public override void Init(EntityAlive _theEntity)
+    {
+        base.Init(_theEntity);
+        MutexBits = 3;
+        executeDelay = 0.1f;
+    }
+
+    public override bool CanExecute()
+    {
+        target = theEntity.GetAttackTarget();
+        return CanShoot();
+    }
+
+    // Reloading behind cover is fine: keep at it rather than hand over to the approach task.
+    public override bool Continue() => target == theEntity.GetAttackTarget() && ((reloadUntil > 0f && target != null && target.IsAlive()) || CanShoot());
+
+    // A fresh look every time along the line the shot takes, to the chest or else the head.
+    // The AI's sight cache keeps a target "seen" after it ducks behind cover, and vanilla's
+    // eye-to-eye check passes over a waist-high wall that stops every chest shot.
+    private bool CanShoot()
+    {
+        float range = Npc.Gun?.Range ?? 40f;
+        if (target == null || !target.IsAlive()
+            || !(theEntity.inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged)
+            || theEntity.GetDistanceSq(target) > range * range)
+        {
+            return false;
+        }
+
+        Npc.AimAtHead = !Open(target.getChestPosition());
+        return !Npc.AimAtHead || Open(target.getHeadPosition());
+    }
+
+    // Nothing between the NPC's eyes and the spot but the target itself or a friend, whom
+    // FriendInLine steps around.
+    private bool Open(Vector3 spot)
+    {
+        Vector3 from = theEntity.getHeadPosition();
+        Vector3 line = spot - from;
+        Ray ray = new Ray(from - line.normalized * 0.1f, line);
+        int layer = theEntity.GetModelLayer();
+        theEntity.SetModelLayer(2);
+        bool open = false;
+        // The masks bullets use (ItemActionRanged): sight passes some blocks bullets don't.
+        if (Voxel.Raycast(theEntity.world, ray, line.magnitude + 0.5f, -538751005, 8, 0f))
+        {
+            WorldRayHitInfo hit = Voxel.voxelRayHitInfo;
+            Transform root = hit.tag.StartsWith("E_BP_") ? GameUtils.GetHitRootTransform(hit.tag, hit.transform) : hit.transform;
+            open = root != null && (root == target.transform || Npc.IsFriend(root.GetComponent<EntityCgNpc>()));
+        }
+
+        theEntity.SetModelLayer(layer);
+        return open;
+    }
+
+    public override void Start()
+    {
+        NpcSkill skill = Npc.Skill;
+        NpcDebug.Log(theEntity, $"({skill.Name}) shoots at {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away");
+        if (!Npc.GunLoaded)
+        {
+            Npc.GunLoaded = true;
+            Magazine = MagazineSize;
+        }
+
+        firing = false;
+        nextPull = Time.time + skill.Reaction;
+        stepUntil = 0f;
+        restUntil = Time.time + skill.Reaction;
+        theEntity.navigator?.clearPath();
+        theEntity.moveHelper?.Stop();
+    }
+
+    public override void Update()
+    {
+        Vector3 aim = Npc.AimAtHead ? target.getHeadPosition() : target.getChestPosition();
+        theEntity.SetLookPosition(aim);
+        theEntity.RotateTo(aim.x, aim.y, aim.z, 30f, 30f);
+        bool friendInTheWay = FriendInLine(aim);
+        if (friendInTheWay)
+        {
+            // Step out of the friend's way rather than wait.
+            restUntil = Mathf.Min(restUntil, Time.time);
+        }
+
+        Step();
+        Shoot(friendInTheWay);
+    }
+
+    public override void Reset()
+    {
+        Release();
+        Npc.AimAtHead = false;
+        theEntity.SetLookPosition(Vector3.zero);
+        theEntity.SetMoveForward(0f);
+    }
+
+    private int Magazine
+    {
+        get => theEntity.inventory.holdingItemItemValue.Meta;
+        set => theEntity.inventory.holdingItemItemValue.Meta = value;
+    }
+
+    private int MagazineSize
+    {
+        get
+        {
+            ItemActionRanged gun = (ItemActionRanged)theEntity.inventory.holdingItem.Actions[0];
+            return Mathf.Max(1, (int)EffectManager.GetValue(PassiveEffects.MagazineSize, theEntity.inventory.holdingItemItemValue, gun.BulletsPerMagazine, theEntity));
+        }
+    }
+
+    // Pull the trigger for a shot or a burst, then pause. The gun itself keeps to its fire
+    // rate, so a pull only counts once a round has actually left the magazine.
+    private void Shoot(bool friendInTheWay)
+    {
+        NpcGun gun = Npc.Gun ?? NpcGun.Pistol;
+        float now = Time.time;
+        if (reloadUntil > 0f)
+        {
+            // Done once the time is up and the reload animation has played out, so the NPC
+            // doesn't snap back to aiming mid-animation (2 seconds' grace if it never ends).
+            bool animating = theEntity.emodel.avatarController.TryGetBool(AvatarController.reloadHash, out bool reload) && reload;
+            if (now >= reloadUntil && (!animating || now >= reloadUntil + 2f))
+            {
+                reloadUntil = 0f;
+                Npc.Reloading = false;
+                Magazine = MagazineSize;
+                theEntity.OnReloadEnd();
+            }
+
+            return;
+        }
+
+        if (Magazine <= 0)
+        {
+            Release();
+            reloadUntil = now + gun.ReloadSeconds * Npc.Skill.Slowness;
+            // Out of the aim pose first: the reload animation fights it otherwise.
+            Npc.Reloading = true;
+            theEntity.AimingGun = false;
+            theEntity.OnReloadStart();
+            NpcDebug.Log(theEntity, $"reloads its {gun.Item}");
+            return;
+        }
+
+        if (!firing)
+        {
+            if (now >= nextPull && !friendInTheWay)
+            {
+                firing = true;
+                shotsLeft = UnityEngine.Random.Range(gun.BurstMin, gun.BurstMax + 1);
+                NpcDebug.Log(theEntity, $"pulls the trigger, {NpcDebug.Layers(theEntity)}");
+            }
+
+            return;
+        }
+
+        if (friendInTheWay)
+        {
+            Release();
+            nextPull = now + 0.3f;
+            return;
+        }
+
+        int before = Magazine;
+        theEntity.Attack(_isReleased: false);
+        if (gun.BurstMax == 1)
+        {
+            theEntity.Attack(_isReleased: true);
+        }
+
+        shotsLeft -= before - Magazine;
+        if (shotsLeft <= 0)
+        {
+            Release();
+            nextPull = now + gun.Pause * Npc.Skill.Slowness * UnityEngine.Random.Range(0.8f, 1.3f);
+        }
+    }
+
+    private void Release()
+    {
+        if (firing)
+        {
+            firing = false;
+            theEntity.Attack(_isReleased: true);
+        }
+    }
+
+    // The move helper is idle while shooting, so the step is set directly. Its direction is
+    // relative to where the NPC faces, which the player animator shows as a strafe.
+    private void Step()
+    {
+        if (((EntityCgNpc)theEntity).Role == NpcRole.Sentry)
+        {
+            return;
+        }
+
+        float now = Time.time;
+        if (now < stepUntil && SafeGround(Ahead(1f)))
+        {
+            theEntity.SetMoveForwardWithModifiers(theEntity.GetMoveSpeed() * 0.7f, 1f, Mathf.DeltaAngle(theEntity.rotation.y, stepYaw), false);
+            return;
+        }
+
+        stepUntil = 0f;
+        theEntity.SetMoveForward(0f);
+        if (now < restUntil)
+        {
+            return;
+        }
+
+        Vector3 to = target.position - theEntity.position;
+        float distance = new Vector2(to.x, to.z).magnitude;
+        float off = distance > 20f ? UnityEngine.Random.Range(-40f, 40f)
+            : distance < 8f ? 180f + UnityEngine.Random.Range(-40f, 40f)
+            : (UnityEngine.Random.value < 0.5f ? -90f : 90f) + UnityEngine.Random.Range(-25f, 25f);
+        stepYaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + off;
+        if (SafeGround(Ahead(1f)) && SafeGround(Ahead(2.5f)))
+        {
+            stepUntil = now + UnityEngine.Random.Range(1.5f, 3f);
+            restUntil = stepUntil + UnityEngine.Random.Range(1f, 2.5f);
+        }
+        else
+        {
+            restUntil = now + 0.5f;
+        }
+    }
+
+    private Vector3 Ahead(float meters) => theEntity.position + Quaternion.Euler(0f, stepYaw, 0f) * Vector3.forward * meters;
+
+    // Room to stand, and a floor no more than one block down, so steps never go off a wall.
+    private bool SafeGround(Vector3 pos)
+    {
+        Vector3i feet = World.worldToBlockPos(pos);
+        return !Blocked(feet) && !Blocked(feet + new Vector3i(0, 1, 0)) && (Blocked(feet + new Vector3i(0, -1, 0)) || Blocked(feet + new Vector3i(0, -2, 0)));
+    }
+
+    private bool Blocked(Vector3i pos)
+    {
+        BlockValue block = theEntity.world.GetBlock(pos);
+        return block.Block.IsMovementBlocked(theEntity.world, pos, block, BlockFace.None);
+    }
+
+    // A friend within arm's reach of the line from the NPC's head to where it aims.
+    private bool FriendInLine(Vector3 aim)
+    {
+        EntityCgNpc npc = (EntityCgNpc)theEntity;
+        Vector3 from = npc.getHeadPosition();
+        Vector3 line = aim - from;
+        Bounds area = new Bounds(from, Vector3.zero);
+        area.Encapsulate(aim);
+        area.Expand(2f);
+        npc.world.GetEntitiesInBounds(typeof(EntityCgNpc), area, nearby);
+        bool blocked = false;
+        foreach (Entity entity in nearby)
+        {
+            if (!npc.IsFriend(entity) || !((EntityAlive)entity).IsAlive())
+            {
+                continue;
+            }
+
+            Vector3 toFriend = ((EntityAlive)entity).getChestPosition() - from;
+            float along = Vector3.Dot(toFriend, line) / line.sqrMagnitude;
+            if (along > 0f && along < 1f && (toFriend - line * along).sqrMagnitude < 0.7f * 0.7f)
+            {
+                blocked = true;
+                break;
+            }
+        }
+
+        nearby.Clear();
+        return blocked;
+    }
+}
+
+/// <summary>
+/// Gunners go after a target they can't shoot: out of sight or out of range, they run toward
+/// it until EAICgShoot has a clear shot again. Vanilla's approach task is made for melee and
+/// counts anyone within the gun's range as already reached, so gunners stood waiting behind
+/// walls.
+/// </summary>
+[Preserve]
+public class EAICgChase : EAIBase
+{
+    private EntityAlive target;
+    private int repathTicks;
+
+    public override void Init(EntityAlive _theEntity)
+    {
+        base.Init(_theEntity);
+        MutexBits = 3;
+        executeDelay = 0.2f;
+    }
+
+    public override bool CanExecute()
+    {
+        target = theEntity.GetAttackTarget();
+        return target != null && target.IsAlive() && theEntity.inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged;
+    }
+
+    public override bool Continue() => target == theEntity.GetAttackTarget() && target.IsAlive();
+
+    public override void Start()
+    {
+        repathTicks = 0;
+        NpcDebug.Log(theEntity, $"chases {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away");
+    }
+
+    // A fresh path every 1.5 seconds as the target moves, sooner if the last one ran out.
+    public override void Update()
+    {
+        if (theEntity.navigator.noPathAndNotPlanningOne())
+        {
+            repathTicks = Mathf.Min(repathTicks, 5);
+        }
+
+        if (--repathTicks <= 0)
+        {
+            repathTicks = 30;
+            theEntity.FindPath(target.position, theEntity.GetMoveSpeedAggro(), false, this);
+        }
+    }
+
+    public override void Reset()
+    {
+        theEntity.moveHelper.Stop();
+    }
+}
+
+/// <summary>
+/// Moves the NPC around its post (<see cref="EntityCgNpc.Post"/>) when it has nothing to fight:
+/// guards walk between spots in their base and stop to look around; raiders run to their
+/// post; hunters walk toward theirs in short, wandering legs, like a search. NPCs only run
+/// when rushing or chasing a target. Vanilla's wander only runs with a player right next to
+/// the NPC, which left guards standing still.
+/// </summary>
+[Preserve]
+public class EAICgPatrol : EAIBase
+{
+    private Vector3 destination;
+    private bool returning;
+    private float time;
+    private float restUntil;
+
+    public override void Init(EntityAlive _theEntity)
+    {
+        base.Init(_theEntity);
+        MutexBits = 1;
+        executeDelay = 0.5f;
+    }
+
+    public override bool CanExecute()
+    {
+        if (!(theEntity is EntityCgNpc npc) || npc.PostRadius <= 0f || !Idle())
+        {
+            return false;
+        }
+
+        if (Time.time < restUntil)
+        {
+            return false;
+        }
+
+        // Away from the post: head back to it. At the post: walk to a spot around it. Both at
+        // ground height, since a base's position is the bottom of its prefab.
+        Vector3 offset = npc.Post - npc.position;
+        returning = offset.x * offset.x + offset.z * offset.z > npc.PostRadius * npc.PostRadius;
+        if (returning && npc.Search)
+        {
+            // Searching: a walk of 15 to 25 m roughly toward the post, up to 35 degrees off.
+            offset.y = 0f;
+            Vector3 leg = Quaternion.Euler(0f, UnityEngine.Random.Range(-35f, 35f), 0f) * offset.normalized * Mathf.Min(UnityEngine.Random.Range(15f, 25f), offset.magnitude);
+            destination = Ground(npc.position.x + leg.x, npc.position.z + leg.z, npc.position.y);
+            return true;
+        }
+
+        Vector2 spot = returning ? Vector2.zero : UnityEngine.Random.insideUnitCircle * npc.PostRadius;
+        destination = Ground(npc.Post.x + spot.x, npc.Post.z + spot.y, npc.Post.y);
+        return true;
+    }
+
+    public override void Start()
+    {
+        time = 0f;
+        bool run = returning && ((EntityCgNpc)theEntity).Rush;
+        float speed = run ? theEntity.GetMoveSpeedAggro() : theEntity.GetMoveSpeed();
+        theEntity.FindPath(destination, speed, false, this);
+        NpcDebug.Log(theEntity, $"{(run ? "runs" : "walks")} {Vector3.Distance(theEntity.position, destination):0} m to {destination.x:0} {destination.y:0} {destination.z:0}{(returning ? " (back to its post)" : "")}, move speed {speed:0.00}");
+    }
+
+    public override bool Continue()
+    {
+        return Idle() && time < 30f && theEntity.moveHelper.BlockedTime <= 1f && !theEntity.navigator.noPathAndNotPlanningOne();
+    }
+
+    public override void Update()
+    {
+        time += 0.05f;
+    }
+
+    public override void Reset()
+    {
+        string why = !Idle() ? "interrupted" : time >= 30f ? "took too long" : theEntity.moveHelper.BlockedTime > 1f ? "blocked" : "arrived or no path";
+        NpcDebug.Log(theEntity, $"stops walking after {time:0.0}s, {Vector3.Distance(theEntity.position, destination):0} m short: {why}");
+        theEntity.moveHelper.Stop();
+        // A short pause after heading back or rushing (also so an unreachable post doesn't ask for
+        // a path every half second), a longer look around after a stroll.
+        bool hurry = returning || ((EntityCgNpc)theEntity).Rush;
+        restUntil = Time.time + (hurry ? UnityEngine.Random.Range(1f, 3f) : UnityEngine.Random.Range(4f, 12f));
+    }
+
+    private bool Idle()
+    {
+        return theEntity.GetAttackTarget() == null && !theEntity.sleepingOrWakingUp && theEntity.bodyDamage.CurrentStun == EnumEntityStunType.None;
+    }
+
+    // Where to stand at x, z, or the post's height if there's nowhere (or the chunk isn't loaded).
+    private Vector3 Ground(float x, float z, float fallbackY)
+    {
+        int height = Npcs.StandingHeight(theEntity.world, Mathf.FloorToInt(x), Mathf.FloorToInt(z));
+        return new Vector3(x, height > 0 ? height : fallbackY, z);
+    }
+}

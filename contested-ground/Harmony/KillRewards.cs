@@ -1,0 +1,98 @@
+using System.Collections.Generic;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// Standing and base strength from kills. Runs on the server, where zombies and NPCs die.
+    ///
+    /// - Killing a faction's NPC costs standing with it (and so gains standing with its rivals),
+    ///   and weakens the base it guarded.
+    /// - Killing zombies at a base during a blood moon earns standing with its owner, capped
+    ///   per player per night.
+    /// - Killing a special zombie anywhere near a base earns more.
+    /// </summary>
+    internal static class KillRewards
+    {
+        internal const int NpcKillPenalty = 8;
+        internal const float GuardStrengthLoss = 6f;
+        internal const int BloodMoonKillStanding = 1;
+        internal const int SpecialKillStanding = 5;
+        internal const int BloodMoonNightCap = 25;
+
+        // How far from a base a kill still counts as defending it.
+        private const float DefenseMargin = 40f;
+
+        private static readonly Dictionary<int, int> earnedTonight = new Dictionary<int, int>();
+
+        internal static void Clear() => earnedTonight.Clear();
+
+        internal static void OnKilled(EntityAlive killed, EntityAlive killer)
+        {
+            if (killed == null || !FactionServer.Running)
+            {
+                return;
+            }
+
+            Territory territory = FactionServer.Territory;
+            FactionBase near = territory.At(killed.position, DefenseMargin);
+
+            Faction npcFaction = Npcs.FactionOf(killed);
+            if (npcFaction != null)
+            {
+                // A guard dying weakens its own faction's base, whoever killed it and wherever it
+                // was lured to. A player who brings it to 0 takes it for their faction; without
+                // one, it falls. Only the base's own guards count; a hunter passing by doesn't.
+                FactionBase guarded = NpcSpawner.GuardedBy(killed.entityId);
+                if (guarded != null && guarded.Owner == npcFaction && guarded.Live)
+                {
+                    Faction attacker = killer is EntityPlayer p ? Standing.MemberOf(p) : Npcs.FactionOf(killer);
+                    FactionServer.AddStrength(guarded, -GuardStrengthLoss, attacker);
+                }
+
+                if (killer is EntityPlayer player)
+                {
+                    Standing.Change(player, npcFaction, -NpcKillPenalty, $"You killed a {npcFaction.Name} fighter.");
+                }
+
+                Contracts.OnNpcKilled(killed, killer as EntityPlayer);
+
+                return;
+            }
+
+            if (!(killer is EntityPlayer defender) || !(killed is EntityZombie) || near?.Owner == null)
+            {
+                return;
+            }
+
+            if (SpecialZombies.IsSpecial(killed))
+            {
+                Standing.Change(defender, near.Owner, SpecialKillStanding, $"You killed a {SpecialZombies.NameOf(killed)} at a {near.Owner.Name} base.");
+            }
+            else if (BloodMoon.Active)
+            {
+                earnedTonight.TryGetValue(defender.entityId, out int earned);
+                if (earned < BloodMoonNightCap)
+                {
+                    earnedTonight[defender.entityId] = earned + BloodMoonKillStanding;
+                    // Too small for a message each time; it adds up over the night.
+                    Standing.Set(defender, near.Owner, Standing.Get(defender, near.Owner) + BloodMoonKillStanding);
+                }
+            }
+        }
+
+        /// <summary>Tells each defender what the night earned them and resets the caps.</summary>
+        internal static void BloodMoonEnded()
+        {
+            World world = GameManager.Instance.World;
+            foreach (KeyValuePair<int, int> entry in earnedTonight)
+            {
+                if (world.GetEntity(entry.Key) is EntityPlayer player)
+                {
+                    Standing.Notify(player, $"Holding the line tonight earned you {entry.Value} standing.");
+                }
+            }
+
+            earnedTonight.Clear();
+        }
+    }
+}

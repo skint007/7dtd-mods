@@ -1,0 +1,130 @@
+<configs>
+  <append xpath="/items">
+    <!-- Extends copies only properties; ItemEffects.cs adds the parent's effect groups (range,
+         spread, damage, on-hit buffs) to every cg item. -->
+    <!-- NPC weapons, which never wear out (EntityCgNpc). Guns are the vanilla ones with their
+         magazines and fire rates; NPCs carry no spare ammo but reload anyway (EAICgShoot). -->
+    <!-- A bat on the simple melee action zombies use. The player's swing action needs player
+         input and never lands for an AI. Damage comes from the bat's own effects (20). -->
+    <item name="cgNpcClub">
+      <property name="Extends" value="meleeWpnClubT1BaseballBat"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+      <property class="Action0">
+        <property name="Class" value="Melee"/>
+        <property name="Delay" value="1.1"/>
+        <property name="Range" value="2.2"/>
+        <property name="Block_range" value="2.5"/>
+        <property name="Sphere" value=".15"/>
+      </property>
+    </item>
+    <item name="cgNpcPipePistol">
+      <property name="Extends" value="gunHandgunT0PipePistol"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+    </item>
+    <item name="cgNpcPistol">
+      <property name="Extends" value="gunHandgunT1Pistol"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+    </item>
+    <item name="cgNpcSmg">
+      <property name="Extends" value="gunHandgunT3SMG5"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+    </item>
+    <item name="cgNpcPipeShotgun">
+      <property name="Extends" value="gunShotgunT0PipeShotgun"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+    </item>
+    <item name="cgNpcDoubleBarrel">
+      <property name="Extends" value="gunShotgunT1DoubleBarrel"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+    </item>
+    <item name="cgNpcPumpShotgun">
+      <property name="Extends" value="gunShotgunT2PumpShotgun"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+    </item>
+    <item name="cgNpcPipeRifle">
+      <property name="Extends" value="gunRifleT0PipeRifle"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+    </item>
+    <item name="cgNpcRifle">
+      <property name="Extends" value="gunRifleT1HuntingRifle"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+    </item>
+    <item name="cgNpcPipeMachineGun">
+      <property name="Extends" value="gunMGT0PipeMachineGun"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+    </item>
+    <item name="cgNpcAk">
+      <property name="Extends" value="gunMGT1AK47"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+    </item>
+
+    <!-- Tank: smashes blocks and throws whoever it hits. -->
+    <item name="cgMeleeHandTank">
+      <property name="Extends" value="meleeHandZombieDemolition"/>
+      <property name="CreativeMode" value="None"/>
+      <property class="Action0">
+        <property name="DamageEntity" value="45"/>
+        <property name="DamageBlock" value="400"/>
+      </property>
+      <effect_group name="cgMeleeHandTankThrow" tiered="false">
+        <triggered_effect trigger="onSelfAttackedOther" action="Ragdoll" target="other" duration="2" force="10" scaleY="1.5">
+          <requirement name="EntityTagCompare" target="other" tags="player"/>
+        </triggered_effect>
+      </effect_group>
+    </item>
+
+    <!-- Spitter: acid that damages blocks far more than vanilla vomit. -->
+    <item name="cgProjectileAcid">
+      <property name="Extends" value="ammoProjectileZombieVomit"/>
+      <property name="CreativeMode" value="None"/>
+      <property class="Action1">
+        <property name="DamageEntity" value="15"/>
+        <property name="DamageBlock" value="400"/>
+      </property>
+    </item>
+    <item name="cgMeleeHandSpitter">
+      <property name="Extends" value="meleeHandZombieCop"/>
+      <property name="CreativeMode" value="None"/>
+      <property class="Action1">
+        <property name="Magazine_items" value="cgProjectileAcid"/>
+      </property>
+    </item>
+
+    <!-- Snatcher: a hit grabs the player unless they were just let go. -->
+    <item name="cgMeleeHandSnatcher">
+      <property name="Extends" value="meleeHandZombieFeral"/>
+      <property name="CreativeMode" value="None"/>
+      <effect_group name="cgMeleeHandSnatcherGrab" tiered="false">
+        <triggered_effect trigger="onSelfAttackedOther" action="AddBuff" target="other" buff="cgBuffSnatched">
+          <requirement name="EntityTagCompare" target="other" tags="player"/>
+          <requirement name="!HasBuff" target="other" buff="cgBuffSnatchCooldown"/>
+        </triggered_effect>
+      </effect_group>
+    </item>
+
+    <!-- Dropped by special zombies. Factions buy it, and quartermasters take it for standing. -->
+    <item name="cgMutantSample">
+      <property name="Tags" value="cgSample"/>
+      <property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+      <property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+      <property name="Material" value="Morganic"/>
+      <property name="CustomIcon" value="medicalBloodBag"/>
+      <property name="CustomIconTint" value="120,255,90"/>
+      <property name="Stacknumber" value="50"/>
+      <property name="EconomicValue" value="250"/>
+      <property name="Group" value="Resources"/>
+      <property name="DescriptionKey" value="cgMutantSampleDesc"/>
+    </item>
+  </append>
+</configs>

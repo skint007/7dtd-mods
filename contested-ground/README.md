@@ -1,0 +1,328 @@
+# Contested Ground
+
+Factions take over the trader compounds and fight over the map. You gain or lose
+standing with them, join one, run contracts against its rivals, and help it take
+and hold bases. Blood moons come at random with smaller hordes, and they hit
+faction bases too, along with new special zombies.
+
+[DESIGN.md](DESIGN.md) has the full plan and what's still to come.
+
+## Factions
+
+Every trader compound becomes a faction base. On a new save the bases are split
+between four factions in contiguous regions:
+
+| Faction | Allies | Rivals | You start at |
+| --- | --- | --- | --- |
+| Whiteriver | Free Traders | The Duke, Bandits | Neutral (0) |
+| The Duke | none | Whiteriver, Free Traders, Bandits | Neutral (0) |
+| Free Traders | Whiteriver | The Duke, Bandits | Neutral (10) |
+| Bandits | none | everyone | Hostile (-60) |
+
+Bases show on the map and compass in their faction's color. Fallen bases are
+grey.
+
+### Standing
+
+Standing with each faction runs from -100 to 100:
+
+| Rank | Standing | At that faction's bases |
+| --- | --- | --- |
+| Hostile | -100 to -50 | The quartermaster won't deal with you, its NPCs shoot on sight, and it sends hunt squads after you near its land. |
+| Unfriendly | -49 to -11 | Prices 25% worse. |
+| Neutral | -10 to 24 | Normal prices, contracts available. |
+| Friendly | 25 to 59 | Prices 10% better. You can join. |
+| Honored | 60 to 100 | Prices 20% better. |
+
+Members get another 10% off at their own faction. Whatever you gain or lose with
+a faction, its allies move half as much the same way and its rivals half as much
+the other way.
+
+You gain standing by:
+
+- Finishing a trader's quests (more for higher tiers). It also strengthens that base.
+- Finishing a faction's contracts.
+- Killing zombies at one of its bases during a blood moon (up to 25 a night), and
+  killing special zombies near its bases.
+- Handing over mutant samples.
+- Claiming a fallen base for it.
+
+You lose standing by killing its NPCs, abandoning or failing its contracts, and
+leaving it.
+
+### The faction screen
+
+Open the inventory and click the **Factions** tab (the shield at the right end of the
+top bar), or type `factions` in the console (F1). It shows:
+
+- Your standing with each faction, its allies and rivals, how many bases it holds,
+  and what your rank means there (prices, whether you can join).
+- Your contract: what to do, where, and the reward, with a button to abandon it.
+- Every base, nearest first, with its owner, strength, distance, and direction, and
+  whether it's under attack.
+
+The HUD in the top left shows the base or territory you're in and your rank there,
+your contract, and a warning when a hunt squad is after you.
+
+### The quartermaster
+
+Talk to a base's trader and pick **[Faction business]** to:
+
+- Open the faction screen.
+- Ask for a contract.
+- Hand over mutant samples (3 standing each, up to 10 at a time; the rest stay
+  in your pack).
+- Join the faction (needs Friendly), or leave yours (costs 20 standing).
+- Drop your contract.
+
+The trader of a fallen base won't deal with anyone until a faction claims it.
+
+### Contracts
+
+A contract sends you against the nearest base of one of the giver's rivals. It's
+marked on your map. If the target base falls you can still finish the job, and
+if the giver's side takes it first, the contract pays out.
+
+| Contract | What to do | Reward |
+| --- | --- | --- |
+| Assassination | Kill the officer at the base. | 20 standing, and the base loses 30 strength. |
+| Rescue | Clear the guards near the prisoner, then reach them. | 15 standing. |
+| Intel | Stay within 45 m of the base for 20 seconds. | 10 standing, and the base loses 15 strength. |
+
+### Bases and territory
+
+Each base has a strength from 0 to 100.
+
+- Away from players, the war is played out as numbers every 4 in-game hours.
+  Bases regain strength and raid their rivals' bases, and a raided base can
+  change hands.
+- Near a player (within 200 m, and for 30 seconds after they leave), a base is
+  live. Guards stand there, more of them the stronger the base, and enemy squads
+  attack it for real. Each guard that dies costs the base strength. While a base
+  is fighting players or rival NPCs, 1 or 2 more defenders arrive every 30
+  seconds where no player can see them appear (inside the walls if they can,
+  outside if not), up to 4 more than its usual guards, until
+  its strength drops below 10. Guards don't get reinforcements while a player is
+  working an assassination or rescue there.
+- A base that drops to 0 goes to whoever brought it down: the raiding faction,
+  or the faction of the player who killed its last guards. With neither, it
+  falls and is open to anyone. A faction member who holds a fallen base for 30
+  seconds claims it.
+- Patrols of the local faction, and neutral wanderers, turn up near players in
+  faction territory.
+- A faction you're Hostile with may send a squad of 2 to 4 after you when you're
+  within 1.5 km of one of its bases. They come from the direction of its nearest
+  base and walk your way in short, wandering legs for up to 8 minutes, then go for
+  you once they're within 50 m. The
+  HUD shows how far away the nearest one is. The worse your standing, the more often
+  they come (at most every 15 minutes per faction).
+- The first time a player comes near a base, it gets a concrete wall with a gate
+  on each side and steel corner pillars. Riflemen stand on the pillars, 1 to 4 by
+  strength, and are replaced once the fighting stops. They watch all around and
+  see out to 65 m, so they pick off what comes at the walls from outside.
+- With the open outposts setting on, you can damage, build and place land claims
+  in fallen bases, bases held by a faction you're Hostile with, and your own
+  faction's bases. Other bases keep trader protection. The vanilla Trader
+  Protection sandbox option still works on its own: set it to Claimable or Not
+  Claimable to open every compound to everyone.
+
+### NPCs
+
+NPCs are built like players, so they walk, run, aim, shoot, and swing like
+players do. Each faction wears its own armor:
+
+| Faction | Wears |
+| --- | --- |
+| Whiteriver | Commando, Ranger, Assassin |
+| The Duke | Enforcer, Biker |
+| Free Traders | Farmer, Lumberjack, Nerd |
+| Bandits | Raider, Scavenger, Nomad, Rogue |
+| Neutral wanderers | Preacher, Miner, Athletic |
+
+Officers always wear a helmet. Prisoners wear rags. The armor protects them, so aim
+for the head.
+
+Faction NPCs fight zombies, their faction's rivals, and players who are Hostile
+with them or belong to a rival faction. Anyone who attacks one gets fought back,
+seen or not, and its friends nearby join in. Guards walk around their base,
+raiders run to their target, and hunters search their way toward you. NPCs walk
+and run slower than a player, and open unlocked doors. Gunners shoot at targets
+they can see within their gun's range, including players on walls and roofs, and
+stop once you're behind cover. Only your head showing over a wall? They aim for it.
+Out of sight or out of range, they run after you until they have a shot again. While shooting they step closer, sideways, or back,
+except sentries, who hold their pillar. They don't shoot through their friends
+and can't hurt them.
+
+Gunners carry real guns, with the gun's magazine and fire rate. They have no
+spare ammo to loot, but they still run dry and reload, so a pause in the shooting
+is your chance. Faction gunners carry pistols (40%), SMGs, pump shotguns or AK-47s
+(20% each). Bandits carry pipe pistols, pipe shotguns, pipe rifles or pipe machine
+guns. Neutral wanderers carry pipe pistols, double barrels or pipe rifles.
+Officers carry an AK-47 (bandits a pipe machine gun), and sentries a hunting
+rifle (bandits a pipe rifle). Shotguns only open up within about 20 m, rifles from
+up to 60 m.
+
+Each NPC is a rookie (40%), regular (40%) or veteran (20%). Within 12 m a
+rookie's shots land up to 1.1 m from your chest, a regular's up to 0.8 m and a
+veteran's up to 0.55 m, so even veterans miss often. Farther out, every miss gets
+wider. Moving makes it worse: either the NPC walking or you running. Rookies also
+pause longer between shots, reload slower and take 1.5 seconds to open fire;
+veterans take 0.6 seconds.
+Officers are always veterans. Zombies go after NPCs the way they go after bandits.
+
+## Blood moons
+
+New games default to the **Contested Ground** sandbox preset. It's vanilla
+Adventurer difficulty with these changes:
+
+| Option | Vanilla | Contested Ground |
+| --- | --- | --- |
+| Blood Moon Frequency | 7 days | 3 days |
+| Blood Moon Range | 0 days | 7 days, so each blood moon lands 3 to 10 days after the last |
+| Blood Moon Count | 8 per player | 6 per player |
+
+You can still pick another preset or change any option on the new game screen.
+
+During a blood moon:
+
+- Special zombies spawn near every live base and head for it. Each one inside a
+  base drains its strength until it's killed.
+- Players may stay inside trader compounds after closing to help defend them.
+- Bases no player came near during the night lose 10 to 40 strength by morning,
+  and may fall.
+
+### Special zombies
+
+| Zombie | What it does |
+| --- | --- |
+| Tank | Huge and very tough. Tears through walls and throws whoever it hits. |
+| Jogger | A fast runner that chases you down. Also shows up in normal hordes. |
+| Spitter | Spits acid that eats through walls. |
+| Snatcher | Grabs a player and drags them away from their group for a few seconds. Kill it to break free. |
+
+Every special drops a **mutant sample** (a Tank drops 3). Quartermasters buy
+them, or take them through [Faction business] for standing.
+
+## Headshots and body shots
+
+When a player hits a living target:
+
+- Headshots do 3x damage, up from vanilla's 2x.
+- Chest, arm, and leg hits do 75% damage.
+
+This covers guns, bows, melee, and PvP. Perks add on top, and the world's
+Headshot Multiplier option still multiplies headshots.
+
+## Settings
+
+With [Gears](https://github.com/s7092910/Gears) 8 installed, these are world
+settings. On the New Game or Continue Game screen, open the **Mods** tab, click
+**Mods World Settings**, and pick **Contested Ground**. They aren't in Gears'
+main menu list, which only has per-player settings. They're saved with the
+world, and the server sends them to everyone who joins.
+
+| Setting | Default | Range |
+| --- | --- | --- |
+| Headshot damage | 3x | 1x to 5x (vanilla 2x) |
+| Body damage | 75% | 25% to 100% (vanilla 100%) |
+| War pace | 100% | 0% (no distant war) to 200% |
+| NPC patrols | 100% | 0% (none) to 200% |
+| Blood moon specials | 100% | 0% (none) to 200% |
+| Hunt squads | 100% | 0% (none) to 200% |
+| Fortify bases | On | On or Off |
+| Open outposts to enemies | On | On or Off |
+
+On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
+folder. Without Gears, the defaults apply.
+
+Blood moon timing stays in the game's own sandbox options, on the same New Game
+screen.
+
+## Commands
+
+Players can use the console (F1):
+
+```text
+factions                 open the faction screen
+faction                  your standing with every faction
+faction join             join the faction whose base you're at
+faction leave            leave your faction
+faction contract         ask for a contract, or show yours
+faction contract abandon drop your contract
+```
+
+Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
+`cg capture`, `cg strength`, `cg standing`, `cg member`, `cg npc`, `cg npcs`,
+`cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg rebuild`, and `cg selftest`.
+Run `help cg` for details. To see NPCs in action:
+
+- `cg raid` sends a rival squad at the faction base you're nearest (you need to be
+  within 200 m of it, and it needs guards to fight).
+- `cg hunt` sends a hunt squad after you.
+- `cg npc duke ranged` spawns a Duke gunner in front of you.
+- `cg npcs` lists every NPC with its health, target, and what its AI is doing.
+
+NPCs only attack their enemies: zombies, rival factions' NPCs, and players who are
+Hostile with them or in a rival faction. To get shot at, make yourself Hostile, for
+example `cg standing duke -80`.
+
+While NPCs are being tuned, the host or server writes NPC diagnostics to the game log
+(lines starting with `[CG-NPC]`): targets, attacks, hits, walks, and a snapshot of
+each NPC near a player every 5 seconds. `cg debug` turns them off.
+
+## Installation
+
+1. Copy `contested-ground` into `<game>/Mods/`. For multiplayer, install it on
+   the server and every client.
+2. Restart the game or server.
+
+Gears is optional. If you use it, install it everywhere too. A client without
+it deals damage with the defaults instead of the server's settings.
+
+Dedicated servers don't use presets. To get the same blood moons, set this in
+`serverconfig.xml`:
+
+```xml
+<property name="SandboxCode" value="AAAJABJACJADJARFBNCBWDBXFBZB"/>
+```
+
+That's vanilla's default Adventurer code with `BWD` (frequency 3), `BXF` (range
+7), and `BZB` (count 6) added. If your server already uses a custom code, add
+those three to the end of it instead.
+
+Uses a Harmony DLL, so EAC must be off.
+
+Base ownership and strength are saved in `ContestedGround.xml` in the save
+folder. Standing, membership, and contracts are saved with each player. Removing
+the mod leaves the base walls in the world.
+
+## Building
+
+```sh
+./build.sh /path/to/7-days-to-die
+```
+
+This builds `Harmony/ContestedGround.csproj` and copies `ContestedGround.dll`
+into the mod folder.
+
+## Verification
+
+Checked on a headless v3.4 dedicated server:
+
+- The mod loads, every XML patch applies, and `cg selftest` passes: every
+  entity class, item, buff, block, map marker, XML-named C# type, and NPC outfit
+  resolves.
+- NPCs build their player-style body with their faction's armor, a head, and hit
+  colliders.
+- Bases build from the trader compounds (15 on Pregen06k01, split 3/4/4/4),
+  and survive a restart unchanged.
+- War ticks capture bases, blood moon losses make bases fall, and admin
+  captures and strength changes report correctly.
+- A base near an observer gets its walls (632 blocks), fills up with guards,
+  and takes a raid squad. `cg raid` refuses bases nobody is near.
+- The UI patches' XPaths all match the vanilla XUi files.
+
+A dedicated server with nobody connected never builds terrain collision, so NPCs
+can't move there and their AI doesn't run. NPC movement, animations, and combat,
+the faction screen and HUD, trading, contracts, claims, hunts, the snatcher drag,
+and map markers are untested in-game.

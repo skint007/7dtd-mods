@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// "cg selftest": checks that every entity class, item, buff, map marker, and XML-named C#
+    /// type the mod relies on actually loaded. A typo in XML otherwise only shows up as a
+    /// missing NPC in the middle of a game.
+    /// </summary>
+    internal static class SelfTest
+    {
+        internal static void Run()
+        {
+            List<string> failures = new List<string>();
+            int checks = 0;
+
+            void Check(bool ok, string what)
+            {
+                checks++;
+                if (!ok)
+                {
+                    failures.Add(what);
+                }
+            }
+
+            List<string> classes = new List<string> { "cgZombieTank", "cgZombieJogger", "cgZombieSpitter", "cgZombieSnatcher" };
+            foreach (Faction faction in Factions.All)
+            {
+                foreach (NpcRole role in Enum.GetValues(typeof(NpcRole)))
+                {
+                    classes.Add(Npcs.ClassName(faction, role));
+                }
+            }
+
+            classes.Add(Npcs.ClassName(null, NpcRole.Melee));
+            classes.Add(Npcs.ClassName(null, NpcRole.Ranged));
+            foreach (string name in classes)
+            {
+                bool found = EntityClass.list.TryGetValue(EntityClass.FromString(name), out EntityClass ec);
+                Check(found, $"entity class {name}");
+                if (found)
+                {
+                    Check(ec.classname != null, $"entity class {name} has no C# class");
+                    if (name.StartsWith("cgNpc_"))
+                    {
+                        Check(ec.classname == typeof(EntityCgNpc), $"entity class {name} isn't EntityCgNpc ({ec.classname?.Name})");
+                    }
+                }
+            }
+
+            foreach (string item in new[] { SpecialZombies.SampleItem, "cgNpcClub", "cgMeleeHandTank", "cgMeleeHandSpitter", "cgMeleeHandSnatcher", "cgProjectileAcid" })
+            {
+                Check(!ItemClass.GetItem(item).IsEmpty(), $"item {item}");
+            }
+
+            foreach (NpcGun gun in NpcGun.All)
+            {
+                ItemClass gunClass = ItemClass.GetItemClass(gun.Item);
+                Check(gunClass?.Actions[0] is ItemActionRanged, $"NPC gun {gun.Item} is a ranged item");
+            }
+
+            foreach (string block in new[] { "concreteShapes:cube", "steelShapes:cube" })
+            {
+                Check(!Block.GetBlockValue(block).isair, $"block {block}");
+            }
+
+            Check(BuffManager.GetBuff(SpecialZombies.SnatchedBuff) != null, $"buff {SpecialZombies.SnatchedBuff}");
+            Check(BuffManager.GetBuff("cgBuffSnatchCooldown") != null, "buff cgBuffSnatchCooldown");
+
+            foreach (Faction faction in Factions.All)
+            {
+                Check(NavObjectClass.GetNavObjectClass("cg_base_" + faction.Id) != null, $"map marker cg_base_{faction.Id}");
+            }
+
+            Check(NavObjectClass.GetNavObjectClass("cg_base_fallen") != null, "map marker cg_base_fallen");
+            Check(NavObjectClass.GetNavObjectClass("cg_contract") != null, "map marker cg_contract");
+
+            Check(EAIManager.GetType("CgFactionTarget, ContestedGround") == typeof(EAICgFactionTarget), "AI task CgFactionTarget");
+            Check(EAIManager.GetType("CgShoot, ContestedGround") == typeof(EAICgShoot), "AI task CgShoot");
+            Check(EAIManager.GetType("CgPatrol, ContestedGround") == typeof(EAICgPatrol), "AI task CgPatrol");
+            Check(ReflectionHelpers.GetTypeWithPrefix("EModel", "CgNpc, ContestedGround") == typeof(EModelCgNpc), "model EModelCgNpc");
+            Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgFactionsWindow, ContestedGround") == typeof(XUiC_CgFactionsWindow), "UI controller CgFactionsWindow");
+            Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgHud, ContestedGround") == typeof(XUiC_CgHud), "UI controller CgHud");
+            Check(ReflectionHelpers.GetTypeWithPrefix("DialogAction", "ContestedGround.Cg, ContestedGround") == typeof(DialogActionCg), "dialog action ContestedGround.Cg");
+
+            // Every look's armor and face exists.
+            foreach (Faction faction in new List<Faction>(Factions.All) { null })
+            {
+                for (int id = 0; id < 40; id++)
+                {
+                    NpcLook look = NpcLooks.For(id, faction, id % 10 == 0 ? NpcRole.Captive : NpcRole.Ranged);
+                    Check(Archetype.GetArchetype(look.Body) != null, $"archetype {look.Body}");
+                    Check(ItemClass.GetItemClass("armor" + look.Set + "Outfit") is ItemClassArmor, $"armor set {look.Set}");
+                }
+            }
+
+            foreach (string faction in new[] { "whiteriver", "duke", "trader", "bandits" })
+            {
+                Check(FactionManager.Instance.GetFactionByName(faction) != null, $"npc.xml faction {faction}");
+            }
+
+            CommandUtil.Out($"Self test: {checks - failures.Count}/{checks} passed.");
+            foreach (string failure in failures)
+            {
+                CommandUtil.Out("  FAILED: " + failure);
+            }
+        }
+    }
+}

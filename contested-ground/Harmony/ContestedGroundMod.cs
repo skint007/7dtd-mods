@@ -1,0 +1,88 @@
+using System.Reflection;
+using HarmonyLib;
+using UnityEngine;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// Entry point. Applies the Harmony patches and hooks the game events that drive the
+    /// faction server. Settings start at their defaults, and when Gears is installed
+    /// <see cref="ContestedGroundGears"/> replaces them with the world's.
+    /// </summary>
+    public sealed class ContestedGroundMod : IModApi
+    {
+        public void InitMod(Mod mod)
+        {
+            Debug.Log("[ContestedGround] Loading 0.1.0");
+            new Harmony("com.skint007.contestedground").PatchAll(Assembly.GetExecutingAssembly());
+            ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
+            ModEvents.GameUpdate.RegisterHandler(OnGameUpdate);
+            ModEvents.WorldShuttingDown.RegisterHandler(OnWorldShuttingDown);
+            ModEvents.PlayerSpawnedInWorld.RegisterHandler(OnPlayerSpawnedInWorld);
+            ModEvents.EntityKilled.RegisterHandler(OnEntityKilled);
+        }
+
+        private static bool IsServer => SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true;
+
+        private static void OnGameStartDone(ref ModEvents.SGameStartDoneData _)
+        {
+            if (IsServer)
+            {
+                FactionServer.Start();
+            }
+        }
+
+        private static void OnGameUpdate(ref ModEvents.SGameUpdateData _)
+        {
+            if (IsServer)
+            {
+                FactionServer.Update();
+            }
+
+            if (!GameManager.IsDedicatedServer)
+            {
+                SnatchDrag.Update();
+                BaseMarkers.UpdateContract();
+                FactionInfo.Update();
+            }
+        }
+
+        private static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _)
+        {
+            FactionServer.Stop();
+            ClientTerritory.Clear();
+        }
+
+        // Fires on the server for each client's player, and on clients too. Only the server
+        // has the bases to send.
+        private static void OnPlayerSpawnedInWorld(ref ModEvents.SPlayerSpawnedInWorldData data)
+        {
+            if (!IsServer)
+            {
+                return;
+            }
+
+            if (data.ClientInfo != null)
+            {
+                FactionServer.SendTo(data.ClientInfo);
+            }
+
+            // A hunt ends on death and doesn't survive a restart, so neither should its HUD
+            // warning. Teleports also count as spawning, so leave it while a hunt is on.
+            if (GameManager.Instance.World.GetEntity(data.EntityId) is EntityPlayer player && !NpcSpawner.IsHunted(player.entityId))
+            {
+                player.Buffs.SetCustomVar(NpcSpawner.HuntedCVar, 0f);
+            }
+        }
+
+        // Fires where the killed entity is simulated: the server for zombies and NPCs.
+        private static void OnEntityKilled(ref ModEvents.SEntityKilledData data)
+        {
+            if (IsServer)
+            {
+                KillRewards.OnKilled(data.KilledEntitiy as EntityAlive, data.KillingEntity as EntityAlive);
+                SpecialZombies.OnKilled(data.KilledEntitiy as EntityAlive);
+            }
+        }
+    }
+}

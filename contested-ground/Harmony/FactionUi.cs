@@ -1,0 +1,485 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// Client-side text for the faction screen and HUD, from what the client knows: the local
+    /// player's cvars (standing, membership, contract, hunt) and the bases the server sent.
+    /// </summary>
+    internal static class FactionInfo
+    {
+        internal const string WindowGroup = "cgFactions";
+
+        private static float openAt = -1f;
+
+        /// <summary>Opens the faction screen as a tab of the inventory menu.</summary>
+        internal static void Open()
+        {
+            EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
+            if (player != null)
+            {
+                XUiC_WindowSelector.OpenSelectorAndWindow(player, WindowGroup);
+            }
+        }
+
+        /// <summary>Opens the faction screen once the trader dialog has closed.</summary>
+        internal static void OpenSoon() => openAt = Time.time + 0.3f;
+
+        internal static void Update()
+        {
+            if (openAt >= 0f && Time.time >= openAt)
+            {
+                openAt = -1f;
+                Open();
+            }
+        }
+
+        internal static string RankColor(Rank rank) => rank switch
+        {
+            Rank.Hostile => "E04040",
+            Rank.Unfriendly => "E09040",
+            Rank.Neutral => "C8C8C8",
+            Rank.Friendly => "60C860",
+            _ => "60B0FF",
+        };
+
+        /// <summary>A "RRGGBB" color as the "r,g,b,a" XUi expects.</summary>
+        internal static string XuiColor(string hex)
+        {
+            int rgb = int.Parse(hex, NumberStyles.HexNumber);
+            return $"{(rgb >> 16) & 255},{(rgb >> 8) & 255},{rgb & 255},255";
+        }
+
+        internal static string Colored(string text, string hex) => $"[{hex}]{text}[-]";
+
+        internal static string Name(Faction faction) => faction != null ? Colored(faction.Name, faction.Color) : "nobody";
+
+        internal static string BaseName(BaseView b) => b.Owner != null ? $"{Colored(b.Owner.Name, b.Owner.Color)} base #{b.Id}" : $"Fallen base #{b.Id}";
+
+        internal static string Distance(float meters) => meters < 1000f ? $"{meters:0} m" : $"{meters / 1000f:0.0} km";
+
+        /// <summary>Compass direction from one point to another, like "NE".</summary>
+        internal static string Direction(Vector3 from, Vector3 to)
+        {
+            string[] names = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+            float angle = Mathf.Atan2(to.x - from.x, to.z - from.z) * Mathf.Rad2Deg;
+            return names[Mathf.RoundToInt((angle + 360f) % 360f / 45f) % 8];
+        }
+
+        internal static string Where(Vector3 from, Vector3 to) => $"{Distance(Vector2.Distance(new Vector2(from.x, from.z), new Vector2(to.x, to.z)))} {Direction(from, to)}";
+
+        internal static BaseView? FindBase(int id)
+        {
+            foreach (BaseView b in ClientTerritory.Bases)
+            {
+                if (b.Id == id)
+                {
+                    return b;
+                }
+            }
+
+            return null;
+        }
+
+        internal static BaseView? Nearest(Vector3 pos)
+        {
+            BaseView? best = null;
+            float bestDistance = float.MaxValue;
+            foreach (BaseView b in ClientTerritory.Bases)
+            {
+                float distance = (b.Center - pos).sqrMagnitude;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = b;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>The player's contract: what to do, and where. False if there's none.</summary>
+        internal static bool Contract(EntityPlayer player, out string title, out string job, out string reward)
+        {
+            ContractType type = Contracts.TypeOf(player);
+            Faction giver = Contracts.GiverOf(player);
+            BaseView? target = FindBase(Contracts.BaseOf(player));
+            title = job = reward = "";
+            if (type == ContractType.None || giver == null || !target.HasValue)
+            {
+                return false;
+            }
+
+            BaseView b = target.Value;
+            string where = $"{BaseName(b)}, {Where(player.position, b.Center)}";
+            switch (type)
+            {
+                case ContractType.Assassinate:
+                    title = "Assassination";
+                    job = $"Kill the officer at {where}.";
+                    reward = $"20 standing with {Name(giver)}, and the base loses 30 strength.";
+                    break;
+                case ContractType.Rescue:
+                    title = "Rescue";
+                    job = $"Free the {Name(giver)} prisoner held at {where}. Clear the guards near them first.";
+                    reward = $"15 standing with {Name(giver)}.";
+                    break;
+                default:
+                    title = "Intel";
+                    job = $"Scout {where} from within 45 m for 20 seconds.";
+                    reward = $"10 standing with {Name(giver)}, and the base loses 15 strength.";
+                    break;
+            }
+
+            title = $"{title} for {Name(giver)}";
+            return true;
+        }
+
+        /// <summary>A short line about where the player is: the base they're in, or whose land it is.</summary>
+        internal static string Territory(EntityPlayer player)
+        {
+            BaseView? at = ClientTerritory.At(player.position);
+            if (at.HasValue)
+            {
+                BaseView b = at.Value;
+                string state = b.Raider != null ? $", {Colored("under attack by " + b.Raider.Name, "E04040")}" : "";
+                return b.Owner != null
+                    ? $"{BaseName(b)}: strength {b.Strength:0}{state}. You're {RankText(player, b.Owner)}."
+                    : $"{BaseName(b)}: open to claim{state}.";
+            }
+
+            BaseView? nearest = Nearest(player.position);
+            if (nearest.HasValue && nearest.Value.Owner is Faction owner && (nearest.Value.Center - player.position).magnitude <= 900f)
+            {
+                return $"{Name(owner)} territory. You're {RankText(player, owner)}.";
+            }
+
+            return "";
+        }
+
+        internal static string RankText(EntityPlayer player, Faction faction)
+        {
+            int standing = Standing.Get(player, faction);
+            Rank rank = Factions.RankOf(standing);
+            return Colored($"{rank} ({standing:+0;-0;0})", RankColor(rank));
+        }
+    }
+
+    /// <summary>
+    /// The faction screen (Config/XUi_InGame/windows.xml, window cgFactionsWindow): standing
+    /// with each faction, the player's contract, and every base. Bindings are named by row:
+    /// f0name is the first faction's name, b3text the fourth base's line.
+    /// </summary>
+    [Preserve]
+    public class XUiC_CgFactionsWindow : XUiController
+    {
+        private const int BaseRows = 15;
+        private static readonly string[] OwnBindings = { "membership", "hascontract", "nocontract", "contracttitle", "contractjob", "contractreward", "here", "hunted" };
+        private float nextRefresh;
+        private readonly List<BaseView> sortedBases = new List<BaseView>();
+
+        public override void Init()
+        {
+            base.Init();
+            if (GetChildById("btnAbandon") is XUiC_SimpleButton abandon)
+            {
+                abandon.OnPressed += (_sender, _button) =>
+                {
+                    Requests.Send(RequestType.AbandonContract);
+                    nextRefresh = Time.time + 0.5f;
+                };
+            }
+        }
+
+        public override void OnOpen()
+        {
+            base.OnOpen();
+            Refresh();
+        }
+
+        public override void Update(float _dt)
+        {
+            base.Update(_dt);
+            if (Time.time >= nextRefresh)
+            {
+                Refresh();
+            }
+        }
+
+        private void Refresh()
+        {
+            nextRefresh = Time.time + 1f;
+            EntityPlayer player = xui?.playerUI?.entityPlayer;
+            sortedBases.Clear();
+            if (player != null)
+            {
+                sortedBases.AddRange(ClientTerritory.Bases.OrderBy(b => (b.Center - player.position).sqrMagnitude));
+            }
+
+            RefreshBindings();
+        }
+
+        public override bool GetBindingValueInternal(ref string value, string bindingName)
+        {
+            bool row = bindingName.Length >= 3 && (bindingName[0] == 'f' || bindingName[0] == 'b') && char.IsDigit(bindingName[1]);
+            EntityPlayer player = xui?.playerUI?.entityPlayer;
+            if (player == null)
+            {
+                // The game wires each binding to the first controller that answers for it when
+                // the UI loads, before there's a player. Answer for ours anyway, or they're
+                // left unwired and stay blank.
+                if (!row && System.Array.IndexOf(OwnBindings, bindingName) < 0)
+                {
+                    return base.GetBindingValueInternal(ref value, bindingName);
+                }
+
+                value = bindingName.EndsWith("visible") || bindingName == "hascontract" || bindingName == "nocontract" ? "false"
+                    : bindingName.EndsWith("color") ? "255,255,255,255"
+                    : bindingName.EndsWith("fill") ? "0"
+                    : "";
+                return true;
+            }
+
+            if (row)
+            {
+                int digits = char.IsDigit(bindingName[2]) ? 2 : 1;
+                int index = int.Parse(bindingName.Substring(1, digits));
+                string field = bindingName.Substring(1 + digits);
+                value = bindingName[0] == 'f' ? FactionField(player, index, field) : BaseField(player, index, field);
+                return true;
+            }
+
+            switch (bindingName)
+            {
+                case "membership":
+                    Faction member = Standing.MemberOf(player);
+                    value = member != null ? $"Member of {FactionInfo.Name(member)}" : "Not a member of any faction";
+                    return true;
+                case "hascontract":
+                    value = FactionInfo.Contract(player, out _, out _, out _).ToString();
+                    return true;
+                case "nocontract":
+                    value = (!FactionInfo.Contract(player, out _, out _, out _)).ToString();
+                    return true;
+                case "contracttitle":
+                    FactionInfo.Contract(player, out value, out _, out _);
+                    return true;
+                case "contractjob":
+                    FactionInfo.Contract(player, out _, out value, out _);
+                    return true;
+                case "contractreward":
+                    FactionInfo.Contract(player, out _, out _, out string reward);
+                    value = reward.Length > 0 ? "Reward: " + reward : "";
+                    return true;
+                case "here":
+                    value = FactionInfo.Territory(player);
+                    if (value.Length == 0)
+                    {
+                        value = "You're in no faction's territory.";
+                    }
+
+                    return true;
+                case "hunted":
+                    Faction hunter = Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(NpcSpawner.HuntedCVar)));
+                    value = hunter != null ? FactionInfo.Colored($"{hunter.Name} hunters are tracking you.", "E04040") : "";
+                    return true;
+                default:
+                    return base.GetBindingValueInternal(ref value, bindingName);
+            }
+        }
+
+        private static string FactionField(EntityPlayer player, int index, string field)
+        {
+            Faction faction = index < Factions.All.Count ? Factions.All[index] : null;
+            if (faction == null)
+            {
+                return field == "visible" ? "false" : "";
+            }
+
+            int standing = Standing.Get(player, faction);
+            Rank rank = Factions.RankOf(standing);
+            switch (field)
+            {
+                case "visible":
+                    return "true";
+                case "name":
+                    return Standing.MemberOf(player) == faction ? $"{faction.Name}  [FFD040](member)[-]" : faction.Name;
+                case "color":
+                    return FactionInfo.XuiColor(faction.Color);
+                case "rank":
+                    return $"{rank}  {standing:+0;-0;0}";
+                case "rankcolor":
+                    return FactionInfo.XuiColor(FactionInfo.RankColor(rank));
+                case "fill":
+                    return ((standing - Factions.MinStanding) / (float)(Factions.MaxStanding - Factions.MinStanding)).ToString(CultureInfo.InvariantCulture);
+                case "relations":
+                    string allies = faction.Allies.Count > 0 ? string.Join(", ", faction.Allies.Select(id => FactionInfo.Name(Factions.Find(id)))) : "none";
+                    string rivals = string.Join(", ", faction.Rivals.Select(id => FactionInfo.Name(Factions.Find(id))));
+                    return $"Allies: {allies}.  Rivals: {rivals}.";
+                case "info":
+                    int bases = ClientTerritory.Bases.Count(b => b.Owner == faction);
+                    return $"{bases} base{(bases == 1 ? "" : "s")}.  {Status(player, faction, rank)}";
+                default:
+                    return "";
+            }
+        }
+
+        // What the player's rank means at that faction's bases.
+        private static string Status(EntityPlayer player, Faction faction, Rank rank)
+        {
+            if (rank == Rank.Hostile)
+            {
+                return "Won't trade with you, shoots on sight, and may send hunters after you.";
+            }
+
+            int percent = Mathf.RoundToInt((Traders.BuyMultiplier(player, faction) - 1f) * 100f);
+            string prices = percent == 0 ? "Normal prices" : $"Prices {percent:+0;-0}%";
+            if (Standing.MemberOf(player) == faction)
+            {
+                return prices + ".";
+            }
+
+            return rank >= Rank.Friendly ? $"{prices}. You can join." : $"{prices}. Join at Friendly ({Factions.JoinStanding}).";
+        }
+
+        private string BaseField(EntityPlayer player, int index, string field)
+        {
+            bool exists = index < sortedBases.Count && index < BaseRows;
+            if (field == "visible")
+            {
+                return exists.ToString();
+            }
+
+            if (!exists)
+            {
+                return "";
+            }
+
+            BaseView b = sortedBases[index];
+            switch (field)
+            {
+                case "name":
+                    return FactionInfo.BaseName(b);
+                case "where":
+                    return FactionInfo.Where(player.position, b.Center);
+                case "state":
+                    if (b.Raider != null)
+                    {
+                        return FactionInfo.Colored("Under attack by " + b.Raider.Name, "E04040");
+                    }
+
+                    return b.Owner != null ? $"Strength {b.Strength:0}" : "Open to claim";
+                case "fill":
+                    return (b.Strength / Territory.MaxStrength).ToString(CultureInfo.InvariantCulture);
+                case "color":
+                    return FactionInfo.XuiColor(b.Owner?.Color ?? "A0A0A0");
+                default:
+                    return "";
+            }
+        }
+    }
+
+    /// <summary>
+    /// The HUD lines in the top left (window cgHud): the base or territory the player is in,
+    /// their contract, and whether they're being hunted.
+    /// </summary>
+    [Preserve]
+    public class XUiC_CgHud : XUiController
+    {
+        private float nextRefresh;
+        private string territory = "";
+        private string contract = "";
+        private string hunted = "";
+
+        public override void Update(float _dt)
+        {
+            base.Update(_dt);
+            if (Time.time < nextRefresh)
+            {
+                return;
+            }
+
+            nextRefresh = Time.time + 0.5f;
+            EntityPlayer player = xui?.playerUI?.entityPlayer;
+            if (player == null)
+            {
+                return;
+            }
+
+            string newTerritory = FactionInfo.Territory(player);
+            string newContract = FactionInfo.Contract(player, out string title, out string job, out _) ? $"{title}: {job}" : "";
+            Faction hunter = Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(NpcSpawner.HuntedCVar)));
+            string newHunted = hunter != null ? FactionInfo.Colored($"{hunter.Name} hunters are tracking you!{NearestOf(player, hunter)}", "E04040") : "";
+            if (newTerritory != territory || newContract != contract || newHunted != hunted)
+            {
+                territory = newTerritory;
+                contract = newContract;
+                hunted = newHunted;
+                RefreshBindings();
+            }
+        }
+
+        // " Nearest: 60 m NW" for the closest NPC of a faction within 300 m, or "".
+        private static string NearestOf(EntityPlayer player, Faction faction)
+        {
+            EntityCgNpc nearest = null;
+            float best = 300f * 300f;
+            foreach (Entity entity in player.world.Entities.list)
+            {
+                if (entity is EntityCgNpc npc && npc.IsAlive() && npc.Faction == faction && (npc.position - player.position).sqrMagnitude < best)
+                {
+                    best = (npc.position - player.position).sqrMagnitude;
+                    nearest = npc;
+                }
+            }
+
+            return nearest != null ? $" Nearest: {FactionInfo.Where(player.position, nearest.position)}" : "";
+        }
+
+        public override bool GetBindingValueInternal(ref string value, string bindingName)
+        {
+            switch (bindingName)
+            {
+                case "territory":
+                    value = territory;
+                    return true;
+                case "contract":
+                    value = contract;
+                    return true;
+                case "hunted":
+                    value = hunted;
+                    return true;
+                default:
+                    return base.GetBindingValueInternal(ref value, bindingName);
+            }
+        }
+    }
+
+    /// <summary>Client command: opens the faction screen.</summary>
+    [Preserve]
+    public class ConsoleCmdFactions : ConsoleCmdAbstract
+    {
+        public override bool IsExecuteOnClient => true;
+
+        public override int DefaultPermissionLevel => 1000;
+
+        public override string[] getCommands() => new[] { "factions" };
+
+        public override string getDescription() => "Contested Ground: open the faction screen.";
+
+        public override void Execute(List<string> args, CommandSenderInfo sender)
+        {
+            if (GameManager.IsDedicatedServer)
+            {
+                CommandUtil.Out("Run this in the game, not on the server.");
+                return;
+            }
+
+            FactionInfo.OpenSoon();
+        }
+    }
+}

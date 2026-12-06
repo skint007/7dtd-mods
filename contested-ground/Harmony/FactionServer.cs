@@ -1,0 +1,316 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// Runs the territory on the server (or host): builds the bases from the trader compounds
+    /// on a new save, runs the distant war on game time, marks bases near players as live,
+    /// saves, and sends the bases to clients.
+    /// </summary>
+    internal static class FactionServer
+    {
+        // A base is live while a player is within this many meters of it, and for a while after,
+        // so a player dying or stepping out doesn't make its fight vanish.
+        internal const float LiveRange = 200f;
+        private const float LiveGraceSeconds = 30f;
+        // Game time between rounds of the distant war: 4 in-game hours.
+        private const ulong WarInterval = 4000;
+        private const float LiveCheckSeconds = 2f;
+        private const float SaveSeconds = 300f;
+        private const float BaseRaidChance = 0.25f;
+
+        internal static Territory Territory { get; private set; }
+
+        private static ulong nextWarTick;
+        private static float nextLiveCheck;
+        private static float nextSave;
+        private static bool dirty;
+        private static bool broadcastPending;
+        private static float nextBroadcast;
+
+        internal static bool Running => Territory != null;
+
+        internal static void Start()
+        {
+            World world = GameManager.Instance.World;
+            Territory = new Territory(GamePrefs.GetString(EnumGamePrefs.GameName).GetHashCode());
+            if (!TerritoryStore.Load(Territory) || Territory.Bases.Count == 0)
+            {
+                BuildFromTraders(world);
+            }
+
+            nextWarTick = world.worldTime + WarInterval;
+            Debug.Log($"[ContestedGround] {Territory.Bases.Count} faction bases: " +
+                string.Join(", ", Factions.All.Select(f => $"{f.Name} {Territory.Bases.Count(b => b.Owner == f)}")));
+            Broadcast();
+        }
+
+        private static void BuildFromTraders(World world)
+        {
+            Territory.Bases.Clear();
+            int id = 1;
+            foreach (TraderArea area in world.TraderAreas)
+            {
+                Territory.Bases.Add(new FactionBase { Id = id++, Position = area.Position, Size = area.PrefabSize });
+            }
+
+            Territory.Assign(Factions.All);
+            dirty = !TerritoryStore.Save(Territory);
+        }
+
+        /// <summary>Throws away the bases and builds them again from the trader compounds.</summary>
+        internal static void Rebuild()
+        {
+            // The old guards belong to the old bases.
+            NpcSpawner.DespawnAll();
+            BuildFromTraders(GameManager.Instance.World);
+            Broadcast();
+        }
+
+        internal static void Stop()
+        {
+            if (Territory != null)
+            {
+                TerritoryStore.Save(Territory);
+            }
+
+            foreach (ChunkManager.ChunkObserver observer in observers.Values)
+            {
+                GameManager.Instance.RemoveChunkObserver(observer);
+            }
+
+            observers.Clear();
+            Territory = null;
+            dirty = false;
+            broadcastPending = false;
+            NpcSpawner.Clear();
+            SpecialZombies.Clear();
+            BloodMoon.Reset();
+            Contracts.Clear();
+            Claims.Clear();
+            KillRewards.Clear();
+        }
+
+        internal static void Update()
+        {
+            if (Territory == null)
+            {
+                return;
+            }
+
+            float now = Time.time;
+            if (now >= nextLiveCheck)
+            {
+                nextLiveCheck = now + LiveCheckSeconds;
+                UpdateLive();
+                Claims.Update(LiveCheckSeconds);
+                Fortifications.Update();
+            }
+
+            if (broadcastPending && now >= nextBroadcast)
+            {
+                broadcastPending = false;
+                nextBroadcast = now + 1f;
+                Broadcast();
+            }
+
+            BloodMoon.Update();
+            NpcSpawner.Update();
+            SpecialZombies.Update();
+            Contracts.Update();
+            NpcDebug.Update();
+
+            World world = GameManager.Instance.World;
+            if (world.worldTime >= nextWarTick)
+            {
+                nextWarTick = world.worldTime + WarInterval;
+                if (Settings.WarPace > 0f)
+                {
+                    Territory.RaidChance = BaseRaidChance * Settings.WarPace;
+                    Report(Territory.Tick());
+                    dirty = true;
+                    Broadcast();
+                }
+            }
+
+            if (now >= nextSave)
+            {
+                nextSave = now + SaveSeconds;
+                // A failed save stays dirty and is tried again next time.
+                if (dirty)
+                {
+                    dirty = !TerritoryStore.Save(Territory);
+                }
+            }
+        }
+
+        private static void UpdateLive()
+        {
+            List<EntityPlayer> players = GameManager.Instance.World.Players.list;
+            float now = Time.time;
+            foreach (FactionBase b in Territory.Bases)
+            {
+                if (observers.ContainsKey(b.Id) || players.Any(p => b.DistanceTo(p.position) <= LiveRange))
+                {
+                    b.LastPlayerNear = now;
+                }
+
+                b.Live = now - b.LastPlayerNear <= LiveGraceSeconds;
+                if (b.Live && BloodMoon.Active)
+                {
+                    b.DefendedTonight = true;
+                }
+            }
+        }
+
+        // Admin testing: chunk observers that keep a base loaded and live with no player there.
+        private static readonly Dictionary<int, ChunkManager.ChunkObserver> observers = new Dictionary<int, ChunkManager.ChunkObserver>();
+
+        /// <summary>Starts or stops keeping a base loaded and live without a player. Returns whether it's now observed.</summary>
+        internal static bool ToggleObserver(FactionBase b)
+        {
+            if (observers.TryGetValue(b.Id, out ChunkManager.ChunkObserver observer))
+            {
+                GameManager.Instance.RemoveChunkObserver(observer);
+                observers.Remove(b.Id);
+                return false;
+            }
+
+            observers[b.Id] = GameManager.Instance.AddChunkObserver(b.Center, true, 7, -1);
+            return true;
+        }
+
+        // The game only runs AI for entities near a player, and none at all with nobody online.
+        // While a base is observed, run everyone's AI, so NPC fights can be tested headless.
+        [HarmonyLib.HarmonyPatch(typeof(World), nameof(World.EntityActivityUpdate))]
+        private static class FullAiWhileObserving
+        {
+            private static void Postfix(World __instance)
+            {
+                if (observers.Count > 0 && __instance.Players.list.Count == 0)
+                {
+                    foreach (EntityAlive entity in __instance.EntityAlives)
+                    {
+                        entity.aiActiveScale = 1f;
+                    }
+                }
+            }
+        }
+
+        /// <summary>Runs the distant war once right now. For testing.</summary>
+        internal static List<BaseEvent> ForceWarTick()
+        {
+            Territory.RaidChance = BaseRaidChance * Mathf.Max(Settings.WarPace, 1f);
+            List<BaseEvent> events = Territory.Tick();
+            Report(events);
+            Changed();
+            return events;
+        }
+
+        /// <summary>Applies blood moon losses to bases nobody defended, then starts a fresh night.</summary>
+        internal static void BloodMoonEnded()
+        {
+            Report(Territory.BloodMoon());
+            foreach (FactionBase b in Territory.Bases)
+            {
+                b.DefendedTonight = false;
+            }
+
+            Changed();
+        }
+
+        /// <summary>Changes a base's strength and reports a capture or fall at 0. See <see cref="Territory.AddStrength"/>.</summary>
+        internal static void AddStrength(FactionBase b, float amount, Faction attacker = null)
+        {
+            BaseEvent? result = Territory.AddStrength(b, amount, attacker);
+            if (result.HasValue)
+            {
+                Report(new List<BaseEvent> { result.Value });
+            }
+
+            Changed();
+        }
+
+        /// <summary>Gives a base to a faction and reports it.</summary>
+        internal static void Capture(FactionBase b, Faction faction)
+        {
+            Report(new List<BaseEvent> { Territory.Capture(b, faction) });
+            Changed();
+        }
+
+        /// <summary>
+        /// Marks the territory changed: clients get the new list on the next update (at most
+        /// once a second, however many changes there were) and it saves later.
+        /// </summary>
+        internal static void Changed()
+        {
+            dirty = true;
+            broadcastPending = true;
+        }
+
+        private static void Report(List<BaseEvent> events)
+        {
+            foreach (BaseEvent e in events)
+            {
+                if (e.LiveRaid)
+                {
+                    NpcSpawner.StartRaid(e.Base, e.Attacker);
+                }
+                else if (e.Fell)
+                {
+                    Standing.Announce($"{e.PreviousOwner?.Name ?? "A"} base #{e.Base.Id} has fallen. It's open for anyone to claim.");
+                }
+                else if (e.Captured)
+                {
+                    string from = e.PreviousOwner != null ? $" from {e.PreviousOwner.Name}" : "";
+                    Standing.Announce($"{e.Attacker.Name} took base #{e.Base.Id}{from}.");
+                }
+            }
+        }
+
+        private static List<BaseView> Views()
+        {
+            return Territory.Bases.Select(b => new BaseView
+            {
+                Id = b.Id,
+                Center = b.Center,
+                Radius = b.Radius,
+                Owner = b.Owner,
+                Strength = b.Strength,
+                Raider = b.RaidingFaction,
+            }).ToList();
+        }
+
+        /// <summary>Sends the bases to every client, and to the host's own view.</summary>
+        internal static void Broadcast()
+        {
+            if (Territory == null)
+            {
+                return;
+            }
+
+            List<BaseView> views = Views();
+            if (!GameManager.IsDedicatedServer)
+            {
+                ClientTerritory.Set(views);
+            }
+
+            ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
+            if (!connections.IsSinglePlayer)
+            {
+                connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgBases>().Setup(views), _onlyClientsAttachedToAnEntity: true);
+            }
+        }
+
+        /// <summary>Sends the bases to one client, when its player spawns.</summary>
+        internal static void SendTo(ClientInfo client)
+        {
+            if (Territory != null && client != null)
+            {
+                client.SendPackage(NetPackageManager.GetPackage<NetPackageCgBases>().Setup(Views()));
+            }
+        }
+    }
+}

@@ -1,0 +1,193 @@
+<configs>
+  <!-- The Factions tab in the inventory menu bar. The bar opens the window group named after the
+       button and titles it with the localization key "xui" + name. XUi_Common/styles.xml makes
+       the bar 50 px wider for it. -->
+  <set xpath="/windows/window[@name='windowPagingHeader']/gamepad_icon[@name='RB_Icon']/@pos">658,-20</set>
+  <append xpath="/windows/window[@name='windowPagingHeader']">
+    <iconbutton pos="626,-21" depth="3" selectable="true" collider_scale="1.5" name="cgFactions" sprite="ui_game_symbol_defense" tooltip_key="xuicgFactions" snap="false" gamepad_selectable="false"/>
+  </append>
+
+  <append xpath="/windows">
+    <!-- The faction screen (Harmony/FactionUi.cs, XUiC_CgFactionsWindow): standing with each
+         faction, your contract, and every base, nearest first. -->
+    <window name="cgFactionsWindow" width="1240" height="760" depth="20" panel="Center" cursor_area="true" controller="ContestedGround.CgFactionsWindow, ContestedGround">
+      <rect name="header" height="43" depth="1">
+        <headerbg/>
+        <sprite depth="2" name="windowIcon" style="icon32px" pos="4,-5" sprite="ui_game_symbol_defense"/>
+        <label style="header.name" text="FACTIONS" text_key="xuicgFactions"/>
+        <label depth="2" pos="640,-8" width="590" height="28" font_size="26" justify="right" text="{membership}"/>
+      </rect>
+      <rect name="content" pos="0,-46" height="714" depth="1">
+        <sprite depth="8" name="backgroundMain" sprite="menu_empty3px" color="[black]" type="sliced" fillcenter="false"/>
+        <sprite depth="1" color="[darkGrey]" type="sliced"/>
+
+        <rect name="standings" pos="10,0" width="630">
+          <label depth="3" pos="0,-8" width="630" height="30" font_size="28" upper_case="true" text="STANDING" text_key="cgUiStandings" color="[lightGrey]"/>
+        <rect pos="0,-44" width="630" height="118" visible="{f0visible}">
+          <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="118" sprite="menu_empty" color="{f0color}"/>
+          <label depth="4" pos="18,-6" width="380" height="30" font_size="30" text="{f0name}"/>
+          <label depth="4" pos="400,-8" width="220" height="28" font_size="26" justify="right" text="{f0rank}" color="{f0rankcolor}"/>
+          <sprite depth="4" pos="18,-42" width="602" height="14" sprite="menu_empty" color="0,0,0,255"/>
+          <sprite depth="5" pos="18,-42" width="602" height="14" sprite="menu_empty" color="{f0rankcolor}" type="filled" fill="{f0fill}"/>
+          <sprite depth="6" pos="318,-39" width="2" height="20" sprite="menu_empty" color="255,255,255,200"/>
+          <label depth="4" pos="18,-62" width="602" height="24" font_size="20" text="{f0relations}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-88" width="602" height="24" font_size="20" text="{f0info}" color="[lightGrey]" overflow="shrinkcontent"/>
+        </rect>
+        <rect pos="0,-172" width="630" height="118" visible="{f1visible}">
+          <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="118" sprite="menu_empty" color="{f1color}"/>
+          <label depth="4" pos="18,-6" width="380" height="30" font_size="30" text="{f1name}"/>
+          <label depth="4" pos="400,-8" width="220" height="28" font_size="26" justify="right" text="{f1rank}" color="{f1rankcolor}"/>
+          <sprite depth="4" pos="18,-42" width="602" height="14" sprite="menu_empty" color="0,0,0,255"/>
+          <sprite depth="5" pos="18,-42" width="602" height="14" sprite="menu_empty" color="{f1rankcolor}" type="filled" fill="{f1fill}"/>
+          <sprite depth="6" pos="318,-39" width="2" height="20" sprite="menu_empty" color="255,255,255,200"/>
+          <label depth="4" pos="18,-62" width="602" height="24" font_size="20" text="{f1relations}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-88" width="602" height="24" font_size="20" text="{f1info}" color="[lightGrey]" overflow="shrinkcontent"/>
+        </rect>
+        <rect pos="0,-300" width="630" height="118" visible="{f2visible}">
+          <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="118" sprite="menu_empty" color="{f2color}"/>
+          <label depth="4" pos="18,-6" width="380" height="30" font_size="30" text="{f2name}"/>
+          <label depth="4" pos="400,-8" width="220" height="28" font_size="26" justify="right" text="{f2rank}" color="{f2rankcolor}"/>
+          <sprite depth="4" pos="18,-42" width="602" height="14" sprite="menu_empty" color="0,0,0,255"/>
+          <sprite depth="5" pos="18,-42" width="602" height="14" sprite="menu_empty" color="{f2rankcolor}" type="filled" fill="{f2fill}"/>
+          <sprite depth="6" pos="318,-39" width="2" height="20" sprite="menu_empty" color="255,255,255,200"/>
+          <label depth="4" pos="18,-62" width="602" height="24" font_size="20" text="{f2relations}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-88" width="602" height="24" font_size="20" text="{f2info}" color="[lightGrey]" overflow="shrinkcontent"/>
+        </rect>
+        <rect pos="0,-428" width="630" height="118" visible="{f3visible}">
+          <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="118" sprite="menu_empty" color="{f3color}"/>
+          <label depth="4" pos="18,-6" width="380" height="30" font_size="30" text="{f3name}"/>
+          <label depth="4" pos="400,-8" width="220" height="28" font_size="26" justify="right" text="{f3rank}" color="{f3rankcolor}"/>
+          <sprite depth="4" pos="18,-42" width="602" height="14" sprite="menu_empty" color="0,0,0,255"/>
+          <sprite depth="5" pos="18,-42" width="602" height="14" sprite="menu_empty" color="{f3rankcolor}" type="filled" fill="{f3fill}"/>
+          <sprite depth="6" pos="318,-39" width="2" height="20" sprite="menu_empty" color="255,255,255,200"/>
+          <label depth="4" pos="18,-62" width="602" height="24" font_size="20" text="{f3relations}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-88" width="602" height="24" font_size="20" text="{f3info}" color="[lightGrey]" overflow="shrinkcontent"/>
+        </rect>
+          <label depth="3" pos="0,-562" width="630" height="28" font_size="22" text="{here}" overflow="shrinkcontent"/>
+          <label depth="3" pos="0,-592" width="630" height="28" font_size="22" text="{hunted}"/>
+        </rect>
+
+        <rect name="contract" pos="650,-8" width="590" height="214">
+          <label depth="3" pos="0,0" width="580" height="30" font_size="28" upper_case="true" text="CONTRACT" text_key="cgUiContract" color="[lightGrey]"/>
+          <rect pos="0,-36" width="580" height="176">
+            <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+            <rect visible="{hascontract}">
+              <label depth="4" pos="10,-6" width="560" height="30" font_size="26" text="{contracttitle}"/>
+              <label depth="4" pos="10,-40" width="560" height="70" font_size="22" text="{contractjob}"/>
+              <label depth="4" pos="10,-110" width="400" height="56" font_size="20" text="{contractreward}" color="[lightGrey]"/>
+              <simplebutton name="btnAbandon" depth="5" pos="430,-134" width="140" height="34" font_size="24" caption_key="cgUiAbandon"/>
+            </rect>
+            <label depth="4" pos="10,-10" width="560" height="150" font_size="22" text_key="cgUiNoContract" color="[lightGrey]" visible="{nocontract}"/>
+          </rect>
+        </rect>
+
+        <rect name="bases" pos="650,-232" width="590" height="470">
+          <label depth="3" pos="0,0" width="580" height="30" font_size="28" upper_case="true" text="BASES" text_key="cgUiBases" color="[lightGrey]"/>
+          <sprite depth="2" pos="0,-36" width="580" height="436" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <rect pos="8,-40" width="574" height="26" visible="{b0visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b0color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b0name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b0state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b0where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-68" width="574" height="26" visible="{b1visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b1color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b1name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b1state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b1where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-96" width="574" height="26" visible="{b2visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b2color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b2name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b2state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b2where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-124" width="574" height="26" visible="{b3visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b3color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b3name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b3state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b3where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-152" width="574" height="26" visible="{b4visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b4color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b4name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b4state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b4where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-180" width="574" height="26" visible="{b5visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b5color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b5name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b5state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b5where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-208" width="574" height="26" visible="{b6visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b6color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b6name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b6state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b6where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-236" width="574" height="26" visible="{b7visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b7color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b7name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b7state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b7where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-264" width="574" height="26" visible="{b8visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b8color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b8name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b8state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b8where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-292" width="574" height="26" visible="{b9visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b9color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b9name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b9state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b9where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-320" width="574" height="26" visible="{b10visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b10color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b10name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b10state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b10where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-348" width="574" height="26" visible="{b11visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b11color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b11name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b11state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b11where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-376" width="574" height="26" visible="{b12visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b12color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b12name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b12state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b12where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-404" width="574" height="26" visible="{b13visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b13color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b13name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b13state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b13where}" color="[lightGrey]"/>
+          </rect>
+          <rect pos="8,-432" width="574" height="26" visible="{b14visible}">
+            <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b14color}"/>
+            <label depth="4" pos="12,0" width="250" height="26" font_size="22" text="{b14name}" overflow="shrinkcontent"/>
+            <label depth="4" pos="266,0" width="190" height="26" font_size="22" text="{b14state}" color="[lightGrey]" overflow="shrinkcontent"/>
+            <label depth="4" pos="460,0" width="110" height="26" font_size="22" justify="right" text="{b14where}" color="[lightGrey]"/>
+          </rect>
+        </rect>
+      </rect>
+    </window>
+
+    <!-- HUD lines in the top left (Harmony/FactionUi.cs, XUiC_CgHud): the base or territory
+         you're in, your contract, and any hunt squad after you. Empty lines show nothing. -->
+    <window name="cgHud" anchor="TopLeft" pos="12,-10" width="720" height="80" depth="-20" controller="ContestedGround.CgHud, ContestedGround">
+      <label depth="2" pos="0,0" width="720" height="24" font_size="22" text="{territory}" overflow="shrinkcontent" effect="Outline8" effect_color="0,0,0,255" effect_distance="1,1"/>
+      <label depth="2" pos="0,-25" width="720" height="24" font_size="22" text="{contract}" overflow="shrinkcontent" effect="Outline8" effect_color="0,0,0,255" effect_distance="1,1"/>
+      <label depth="2" pos="0,-50" width="720" height="24" font_size="22" text="{hunted}" overflow="shrinkcontent" effect="Outline8" effect_color="0,0,0,255" effect_distance="1,1"/>
+    </window>
+  </append>
+</configs>

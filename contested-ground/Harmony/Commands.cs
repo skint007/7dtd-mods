@@ -1,0 +1,343 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+namespace ContestedGround
+{
+    internal static class CommandUtil
+    {
+        /// <summary>The player who ran a command, or null from telnet or the server console.</summary>
+        internal static EntityPlayer Caller(CommandSenderInfo sender)
+        {
+            World world = GameManager.Instance.World;
+            if (sender.RemoteClientInfo != null)
+            {
+                return world.GetEntity(sender.RemoteClientInfo.entityId) as EntityPlayer;
+            }
+
+            return sender.IsLocalGame ? world.GetPrimaryPlayer() : null;
+        }
+
+        /// <summary>A player by entity id or name prefix, or the caller when <paramref name="text"/> is null.</summary>
+        internal static EntityPlayer Player(string text, CommandSenderInfo sender)
+        {
+            if (text == null)
+            {
+                return Caller(sender);
+            }
+
+            List<EntityPlayer> players = GameManager.Instance.World.Players.list;
+            return int.TryParse(text, out int id)
+                ? players.FirstOrDefault(p => p.entityId == id)
+                : players.FirstOrDefault(p => p.EntityName.ToLowerInvariant().StartsWith(text.ToLowerInvariant()));
+        }
+
+        internal static void Out(string text) => SingletonMonoBehaviour<SdtdConsole>.Instance.Output(text);
+    }
+
+    /// <summary>Player command: faction standing, joining, leaving, and contracts.</summary>
+    [Preserve]
+    public class ConsoleCmdFaction : ConsoleCmdAbstract
+    {
+        public override int DefaultPermissionLevel => 1000;
+
+        public override string[] getCommands() => new[] { "faction" };
+
+        public override string getDescription() => "Contested Ground: your faction standing, membership, and contracts.";
+
+        public override string getHelp() =>
+            "faction                 - your standing with every faction\n" +
+            "faction join            - join the faction whose base you're at (needs Friendly)\n" +
+            "faction leave           - leave your faction (costs standing)\n" +
+            "faction contract        - ask the base you're at for a contract, or show yours\n" +
+            "faction contract abandon - drop your contract (costs a little standing)";
+
+        public override void Execute(List<string> args, CommandSenderInfo sender)
+        {
+            EntityPlayer player = CommandUtil.Caller(sender);
+            if (player == null || !FactionServer.Running)
+            {
+                CommandUtil.Out("Run this as a player in a game.");
+                return;
+            }
+
+            string sub = args.Count > 0 ? args[0].ToLowerInvariant() : "";
+            string reply = sub switch
+            {
+                "join" => Requests.Handle(player, RequestType.Join, 0, default),
+                "leave" => Requests.Handle(player, RequestType.Leave, 0, default),
+                "contract" when args.Count > 1 && args[1].ToLowerInvariant() == "abandon" => Requests.Handle(player, RequestType.AbandonContract, 0, default),
+                "contract" => Contracts.TypeOf(player) != ContractType.None ? Contracts.Describe(player) : Requests.Handle(player, RequestType.Contract, 0, default),
+                _ => Requests.StandingReport(player),
+            };
+            CommandUtil.Out(reply ?? "Done.");
+        }
+    }
+
+    /// <summary>Admin and testing command for the faction war.</summary>
+    [Preserve]
+    public class ConsoleCmdContestedGround : ConsoleCmdAbstract
+    {
+        public override string[] getCommands() => new[] { "cg" };
+
+        public override string getDescription() => "Contested Ground admin and testing commands.";
+
+        public override string getHelp() =>
+            "cg status                          - bases, NPCs, blood moon\n" +
+            "cg tick                            - run one round of the distant war\n" +
+            "cg bloodmoon                       - apply end-of-blood-moon losses to undefended bases\n" +
+            "cg capture <base> <faction|none>   - give a base to a faction, or make it fall\n" +
+            "cg strength <base> <0-100>         - set a base's strength\n" +
+            "cg standing <faction> <value> [player] - set standing\n" +
+            "cg member <faction|none> [player]  - set membership\n" +
+            "cg npc <faction|neutral> <melee|ranged|officer|captive> [base] - spawn an NPC near you, or guarding a base\n" +
+            "cg npcs                            - list NPCs with health, target and AI tasks\n" +
+            "cg debug                           - turn the NPC diagnostics in the game log off or on\n" +
+            "cg special <tank|jogger|spitter|snatcher> [base] - spawn a special near you, or heading for a base\n" +
+            "cg raid [base] [faction]           - send a squad at a base a player is near (default: nearest base, a rival)\n" +
+            "cg hunt [faction] [player]         - send a hunt squad after a player (default: you, a faction hostile to you)\n" +
+            "cg rebuild                         - rebuild bases from the trader compounds\n" +
+            "cg observe <base>                  - keep a base loaded and live without a player (testing); again to stop\n" +
+            "cg selftest                        - check the mod's XML loaded";
+
+        public override void Execute(List<string> args, CommandSenderInfo sender)
+        {
+            if (!FactionServer.Running)
+            {
+                CommandUtil.Out("The faction server isn't running.");
+                return;
+            }
+
+            Territory territory = FactionServer.Territory;
+            string sub = args.Count > 0 ? args[0].ToLowerInvariant() : "status";
+            FactionBase Base(int i) => args.Count > i && int.TryParse(args[i], out int id) ? territory.Find(id) : null;
+            Faction FactionArg(int i) => args.Count > i ? Factions.Find(args[i]) : null;
+            string Arg(int i) => args.Count > i ? args[i] : null;
+
+            switch (sub)
+            {
+                case "status":
+                    Status(sender);
+                    break;
+                case "tick":
+                    List<BaseEvent> events = FactionServer.ForceWarTick();
+                    CommandUtil.Out($"War tick: {events.Count(e => e.Captured)} captures, {events.Count(e => e.LiveRaid)} live raids.");
+                    Status(sender);
+                    break;
+                case "bloodmoon":
+                    FactionServer.BloodMoonEnded();
+                    Status(sender);
+                    break;
+                case "capture":
+                {
+                    FactionBase b = Base(1);
+                    if (b == null)
+                    {
+                        CommandUtil.Out("Unknown base.");
+                    }
+                    else if (Arg(2)?.ToLowerInvariant() == "none")
+                    {
+                        b.Owner = null;
+                        b.Strength = 0f;
+                        FactionServer.Changed();
+                        CommandUtil.Out($"Base #{b.Id} has fallen.");
+                    }
+                    else if (FactionArg(2) is Faction f)
+                    {
+                        FactionServer.Capture(b, f);
+                        CommandUtil.Out($"Base #{b.Id} now belongs to {f.Name}.");
+                    }
+                    else
+                    {
+                        CommandUtil.Out("Unknown faction.");
+                    }
+
+                    break;
+                }
+                case "strength":
+                {
+                    FactionBase b = Base(1);
+                    if (b == null || !float.TryParse(Arg(2), out float value))
+                    {
+                        CommandUtil.Out("Usage: cg strength <base> <0-100>");
+                        break;
+                    }
+
+                    FactionServer.AddStrength(b, Mathf.Clamp(value, 0f, Territory.MaxStrength) - b.Strength);
+                    CommandUtil.Out($"Base #{b.Id}: {b.Label}, strength {b.Strength:0}.");
+                    break;
+                }
+                case "standing":
+                {
+                    Faction f = FactionArg(1);
+                    EntityPlayer player = CommandUtil.Player(Arg(3), sender);
+                    if (f == null || player == null || !int.TryParse(Arg(2), out int value))
+                    {
+                        CommandUtil.Out("Usage: cg standing <faction> <value> [player]");
+                        break;
+                    }
+
+                    Standing.Set(player, f, value);
+                    CommandUtil.Out(Requests.StandingReport(player));
+                    break;
+                }
+                case "member":
+                {
+                    Faction f = FactionArg(1);
+                    EntityPlayer player = CommandUtil.Player(Arg(2), sender);
+                    if (player == null || (f == null && Arg(1)?.ToLowerInvariant() != "none"))
+                    {
+                        CommandUtil.Out("Usage: cg member <faction|none> [player]");
+                        break;
+                    }
+
+                    player.Buffs.SetCustomVar(Factions.MemberCVar, f?.Index ?? 0);
+                    CommandUtil.Out(Requests.StandingReport(player));
+                    break;
+                }
+                case "npc":
+                {
+                    EntityPlayer player = CommandUtil.Caller(sender);
+                    Faction f = FactionArg(1);
+                    FactionBase b = Base(3);
+                    if ((player == null && b == null) || (f == null && Arg(1)?.ToLowerInvariant() != Npcs.NeutralId) || !System.Enum.TryParse(Arg(2) ?? "ranged", true, out NpcRole role))
+                    {
+                        CommandUtil.Out("Usage: cg npc <faction|neutral> <melee|ranged|officer|captive> [base]");
+                        break;
+                    }
+
+                    // At a base it guards the base; next to a player it stays where it is.
+                    Vector3 pos = player != null ? player.position + player.GetLookVector().normalized * 4f + Vector3.up : b.Center;
+                    if (b != null && !Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.6f), out pos))
+                    {
+                        CommandUtil.Out("No loaded ground at that base.");
+                        break;
+                    }
+
+                    EntityCgNpc npc = Npcs.Spawn(f, role, pos);
+                    if (npc != null && b != null)
+                    {
+                        npc.SetPost(b.Center, Mathf.Max(6f, b.Radius * 0.7f), false);
+                    }
+
+                    CommandUtil.Out(npc != null ? $"Spawned {Npcs.ClassName(f, role)} ({npc.entityId}) at {pos}." : "Spawn failed.");
+                    break;
+                }
+                case "npcs":
+                    ListNpcs();
+                    break;
+                case "debug":
+                    NpcDebug.On = !NpcDebug.On;
+                    CommandUtil.Out($"NPC diagnostics in the game log ([CG-NPC] lines): {(NpcDebug.On ? "on" : "off")}.");
+                    break;
+                case "hunt":
+                {
+                    EntityPlayer player = CommandUtil.Player(Arg(2), sender);
+                    if (player == null)
+                    {
+                        CommandUtil.Out("Usage: cg hunt [faction] [player]");
+                        break;
+                    }
+
+                    Faction f = FactionArg(1) ?? Factions.All.FirstOrDefault(x => Standing.RankWith(player, x) == Rank.Hostile) ?? Factions.Find("bandits");
+                    FactionBase from = territory.Bases.Where(x => x.Owner == f).OrderBy(x => x.DistanceTo(player.position)).FirstOrDefault()
+                        ?? territory.Nearest(player.position);
+                    CommandUtil.Out(from == null ? "There are no bases." : NpcSpawner.StartHunt(player, f, from) ?? $"{f.Name} hunters are after {player.EntityName}.");
+                    break;
+                }
+                case "special":
+                {
+                    int kind = Arg(1) != null ? SpecialZombies.KindIndex(Arg(1)) : -1;
+                    FactionBase b = Base(2);
+                    EntityPlayer player = CommandUtil.Caller(sender);
+                    if (kind < 0 || (b == null && player == null))
+                    {
+                        CommandUtil.Out("Usage: cg special <tank|jogger|spitter|snatcher> [base]");
+                        break;
+                    }
+
+                    EntityAlive zombie = b != null
+                        ? SpecialZombies.Spawn(kind, b)
+                        : EntityFactory.CreateEntity(EntityClass.FromString(new[] { "cgZombieTank", "cgZombieJogger", "cgZombieSpitter", "cgZombieSnatcher" }[kind]), player.position + player.GetLookVector().normalized * 8f + Vector3.up) as EntityAlive;
+                    if (zombie != null && b == null)
+                    {
+                        GameManager.Instance.World.SpawnEntityInWorld(zombie);
+                    }
+
+                    CommandUtil.Out(zombie != null ? $"Spawned a special ({zombie.entityId})." : "Spawn failed.");
+                    break;
+                }
+                case "raid":
+                {
+                    // Defaults: the faction base nearest the caller, attacked by one of its owner's rivals.
+                    EntityPlayer caller = CommandUtil.Caller(sender);
+                    FactionBase b = Base(1) ?? (caller != null ? territory.Bases.Where(x => x.Owner != null).OrderBy(x => x.DistanceTo(caller.position)).FirstOrDefault() : null);
+                    Faction f = FactionArg(2) ?? Factions.All.Where(x => x.IsRivalOf(b?.Owner)).OrderBy(_ => Random.value).FirstOrDefault()
+                        ?? Factions.All.FirstOrDefault(x => x != b?.Owner);
+                    if (b == null || f == null)
+                    {
+                        CommandUtil.Out("Usage: cg raid [base] [faction]");
+                        break;
+                    }
+
+                    CommandUtil.Out(NpcSpawner.StartRaid(b, f) ?? $"{f.Name} raid on base #{b.Id} started.");
+                    break;
+                }
+                case "observe":
+                {
+                    FactionBase b = Base(1);
+                    CommandUtil.Out(b == null ? "Unknown base." : FactionServer.ToggleObserver(b) ? $"Keeping base #{b.Id} loaded and live." : $"Stopped observing base #{b.Id}.");
+                    break;
+                }
+                case "rebuild":
+                    FactionServer.Rebuild();
+                    Status(sender);
+                    break;
+                case "selftest":
+                    SelfTest.Run();
+                    break;
+                default:
+                    CommandUtil.Out(getHelp());
+                    break;
+            }
+        }
+
+        // For testing NPC behavior: every NPC with where it is, its health, what it's fighting,
+        // and the AI tasks it's running.
+        private static void ListNpcs()
+        {
+            List<EntityCgNpc> npcs = GameManager.Instance.World.Entities.list.OfType<EntityCgNpc>().ToList();
+            CommandUtil.Out($"{npcs.Count} NPCs.");
+            foreach (EntityCgNpc npc in npcs)
+            {
+                EntityAlive target = npc.GetAttackTarget();
+                string tasks = npc.aiManager == null ? "" : string.Join(",", npc.aiManager.tasks.GetExecutingTasks().Select(t => t.action.GetType().Name.Replace("EAI", "")));
+                string targets = npc.aiManager == null ? "" : string.Join(",", npc.aiManager.targetTasks.GetExecutingTasks().Select(t => t.action.GetType().Name.Replace("EAI", "")));
+                CommandUtil.Out($"  {npc.entityId} {EntityClass.list[npc.entityClass].entityClassName} at {npc.position.x:0} {npc.position.y:0} {npc.position.z:0}, "
+                    + $"health {npc.Health}/{npc.GetMaxHealth()}, holding {npc.inventory.holdingItem.Name}, "
+                    + $"target {(target != null ? $"{target.EntityName} {target.entityId} ({Mathf.Sqrt(npc.GetDistanceSq(target)):0} m)" : "none")}, "
+                    + $"body {npc.Look.Body} in {npc.Look.Set} ({npc.equipment.GetArmor().Count} armor pieces, head bone {(npc.emodel?.GetHeadTransform() != null ? "yes" : "no")}, hit colliders {(npc.emodel?.physicsBody != null ? "yes" : "no")}), "
+                    + $"tasks [{tasks}] targeting [{targets}] (of {npc.aiManager?.tasks.Tasks.Count ?? 0}, AI rate {npc.aiActiveScale:0.#}, updating {npc.CanUpdateEntity()}), post {(npc.PostRadius > 0f ? $"{npc.Post.x:0} {npc.Post.z:0} r{npc.PostRadius:0}{(npc.Rush ? " rush" : "")}" : "none")}");
+            }
+        }
+
+        private static void Status(CommandSenderInfo sender)
+        {
+            EntityPlayer caller = CommandUtil.Caller(sender);
+            Territory territory = FactionServer.Territory;
+            CommandUtil.Out($"{territory.Bases.Count} bases. Blood moon: {(BloodMoon.Active ? "yes" : "no")}. NPCs: {NpcSpawner.Summary()}.");
+            foreach (Faction f in Factions.All)
+            {
+                CommandUtil.Out($"  {f.Name}: {territory.Bases.Count(b => b.Owner == f)} bases");
+            }
+
+            foreach (FactionBase b in territory.Bases)
+            {
+                string distance = caller != null ? $", {b.DistanceTo(caller.position):0} m away" : "";
+                string flags = (b.Live ? ", live" : "") + (b.RaidingFaction != null ? $", raided by {b.RaidingFaction.Name}" : "");
+                CommandUtil.Out($"  #{b.Id} {b.Owner?.Name ?? "fallen"}, strength {b.Strength:0}, at {b.Center.x:0} {b.Center.z:0}{distance}{flags}");
+            }
+        }
+    }
+}

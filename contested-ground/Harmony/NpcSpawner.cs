@@ -1,0 +1,575 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// Keeps NPCs only where players can see them. Server only.
+    ///
+    /// - Guards walk around each live base, more of them the stronger the base is.
+    /// - Patrols of the local faction, or neutral wanderers, turn up near players in
+    ///   faction territory.
+    /// - Raid squads attack a live base when the war picks it as a target.
+    /// - Hunt squads go after players who are Hostile with a faction that has a base nearby.
+    ///
+    /// NPCs are never saved. Everything here despawns once no player is near.
+    /// </summary>
+    internal static class NpcSpawner
+    {
+        private enum Kind
+        {
+            Guard,
+            Patrol,
+            Raid,
+            Hunt,
+        }
+
+        private sealed class Group
+        {
+            internal Kind Kind;
+            internal Faction Faction;
+            internal FactionBase Base;
+            // The hunted player's entity id, for hunts.
+            internal int Target;
+            internal readonly List<int> Members = new List<int>();
+            internal float Started;
+            // Guards: when they last fought a player or rival NPC, and when more may arrive.
+            internal float LastFight = float.MinValue;
+            internal float NextReinforcement;
+            // Guards: the garrison has been full once, so a contract here may stop the top-ups.
+            internal bool Manned;
+        }
+
+        private const float UpdateSeconds = 3f;
+        private const float PatrolCheckSeconds = 90f;
+        private const float PatrolChance = 0.35f;
+        private const float TerritoryRange = 900f;
+        private const float DespawnRange = 180f;
+        private const float PatrolSeconds = 600f;
+        private const float StalePatrolRange = 60f;
+        private const int MaxPatrolNpcs = 12;
+        private const float RaidSeconds = 600f;
+
+        // A base under attack gets 1 or 2 more defenders this often, from somewhere out of
+        // sight, while it has strength left and until it has this many more than its usual guards.
+        private const float ReinforceSeconds = 30f;
+        private const float FightMemorySeconds = 45f;
+        private const int ExtraDefenders = 4;
+        private const float MinReinforceStrength = 10f;
+
+        private const float HuntCheckSeconds = 120f;
+        private const float HuntRange = 1500f;
+        private const float HuntSeconds = 480f;
+        private const float HuntCooldownSeconds = 900f;
+        private const float HuntLoseRange = 300f;
+        private const float HuntEngageRange = 50f;
+
+        /// <summary>
+        /// Player cvar: 1-based index of the faction hunting the player, or 0. Shown on the HUD.
+        /// Cleared when the player spawns, so a hunt cut short by a restart doesn't linger.
+        /// </summary>
+        internal const string HuntedCVar = "cgHunted";
+
+        private static readonly List<Group> groups = new List<Group>();
+        // (player entity id, faction index) -> time the faction may hunt that player again.
+        private static readonly Dictionary<(int, int), float> huntCooldowns = new Dictionary<(int, int), float>();
+        private static float nextUpdate;
+        private static float nextPatrolCheck;
+        private static float nextHuntCheck;
+
+        internal static void Clear()
+        {
+            groups.Clear();
+            huntCooldowns.Clear();
+        }
+
+        /// <summary>Despawns every NPC the spawner placed, and forgets them.</summary>
+        internal static void DespawnAll()
+        {
+            groups.ForEach(Despawn);
+            groups.Clear();
+        }
+
+        /// <summary>The base the NPC guards (sentries included), or null.</summary>
+        internal static FactionBase GuardedBy(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Guard && g.Members.Contains(entityId))?.Base;
+
+        internal static bool IsHunted(int playerId) => groups.Any(g => g.Kind == Kind.Hunt && g.Target == playerId);
+
+        /// <summary>Number of NPCs this spawner has alive, for the status command.</summary>
+        internal static string Summary()
+        {
+            World world = GameManager.Instance.World;
+            int Count(Kind kind) => groups.Where(g => g.Kind == kind).Sum(g => g.Members.Count(id => world.GetEntity(id) != null));
+            return $"{Count(Kind.Guard)} guards, {Count(Kind.Patrol)} patrol NPCs, {Count(Kind.Raid)} raiders, {Count(Kind.Hunt)} hunters";
+        }
+
+        internal static void Update()
+        {
+            float now = Time.time;
+            if (now < nextUpdate || !FactionServer.Running)
+            {
+                return;
+            }
+
+            nextUpdate = now + UpdateSeconds;
+            World world = GameManager.Instance.World;
+            foreach (Group group in groups)
+            {
+                group.Members.RemoveAll(id => !(world.GetEntity(id) is EntityAlive alive) || alive.IsDead());
+            }
+
+            UpdateGuards();
+            UpdateRaids(now);
+            UpdateHunts(now);
+            if (now >= nextPatrolCheck)
+            {
+                nextPatrolCheck = now + PatrolCheckSeconds;
+                SpawnPatrols();
+            }
+
+            if (now >= nextHuntCheck)
+            {
+                nextHuntCheck = now + HuntCheckSeconds;
+                SpawnHunts(now);
+            }
+
+            DespawnFarAway();
+            groups.RemoveAll(g => g.Members.Count == 0 && g.Kind != Kind.Guard);
+        }
+
+        /// <summary>Guards a live base should have: 2 plus 1 per 25 strength, none once it falls.</summary>
+        internal static int GuardsFor(FactionBase b) => b.Owner == null ? 0 : 2 + Mathf.FloorToInt(b.Strength / 25f);
+
+        /// <summary>Sentries on a fortified base's corner pillars: 1 plus 1 per 30 strength, up to 4.</summary>
+        internal static int SentriesFor(FactionBase b) => b.Owner == null || !b.Fortified ? 0 : Mathf.Min(4, 1 + Mathf.FloorToInt(b.Strength / 30f));
+
+        private static void UpdateGuards()
+        {
+            World world = GameManager.Instance.World;
+            foreach (FactionBase b in FactionServer.Territory.Bases)
+            {
+                Group group = groups.Find(g => g.Kind == Kind.Guard && g.Base == b);
+                if (!b.Live)
+                {
+                    if (group != null)
+                    {
+                        Despawn(group);
+                        groups.Remove(group);
+                    }
+
+                    continue;
+                }
+
+                if (group != null && group.Faction != b.Owner)
+                {
+                    // The base changed hands. The old guards stay to fight it out; new ones come for the new owner.
+                    group.Kind = Kind.Patrol;
+                    group = null;
+                }
+
+                if (group == null)
+                {
+                    if (b.Owner == null)
+                    {
+                        continue;
+                    }
+
+                    group = new Group { Kind = Kind.Guard, Faction = b.Owner, Base = b, Started = Time.time };
+                    groups.Add(group);
+                }
+
+                List<EntityCgNpc> sentries = group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n != null && n.Role == NpcRole.Sentry).ToList();
+                int guards = group.Members.Count - sentries.Count;
+                if (guards >= GuardsFor(b))
+                {
+                    group.Manned = true;
+                }
+
+                // Top up slowly, one at a time, so killing guards matters. No reinforcements while a
+                // player is working a contract here, once the base has had its garrison.
+                if (group.Manned && Contracts.UnderContract(b))
+                {
+                    continue;
+                }
+
+                float now = Time.time;
+                if (group.Members.Any(id => world.GetEntity(id) is EntityAlive m && (m.GetAttackTarget() is EntityPlayer || m.GetAttackTarget() is EntityCgNpc)))
+                {
+                    group.LastFight = now;
+                }
+
+                if (now - group.LastFight < FightMemorySeconds)
+                {
+                    // Mid-fight, help arrives where no player can see it appear.
+                    if (now >= group.NextReinforcement && b.Strength >= MinReinforceStrength && guards < GuardsFor(b) + ExtraDefenders && HiddenSpot(b, out Vector3 spot))
+                    {
+                        group.NextReinforcement = now + ReinforceSeconds;
+                        for (int i = Random.Range(1, 3); i > 0; i--)
+                        {
+                            EntityCgNpc helper = Npcs.Spawn(b.Owner, Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee, spot + new Vector3(i, 0f, 0f));
+                            helper?.SetPost(b.Center, Mathf.Max(6f, b.Radius * 0.7f), true);
+                            Add(group, helper);
+                        }
+
+                        Debug.Log($"[ContestedGround] Reinforcements for base #{b.Id} at {spot}");
+                    }
+                }
+                else if (guards < GuardsFor(b) && Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.8f), out Vector3 pos))
+                {
+                    NpcRole role = Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee;
+                    EntityCgNpc guard = Npcs.Spawn(b.Owner, role, pos);
+                    guard?.SetPost(b.Center, Mathf.Max(6f, b.Radius * 0.7f), false);
+                    Add(group, guard);
+                }
+
+                // A sentry stands on its pillar for good; its post marks the pillar as taken.
+                // Dead sentries are only replaced once the fighting is over.
+                if (sentries.Count < SentriesFor(b) && now - group.LastFight >= FightMemorySeconds)
+                {
+                    foreach (Vector3 spot in Fortifications.Lookouts(b))
+                    {
+                        if (!sentries.Any(s => (s.Post - spot).sqrMagnitude < 4f))
+                        {
+                            EntityCgNpc sentry = Npcs.Spawn(b.Owner, NpcRole.Sentry, spot);
+                            sentry?.SetPost(spot, 0f, false);
+                            Add(group, sentry);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Ground no player can see for reinforcements to come from: inside the walls first, so
+        // walls and shut gates don't keep them out, outside if everything inside is in view.
+        private static bool HiddenSpot(FactionBase b, out Vector3 spot)
+        {
+            for (int tries = 0; tries < 12; tries++)
+            {
+                bool inside = tries < 6;
+                bool found = inside
+                    ? Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.8f), out spot)
+                    : Npcs.FindGround(b.Center, b.Radius + 20f, b.Radius + 45f, out spot);
+                if (found && !Seen(spot, inside ? 15f : 35f))
+                {
+                    return true;
+                }
+            }
+
+            spot = default;
+            return false;
+        }
+
+        // A player is closer than nearest, or within 150 m with a clear line to the spot.
+        private static bool Seen(Vector3 spot, float nearest)
+        {
+            World world = GameManager.Instance.World;
+            Vector3 eye = spot + Vector3.up * 1.5f;
+            return world.Players.list.Any(p =>
+            {
+                Vector3 look = eye - p.getHeadPosition();
+                return look.sqrMagnitude < nearest * nearest || (look.sqrMagnitude < 150f * 150f
+                    && !Voxel.Raycast(world, new Ray(p.getHeadPosition(), look), look.magnitude - 0.5f, -1612492829, 64, 0f));
+            });
+        }
+
+        private static void SpawnPatrols()
+        {
+            World world = GameManager.Instance.World;
+            int patrolNpcs = groups.Where(g => g.Kind == Kind.Patrol).Sum(g => g.Members.Count);
+            foreach (EntityPlayer player in world.Players.list.ToList())
+            {
+                if (patrolNpcs >= MaxPatrolNpcs * Settings.Patrols || !player.IsAlive() || Random.value >= PatrolChance * Settings.Patrols)
+                {
+                    continue;
+                }
+
+                FactionBase nearest = FactionServer.Territory.Nearest(player.position);
+                if (nearest == null || nearest.Live || nearest.DistanceTo(player.position) > TerritoryRange)
+                {
+                    continue;
+                }
+
+                // Mostly the faction holding the area, sometimes neutral wanderers.
+                Faction faction = nearest.Owner != null && Random.value < 0.7f ? nearest.Owner : null;
+                if (!Npcs.FindGround(player.position, 50f, 75f, out Vector3 pos))
+                {
+                    continue;
+                }
+
+                // They walk over to where the player was and look around there.
+                Group group = new Group { Kind = Kind.Patrol, Faction = faction, Started = Time.time };
+                int size = Random.Range(2, 4);
+                for (int i = 0; i < size; i++)
+                {
+                    EntityCgNpc npc = Npcs.Spawn(faction, i == 0 ? NpcRole.Ranged : (Random.value < 0.5f ? NpcRole.Ranged : NpcRole.Melee), pos + new Vector3(i, 0f, i % 2));
+                    npc?.SetPost(player.position, 20f, false);
+                    Add(group, npc);
+                }
+
+                groups.Add(group);
+                patrolNpcs += group.Members.Count;
+            }
+        }
+
+        /// <summary>
+        /// Sends a squad of <paramref name="attacker"/> at a live base. Their kills of its guards
+        /// cost it strength, and if it drops to 0 while they're attacking, they take it. Returns
+        /// why it couldn't, or null once the raid is on.
+        /// </summary>
+        internal static string StartRaid(FactionBase target, Faction attacker)
+        {
+            if (!target.Live)
+            {
+                return $"Base #{target.Id} isn't live: raids only happen where a player is within {FactionServer.LiveRange:0} m.";
+            }
+
+            if (target.Owner == null)
+            {
+                return $"Base #{target.Id} has fallen, so there's nobody to raid. Give it to a faction first with cg capture.";
+            }
+
+            if (target.Owner == attacker)
+            {
+                return $"{attacker.Name} already holds base #{target.Id}.";
+            }
+
+            if (target.RaidingFaction != null)
+            {
+                return $"{target.RaidingFaction.Name} is already raiding base #{target.Id}.";
+            }
+
+            if (!Npcs.FindGround(target.Center, target.Radius + 35f, target.Radius + 55f, out Vector3 pos))
+            {
+                return "No loaded ground near the base to spawn the raiders on.";
+            }
+
+            Group group = new Group { Kind = Kind.Raid, Faction = attacker, Base = target, Started = Time.time };
+            int size = 3 + Mathf.FloorToInt(Random.value * 3);
+            for (int i = 0; i < size; i++)
+            {
+                EntityCgNpc raider = Npcs.Spawn(attacker, i % 3 == 2 ? NpcRole.Melee : NpcRole.Ranged, pos + new Vector3(i % 3, 0f, i / 3));
+                raider?.SetPost(target.Center, Mathf.Max(5f, target.Radius * 0.6f), true);
+                Add(group, raider);
+            }
+
+            if (group.Members.Count == 0)
+            {
+                return "The raiders failed to spawn.";
+            }
+
+            groups.Add(group);
+            target.RaidingFaction = attacker;
+            FactionServer.Changed();
+            Debug.Log($"[ContestedGround] {attacker.Name} raid on base #{target.Id}: {group.Members.Count} fighters at {pos}");
+            Standing.Announce($"{attacker.Name} fighters are attacking {target.Label}!");
+            return null;
+        }
+
+        private static void UpdateRaids(float now)
+        {
+            foreach (Group group in groups.Where(g => g.Kind == Kind.Raid).ToList())
+            {
+                // Over once nobody the raiders could take it from holds it.
+                Faction owner = group.Base.Owner;
+                bool over = group.Members.Count == 0 || now - group.Started > RaidSeconds || owner == null || owner == group.Faction || group.Faction.IsAllyOf(owner) || !group.Base.Live;
+                if (!over)
+                {
+                    continue;
+                }
+
+                if (group.Base.RaidingFaction == group.Faction)
+                {
+                    group.Base.RaidingFaction = null;
+                    FactionServer.Changed();
+                    if (group.Members.Count == 0 && group.Base.Owner != group.Faction)
+                    {
+                        Standing.Announce($"The {group.Faction.Name} attack on {group.Base.Label} was beaten back.");
+                    }
+                }
+
+                // Survivors stay around as a patrol until players leave.
+                group.Kind = Kind.Patrol;
+            }
+        }
+
+        private static void SpawnHunts(float now)
+        {
+            if (Settings.Hunts <= 0f)
+            {
+                return;
+            }
+
+            foreach (EntityPlayer player in GameManager.Instance.World.Players.list.ToList())
+            {
+                // Not while a hunt is on, nor while survivors of the last one are still around.
+                if (!player.IsAlive() || player.IsIgnoredByAI() || groups.Any(g => g.Target == player.entityId && g.Members.Count > 0))
+                {
+                    continue;
+                }
+
+                foreach (Faction faction in Factions.All)
+                {
+                    int standing = Standing.Get(player, faction);
+                    if (Factions.RankOf(standing) != Rank.Hostile
+                        || (huntCooldowns.TryGetValue((player.entityId, faction.Index), out float allowed) && now < allowed))
+                    {
+                        continue;
+                    }
+
+                    FactionBase home = FactionServer.Territory.Bases
+                        .Where(b => b.Owner == faction)
+                        .OrderBy(b => b.DistanceTo(player.position))
+                        .FirstOrDefault();
+                    if (home == null || home.DistanceTo(player.position) > HuntRange)
+                    {
+                        continue;
+                    }
+
+                    // From 5% a check at -50 to 35% at -100. Bandits start at -60, about 11%:
+                    // roughly one squad per 20 minutes near their land.
+                    float chance = (0.05f + 0.3f * Mathf.InverseLerp(-50f, -100f, standing)) * Settings.Hunts;
+                    if (Random.value < chance && StartHunt(player, faction, home) == null)
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Sends a squad of <paramref name="faction"/> after <paramref name="player"/>, coming from
+        /// the direction of <paramref name="from"/>. Returns why it couldn't, or null once it's on.
+        /// </summary>
+        internal static string StartHunt(EntityPlayer player, Faction faction, FactionBase from)
+        {
+            Vector3 toward = from.Center - player.position;
+            toward.y = 0f;
+            if (toward.sqrMagnitude < 1f)
+            {
+                Vector2 random = Random.insideUnitCircle.normalized;
+                toward = new Vector3(random.x, 0f, random.y);
+            }
+
+            if (!Npcs.FindGround(player.position + toward.normalized * 70f, 0f, 20f, out Vector3 pos))
+            {
+                return "No loaded ground near the player to spawn the hunters on.";
+            }
+
+            Group group = new Group { Kind = Kind.Hunt, Faction = faction, Target = player.entityId, Started = Time.time };
+            int size = 2 + Random.Range(0, 3);
+            for (int i = 0; i < size; i++)
+            {
+                EntityCgNpc hunter = Npcs.Spawn(faction, i == 0 || Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee, pos + new Vector3(i % 2, 0f, i / 2));
+                hunter?.SetPost(player.position, 8f, false, true);
+                Add(group, hunter);
+            }
+
+            if (group.Members.Count == 0)
+            {
+                return "The hunters failed to spawn.";
+            }
+
+            groups.Add(group);
+            huntCooldowns[(player.entityId, faction.Index)] = Time.time + HuntCooldownSeconds;
+            player.Buffs.SetCustomVar(HuntedCVar, faction.Index);
+            Debug.Log($"[ContestedGround] {faction.Name} hunt after {player.EntityName}: {group.Members.Count} fighters at {pos}");
+            Standing.Notify(player, $"{faction.Name} sent a squad to hunt you down.");
+            return null;
+        }
+
+        private static void UpdateHunts(float now)
+        {
+            World world = GameManager.Instance.World;
+            foreach (Group group in groups.Where(g => g.Kind == Kind.Hunt).ToList())
+            {
+                EntityPlayer player = world.GetEntity(group.Target) as EntityPlayer;
+                bool lost = player != null && group.Members.All(id => !(world.GetEntity(id) is Entity npc) || (npc.position - player.position).sqrMagnitude > HuntLoseRange * HuntLoseRange);
+                bool over = group.Members.Count == 0 || player == null || !player.IsAlive() || lost
+                    || now - group.Started > HuntSeconds || Standing.RankWith(player, group.Faction) != Rank.Hostile;
+                if (!over)
+                {
+                    // Keep them searching toward the player. Close in, they know where the player
+                    // is and go for them, seen or not.
+                    foreach (int id in group.Members)
+                    {
+                        if (world.GetEntity(id) is EntityCgNpc hunter)
+                        {
+                            hunter.SetPost(player.position, 8f, false, true);
+                            hunter.HuntTarget = (hunter.position - player.position).sqrMagnitude < HuntEngageRange * HuntEngageRange ? player : null;
+                        }
+                    }
+
+                    continue;
+                }
+
+                if (player != null)
+                {
+                    if (Mathf.RoundToInt(player.Buffs.GetCustomVar(HuntedCVar)) == group.Faction.Index)
+                    {
+                        player.Buffs.SetCustomVar(HuntedCVar, 0f);
+                    }
+
+                    if (group.Members.Count == 0 && player.IsAlive())
+                    {
+                        Standing.Notify(player, $"You fought off the {group.Faction.Name} hunters.");
+                    }
+                }
+
+                // Survivors stay around as a patrol until players leave.
+                group.Kind = Kind.Patrol;
+            }
+        }
+
+        private static void DespawnFarAway()
+        {
+            World world = GameManager.Instance.World;
+            List<EntityPlayer> players = world.Players.list;
+            foreach (Group group in groups.Where(g => g.Kind != Kind.Guard && g.Kind != Kind.Hunt))
+            {
+                // A raid lasts as long as its base is live, wherever the players stand.
+                if (group.Kind == Kind.Raid)
+                {
+                    if (!group.Base.Live)
+                    {
+                        Despawn(group);
+                    }
+
+                    continue;
+                }
+
+                // Patrols (left-over raiders and hunters among them) that have been around a while
+                // go once nobody is close, so they don't pile up around a player who stays put.
+                float range = Time.time - group.Started > PatrolSeconds ? StalePatrolRange : DespawnRange;
+                foreach (int id in group.Members.ToList())
+                {
+                    if (world.GetEntity(id) is EntityAlive npc && !players.Any(p => (p.position - npc.position).sqrMagnitude < range * range))
+                    {
+                        npc.ForceDespawn();
+                        group.Members.Remove(id);
+                    }
+                }
+            }
+        }
+
+        private static void Add(Group group, EntityAlive npc)
+        {
+            if (npc != null)
+            {
+                group.Members.Add(npc.entityId);
+            }
+        }
+
+        private static void Despawn(Group group)
+        {
+            World world = GameManager.Instance.World;
+            foreach (int id in group.Members)
+            {
+                (world.GetEntity(id) as EntityAlive)?.ForceDespawn();
+            }
+
+            group.Members.Clear();
+        }
+    }
+}

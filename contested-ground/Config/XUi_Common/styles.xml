@@ -1,0 +1,10 @@
+<configs>
+  <!-- Widen the inventory menu bar by 50 px on the right to make room for the Factions tab
+       (XUi_InGame/windows.xml). Only that bar uses these styles; the Twitch bar has its own. -->
+  <set xpath="/styles/style[@name='paging.window']/style_entry[@name='pos']/@value">-325,-9</set>
+  <set xpath="/styles/style[@name='paging.window']/style_entry[@name='size']/@value">650,43</set>
+  <set xpath="/styles/style[@name='paging.window.background']/style_entry[@name='size']/@value">644,37</set>
+  <set xpath="/styles/style[@name='paging.window.name.background']/style_entry[@name='pos']/@value">325,-21</set>
+  <set xpath="/styles/style[@name='paging.window.name.foreground']/style_entry[@name='pos']/@value">325,-21</set>
+  <set xpath="/styles/style[@name='paging.window.name']/style_entry[@name='pos']/@value">325,-23</set>
+</configs>

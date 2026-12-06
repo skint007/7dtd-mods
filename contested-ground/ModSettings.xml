@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings page for the Gears mod (8.x). These are world settings: set them on the New Game
+     or Continue Game screen, and the server sends them to every client. ContestedGroundGears
+     applies them. Without Gears, the defaults below apply. -->
+<ModSettings version="2">
+  <World>
+    <Category name="Combat" displayKey="cgCombatCategory">
+      <Slider name="HeadshotDamage" displayKey="cgHeadshotDamage" type="float" defaultValue="3">
+        <Incremental increment="0.25" minValue="1" maxValue="5" />
+        <Formatter ui="0.##x" serialize="0.00" />
+        <Description key="cgHeadshotDamageTooltip" />
+      </Slider>
+      <Slider name="BodyDamage" displayKey="cgBodyDamage" type="float" defaultValue="0.75">
+        <Incremental increment="0.05" minValue="0.25" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgBodyDamageTooltip" />
+      </Slider>
+    </Category>
+    <Category name="Factions" displayKey="cgFactionsCategory">
+      <Slider name="WarPace" displayKey="cgWarPace" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgWarPaceTooltip" />
+      </Slider>
+      <Slider name="Patrols" displayKey="cgPatrols" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgPatrolsTooltip" />
+      </Slider>
+      <Slider name="BloodMoonSpecials" displayKey="cgBloodMoonSpecials" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgBloodMoonSpecialsTooltip" />
+      </Slider>
+      <Slider name="Hunts" displayKey="cgHunts" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgHuntsTooltip" />
+      </Slider>
+      <Switch name="FortifyBases" displayKey="cgFortifyBases" type="string" defaultValue="On">
+        <Buttons left="Off" right="On" />
+        <Description key="cgFortifyBasesTooltip" />
+      </Switch>
+      <Switch name="FactionOutposts" displayKey="cgFactionOutposts" type="string" defaultValue="On">
+        <Buttons left="Off" right="On" />
+        <Description key="cgFactionOutpostsTooltip" />
+      </Switch>
+    </Category>
+  </World>
+</ModSettings>

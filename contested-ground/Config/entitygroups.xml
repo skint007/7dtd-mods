@@ -1,0 +1,7 @@
+<configs>
+  <!-- Joggers turn up in every vanilla blood moon horde. The other specials are spawned by
+       Harmony/SpecialZombies.cs at faction bases, where the horde can't steer them at players. -->
+  <append xpath="/entitygroups/entitygroup[starts-with(@name,'feralHordeStageGS')]">
+    <e n="cgZombieJogger" p="0.05"/>
+  </append>
+</configs>

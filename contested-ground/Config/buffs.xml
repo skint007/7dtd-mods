@@ -1,0 +1,22 @@
+<configs>
+  <append xpath="/buffs">
+    <!-- Held by a snatcher. Harmony/SnatchDrag.cs drags the player along while this lasts. -->
+    <buff name="cgBuffSnatched" name_key="cgBuffSnatchedName" description_key="cgBuffSnatchedDesc" icon="ui_game_symbol_stunned" icon_color="255,60,40">
+      <stack_type value="ignore"/>
+      <duration value="4"/>
+      <effect_group>
+        <passive_effect name="BuffBlink" operation="base_set" value="2" duration="0,3" tags="cgBuffSnatched"/>
+        <passive_effect name="RunSpeed" operation="perc_set" value="0"/>
+        <passive_effect name="WalkSpeed" operation="perc_set" value="0"/>
+        <passive_effect name="CrouchSpeed" operation="perc_set" value="0"/>
+        <passive_effect name="JumpStrength" operation="perc_set" value="0"/>
+        <triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="cgBuffSnatchCooldown"/>
+      </effect_group>
+    </buff>
+    <!-- Can't be grabbed again straight away. -->
+    <buff name="cgBuffSnatchCooldown" hidden="true">
+      <stack_type value="ignore"/>
+      <duration value="12"/>
+    </buff>
+  </append>
+</configs>
