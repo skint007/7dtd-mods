@@ -145,15 +145,27 @@ Faction NPCs fight zombies, their faction's rivals, and players who are Hostile
 with them or belong to a rival faction. Anyone who attacks one gets fought back,
 seen or not, and its friends nearby join in. Guards walk around their base,
 raiders run to their target, and hunters search their way toward you. NPCs walk
-and run a little slower than a player, and open unlocked doors. Gunners shoot at
-targets they can see within 40 m, including players on walls and roofs, and stop
-once you're out of sight. While shooting they step closer, sideways, or back,
+and run slower than a player, and open unlocked doors. Gunners shoot at targets
+they can see within their gun's range, including players on walls and roofs, and
+stop once you're out of sight. While shooting they step closer, sideways, or back,
 except sentries, who hold their pillar. They don't shoot through their friends
 and can't hurt them.
 
-Each NPC is a rookie (40%), regular (40%) or veteran (20%). Rookies miss by up to
-6 degrees, wait twice as long between shots and take 1.5 seconds to open fire.
-Veterans miss by up to 1.5 degrees at the gun's full rate after half a second.
+Gunners carry real guns, with the gun's magazine and fire rate. They have no
+spare ammo to loot, but they still run dry and reload, so a pause in the shooting
+is your chance. Faction gunners carry pistols (40%), SMGs, pump shotguns or AK-47s
+(20% each). Bandits carry pipe pistols, pipe shotguns, pipe rifles or pipe machine
+guns. Neutral wanderers carry pipe pistols, double barrels or pipe rifles.
+Officers carry an AK-47 (bandits a pipe machine gun), and sentries a hunting
+rifle (bandits a pipe rifle). Shotguns only open up within about 20 m, rifles from
+up to 60 m.
+
+Each NPC is a rookie (40%), regular (40%) or veteran (20%). Within 12 m a
+rookie's shots land up to 1.1 m from your chest, a regular's up to 0.8 m and a
+veteran's up to 0.55 m, so even veterans miss often. Farther out, every miss gets
+wider. Moving makes it worse: either the NPC walking or you running. Rookies also
+pause longer between shots, reload slower and take 1.5 seconds to open fire;
+veterans take 0.6 seconds.
 Officers are always veterans. Zombies go after NPCs the way they go after bandits.
 
 ## Blood moons

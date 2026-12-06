@@ -9,8 +9,8 @@ using UnityEngine.Scripting;
 // ContestedGround", which the game turns into "EAICgFactionTarget, ContestedGround".
 
 /// <summary>
-/// A faction NPC. Vanilla EntitySurvivor plus aiming at its attack target and never running
-/// out of ammo or durability, the same way vanilla bandits do. Its faction and role come from
+/// A faction NPC. Vanilla EntitySurvivor plus aiming at its attack target, its own gun
+/// (<see cref="NpcGun"/>), and weapons that never wear out. Its faction and role come from
 /// its entity class name (cgNpc_[faction]_[role]); see <see cref="Npcs.FactionOf"/>. Its body
 /// and armor come from <see cref="NpcLooks"/> and are built by <see cref="EModelCgNpc"/>.
 /// </summary>
@@ -21,6 +21,11 @@ public class EntityCgNpc : EntitySurvivor
     private bool factionResolved;
     private NpcLook? look;
     private NpcSkill skill;
+    private NpcGun gun;
+    private bool gunResolved;
+
+    /// <summary>Server: the magazine has been filled once. Guns come out of the box empty.</summary>
+    internal bool GunLoaded;
 
     // Where the NPC stays and how far it roams from there (server only, set by NpcSpawner).
     // Guards hold their base; raiders run to theirs; hunters search their way toward the
@@ -51,6 +56,21 @@ public class EntityCgNpc : EntitySurvivor
 
     internal NpcSkill Skill => skill ??= NpcSkill.For(entityId, Role);
 
+    /// <summary>The NPC's gun, or null if it fights with a club or not at all.</summary>
+    internal NpcGun Gun
+    {
+        get
+        {
+            if (!gunResolved)
+            {
+                gunResolved = true;
+                gun = NpcGun.For(entityId, Faction, Role);
+            }
+
+            return gun;
+        }
+    }
+
     internal void SetPost(Vector3 position, float radius, bool rush, bool search = false)
     {
         Post = position;
@@ -69,6 +89,13 @@ public class EntityCgNpc : EntitySurvivor
             soundHurtSmall = "player2painsm";
             soundDeath = "player2death";
             soundJump = "player2Jump";
+        }
+
+        // The entity class's hand item stands in until the NPC's own gun is picked here.
+        // Quality 2: an everyday gun with its usual magazine.
+        if (Gun != null)
+        {
+            Hand.SetBareHandItem(ItemClass.CreateItemValue(Gun.Item, 2));
         }
     }
 
@@ -147,31 +174,38 @@ public class EntityCgNpc : EntitySurvivor
         return target != null ? target.getChestPosition() - getHeadPosition() : base.GetLookVector();
     }
 
-    // Guns fire along this ray. Shots at a target miss by up to the NPC's aim error, mostly by
-    // less: the angle is picked evenly, so misses bunch up around the target.
+    // Guns fire along this ray, aimed at a spot near the target's chest: within the NPC's
+    // spread out to 12 m, wider beyond. Worse while either of them is on the move.
     public override Ray GetLookRay()
     {
         Vector3 look = GetLookVector();
-        if (GetAttackTarget() != null && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged)
+        EntityAlive target = GetAttackTarget();
+        if (target != null && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged)
         {
-            Vector3 side = Vector3.Cross(look, Vector3.up);
-            Vector3 axis = Quaternion.AngleAxis(UnityEngine.Random.value * 360f, look) * (side.sqrMagnitude > 1e-6f ? side : Vector3.right);
-            look = Quaternion.AngleAxis(UnityEngine.Random.value * Skill.AimError, axis) * look;
+            float spread = Skill.Spread * Mathf.Max(1f, look.magnitude / 12f);
+            if (new Vector2(speedForward, speedStrafe).sqrMagnitude > 0.25f)
+            {
+                spread *= 1.4f;
+            }
+
+            if (target is EntityPlayer player && new Vector2(player.speedForward, player.speedStrafe).sqrMagnitude > 9f)
+            {
+                spread *= 1.3f;
+            }
+
+            look += UnityEngine.Random.insideUnitSphere * spread;
         }
 
         return new Ray(getHeadPosition(), look);
     }
 
+    // Weapons never wear out. Magazines do run dry; EAICgShoot reloads them.
     public override bool UseHoldingItem(int _actionIndex, bool _isReleased)
     {
         if (!_isReleased && inventory.holdingItemData.actionData[0] is ItemActionAttackData attack)
         {
             ItemValue item = attack.invData.itemValue;
             item.UseTimes = item.MaxUseTimes * 0.8f - 1f;
-            if (attack is ItemActionRanged.ItemActionDataRanged)
-            {
-                item.Meta = 2;
-            }
         }
 
         return base.UseHoldingItem(_actionIndex, _isReleased);
@@ -195,6 +229,8 @@ public class EAICgFactionTarget : EAITarget
     private EntityAlive target;
     private bool revenge;
     private float findTime;
+    private string dropReason;
+    private EntityAlive switchTo;
     private static readonly List<Entity> nearby = new List<Entity>();
 
     public override void Init(EntityAlive _theEntity)
@@ -206,7 +242,9 @@ public class EAICgFactionTarget : EAITarget
 
     public override bool CanExecute()
     {
-        target = Revenge();
+        // A target picked while dropping the last one: Revenge() can't find it twice.
+        target = switchTo != null && switchTo.IsAlive() ? switchTo : Revenge();
+        switchTo = null;
         revenge = target != null;
         target ??= FindTarget();
         return target != null;
@@ -221,14 +259,21 @@ public class EAICgFactionTarget : EAITarget
 
     public override void Reset()
     {
-        NpcDebug.Log(theEntity, $"drops target {NpcDebug.Name(target)} ({(target == null || !target.IsAlive() ? "dead" : theEntity.CanSee(target) ? "out of range or replaced" : "lost sight")})");
+        NpcDebug.Log(theEntity, $"drops target {NpcDebug.Name(target)} ({(target == null || !target.IsAlive() ? "dead" : dropReason ?? "lost sight or out of range")})");
+        dropReason = null;
         base.Reset();
     }
 
     public override bool Continue()
     {
-        if (target == null || theEntity.GetAttackTarget() != target || !base.Continue())
+        if (target == null || !base.Continue())
         {
+            return false;
+        }
+
+        if (theEntity.GetAttackTarget() != target)
+        {
+            dropReason = $"attack target changed to {NpcDebug.Name(theEntity.GetAttackTarget())}";
             return false;
         }
 
@@ -236,9 +281,11 @@ public class EAICgFactionTarget : EAITarget
         if (findTime > 2f)
         {
             findTime = 0f;
-            EntityAlive switchTo = Revenge() ?? FindTarget();
-            if (switchTo != null && switchTo != target && theEntity.GetDistanceSq(switchTo) < theEntity.GetDistanceSq(target) * 0.5f)
+            EntityAlive other = Revenge() ?? FindTarget();
+            if (other != null && other != target && theEntity.GetDistanceSq(other) < theEntity.GetDistanceSq(target) * 0.5f)
             {
+                switchTo = other;
+                dropReason = $"switching to {NpcDebug.Name(other)}";
                 return false;
             }
         }
@@ -312,24 +359,30 @@ public class EAICgFactionTarget : EAITarget
 }
 
 /// <summary>
-/// Ranged NPCs shoot at a visible attack target within range, whatever the height difference.
-/// Vanilla's approach task only attacks targets roughly level with the attacker, which would
-/// make players on walls and roofs safe. Out of range or out of sight, the approach task takes
-/// over and closes in.
+/// Ranged NPCs shoot at a visible attack target within their gun's range, whatever the height
+/// difference. Vanilla's approach task only attacks targets roughly level with the attacker,
+/// which would make players on walls and roofs safe. Out of range or out of sight, the approach
+/// task takes over and closes in.
 ///
-/// While shooting they keep facing the target and take short steps: closer when far, sideways
-/// at mid range, back when close. Sentries hold still. Nobody fires through a friend.
+/// They aim the gun, fire single shots or bursts at the gun's own rate (<see cref="NpcGun"/>),
+/// and reload when the magazine runs dry. Meanwhile they keep facing the target and take steps:
+/// closer when far, sideways at mid range, back when close. Sentries hold still. Nobody fires
+/// through a friend.
 /// </summary>
 [Preserve]
 public class EAICgShoot : EAIBase
 {
-    private const float Range = 40f;
     private static readonly List<Entity> nearby = new List<Entity>();
     private EntityAlive target;
-    private int attackTimeout;
+    private bool firing;
+    private int shotsLeft;
+    private float nextPull;
+    private float reloadUntil;
     private float stepYaw;
     private float stepUntil;
     private float restUntil;
+
+    private EntityCgNpc Npc => (EntityCgNpc)theEntity;
 
     public override void Init(EntityAlive _theEntity)
     {
@@ -344,27 +397,37 @@ public class EAICgShoot : EAIBase
         return CanShoot();
     }
 
-    public override bool Continue() => target == theEntity.GetAttackTarget() && CanShoot();
+    // Reloading behind cover is fine: keep at it rather than hand over to the approach task.
+    public override bool Continue() => target == theEntity.GetAttackTarget() && ((reloadUntil > 0f && target != null && target.IsAlive()) || CanShoot());
 
     // A fresh look every time rather than the AI's sight cache, which keeps a target "seen"
     // for a while after it ducks behind cover, so NPCs kept shooting at walls.
     private bool CanShoot()
     {
+        float range = Npc.Gun?.Range ?? 40f;
         return target != null && target.IsAlive()
             && theEntity.inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged
-            && theEntity.GetDistanceSq(target) <= Range * Range
+            && theEntity.GetDistanceSq(target) <= range * range
             && theEntity.CanEntityBeSeen(target, false);
     }
 
     public override void Start()
     {
-        NpcSkill skill = ((EntityCgNpc)theEntity).Skill;
-        NpcDebug.Log(theEntity, $"({skill.Name}) stands to shoot at {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away");
-        attackTimeout = (int)(skill.Reaction * 20f);
+        NpcSkill skill = Npc.Skill;
+        NpcDebug.Log(theEntity, $"({skill.Name}) shoots at {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away");
+        if (!Npc.GunLoaded)
+        {
+            Npc.GunLoaded = true;
+            Magazine = MagazineSize;
+        }
+
+        firing = false;
+        nextPull = Time.time + skill.Reaction;
         stepUntil = 0f;
         restUntil = Time.time + skill.Reaction;
         theEntity.navigator?.clearPath();
         theEntity.moveHelper?.Stop();
+        theEntity.AimingGun = true;
     }
 
     public override void Update()
@@ -380,17 +443,99 @@ public class EAICgShoot : EAIBase
         }
 
         Step();
-        if (--attackTimeout <= 0 && !friendInTheWay && theEntity.Attack(_isReleased: false))
-        {
-            attackTimeout = (int)(theEntity.GetAttackTimeoutTicks() * ((EntityCgNpc)theEntity).Skill.FireDelay);
-            theEntity.Attack(_isReleased: true);
-        }
+        Shoot(friendInTheWay);
     }
 
     public override void Reset()
     {
+        Release();
+        theEntity.AimingGun = false;
         theEntity.SetLookPosition(Vector3.zero);
         theEntity.SetMoveForward(0f);
+    }
+
+    private int Magazine
+    {
+        get => theEntity.inventory.holdingItemItemValue.Meta;
+        set => theEntity.inventory.holdingItemItemValue.Meta = value;
+    }
+
+    private int MagazineSize
+    {
+        get
+        {
+            ItemActionRanged gun = (ItemActionRanged)theEntity.inventory.holdingItem.Actions[0];
+            return Mathf.Max(1, (int)EffectManager.GetValue(PassiveEffects.MagazineSize, theEntity.inventory.holdingItemItemValue, gun.BulletsPerMagazine, theEntity));
+        }
+    }
+
+    // Pull the trigger for a shot or a burst, then pause. The gun itself keeps to its fire
+    // rate, so a pull only counts once a round has actually left the magazine.
+    private void Shoot(bool friendInTheWay)
+    {
+        NpcGun gun = Npc.Gun ?? NpcGun.Pistol;
+        float now = Time.time;
+        if (reloadUntil > 0f)
+        {
+            if (now >= reloadUntil)
+            {
+                reloadUntil = 0f;
+                Magazine = MagazineSize;
+                theEntity.OnReloadEnd();
+            }
+
+            return;
+        }
+
+        if (Magazine <= 0)
+        {
+            Release();
+            reloadUntil = now + gun.ReloadSeconds * Npc.Skill.Slowness;
+            theEntity.OnReloadStart();
+            NpcDebug.Log(theEntity, $"reloads its {gun.Item}");
+            return;
+        }
+
+        if (!firing)
+        {
+            if (now >= nextPull && !friendInTheWay)
+            {
+                firing = true;
+                shotsLeft = UnityEngine.Random.Range(gun.BurstMin, gun.BurstMax + 1);
+            }
+
+            return;
+        }
+
+        if (friendInTheWay)
+        {
+            Release();
+            nextPull = now + 0.3f;
+            return;
+        }
+
+        int before = Magazine;
+        theEntity.Attack(_isReleased: false);
+        if (gun.BurstMax == 1)
+        {
+            theEntity.Attack(_isReleased: true);
+        }
+
+        shotsLeft -= before - Magazine;
+        if (shotsLeft <= 0)
+        {
+            Release();
+            nextPull = now + gun.Pause * Npc.Skill.Slowness * UnityEngine.Random.Range(0.8f, 1.3f);
+        }
+    }
+
+    private void Release()
+    {
+        if (firing)
+        {
+            firing = false;
+            theEntity.Attack(_isReleased: true);
+        }
     }
 
     // The move helper is idle while shooting, so the step is set directly. Its direction is
@@ -405,7 +550,7 @@ public class EAICgShoot : EAIBase
         float now = Time.time;
         if (now < stepUntil && SafeGround(Ahead(1f)))
         {
-            theEntity.SetMoveForwardWithModifiers(theEntity.GetMoveSpeed(), 1f, Mathf.DeltaAngle(theEntity.rotation.y, stepYaw), false);
+            theEntity.SetMoveForwardWithModifiers(theEntity.GetMoveSpeed() * 0.7f, 1f, Mathf.DeltaAngle(theEntity.rotation.y, stepYaw), false);
             return;
         }
 
@@ -422,9 +567,9 @@ public class EAICgShoot : EAIBase
             : distance < 8f ? 180f + UnityEngine.Random.Range(-40f, 40f)
             : (UnityEngine.Random.value < 0.5f ? -90f : 90f) + UnityEngine.Random.Range(-25f, 25f);
         stepYaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg + off;
-        if (SafeGround(Ahead(1f)) && SafeGround(Ahead(2f)))
+        if (SafeGround(Ahead(1f)) && SafeGround(Ahead(2.5f)))
         {
-            stepUntil = now + UnityEngine.Random.Range(0.8f, 1.6f);
+            stepUntil = now + UnityEngine.Random.Range(1.5f, 3f);
             restUntil = stepUntil + UnityEngine.Random.Range(1f, 2.5f);
         }
         else

@@ -49,9 +49,15 @@ namespace ContestedGround
                 }
             }
 
-            foreach (string item in new[] { SpecialZombies.SampleItem, "cgNpcPistol", "cgNpcRifle", "cgNpcClub", "cgMeleeHandTank", "cgMeleeHandSpitter", "cgMeleeHandSnatcher", "cgProjectileAcid" })
+            foreach (string item in new[] { SpecialZombies.SampleItem, "cgNpcClub", "cgMeleeHandTank", "cgMeleeHandSpitter", "cgMeleeHandSnatcher", "cgProjectileAcid" })
             {
                 Check(!ItemClass.GetItem(item).IsEmpty(), $"item {item}");
+            }
+
+            foreach (NpcGun gun in NpcGun.All)
+            {
+                ItemClass gunClass = ItemClass.GetItemClass(gun.Item);
+                Check(gunClass?.Actions[0] is ItemActionRanged, $"NPC gun {gun.Item} is a ranged item");
             }
 
             foreach (string block in new[] { "concreteShapes:cube", "steelShapes:cube" })
