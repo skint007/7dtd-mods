@@ -245,6 +245,26 @@ public class EntityCgNpc : EntitySurvivor
 }
 
 /// <summary>
+/// Vanilla's gun code asks a drone in the line of fire whether the shooter is its owner's ally,
+/// passing the shooter as a player. For our NPCs that's null, which the drone dereferences.
+/// Nobody is a drone's ally without being a player.
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(EntityDrone), nameof(EntityDrone.isAlly))]
+internal static class DroneAllyNullShooter
+{
+    private static bool Prefix(EntityAlive _target, ref bool __result)
+    {
+        if (_target == null)
+        {
+            __result = false;
+            return false;
+        }
+
+        return true;
+    }
+}
+
+/// <summary>
 /// Targets the nearest enemy of the NPC's faction that it can see: zombies, hostile animals,
 /// NPCs of rival factions, and players who are Hostile with the faction or belong to a rival.
 /// Neutral wanderers only fight zombies and animals.

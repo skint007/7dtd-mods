@@ -80,6 +80,9 @@ namespace ContestedGround
             huntCooldowns.Clear();
         }
 
+        /// <summary>Whether the NPC is one of the base's guards, sentries included.</summary>
+        internal static bool IsGuardOf(int entityId, FactionBase b) => groups.Any(g => g.Kind == Kind.Guard && g.Base == b && g.Members.Contains(entityId));
+
         internal static bool IsHunted(int playerId) => groups.Any(g => g.Kind == Kind.Hunt && g.Target == playerId);
 
         /// <summary>Number of NPCs this spawner has alive, for the status command.</summary>

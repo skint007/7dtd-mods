@@ -53,7 +53,8 @@ namespace ContestedGround
             }
         }
 
-        internal static void Save(Territory territory)
+        /// <summary>Writes the bases. Returns false if the save failed.</summary>
+        internal static bool Save(Territory territory)
         {
             string path = Path;
             try
@@ -93,10 +94,13 @@ namespace ContestedGround
                 {
                     File.Move(temp, path);
                 }
+
+                return true;
             }
             catch (Exception ex)
             {
                 Debug.LogError($"[ContestedGround] Couldn't save {path}: {ex.Message}");
+                return false;
             }
         }
 

@@ -166,7 +166,9 @@ namespace ContestedGround
         /// <summary>
         /// "Talk to the trader" quest steps take the first NPC within 50 m as the trader and read
         /// its trader info. Our NPCs have none, so one standing nearer than the trader threw and
-        /// broke the starter quest. Same search, skipping NPCs without trader info.
+        /// broke the starter quest. Same search, skipping NPCs without trader info, and traders
+        /// who won't talk to this player (their base fell or is Hostile with them). With none
+        /// left, the step takes any trader, so a new player near a Bandit base isn't stuck.
         /// </summary>
         [HarmonyPatch(typeof(ObjectiveInteractWithNPC), nameof(ObjectiveInteractWithNPC.AddHooks))]
         private static class TraderOnlyQuestGiver
@@ -182,7 +184,7 @@ namespace ContestedGround
                 Quest quest = __instance.OwnerQuest;
                 foreach (Entity entity in GameManager.Instance.World.GetEntitiesInBounds(null, new Bounds(quest.Position, new Vector3(50f, 50f, 50f))))
                 {
-                    if (entity is EntityNPC npc && npc.NPCInfo != null)
+                    if (entity is EntityNPC npc && npc.NPCInfo != null && !Traders.WontDeal(GameManager.Instance.World.GetPrimaryPlayer(), npc))
                     {
                         quest.SetPositionData(Quest.PositionDataTypes.QuestGiver, npc.position);
                         quest.QuestGiverID = npc.entityId;

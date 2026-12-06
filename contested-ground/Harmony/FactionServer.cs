@@ -136,10 +136,10 @@ namespace ContestedGround
             if (now >= nextSave)
             {
                 nextSave = now + SaveSeconds;
+                // A failed save stays dirty and is tried again next time.
                 if (dirty)
                 {
-                    dirty = false;
-                    TerritoryStore.Save(Territory);
+                    dirty = !TerritoryStore.Save(Territory);
                 }
             }
         }

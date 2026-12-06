@@ -10,8 +10,9 @@ namespace ContestedGround
     /// and one held by the faction they belong to. Everyone else's bases stay protected.
     ///
     /// Vanilla asks "is this spot in a trader area?" without saying who's asking, so the player
-    /// is taken from what they're doing: using the item in their hand, a projectile they fired
-    /// landing, or setting off an explosion. Zombies, NPCs and everything else still see the
+    /// is taken from what they're doing: using the item in their hand, a hit landing (melee
+    /// swings and projectiles land after the hand action is over), picking up or placing a
+    /// block, or setting off an explosion. Zombies, NPCs and everything else still see the
     /// protection.
     /// </summary>
     internal static class OutpostProtection
@@ -92,6 +93,35 @@ namespace ContestedGround
         private static class ProjectileHit
         {
             private static void Prefix(ProjectileMoveScript __instance, out EntityPlayer __state) => Begin(__instance.firingEntity, out __state);
+
+            private static void Finalizer(EntityPlayer __state) => actor = __state;
+        }
+
+        // Every melee swing, bullet and arrow ends here, often after the hand action is over.
+        [HarmonyPatch(typeof(ItemActionAttack), nameof(ItemActionAttack.Hit))]
+        private static class AttackHit
+        {
+            private static void Prefix(int _attackerEntityId, out EntityPlayer __state) =>
+                Begin(GameManager.Instance.World?.GetEntity(_attackerEntityId), out __state);
+
+            private static void Finalizer(EntityPlayer __state) => actor = __state;
+        }
+
+        // Without player data these keep the player from the hand action around them.
+        [HarmonyPatch(typeof(World), nameof(World.CanPickupBlockAt))]
+        private static class PickupBlock
+        {
+            private static void Prefix(World __instance, PersistentPlayerData lpRelative, out EntityPlayer __state) =>
+                Begin((lpRelative != null ? __instance.GetEntity(lpRelative.EntityId) : null) ?? actor, out __state);
+
+            private static void Finalizer(EntityPlayer __state) => actor = __state;
+        }
+
+        [HarmonyPatch(typeof(World), nameof(World.CanPlaceBlockAt))]
+        private static class PlaceBlock
+        {
+            private static void Prefix(World __instance, PersistentPlayerData lpRelative, out EntityPlayer __state) =>
+                Begin((lpRelative != null ? __instance.GetEntity(lpRelative.EntityId) : null) ?? actor, out __state);
 
             private static void Finalizer(EntityPlayer __state) => actor = __state;
         }

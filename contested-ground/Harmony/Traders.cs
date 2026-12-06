@@ -33,6 +33,16 @@ namespace ContestedGround
 
         private static BaseView? BaseOf(Entity trader) => trader != null ? ClientTerritory.At(trader.position, 10f) : null;
 
+        /// <summary>
+        /// Client: whether this trader will turn the player away, as the server decides in
+        /// GatePatch: the base has fallen or its faction is Hostile with them.
+        /// </summary>
+        internal static bool WontDeal(EntityPlayer player, Entity trader)
+        {
+            BaseView? b = BaseOf(trader);
+            return b != null && player != null && (b.Value.Owner == null || Standing.RankWith(player, b.Value.Owner) == Rank.Hostile);
+        }
+
         // Server: decide whether a player may talk to or trade with this trader.
         [HarmonyPatch(typeof(EntityTrader), nameof(EntityTrader.OnLockRequestServer))]
         private static class GatePatch
