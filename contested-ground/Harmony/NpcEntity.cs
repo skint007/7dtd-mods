@@ -450,7 +450,8 @@ public class EAICgShoot : EAIBase
         int layer = theEntity.GetModelLayer();
         theEntity.SetModelLayer(2);
         bool open = false;
-        if (Voxel.Raycast(theEntity.world, ray, line.magnitude + 0.5f, -1612492829, 64, 0f))
+        // The masks bullets use (ItemActionRanged): sight passes some blocks bullets don't.
+        if (Voxel.Raycast(theEntity.world, ray, line.magnitude + 0.5f, -538751005, 8, 0f))
         {
             WorldRayHitInfo hit = Voxel.voxelRayHitInfo;
             Transform root = hit.tag.StartsWith("E_BP_") ? GameUtils.GetHitRootTransform(hit.tag, hit.transform) : hit.transform;
@@ -671,6 +672,60 @@ public class EAICgShoot : EAIBase
 
         nearby.Clear();
         return blocked;
+    }
+}
+
+/// <summary>
+/// Gunners go after a target they can't shoot: out of sight or out of range, they run toward
+/// it until EAICgShoot has a clear shot again. Vanilla's approach task is made for melee and
+/// counts anyone within the gun's range as already reached, so gunners stood waiting behind
+/// walls.
+/// </summary>
+[Preserve]
+public class EAICgChase : EAIBase
+{
+    private EntityAlive target;
+    private int repathTicks;
+
+    public override void Init(EntityAlive _theEntity)
+    {
+        base.Init(_theEntity);
+        MutexBits = 3;
+        executeDelay = 0.2f;
+    }
+
+    public override bool CanExecute()
+    {
+        target = theEntity.GetAttackTarget();
+        return target != null && target.IsAlive() && theEntity.inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged;
+    }
+
+    public override bool Continue() => target == theEntity.GetAttackTarget() && target.IsAlive();
+
+    public override void Start()
+    {
+        repathTicks = 0;
+        NpcDebug.Log(theEntity, $"chases {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away");
+    }
+
+    // A fresh path every 1.5 seconds as the target moves, sooner if the last one ran out.
+    public override void Update()
+    {
+        if (theEntity.navigator.noPathAndNotPlanningOne())
+        {
+            repathTicks = Mathf.Min(repathTicks, 5);
+        }
+
+        if (--repathTicks <= 0)
+        {
+            repathTicks = 30;
+            theEntity.FindPath(target.position, theEntity.GetMoveSpeedAggro(), false, this);
+        }
+    }
+
+    public override void Reset()
+    {
+        theEntity.moveHelper.Stop();
     }
 }
 

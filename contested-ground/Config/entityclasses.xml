@@ -68,8 +68,9 @@
       <property name="SoundJump" value="player1Jump"/>
       <property name="SoundLandSoft" value="player1LandSoft"/>
       <property name="SoundLandHard" value="player1LandHard"/>
-      <!-- CgShoot only runs for NPCs holding a gun: stand and shoot at any height. CgPatrol walks
-           them around the post the spawner gave them when there's nothing to fight. -->
+      <!-- CgShoot only runs for NPCs holding a gun: shoot at any height. Gunners swap the
+           approach task for CgChase. CgPatrol walks them around the post the spawner gave them
+           when there's nothing to fight. -->
       <property name="AITask-1" value="CgShoot, ContestedGround"/>
       <property name="AITask-2" value="ApproachAndAttackTarget" data="class=EntityZombie,0,EntityEnemyAnimal,0,EntityPlayer,0,EntityNPC,0"/>
       <property name="AITask-3" value="CgPatrol, ContestedGround"/>
@@ -92,6 +93,7 @@
       <property name="HandItem" value="cgNpcPistol"/>
       <property name="AttackTimeoutDay" value="0.6"/>
       <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="180"/>
       </effect_group>
@@ -101,6 +103,7 @@
       <property name="HandItem" value="cgNpcRifle"/>
       <property name="AttackTimeoutDay" value="0.8"/>
       <property name="AttackTimeoutNight" value="0.8"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
       <property name="ExperienceGain" value="1200"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="600"/>
@@ -144,6 +147,7 @@
       <property name="HandItem" value="cgNpcPistol"/>
       <property name="AttackTimeoutDay" value="0.6"/>
       <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="180"/>
       </effect_group>
@@ -153,6 +157,7 @@
       <property name="HandItem" value="cgNpcRifle"/>
       <property name="AttackTimeoutDay" value="0.8"/>
       <property name="AttackTimeoutNight" value="0.8"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
       <property name="ExperienceGain" value="1200"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="600"/>
@@ -196,6 +201,7 @@
       <property name="HandItem" value="cgNpcPistol"/>
       <property name="AttackTimeoutDay" value="0.6"/>
       <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="180"/>
       </effect_group>
@@ -205,6 +211,7 @@
       <property name="HandItem" value="cgNpcRifle"/>
       <property name="AttackTimeoutDay" value="0.8"/>
       <property name="AttackTimeoutNight" value="0.8"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
       <property name="ExperienceGain" value="1200"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="600"/>
@@ -248,6 +255,7 @@
       <property name="HandItem" value="cgNpcPistol"/>
       <property name="AttackTimeoutDay" value="0.6"/>
       <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="180"/>
       </effect_group>
@@ -257,6 +265,7 @@
       <property name="HandItem" value="cgNpcRifle"/>
       <property name="AttackTimeoutDay" value="0.8"/>
       <property name="AttackTimeoutNight" value="0.8"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
       <property name="ExperienceGain" value="1200"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="600"/>
@@ -300,6 +309,7 @@
       <property name="HandItem" value="cgNpcPistol"/>
       <property name="AttackTimeoutDay" value="0.6"/>
       <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
       <effect_group name="Base Effects">
         <passive_effect name="HealthMax" operation="base_set" value="180"/>
       </effect_group>

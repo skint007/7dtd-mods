@@ -152,6 +152,9 @@ namespace ContestedGround
                     case "CgPatrol, ContestedGround":
                         __result = typeof(EAICgPatrol);
                         return false;
+                    case "CgChase, ContestedGround":
+                        __result = typeof(EAICgChase);
+                        return false;
                     default:
                         return true;
                 }

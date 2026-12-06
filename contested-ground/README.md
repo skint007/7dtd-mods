@@ -147,7 +147,8 @@ seen or not, and its friends nearby join in. Guards walk around their base,
 raiders run to their target, and hunters search their way toward you. NPCs walk
 and run slower than a player, and open unlocked doors. Gunners shoot at targets
 they can see within their gun's range, including players on walls and roofs, and
-stop once you're behind cover. Only your head showing over a wall? They aim for it. While shooting they step closer, sideways, or back,
+stop once you're behind cover. Only your head showing over a wall? They aim for it.
+Out of sight or out of range, they run after you until they have a shot again. While shooting they step closer, sideways, or back,
 except sentries, who hold their pillar. They don't shoot through their friends
 and can't hurt them.
 
