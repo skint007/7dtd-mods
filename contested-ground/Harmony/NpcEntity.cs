@@ -35,6 +35,9 @@ public class EntityCgNpc : EntitySurvivor
     internal bool Rush;
     internal bool Search;
 
+    /// <summary>Server: only the target's head shows past cover, so shots go there.</summary>
+    internal bool AimAtHead;
+
     /// <summary>The NPC's faction, or null for neutral wanderers.</summary>
     internal CgFaction Faction
     {
@@ -177,7 +180,7 @@ public class EntityCgNpc : EntitySurvivor
     public override Vector3 GetLookVector()
     {
         EntityAlive target = GetAttackTarget();
-        return target != null ? target.getChestPosition() - getHeadPosition() : base.GetLookVector();
+        return target != null ? (AimAtHead ? target.getHeadPosition() : target.getChestPosition()) - getHeadPosition() : base.GetLookVector();
     }
 
     // Guns fire along this ray, aimed at a spot near the target's chest: within the NPC's
@@ -420,15 +423,42 @@ public class EAICgShoot : EAIBase
     // Reloading behind cover is fine: keep at it rather than hand over to the approach task.
     public override bool Continue() => target == theEntity.GetAttackTarget() && ((reloadUntil > 0f && target != null && target.IsAlive()) || CanShoot());
 
-    // A fresh look every time rather than the AI's sight cache, which keeps a target "seen"
-    // for a while after it ducks behind cover, so NPCs kept shooting at walls.
+    // A fresh look every time along the line the shot takes, to the chest or else the head.
+    // The AI's sight cache keeps a target "seen" after it ducks behind cover, and vanilla's
+    // eye-to-eye check passes over a waist-high wall that stops every chest shot.
     private bool CanShoot()
     {
         float range = Npc.Gun?.Range ?? 40f;
-        return target != null && target.IsAlive()
-            && theEntity.inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged
-            && theEntity.GetDistanceSq(target) <= range * range
-            && theEntity.CanEntityBeSeen(target, false);
+        if (target == null || !target.IsAlive()
+            || !(theEntity.inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged)
+            || theEntity.GetDistanceSq(target) > range * range)
+        {
+            return false;
+        }
+
+        Npc.AimAtHead = !Open(target.getChestPosition());
+        return !Npc.AimAtHead || Open(target.getHeadPosition());
+    }
+
+    // Nothing between the NPC's eyes and the spot but the target itself or a friend, whom
+    // FriendInLine steps around.
+    private bool Open(Vector3 spot)
+    {
+        Vector3 from = theEntity.getHeadPosition();
+        Vector3 line = spot - from;
+        Ray ray = new Ray(from - line.normalized * 0.1f, line);
+        int layer = theEntity.GetModelLayer();
+        theEntity.SetModelLayer(2);
+        bool open = false;
+        if (Voxel.Raycast(theEntity.world, ray, line.magnitude + 0.5f, -1612492829, 64, 0f))
+        {
+            WorldRayHitInfo hit = Voxel.voxelRayHitInfo;
+            Transform root = hit.tag.StartsWith("E_BP_") ? GameUtils.GetHitRootTransform(hit.tag, hit.transform) : hit.transform;
+            open = root != null && (root == target.transform || Npc.IsFriend(root.GetComponent<EntityCgNpc>()));
+        }
+
+        theEntity.SetModelLayer(layer);
+        return open;
     }
 
     public override void Start()
@@ -451,7 +481,7 @@ public class EAICgShoot : EAIBase
 
     public override void Update()
     {
-        Vector3 aim = target.getChestPosition();
+        Vector3 aim = Npc.AimAtHead ? target.getHeadPosition() : target.getChestPosition();
         theEntity.SetLookPosition(aim);
         theEntity.RotateTo(aim.x, aim.y, aim.z, 30f, 30f);
         bool friendInTheWay = FriendInLine(aim);
@@ -468,6 +498,7 @@ public class EAICgShoot : EAIBase
     public override void Reset()
     {
         Release();
+        Npc.AimAtHead = false;
         theEntity.SetLookPosition(Vector3.zero);
         theEntity.SetMoveForward(0f);
     }
