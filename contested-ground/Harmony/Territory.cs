@@ -206,8 +206,9 @@ namespace ContestedGround
                     continue;
                 }
 
+                // A fallen base near a player is left to players to claim, so raids look past it.
                 FactionBase target = Bases
-                    .Where(t => t != attacker && (t.Owner == null || attacker.Owner.IsRivalOf(t.Owner)))
+                    .Where(t => t != attacker && (t.Owner == null ? !t.Live : attacker.Owner.IsRivalOf(t.Owner)))
                     .Where(t => t.DistanceTo(attacker.Center) <= RaidRange)
                     .OrderBy(t => t.DistanceTo(attacker.Center))
                     .FirstOrDefault();

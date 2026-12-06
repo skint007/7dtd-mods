@@ -214,9 +214,12 @@ namespace ContestedGround
                     continue;
                 }
 
-                if (b.Contains(zombie.position, 4f))
+                // The game can hand back a lesser zombie for a special (the Max Enemy Type
+                // setting), which drains nothing.
+                int kind = KindOf(zombie);
+                if (kind >= 0 && b.Contains(zombie.position, 4f))
                 {
-                    FactionServer.AddStrength(b, -kinds[KindOf(zombie)].drain);
+                    FactionServer.AddStrength(b, -kinds[kind].drain);
                 }
                 else if (zombie.GetAttackTarget() == null)
                 {

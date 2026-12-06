@@ -10,12 +10,14 @@ namespace ContestedGround
     /// and one held by the faction they belong to. Everyone else's bases stay protected.
     ///
     /// Vanilla asks "is this spot in a trader area?" without saying who's asking, so the player
-    /// is taken from what they're doing: using the item in their hand, or setting off an
-    /// explosion. Zombies, NPCs and everything else still see the protection.
+    /// is taken from what they're doing: using the item in their hand, a projectile they fired
+    /// landing, or setting off an explosion. Zombies, NPCs and everything else still see the
+    /// protection.
     /// </summary>
     internal static class OutpostProtection
     {
-        private const float Margin = 35f;
+        // Vanilla protects the compound's rectangle plus a few blocks around it.
+        private const float Pad = 8f;
 
         [System.ThreadStatic]
         private static EntityPlayer actor;
@@ -28,29 +30,32 @@ namespace ContestedGround
                 return false;
             }
 
-            // Bases are looked up as circles but vanilla protects the prefab's rectangle and a
-            // strip around it. The margin covers the corners; bases are far enough apart that the
-            // nearest one is still the right one.
-            Faction owner;
+            // The compound whose square (plus the strip around it) holds the spot, nearest first.
+            Faction owner = null;
+            float best = float.MaxValue;
+            void Consider(Vector3 center, float radius, Faction o)
+            {
+                float dx = Mathf.Abs(center.x - pos.x);
+                float dz = Mathf.Abs(center.z - pos.z);
+                if (dx <= radius + Pad && dz <= radius + Pad && dx * dx + dz * dz < best)
+                {
+                    best = dx * dx + dz * dz;
+                    owner = o;
+                }
+            }
+
             if (FactionServer.Running)
             {
-                FactionBase b = FactionServer.Territory.At(pos, Margin);
-                if (b == null)
-                {
-                    return false;
-                }
-
-                owner = b.Owner;
+                FactionServer.Territory.Bases.ForEach(b => Consider(b.Center, b.Radius, b.Owner));
             }
             else
             {
-                BaseView? b = ClientTerritory.At(pos, Margin);
-                if (b == null)
-                {
-                    return false;
-                }
+                ClientTerritory.Bases.ForEach(b => Consider(b.Center, b.Radius, b.Owner));
+            }
 
-                owner = b.Value.Owner;
+            if (best == float.MaxValue)
+            {
+                return false;
             }
 
             return owner == null || Standing.MemberOf(player) == owner || Standing.RankWith(player, owner) == Rank.Hostile;
@@ -76,6 +81,15 @@ namespace ContestedGround
         private static class HandUpdate
         {
             private static void Prefix(Hand __instance, out EntityPlayer __state) => Begin(__instance.entity, out __state);
+
+            private static void Finalizer(EntityPlayer __state) => actor = __state;
+        }
+
+        // Arrows and bolts hit on a later physics tick, after the bow's hand action is over.
+        [HarmonyPatch(typeof(ProjectileMoveScript), nameof(ProjectileMoveScript.checkCollision))]
+        private static class ProjectileHit
+        {
+            private static void Prefix(ProjectileMoveScript __instance, out EntityPlayer __state) => Begin(__instance.firingEntity, out __state);
 
             private static void Finalizer(EntityPlayer __state) => actor = __state;
         }

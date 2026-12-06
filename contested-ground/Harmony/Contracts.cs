@@ -67,6 +67,7 @@ namespace ContestedGround
         internal static void Clear()
         {
             targets.Clear();
+            jailers.Clear();
             scouting.Clear();
         }
 
@@ -244,6 +245,24 @@ namespace ContestedGround
 
             nextUpdate = now + UpdateSeconds;
             World world = GameManager.Instance.World;
+
+            // A player who left takes their contract's NPCs with them; the contract itself is
+            // in their cvars and spawns new ones when they come back.
+            foreach (int gone in targets.Keys.Concat(jailers.Keys).Distinct().Where(id => !(world.GetEntity(id) is EntityPlayer)).ToList())
+            {
+                if (targets.TryGetValue(gone, out int id))
+                {
+                    targets.Remove(gone);
+                    Despawn(id);
+                }
+
+                if (jailers.TryGetValue(gone, out List<int> ids))
+                {
+                    jailers.Remove(gone);
+                    ids.ForEach(Despawn);
+                }
+            }
+
             foreach (EntityPlayer player in world.Players.list.ToList())
             {
                 ContractType type = TypeOf(player);
@@ -284,7 +303,13 @@ namespace ContestedGround
                         UpdateIntel(player, target, giver, distance);
                         break;
                     case ContractType.Assassinate:
-                        if (distance <= SpawnRange)
+                        // Fallen before the officer turned up: there's nobody left to kill.
+                        if (target.Owner == null && !(targets.TryGetValue(player.entityId, out int officer) && world.GetEntity(officer) is EntityAlive alive && alive.IsAlive()))
+                        {
+                            End(player);
+                            Standing.Notify(player, "Your contract was called off: the target base fell.");
+                        }
+                        else if (distance <= SpawnRange)
                         {
                             EnsureTarget(player, target, target.Owner, NpcRole.Officer, "The officer is somewhere in the base.");
                         }
