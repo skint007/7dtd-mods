@@ -95,6 +95,9 @@ namespace ContestedGround
         /// <summary>The base the NPC guards (sentries included), or null.</summary>
         internal static FactionBase GuardedBy(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Guard && g.Members.Contains(entityId))?.Base;
 
+        /// <summary>The player a hunter's squad is after, or -1 if it isn't hunting.</summary>
+        internal static int HuntOf(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Hunt && g.Members.Contains(entityId))?.Target ?? -1;
+
         internal static bool IsHunted(int playerId) => groups.Any(g => g.Kind == Kind.Hunt && g.Target == playerId);
 
         /// <summary>Number of NPCs this spawner has alive, for the status command.</summary>

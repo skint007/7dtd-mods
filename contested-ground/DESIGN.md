@@ -75,6 +75,7 @@ one.
 | NPCs and their AI | NpcEntity.cs, Npcs.cs | Server |
 | NPC bodies and outfits | NpcModel.cs, NpcLooks.cs | Everywhere, same result |
 | Guards, patrols, raids, hunts | NpcSpawner.cs | Server |
+| NPC voices | NpcVoices.cs, Config/sounds.xml and Voices/ (both from Harmony/VoiceGen) | Server picks the line, clients play it |
 | Kills to standing and strength | KillRewards.cs | Server |
 | Claiming fallen bases | Claims.cs | Server |
 | Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
@@ -108,10 +109,6 @@ one.
 
 ## Later
 
-- **Voice lines** generated with ElevenLabs, like Common Sense: NPCs yell "Tank!",
-  "Screamer!", "Spitter!" when they spot a special. Needs an ElevenLabs key and the
-  recorded lines; the trigger point is `EAICgFactionTarget` picking a special as its
-  target.
 - **Hiring NPCs** and managing their loadouts (weapons and armor). Vanilla has no
   follower system for human NPCs; the drone's owner/follow/stay pattern
   (`EntityDrone`) is the model to copy. NPC armor already comes from their equipment,
