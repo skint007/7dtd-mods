@@ -414,7 +414,7 @@ Checked on a headless v3.4 dedicated server:
   like its placement, matches the world block for block and paint for paint at
   rotations 0 to 3. Broken blocks came back over two rounds (5, then 1),
   with their paint, a broken-down window and a broken-open gun safe were swapped
-  back, a 2x2 ceiling light came back whole, dented asphalt was filled back in, and the chest lost exactly the hammer cost. A block put in a
+  back, a 2x2 ceiling light came back whole with its light settings, dented asphalt was filled back in, and the chest lost exactly the hammer cost. A block put in a
   gap was left alone, and nothing was built where an NPC stood. Repairs paused
   for a raid and a fallen base.
 

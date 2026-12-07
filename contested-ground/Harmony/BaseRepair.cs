@@ -84,6 +84,9 @@ namespace ContestedGround
         /// <summary>The prefab's block at an offset from the base's corner, air outside it.</summary>
         internal BlockValue At(Vector3i offset) => prefab.GetBlock(offset.x, offset.y, offset.z);
 
+        /// <summary>The settings the prefab saves for the block at an offset (a light's, a sign's), or null.</summary>
+        internal TileEntity Settings(Vector3i offset) => prefab.GetTileEntity(offset);
+
         /// <summary>The base's layout, or null if its prefab can't be read or doesn't fit the placed copy.</summary>
         internal static BaseLayout For(FactionBase b)
         {
@@ -237,6 +240,7 @@ namespace ContestedGround
             World world = GameManager.Instance.World;
             List<BlockChangeInfo> changes = new List<BlockChangeInfo>();
             List<Entity> entities = new List<Entity>();
+            List<Job> restored = new List<Job>();
             foreach (Job job in Look(b, layout, chest).Jobs)
             {
                 if (changes.Count >= max)
@@ -279,6 +283,11 @@ namespace ContestedGround
                     // As a player places it: terrain takes the prefab's density, other blocks air density,
                     // and decorations keep the cell's.
                     BlockChangeInfo change = new BlockChangeInfo(job.Pos, job.Cell.Block, block.shape.IsTerrain() ? job.Cell.Density : MarchingCubes.DensityAir, job.Cell.Paint);
+                    if (job.Fix == Fix.Restore)
+                    {
+                        restored.Add(job);
+                    }
+
                     change.bChangeDensity = !block.IsTerrainDecoration;
                     changes.Add(change);
                 }
@@ -289,6 +298,30 @@ namespace ContestedGround
                 // RemoveItems changes the stacks in place, which doesn't mark the chest for saving.
                 storage.SetModified();
                 GameManager.Instance.SetBlocksRPC(changes);
+                foreach (Job job in restored)
+                {
+                    // As world generation does (Prefab.CopyBlocksIntoChunkNoEntities). Only for a
+                    // block put back from nothing: a swapped one keeps its own, and its contents.
+                    // Lights only have one when the prefab gave them settings.
+                    if (!job.Cell.Block.Block.IsTileEntitySavedInPrefab() || !(layout.Settings(job.Cell.Offset) is TileEntity saved)
+                        || !(world.GetChunkSync(World.toChunkXZ(job.Pos.x), World.toChunkXZ(job.Pos.z)) is Chunk chunk))
+                    {
+                        continue;
+                    }
+
+                    TileEntity te = world.GetTileEntity(job.Pos);
+                    if (te == null)
+                    {
+                        te = saved.Clone();
+                        te.localChunkPos = World.toBlock(job.Pos);
+                        te.SetChunk(chunk);
+                        chunk.AddTileEntity(te);
+                    }
+
+                    te.CopyFrom(saved);
+                    te.localChunkPos = World.toBlock(job.Pos);
+                    te.SetModified();
+                }
             }
 
             return changes.Count;
@@ -397,9 +430,10 @@ namespace ContestedGround
         {
             BlockValue bv = job.Cell.Block;
             Block block = bv.Block;
-            // A little smaller than the cell, so feet resting on top of it don't count.
-            Vector3 size = Vector3.one * 0.9f;
-            Bounds bounds = new Bounds(job.Pos.ToVector3() + Vector3.one * 0.5f, size);
+            // The whole cell but its top face, so feet resting on top of it don't count.
+            Vector3 size = new Vector3(1f, 0.98f, 1f);
+            Vector3 middle = new Vector3(0.5f, 0.49f, 0.5f);
+            Bounds bounds = new Bounds(job.Pos.ToVector3() + middle, size);
             List<Vector3i> cells = new List<Vector3i> { job.Pos };
             if (block.isMultiBlock && job.Fix != Fix.Heal)
             {
@@ -414,7 +448,7 @@ namespace ContestedGround
                         return false;
                     }
 
-                    bounds.Encapsulate(new Bounds(cell.ToVector3() + Vector3.one * 0.5f, size));
+                    bounds.Encapsulate(new Bounds(cell.ToVector3() + middle, size));
                     cells.Add(cell);
                 }
             }

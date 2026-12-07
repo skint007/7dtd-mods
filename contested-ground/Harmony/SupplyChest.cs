@@ -40,8 +40,11 @@ namespace ContestedGround
         // How far from the quartermaster's spot to look for the chest.
         private const int Reach = 3;
 
-        // Player entity id -> the supply chest they have open.
-        private static readonly Dictionary<int, TEFeatureStorage> opened = new Dictionary<int, TEFeatureStorage>();
+        // Player entity id -> the supply chest they have open, and when they let go of it (infinity
+        // while they hold it). Their changes still count for a short while after: vanilla lets go
+        // of a lock whose player's connection stalled, and their last changes may still arrive.
+        private static readonly Dictionary<int, (TEFeatureStorage chest, float closed)> opened = new Dictionary<int, (TEFeatureStorage, float)>();
+        private const float LateSeconds = 30f;
         private static float nextPass;
 
         internal static void Clear()
@@ -272,7 +275,7 @@ namespace ContestedGround
             {
                 if (FactionServer.Running && __instance.Parent?.TeData?.Block is BlockCgSupplyChest)
                 {
-                    opened[_lockingPlayerID] = __instance;
+                    opened[_lockingPlayerID] = (__instance, float.PositiveInfinity);
                 }
             }
         }
@@ -294,8 +297,10 @@ namespace ContestedGround
                     return true;
                 }
 
+                // Late changes only while nobody else has opened it since.
                 return opened.TryGetValue(sender.entityId, out var open) && _world.GetTileEntity(__instance.teWorldPos) is TileEntityComposite te
-                    && te.GetFeature<TEFeatureStorage>() == open;
+                    && te.GetFeature<TEFeatureStorage>() == open.chest
+                    && (float.IsPositiveInfinity(open.closed) || (Time.time - open.closed < LateSeconds && !LockManager.Instance.IsLockedServer(open.chest)));
             }
         }
 
@@ -305,9 +310,9 @@ namespace ContestedGround
         {
             private static void Postfix(TEFeatureStorage __instance, int _unlockingPlayerId)
             {
-                if (opened.TryGetValue(_unlockingPlayerId, out TEFeatureStorage open) && open == __instance)
+                if (opened.TryGetValue(_unlockingPlayerId, out var open) && open.chest == __instance)
                 {
-                    opened.Remove(_unlockingPlayerId);
+                    opened[_unlockingPlayerId] = (__instance, Time.time);
                 }
             }
         }
