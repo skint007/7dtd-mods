@@ -83,12 +83,24 @@ public class EntityCgNpc : EntitySurvivor
         }
     }
 
+    // Sentries (server only): their base's round from tower to tower, and the point they're
+    // heading for or standing watch at. See EAICgWatch.
+    internal RoundPoint[] Round;
+    internal int RoundIndex;
+
     internal void SetPost(Vector3 position, float radius, bool rush, bool search = false)
     {
         Post = position;
         PostRadius = radius;
         Rush = rush;
         Search = search;
+    }
+
+    /// <summary>Puts a sentry on its base's round, at the point it starts from (or the first).</summary>
+    internal void SetRound(RoundPoint[] round, int start)
+    {
+        Round = round != null && round.Length > 0 ? round : null;
+        RoundIndex = Mathf.Max(0, start);
     }
 
     public override void CopyPropertiesFromEntityClass()
@@ -455,8 +467,8 @@ public class EAICgFactionTarget : EAITarget
         nearby.Clear();
     }
 
-    // Sentries keep watch all around, not just where they face: they're up on a pillar to
-    // spot what comes at the walls from any side.
+    // Sentries keep watch all around, not just where they face: they're up on the towers and
+    // catwalks to spot what comes at the walls from any side.
     private EntityAlive FindTarget()
     {
         CgFaction own = (theEntity as EntityCgNpc)?.Faction;
@@ -939,4 +951,170 @@ public class EAICgPatrol : EAIBase
         destination = new Vector3(x, height > 0 ? height : fallbackY, z);
         return height > 0 || b == null;
     }
+}
+
+/// <summary>
+/// Sentries walk their base's catwalk from tower to tower (<see cref="EntityCgNpc.Round"/>). At
+/// each tower they stop for 20 to 40 seconds and turn to look all around, then walk on. With a
+/// target this gives way and EAICgShoot holds them where they stand to fight; afterwards they
+/// carry on to the point they were heading for. A point they can't get to is skipped.
+/// </summary>
+[Preserve]
+public class EAICgWatch : EAIBase
+{
+    // Close enough to a point to count as there: the path ends near it, not on it.
+    private const float ArriveRange = 1.2f;
+    private const float WalkSeconds = 30f;
+    private const int MaxTries = 3;
+    // Size of the pathing grid asked for along each walk; points are at most 16 m apart.
+    private const int PathArea = 32;
+
+    private bool watching;
+    private float watchUntil;
+    private float nextTurn;
+    private float turnEvery;
+    private float nextArea;
+    private float walkTime;
+    private int tries;
+
+    public override void Init(EntityAlive _theEntity)
+    {
+        base.Init(_theEntity);
+        MutexBits = 1;
+        executeDelay = 0.5f;
+    }
+
+    private EntityCgNpc Npc => (EntityCgNpc)theEntity;
+
+    public override bool CanExecute() => theEntity is EntityCgNpc npc && npc.Round != null && Idle();
+
+    public override bool Continue() => Idle();
+
+    public override void Start()
+    {
+        watching = false;
+        tries = 0;
+        Head();
+    }
+
+    public override void Update()
+    {
+        EntityCgNpc npc = Npc;
+        float now = Time.time;
+        if (watching)
+        {
+            // Four quarter turns spread over the stop, so the sentry looks all the way round.
+            if (now >= nextTurn)
+            {
+                nextTurn = now + turnEvery;
+                float yaw = theEntity.rotation.y + 90f + UnityEngine.Random.Range(-10f, 10f);
+                theEntity.SeekYaw(yaw, 0f, 30f);
+                Vector3 ahead = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                theEntity.SetLookPosition(theEntity.getHeadPosition() + ahead * 20f + Vector3.down * 2f);
+            }
+
+            if (now >= watchUntil)
+            {
+                watching = false;
+                theEntity.SetLookPosition(Vector3.zero);
+                Next();
+            }
+
+            return;
+        }
+
+        walkTime += 0.05f;
+        Vector3 to = npc.Round[npc.RoundIndex].At - theEntity.position;
+        // Paths only exist on grids the game keeps around players and where AI asks for one,
+        // and an ask lasts 4 seconds: keep the way to the point covered while walking it.
+        if (now >= nextArea)
+        {
+            nextArea = now + 2f;
+            AstarManager.Instance?.AddLocationLine(theEntity.position, npc.Round[npc.RoundIndex].At, PathArea);
+        }
+
+        float flat = to.x * to.x + to.z * to.z;
+        bool noPath = theEntity.navigator.noPathAndNotPlanningOne();
+        // There, or the path ran out right beside a walk point. A tower stop needs the sentry on
+        // its deck, not on the stairs below it.
+        bool nearEnough = !npc.Round[npc.RoundIndex].Tower && noPath && flat <= 2.5f * 2.5f;
+        if (Mathf.Abs(to.y) < 1.5f && (flat <= ArriveRange * ArriveRange || nearEnough))
+        {
+            Arrive();
+        }
+        // A new path gets two seconds before it's judged: being blocked lingers from the last one,
+        // and the grid asked for in Head may still be building.
+        else if (walkTime > WalkSeconds || (walkTime > 2f && (theEntity.moveHelper.BlockedTime > 2f || noPath)))
+        {
+            // Stuck or out of path: try again, then give up on that point.
+            if (++tries >= MaxTries)
+            {
+                NpcDebug.Log(theEntity, $"can't reach round point {npc.RoundIndex} at {Where(npc.Round[npc.RoundIndex].At)}, {to.magnitude:0.0} m away: skips it");
+                Next();
+            }
+            else
+            {
+                Head();
+            }
+        }
+    }
+
+    public override void Reset()
+    {
+        Halt();
+        theEntity.SetLookPosition(Vector3.zero);
+    }
+
+    // Stops, and drops a path still being worked out, which would otherwise arrive later and
+    // walk the sentry off mid-fight or mid-watch.
+    private void Halt()
+    {
+        GamePath.PathFinderThread.Instance.RemovePathsFor(theEntity.entityId);
+        theEntity.moveHelper.Stop();
+    }
+
+    // Walk to the point the sentry is heading for.
+    private void Head()
+    {
+        EntityCgNpc npc = Npc;
+        walkTime = 0f;
+        RoundPoint point = npc.Round[npc.RoundIndex];
+        AstarManager.Instance?.AddLocationLine(theEntity.position, point.At, PathArea);
+        nextArea = Time.time + 2f;
+        theEntity.FindPath(point.At, theEntity.GetMoveSpeed(), false, this);
+        NpcDebug.Log(theEntity, $"walks to round point {npc.RoundIndex}/{npc.Round.Length}{(point.Tower ? " (tower)" : "")} at {Where(point.At)}, {Vector3.Distance(theEntity.position, point.At):0.0} m");
+    }
+
+    private void Arrive()
+    {
+        EntityCgNpc npc = Npc;
+        Halt();
+        if (npc.Round[npc.RoundIndex].Tower)
+        {
+            watching = true;
+            float stop = UnityEngine.Random.Range(20f, 40f);
+            watchUntil = Time.time + stop;
+            turnEvery = stop / 4f;
+            nextTurn = 0f;
+            NpcDebug.Log(theEntity, $"keeps watch at round point {npc.RoundIndex} for {watchUntil - Time.time:0} s");
+            return;
+        }
+
+        Next();
+    }
+
+    private void Next()
+    {
+        EntityCgNpc npc = Npc;
+        npc.RoundIndex = (npc.RoundIndex + 1) % npc.Round.Length;
+        tries = 0;
+        Head();
+    }
+
+    private bool Idle()
+    {
+        return theEntity.GetAttackTarget() == null && !theEntity.sleepingOrWakingUp && theEntity.bodyDamage.CurrentStun == EnumEntityStunType.None;
+    }
+
+    private static string Where(Vector3 p) => $"{p.x:0.0} {p.y:0} {p.z:0.0}";
 }

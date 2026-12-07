@@ -129,7 +129,7 @@
       <property name="AttackTimeoutNight" value="1.2"/>
       <property name="SightRange" value="65"/>
       <property name="AITask-1" value="CgShoot, ContestedGround"/>
-      <property name="AITask-2" value="Look"/>
+      <property name="AITask-2" value="CgWatch, ContestedGround"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
       <effect_group name="Base Effects">
@@ -184,7 +184,7 @@
       <property name="AttackTimeoutNight" value="1.2"/>
       <property name="SightRange" value="65"/>
       <property name="AITask-1" value="CgShoot, ContestedGround"/>
-      <property name="AITask-2" value="Look"/>
+      <property name="AITask-2" value="CgWatch, ContestedGround"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
       <effect_group name="Base Effects">
@@ -239,7 +239,7 @@
       <property name="AttackTimeoutNight" value="1.2"/>
       <property name="SightRange" value="65"/>
       <property name="AITask-1" value="CgShoot, ContestedGround"/>
-      <property name="AITask-2" value="Look"/>
+      <property name="AITask-2" value="CgWatch, ContestedGround"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
       <effect_group name="Base Effects">
@@ -294,7 +294,7 @@
       <property name="AttackTimeoutNight" value="1.2"/>
       <property name="SightRange" value="65"/>
       <property name="AITask-1" value="CgShoot, ContestedGround"/>
-      <property name="AITask-2" value="Look"/>
+      <property name="AITask-2" value="CgWatch, ContestedGround"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
       <effect_group name="Base Effects">

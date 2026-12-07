@@ -11,7 +11,8 @@ faction bases too, along with new special zombies.
 
 The mod adds five hand-built forts, and world generation places them like other
 POIs. Each one becomes a faction base. On a new save the bases are split between
-four factions in contiguous regions:
+four factions in contiguous regions, each grown from a tier 5 fort when the map
+has one per faction (see the base table below):
 
 | Faction | Allies | Rivals | You start at |
 | --- | --- | --- | --- |
@@ -27,13 +28,18 @@ day and night (see [Traders](#traders)).
 Bases only come from world generation, so play a new generated (RWG) world with
 the mod installed. Navezgane and the pregenerated maps have no bases.
 
-| Base | Size | Sentry towers |
-| --- | --- | --- |
-| Prison Fort | 100 x 100 | 4 corner towers on the wall walk |
-| School Fort | 63 x 86 | 4 towers on the roof walk |
-| Whiskey Outpost | 154 x 150 | 4 posts over the wall walk |
-| Pillbox | 25 x 25 | 4 corner towers |
-| Crack-a-Book HQ | 60 x 60 | 4 roof lookouts (downtown only) |
+| Base | Tier | Size | Sentry towers |
+| --- | --- | --- | --- |
+| Prison Fort | 5 | 100 x 100 | 4 corner towers on the wall walk |
+| Crack-a-Book HQ | 4 | 60 x 60 | 4 roof lookouts (downtown only) |
+| Whiskey Outpost | 3 | 154 x 150 | 4 posts over the wall walk |
+| School Fort | 2 | 63 x 86 | 4 towers on the roof walk |
+| Pillbox | 1 | 25 x 25 | 4 corner towers |
+
+The higher a base's tier, the more guards it has. World generation aims for 4 or
+5 prison forts, one per faction, though a map can end up with fewer. When there
+aren't enough to go round, the factions left over start from the highest-tier
+bases that remain.
 
 The forts are edited versions of community POIs from Nexus Mods: Prison Quarry
 (Tuax), Marrakesh Abandoned School (Hitman), Starship Troopers Whiskey Outpost,
@@ -75,8 +81,8 @@ top bar), or type `factions` in the console (F1). It shows:
 - Your standing with each faction, its allies and rivals, how many bases it holds,
   and what your rank means there (whether you can join, whether its NPCs shoot you).
 - Your contract: what to do, where, and the reward, with a button to abandon it.
-- Every base, nearest first, with its owner, strength, distance, and direction, and
-  whether it's under attack.
+- Every base, nearest first, with its owner, tier, strength, distance, and direction,
+  and whether it's under attack.
 
 The HUD in the top left shows the base or territory you're in and your rank there,
 your contract, and a warning when a hunt squad is after you.
@@ -126,8 +132,8 @@ Each base has a strength from 0 to 100.
   Bases regain strength and raid their rivals' bases, and a raided base can
   change hands.
 - Near a player (within 200 m, and for 30 seconds after they leave), a base is
-  live. Guards stand there, more of them the stronger the base, and enemy squads
-  attack it for real. Each guard that dies costs the base strength. While a base
+  live. Guards stand there, as many as its tier plus 1 per 25 strength, and enemy
+  squads attack it for real. Each guard that dies costs the base strength. While a base
   is fighting players or rival NPCs, 1 or 2 more defenders arrive every 30
   seconds where no player can see them appear (inside the base if they can,
   outside if not), up to 4 more than its usual guards, until
@@ -145,9 +151,13 @@ Each base has a strength from 0 to 100.
   you once they're within 50 m. The
   HUD shows how far away the nearest one is. The worse your standing, the more often
   they come (at most every 15 minutes per faction).
-- Riflemen stand on the base's watch towers, 1 to 4 by strength, and are
-  replaced once the fighting stops. They watch all around and see out to 65 m,
-  so they pick off what comes at the walls from outside.
+- Riflemen keep watch from the base's towers, 1 to 4 by strength, and are
+  replaced once the fighting stops. They walk the catwalk from tower to tower,
+  stop at each one for 20 to 40 seconds to look all around, then move on. Where
+  the walk doesn't go all the way round (the outpost's wall, Crack-a-Book's
+  roof), they walk to the end and back. They watch all around and see out to
+  65 m, so they pick off what comes at the walls from outside. Once they spot
+  something they stop where they are and shoot.
 - Bases have no trader protection, but inside a base's compound nobody can place
   blocks, pick them up, or upgrade them. Land claims can't go in a base or close
   enough to cover any of it, and don't harden base blocks. Members of the base's faction, and players Friendly
@@ -376,8 +386,12 @@ twice.
 
 Uses a Harmony DLL, so EAC must be off.
 
-Base ownership and strength are saved in `ContestedGround.xml` in the save
-folder. Standing, membership, and contracts are saved with each player. A world
+Base ownership and strength, and each player's standing, membership, and
+contract, are saved in `ContestedGround.xml` in the save folder. The server keeps
+that player state itself, so a modified client can't change it, and it isn't lost
+when a player leaves before their game catches up. On the first load of a save from
+an older version, each player's standing, membership, and contract carry over the
+first time they join. A world
 generated with the mod needs it installed: the bases are its prefabs. Saves from
 older versions, whose bases were trader compounds, rebuild their bases from the
 forts on load (a pregenerated world ends up with none).
@@ -410,6 +424,12 @@ Checked on a headless v3.4 dedicated server:
   from the trader-compound version rebuilt its bases from the forts.
 - On every fort and rotation checked, the sentry posts land on the tower floors
   with room to stand, and the quartermaster's spot is on the ground floor.
+- Every point on the sentries' rounds (12 forts, all five kinds, all four
+  rotations) has a floor and room to stand, and the sentry AI, driven point by
+  point, goes round in order and stops only at the towers.
+- Bases get their tier from their fort, and a rebuild seeds three factions from
+  that world's three prisons and the fourth from the Crack-a-Book farthest from
+  them.
 - Bases near an observer fill up with guards, sentries on their towers, and a
   quartermaster.
 - War ticks capture bases, blood moon losses make bases fall, and admin
@@ -422,6 +442,9 @@ Checked on a headless v3.4 dedicated server:
   placement sent by a client is dropped and put back. Spawn points in a base, or
   within 4 blocks of it, are rejected.
 - The UI patches' XPaths all match the vanilla XUi files.
+- Player faction state saves and loads across a restart, a player from an older
+  save imports their standing, membership, and contract from their cvars once, and a
+  client's change to those cvars is dropped while other cvars still go through.
 - With a placeholder clip for every line and voice, the server reads all 318
   clips and `cg selftest` finds a sound node for each. NPC voice triggers fired
   when targets, reloads, and kills were forced on guards: a line when a fight
@@ -430,11 +453,13 @@ Checked on a headless v3.4 dedicated server:
   4 m apart talking at once.
 
 A dedicated server with nobody connected never builds terrain collision, so NPCs
-can't move there and their AI doesn't run. NPC movement, animations, and combat,
+can't move there and their AI doesn't run. Whether sentries actually manage the
+stairs and catwalks between their points is untested. NPC movement, animations, and combat,
 talking to quartermasters, the faction screen and HUD, contracts, claims, hunts,
 the snatcher drag, map markers, the contract window, the base rules' messages
-and repairs by members and friends, and hearing the NPC voices (and the idle,
-greeting, and hunt lines, which need a player nearby) are untested in-game. The contract offers were
+and repairs by members and friends, the faction state copy reaching a joining
+player's screen, and hearing the NPC voices (and the idle, greeting, and hunt
+lines, which need a player nearby) are untested in-game. The contract offers were
 checked headless: the list the server builds, the package that carries it, and
 that a pick the quartermaster no longer offers (wrong base, unknown base, or a
 target that changed hands) is turned down.

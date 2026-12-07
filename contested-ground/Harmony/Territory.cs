@@ -41,10 +41,18 @@ namespace ContestedGround
         internal float Radius => Mathf.Max(Size.x, Size.z) / 2f;
 
         private Vector3[] posts;
+        private RoundPoint[] route;
 
-        /// <summary>Where sentries stand on the watch towers, in the world.</summary>
+        /// <summary>1 to 5, from the fort it is. See <see cref="BasePrefab.Tier"/>.</summary>
+        internal int Tier => BasePrefab.Find(Prefab)?.Tier ?? 1;
+
+        /// <summary>Where sentries start on the watch towers, in the world.</summary>
         internal Vector3[] Posts => posts ??= System.Array.ConvertAll(BasePrefab.Find(Prefab)?.Posts ?? new Vector3[0],
             p => BasePrefab.ToWorld(p, Position, Size, Rotation));
+
+        /// <summary>The sentries' round from tower to tower, in the world.</summary>
+        internal RoundPoint[] Route => route ??= System.Array.ConvertAll(BasePrefab.Find(Prefab)?.Route ?? new RoundPoint[0],
+            w => new RoundPoint(BasePrefab.ToWorld(w.At, Position, Size, Rotation), w.Tower));
 
         internal string Label => Owner != null ? $"{Owner.Name} base #{Id}" : $"Fallen base #{Id}";
 
@@ -144,9 +152,10 @@ namespace ContestedGround
 
         /// <summary>
         /// Splits fresh bases between the factions as contiguous regions. Picks one seed base per
-        /// faction, each as far as possible from the seeds already picked, then gives every base
-        /// to the faction of its nearest seed. Bases are sorted by position first, so the same
-        /// world always gets the same split.
+        /// faction from the highest tier: each faction's tier 5 base when there are enough, else
+        /// the best of the rest, each as far as possible from the seeds already picked. Then the
+        /// regions grow from the seeds. Bases are sorted by position first, so the same world
+        /// always gets the same split.
         /// </summary>
         internal void Assign(IList<Faction> factions)
         {
@@ -156,12 +165,13 @@ namespace ContestedGround
             }
 
             List<FactionBase> sorted = Bases.OrderBy(b => b.Position.x).ThenBy(b => b.Position.z).ToList();
-            List<FactionBase> seeds = new List<FactionBase> { sorted[0] };
+            List<FactionBase> seeds = new List<FactionBase>();
             while (seeds.Count < factions.Count && seeds.Count < sorted.Count)
             {
+                int tier = sorted.Where(b => !seeds.Contains(b)).Max(b => b.Tier);
                 FactionBase next = sorted
-                    .Where(b => !seeds.Contains(b))
-                    .OrderByDescending(b => seeds.Min(s => s.DistanceTo(b.Center)))
+                    .Where(b => !seeds.Contains(b) && b.Tier == tier)
+                    .OrderByDescending(b => seeds.Count == 0 ? 0f : seeds.Min(s => s.DistanceTo(b.Center)))
                     .First();
                 seeds.Add(next);
             }

@@ -100,7 +100,7 @@ namespace ContestedGround
             "cg hunt [faction] [player]         - send a hunt squad after a player (default: you, a faction hostile to you)\n" +
             "cg rebuild                         - rebuild bases from the base POIs\n" +
             "cg observe <base>                  - keep a base loaded and live without a player (testing); again to stop\n" +
-            "cg posts <base>                    - check the base's sentry posts and quartermaster spot (needs it loaded)\n" +
+            "cg posts <base>                    - check the base's sentry posts, sentry round, and quartermaster spot (needs it loaded)\n" +
             "cg selftest                        - check the mod's XML loaded";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
@@ -194,7 +194,7 @@ namespace ContestedGround
                         break;
                     }
 
-                    player.Buffs.SetCustomVar(Factions.MemberCVar, f?.Index ?? 0);
+                    Standing.SetMember(player, f);
                     CommandUtil.Out(Requests.StandingReport(player));
                     break;
                 }
@@ -326,6 +326,14 @@ namespace ContestedGround
                         CommandUtil.Out($"  post {p.x:0.0} {p.y:0} {p.z:0.0}: {Name(p, -1)} / {Name(p, 0)} / {Name(p, 1)}");
                     }
 
+                    // The sentries' round: every point should have a floor under it and room to stand.
+                    CommandUtil.Out($"  round of {b.Route.Length} points (T = tower stop):");
+                    for (int i = 0; i < b.Route.Length; i++)
+                    {
+                        Vector3 p = b.Route[i].At;
+                        CommandUtil.Out($"    {i}{(b.Route[i].Tower ? " T" : "")} {p.x:0.0} {p.y:0} {p.z:0.0}: {Name(p, -1)} / {Name(p, 0)} / {Name(p, 1)}");
+                    }
+
                     CommandUtil.Out(NpcSpawner.QuartermasterSpot(b, out Vector3 desk) ? $"  quartermaster {desk.x:0.0} {desk.y:0} {desk.z:0.0}: {Name(desk, -1)} / {Name(desk, 0)} / {Name(desk, 1)}" : "  no quartermaster spot (not loaded?)");
                     break;
                 }
@@ -375,7 +383,7 @@ namespace ContestedGround
             {
                 string distance = caller != null ? $", {b.DistanceTo(caller.position):0} m away" : "";
                 string flags = (b.Live ? ", live" : "") + (b.RaidingFaction != null ? $", raided by {b.RaidingFaction.Name}" : "");
-                CommandUtil.Out($"  #{b.Id} {b.Owner?.Name ?? "fallen"} {b.Prefab} (turned {b.Rotation}), strength {b.Strength:0}, at {b.Center.x:0} {b.Center.z:0}{distance}{flags}");
+                CommandUtil.Out($"  #{b.Id} {b.Owner?.Name ?? "fallen"} {b.Prefab} tier {b.Tier} (turned {b.Rotation}), strength {b.Strength:0}, at {b.Center.x:0} {b.Center.z:0}{distance}{flags}");
             }
         }
     }
