@@ -212,8 +212,8 @@ a player near it could also hear, is talking. None of it draws zombies.
 | --- | --- |
 | A guard or patrol with nothing to fight, every 45 to 120 seconds, with a player within 25 m | Idle chatter ("Quiet tonight. I don't trust quiet.") or talk about the war, in their own faction's words ("The Duke pays on time. That's more than Whiteriver ever did.") |
 | You walk within 4 m of one that isn't fighting and doesn't treat you as an enemy (30% chance, at most every 2 minutes per NPC) | A greeting: "Good to see you.", "Stay safe out there." |
-| A hunt squad searching for you, every 15 to 30 seconds, one of them at a time | "Do you see them?", "You can't hide forever!" |
-| A hunter that finds you | "There you are!", "Nowhere left to run!" |
+| A hunt squad searching for you, every 15 to 30 seconds, one of them at a time, also while closing in on you before they see you | "Do you see them?", "You can't hide forever!" |
+| A hunter that first sees you | "There you are!", "Nowhere left to run!" |
 | An NPC that starts a fight, and every 10 to 20 seconds in one | "Contact! Contact!", "Hold the line!" |
 | A gunner that starts to reload (40% chance) | "Reloading! Cover me!" |
 | Its target dies (50% chance) | "Got one!" |

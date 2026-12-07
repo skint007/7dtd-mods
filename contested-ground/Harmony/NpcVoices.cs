@@ -47,7 +47,7 @@ namespace ContestedGround
 
         private sealed class State
         {
-            internal float NextCheck, BusyUntil, NextIdle, NextFight, NextFriend, RetryUntil;
+            internal float NextCheck, BusyUntil, NextIdle, NextFight, NextFriend, RetryUntil, SeenAt;
             internal EntityAlive Target, Pending;
             internal bool Reloading, Found;
             internal string Last;
@@ -175,6 +175,35 @@ namespace ContestedGround
                 return;
             }
 
+            // A hunter closing in on its player (within 50 m it goes for them, seen or not) keeps
+            // searching until it sees them, then calls out that it found them. Lines carry about
+            // that far, so this is when the player hears the search.
+            if (target != null && target.entityId == hunted && !s.Found)
+            {
+                s.Target = target;
+                s.Pending = null;
+                if (!npc.CanSee(target))
+                {
+                    s.SeenAt = 0f;
+                    Search(npc, s, hunted, now);
+                }
+                else
+                {
+                    if (s.SeenAt == 0f)
+                    {
+                        s.SeenAt = now;
+                    }
+
+                    if (Say(npc, s, "found") || now >= s.SeenAt + RetrySeconds)
+                    {
+                        s.Found = true;
+                        s.NextFight = now + Random.Range(FightMin, FightMax);
+                    }
+                }
+
+                return;
+            }
+
             // Back on the target it had: any callout still waiting is dropped, so the next new
             // target gets a full wait of its own.
             if (target == last)
@@ -183,16 +212,14 @@ namespace ContestedGround
             }
             else
             {
-                // A special warning, calling out the hunted player, or opening a fight waits a few
-                // seconds for a turn to talk; a kill callout is skipped when someone is talking.
+                // A special warning or opening a fight waits a few seconds for a turn to talk; a kill
+                // callout is skipped when someone is talking.
                 bool special = target != null && SpecialZombies.IsSpecial(target);
-                bool found = target != null && !s.Found && target.entityId == hunted;
                 bool opening = target != null && last == null;
                 bool said = special ? Say(npc, s, "special_" + SpecialZombies.NameOf(target).ToLowerInvariant())
-                    : found ? Say(npc, s, "found")
                     : last != null && !last.IsAlive() && Random.value < GotChance ? Say(npc, s, "fight_got")
                     : opening && Say(npc, s, "fight");
-                if (!said && (special || found || opening))
+                if (!said && (special || opening))
                 {
                     if (s.Pending != target)
                     {
@@ -208,7 +235,6 @@ namespace ContestedGround
 
                 s.Pending = null;
                 s.Target = target;
-                s.Found |= found;
                 // A fight starting, or a line just said, restarts the chatter timer; switching
                 // targets mid-fight doesn't.
                 if (said || last == null)
@@ -245,16 +271,10 @@ namespace ContestedGround
                 return;
             }
 
-            // Hunters still looking for their player: one of the squad at a time, when someone
-            // can hear it.
+            // Hunters still walking toward their player.
             if (npc.Search && hunted >= 0)
             {
-                (int, int) squad = (npc.Faction?.Index ?? 0, hunted);
-                if ((!squadNext.TryGetValue(squad, out float next) || now >= next) && PlayerWithin(npc, HearRange) && Say(npc, s, "search"))
-                {
-                    squadNext[squad] = now + Random.Range(SearchMin, SearchMax);
-                }
-
+                Search(npc, s, hunted, now);
                 return;
             }
 
@@ -271,6 +291,16 @@ namespace ContestedGround
                 {
                     Say(npc, s, "idle", npc.Faction != null ? "war_" + npc.Faction.Id : null);
                 }
+            }
+        }
+
+        // A search line, from one hunter of the squad at a time, when someone can hear it.
+        private static void Search(EntityCgNpc npc, State s, int hunted, float now)
+        {
+            (int, int) squad = (npc.Faction?.Index ?? 0, hunted);
+            if ((!squadNext.TryGetValue(squad, out float next) || now >= next) && PlayerWithin(npc, HearRange) && Say(npc, s, "search"))
+            {
+                squadNext[squad] = now + Random.Range(SearchMin, SearchMax);
             }
         }
 
