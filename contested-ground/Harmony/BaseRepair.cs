@@ -18,8 +18,7 @@ namespace ContestedGround
             internal readonly TextureFullArray Paint;
             // How full the cell is, for terrain: damage dents it, so a heal fills it back in.
             internal readonly sbyte Density;
-            // Only healed, never put back: terrain (it would need the ground's density) and storage
-            // that comes with loot (a new one would hold fresh loot).
+            // Only healed, never put back: storage that comes with loot (a new one would hold fresh loot).
             internal readonly bool Restorable;
 
             internal Cell(Vector3i offset, BlockValue block, TextureFullArray paint, sbyte density, bool restorable)
@@ -33,8 +32,6 @@ namespace ContestedGround
         }
 
         internal readonly List<Cell> Cells = new List<Cell>();
-        // Every item the base's repairs can use.
-        internal readonly HashSet<ItemClass> Materials = new HashSet<ItemClass>();
         private readonly Prefab prefab;
 
         private static readonly Dictionary<string, BaseLayout> cache = new Dictionary<string, BaseLayout>();
@@ -65,14 +62,7 @@ namespace ContestedGround
                         // A prefab leaves density 0 for world generation to fill in (Prefab.CopyBlocksIntoChunkNoEntities).
                         sbyte density = prefab.GetDensity(x, y, z);
                         Cells.Add(new Cell(new Vector3i(x, y, z), bv, prefab.GetTexture(x, y, z), density != 0 ? density : MarchingCubes.DensityTerrain,
-                            !block.shape.IsTerrain() && !HoldsLoot(block)));
-                        foreach (Block.SItemNameCount item in block.RepairItems.Concat(block.RepairItemsMeshDamage ?? new List<Block.SItemNameCount>()))
-                        {
-                            if (ItemClass.GetItemClass(item.ItemName) is ItemClass itemClass)
-                            {
-                                Materials.Add(itemClass);
-                            }
-                        }
+                            !HoldsLoot(block)));
                     }
                 }
             }
@@ -238,11 +228,10 @@ namespace ContestedGround
 
         /// <summary>
         /// Fixes up to <paramref name="max"/> blocks the chest can pay for, taking the materials
-        /// from it. Returns how many it fixed, and the trader value of what it took.
+        /// from it. Returns how many it fixed.
         /// </summary>
-        internal static int Run(FactionBase b, BaseLayout layout, Vector3i chest, TEFeatureStorage storage, int max, out float spent)
+        internal static int Run(FactionBase b, BaseLayout layout, Vector3i chest, TEFeatureStorage storage, int max)
         {
-            spent = 0f;
             World world = GameManager.Instance.World;
             List<BlockChangeInfo> changes = new List<BlockChangeInfo>();
             List<Entity> entities = new List<Entity>();
@@ -259,6 +248,13 @@ namespace ContestedGround
                     continue;
                 }
 
+                // Not a worn-down container someone has open: their window would write back to the old one.
+                if (job.Fix == Fix.Replace && world.GetTileEntity(job.Pos) is TileEntityComposite te
+                    && te.GetFeature<TEFeatureStorage>() is TEFeatureStorage open && LockManager.Instance.IsLockedServer(open))
+                {
+                    continue;
+                }
+
                 List<(ItemClass item, int count)> cost = Cost(job);
                 if (cost == null || cost.Any(c => storage.CountItem(c.item) < c.count))
                 {
@@ -268,7 +264,6 @@ namespace ContestedGround
                 foreach ((ItemClass item, int count) in cost)
                 {
                     storage.RemoveItems(new ItemValue(item.Id), count);
-                    spent += SupplyChest.UnitValue(item) * count;
                 }
 
                 if (job.Fix == Fix.Heal)
@@ -279,8 +274,9 @@ namespace ContestedGround
                 }
                 else
                 {
-                    // As a player places it: non-terrain blocks take air density, decorations keep the cell's.
-                    BlockChangeInfo change = new BlockChangeInfo(job.Pos, job.Cell.Block, MarchingCubes.DensityAir, job.Cell.Paint);
+                    // As a player places it: terrain takes the prefab's density, other blocks air density,
+                    // and decorations keep the cell's.
+                    BlockChangeInfo change = new BlockChangeInfo(job.Pos, job.Cell.Block, block.shape.IsTerrain() ? job.Cell.Density : MarchingCubes.DensityAir, job.Cell.Paint);
                     change.bChangeDensity = !block.IsTerrainDecoration;
                     changes.Add(change);
                 }
@@ -297,16 +293,18 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// What the repair costs, as a repair hammer would charge it: each repair item's count times
-        /// the share of the block's health restored, rounded up (the hammer carries fractions over
-        /// from hit to hit), at least 1. A block showing mesh damage also costs the one-off mesh
-        /// repair the hammer charges first. Null if an item is unknown.
+        /// What the repair costs: what the claw hammer would charge, swing by swing, to repair the
+        /// health restored (all of it, for a block put back). Each swing charges each repair item's
+        /// share of the health it restores, at least 1, carrying any overpayment to the next swing.
+        /// A block showing mesh damage also costs the one-off mesh repair the hammer charges first.
+        /// Null if an item is unknown.
         /// </summary>
         internal static List<(ItemClass item, int count)> Cost(Job job)
         {
             Block block = job.Cell.Block.Block;
+            int points = Mathf.Max(1, (job.Fix == Fix.Heal ? job.Current.damage : block.MaxDamage) - job.Cell.Block.damage);
             List<(ItemClass, int)> cost = new List<(ItemClass, int)>();
-            bool Add(List<Block.SItemNameCount> items, float share)
+            bool Add(List<Block.SItemNameCount> items, bool perSwing)
             {
                 foreach (Block.SItemNameCount item in items)
                 {
@@ -316,7 +314,24 @@ namespace ContestedGround
                         return false;
                     }
 
-                    int count = Mathf.Max(1, Mathf.CeilToInt(item.Count * share * block.ResourceScale - 0.001f));
+                    // As ItemActionRepair.ExecuteAction does with lastRepairItemsPercents.
+                    int count = 0;
+                    float carried = 0f;
+                    for (int left = perSwing ? points : 1; left > 0;)
+                    {
+                        int hit = perSwing ? Mathf.Min(Swing(), left) : left;
+                        float due = item.Count * (perSwing ? hit / (float)block.MaxDamage : 1f) * block.ResourceScale;
+                        if (carried <= 0f)
+                        {
+                            int paid = Mathf.Max((int)due, 1);
+                            count += paid;
+                            carried += paid;
+                        }
+
+                        carried -= due;
+                        left -= hit;
+                    }
+
                     int i = cost.FindIndex(c => c.Item1 == itemClass);
                     if (i >= 0)
                     {
@@ -332,7 +347,21 @@ namespace ContestedGround
             }
 
             bool mesh = job.Fix == Fix.Heal && block.RepairItemsMeshDamage != null && block.shape.UseRepairDamageState(job.Current);
-            return Add(block.RepairItems, job.Damage) && (!mesh || Add(block.RepairItemsMeshDamage, 1f)) ? cost : null;
+            return Add(block.RepairItems, true) && (!mesh || Add(block.RepairItemsMeshDamage, false)) ? cost : null;
+        }
+
+        // The claw hammer's repair per swing (items.xml Repair_amount).
+        private static int swing;
+
+        private static int Swing()
+        {
+            if (swing <= 0)
+            {
+                ItemActionRepair repair = ItemClass.GetItemClass("meleeToolRepairT1ClawHammer")?.Actions?.OfType<ItemActionRepair>().FirstOrDefault();
+                swing = Mathf.Max(1, (int)(repair?.repairAmount ?? 400f));
+            }
+
+            return swing;
         }
 
         internal static bool Loaded(World world, Vector3i pos) => world.GetChunkSync(World.toChunkXZ(pos.x), World.toChunkXZ(pos.z)) != null;

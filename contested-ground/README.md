@@ -161,16 +161,13 @@ Each base has a strength from 0 to 100.
   player is near, the base repairs itself from it: up to 5 blocks every 30 seconds,
   the most damaged first, then those nearest the chest. Damaged blocks are healed,
   broken-down blocks swapped back, and destroyed blocks put back as the fort was
-  built, with their paint. Each repair takes what a repair hammer would. It pauses
+  built, with their paint. Each repair takes what the claw hammer would. It pauses
   while the base is raided or its guards are fighting players or rival NPCs, and
   while the base has fallen. It never builds where someone is standing, and
   never replaces anything else in the gap, so blocks players put there stay.
-  Containers that come with loot, and terrain such as asphalt, are only healed
-  (dents in terrain filled back in), never put back. Materials you donate earn standing with the base's faction once
-  repairs use them: 1 per 250 of trader value (about 500 wood, 100 concrete mix
-  or 5 steel), at most 3 a game day. Taking your materials back out cancels
-  them, and donations not used before a server restart earn nothing. The chest
-  can be broken, which spills what's in it; the server puts a new, empty one back.
+  Containers that come with loot are only healed, never put back. Terrain the
+  fort is built on, such as asphalt, is filled back in. The chest can be broken,
+  which spills what's in it; the server puts a new, empty one back.
 - Zombies don't spawn inside a base (biome spawns and wandering hordes), but they
   can walk in. Blood moon hordes spawn as usual.
 
@@ -424,8 +421,8 @@ A dedicated server with nobody connected never builds terrain collision, so NPCs
 can't move there and their AI doesn't run. NPC movement, animations, and combat,
 talking to quartermasters, the faction screen and HUD, contracts, claims, hunts,
 the snatcher drag, map markers, the contract window, and the base rules' messages
-and repairs by members and friends, and opening the supply chest and the
-standing for donations, are untested in-game. The contract offers were
+and repairs by members and friends, and opening the supply chest, are untested
+in-game. The contract offers were
 checked headless: the list the server builds, the package that carries it, and
 that a pick the quartermaster no longer offers (wrong base, unknown base, or a
 target that changed hands) is turned down.

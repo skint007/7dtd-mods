@@ -30,46 +30,23 @@ namespace ContestedGround
     /// Each owned base's supply chest, beside its quartermaster. The server places one the first
     /// time the base is live without it, and again if it's destroyed. Members of the owner and
     /// players Friendly or better with them stock it, and every 30 seconds, while the base isn't
-    /// fighting, it pays for a few repairs (<see cref="BaseRepair"/>). Materials a player donated
-    /// earn them a little standing once repairs use them up, capped per game day, so stocking and
-    /// taking back the same materials earns nothing. Server only, apart from the block.
+    /// fighting, it pays for a few repairs (<see cref="BaseRepair"/>). Server only, apart from the
+    /// block.
     /// </summary>
     internal static class SupplyChest
     {
         internal const string BlockName = "cgSupplyChest";
         private const float PassSeconds = 30f;
-        // Standing for donations: 1 per this much trader value of a player's materials used in
-        // repairs, at most DailyCap a game day with each faction.
-        private const float ValuePerStanding = 250f;
-        private const int DailyCap = 3;
-        // Player cvars: per faction index, the value of their used materials not yet paid out in
-        // standing, and the standing paid today; and the game day "today" is.
-        private const string UsedCVar = "cgDonationUsed";
-        private const string TodayCVar = "cgDonationToday";
-        private const string DayCVar = "cgDonationDay";
         // How far from the quartermaster's spot to look for the chest.
         private const int Reach = 3;
 
-        // Player entity id -> the chest they have open, its owner then, and the value of its
-        // materials then (NaN when it has no owner).
-        private static readonly Dictionary<int, (TEFeatureStorage chest, Faction owner, float value)> opened = new Dictionary<int, (TEFeatureStorage, Faction, float)>();
-
-        // Base id -> donations not used yet, oldest first. Repairs pay donors from the front. Kept
-        // in memory only: a restart forgets them, so those materials earn nothing.
-        private static readonly Dictionary<int, List<Donation>> pending = new Dictionary<int, List<Donation>>();
+        // Player entity id -> the supply chest they have open.
+        private static readonly Dictionary<int, TEFeatureStorage> opened = new Dictionary<int, TEFeatureStorage>();
         private static float nextPass;
-
-        private sealed class Donation
-        {
-            internal int Player;
-            internal Faction Owner;
-            internal float Value;
-        }
 
         internal static void Clear()
         {
             opened.Clear();
-            pending.Clear();
             BaseLayout.Clear();
         }
 
@@ -130,10 +107,9 @@ namespace ContestedGround
                 return "Someone has the chest open.";
             }
 
-            int fixedCount = BaseRepair.Run(b, layout, pos, storage, BaseRepair.BlocksPerPass, out float spent);
+            int fixedCount = BaseRepair.Run(b, layout, pos, storage, BaseRepair.BlocksPerPass);
             if (fixedCount > 0)
             {
-                Used(b, spent);
                 Debug.Log($"[ContestedGround] Base #{b.Id} fixed {fixedCount} blocks from its supply chest.");
             }
 
@@ -259,125 +235,6 @@ namespace ContestedGround
                 : $"Only {owner.Name} members and players Friendly with them can use this supply chest.";
         }
 
-        /// <summary>An item's trader value, per item rather than per trade bundle.</summary>
-        internal static float UnitValue(ItemClass item) => item.EconomicValue / Mathf.Max(1, item.EconomicBundleSize);
-
-        // Trader value of the materials in a chest that its base's repairs can use.
-        private static float Value(TEFeatureStorage storage, BaseLayout layout)
-        {
-            float value = 0f;
-            for (int i = 0; i < storage.ItemGrid.Length; i++)
-            {
-                ItemStack stack = storage.ItemGrid[i];
-                if (!stack.IsEmpty() && layout.Materials.Contains(stack.itemValue.ItemClass))
-                {
-                    value += UnitValue(stack.itemValue.ItemClass) * stack.count;
-                }
-            }
-
-            return value;
-        }
-
-        // The base a chest belongs to and its layout, for a storage the server is locking or unlocking.
-        private static bool Owned(TEFeatureStorage storage, out FactionBase b, out BaseLayout layout)
-        {
-            b = null;
-            layout = null;
-            if (!FactionServer.Running || !(storage.Parent?.TeData?.Block is BlockCgSupplyChest))
-            {
-                return false;
-            }
-
-            Vector3 pos = storage.ToWorldPos().ToVector3CenterXZ();
-            b = FactionServer.Territory.Bases.Find(x => x.InCompound(pos));
-            layout = b?.Owner != null ? BaseLayout.For(b) : null;
-            return layout != null;
-        }
-
-        // Records what a player put in (or, as a negative value, took out of) a base's chest.
-        // Taking out cancels their own donations still waiting to be used.
-        private static void Donated(FactionBase b, int player, float value)
-        {
-            if (!pending.TryGetValue(b.Id, out List<Donation> queue))
-            {
-                queue = pending[b.Id] = new List<Donation>();
-            }
-
-            if (value > 0f)
-            {
-                queue.Add(new Donation { Player = player, Owner = b.Owner, Value = value });
-                return;
-            }
-
-            for (int i = queue.Count - 1; i >= 0 && value < 0f; i--)
-            {
-                if (queue[i].Player == player)
-                {
-                    float cancel = Mathf.Min(queue[i].Value, -value);
-                    queue[i].Value -= cancel;
-                    value += cancel;
-                }
-            }
-
-            queue.RemoveAll(d => d.Value <= 0f);
-        }
-
-        // Repairs used materials worth this much: their donors get credit, oldest donation first.
-        // Donations made under a previous owner, or by players who aren't here, don't share in it.
-        private static void Used(FactionBase b, float value)
-        {
-            if (!pending.TryGetValue(b.Id, out List<Donation> queue))
-            {
-                return;
-            }
-
-            queue.RemoveAll(d => d.Owner != b.Owner);
-            foreach (Donation d in queue)
-            {
-                if (value <= 0f)
-                {
-                    break;
-                }
-
-                if (GameManager.Instance.World.GetEntity(d.Player) is EntityPlayer player)
-                {
-                    float share = Mathf.Min(d.Value, value);
-                    d.Value -= share;
-                    value -= share;
-                    Credit(player, b.Owner, share);
-                }
-            }
-
-            queue.RemoveAll(d => d.Value <= 0f);
-        }
-
-        // Adds used materials to a player's tally with a faction and pays out whole standing points,
-        // within today's cap. The rest waits for the next donation used, or the next day.
-        private static void Credit(EntityPlayer player, Faction faction, float value)
-        {
-            int day = GameUtils.WorldTimeToDays(GameManager.Instance.World.worldTime);
-            if (Mathf.RoundToInt(player.Buffs.GetCustomVar(DayCVar)) != day)
-            {
-                player.Buffs.SetCustomVar(DayCVar, day);
-                foreach (Faction f in Factions.All)
-                {
-                    player.Buffs.SetCustomVar(TodayCVar + f.Index, 0f);
-                }
-            }
-
-            float used = player.Buffs.GetCustomVar(UsedCVar + faction.Index) + value;
-            int paidToday = Mathf.RoundToInt(player.Buffs.GetCustomVar(TodayCVar + faction.Index));
-            int award = Mathf.Min(Mathf.FloorToInt(used / ValuePerStanding), DailyCap - paidToday);
-            if (award > 0)
-            {
-                used -= award * ValuePerStanding;
-                player.Buffs.SetCustomVar(TodayCVar + faction.Index, paidToday + award);
-                Standing.Change(player, faction, award, $"{faction.Name} put your supplies to use.");
-            }
-
-            player.Buffs.SetCustomVar(UsedCVar + faction.Index, used);
-        }
-
         // The server side of opening the chest, whoever asked: refuses players who may not use it.
         [HarmonyPatch(typeof(TEFeatureStorage), nameof(TEFeatureStorage.OnLockRequestServer))]
         private static class OpenRequest
@@ -407,7 +264,7 @@ namespace ContestedGround
             }
         }
 
-        // The chest opened: remember who has it and what was in it.
+        // The chest opened: remember who has it.
         [HarmonyPatch(typeof(TEFeatureStorage), nameof(TEFeatureStorage.OnLockResponseServer))]
         private static class Opened
         {
@@ -415,8 +272,7 @@ namespace ContestedGround
             {
                 if (FactionServer.Running && __instance.Parent?.TeData?.Block is BlockCgSupplyChest)
                 {
-                    bool owned = Owned(__instance, out FactionBase b, out BaseLayout layout);
-                    opened[_lockingPlayerID] = (__instance, b?.Owner, owned ? Value(__instance, layout) : float.NaN);
+                    opened[_lockingPlayerID] = __instance;
                 }
             }
         }
@@ -439,27 +295,19 @@ namespace ContestedGround
                 }
 
                 return opened.TryGetValue(sender.entityId, out var open) && _world.GetTileEntity(__instance.teWorldPos) is TileEntityComposite te
-                    && te.GetFeature<TEFeatureStorage>() == open.chest;
+                    && te.GetFeature<TEFeatureStorage>() == open;
             }
         }
 
-        // The chest closed: the player gets credit for what they added. The client sends its
-        // changes to the chest before it lets go of it.
+        // The chest closed.
         [HarmonyPatch(typeof(TEFeatureStorage), nameof(TEFeatureStorage.OnUnlockedServer))]
         private static class Closed
         {
             private static void Postfix(TEFeatureStorage __instance, int _unlockingPlayerId)
             {
-                if (!opened.TryGetValue(_unlockingPlayerId, out var open))
+                if (opened.TryGetValue(_unlockingPlayerId, out TEFeatureStorage open) && open == __instance)
                 {
-                    return;
-                }
-
-                opened.Remove(_unlockingPlayerId);
-                // Only while the base kept its owner: a deposit made as it changed hands is nobody's.
-                if (!float.IsNaN(open.value) && Owned(__instance, out FactionBase b, out BaseLayout layout) && b.Owner == open.owner)
-                {
-                    Donated(b, _unlockingPlayerId, Value(__instance, layout) - open.value);
+                    opened.Remove(_unlockingPlayerId);
                 }
             }
         }
