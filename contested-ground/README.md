@@ -165,7 +165,7 @@ Each base has a strength from 0 to 100.
   while the base is raided or its guards are fighting players or rival NPCs, and
   while the base has fallen. It never builds where someone is standing, and
   never replaces anything else in the gap, so blocks players put there stay.
-  Containers that come with loot, blocks wired to others such as a light
+  Containers that come with loot, beds, blocks wired to others such as a light
   switch, and blocks world generation picked at random (cars, lanterns) are only
   healed, never put back. Terrain the
   fort is built on, such as asphalt, is filled back in. The chest can be broken,

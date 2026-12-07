@@ -19,8 +19,8 @@ namespace ContestedGround
             // How full the cell is, for terrain: damage dents it, so a heal fills it back in.
             internal readonly sbyte Density;
             // Only healed, never put back: storage that comes with loot (a new one would hold fresh
-            // loot), and blocks wired to others by the prefab's triggers, such as a light switch (the
-            // wiring would be lost).
+            // loot), blocks wired to others by the prefab's triggers, such as a light switch (the
+            // wiring would be lost), and beds (the game would make a new one the host's respawn point).
             internal readonly bool Restorable;
             // For a random block, the block types world generation picks from; null otherwise. Only
             // healed, whichever was picked.
@@ -70,7 +70,7 @@ namespace ContestedGround
                         // A prefab leaves density 0 for world generation to fill in (Prefab.CopyBlocksIntoChunkNoEntities).
                         sbyte density = prefab.GetDensity(x, y, z);
                         Cells.Add(new Cell(new Vector3i(x, y, z), bv, prefab.GetTexture(x, y, z), density != 0 ? density : MarchingCubes.DensityTerrain,
-                            picks == null && !HoldsLoot(block) && prefab.GetBlockTrigger(new Vector3i(x, y, z)) == null, picks));
+                            picks == null && !HoldsLoot(block) && !(block is BlockSleepingBag) && prefab.GetBlockTrigger(new Vector3i(x, y, z)) == null, picks));
                     }
                 }
             }
