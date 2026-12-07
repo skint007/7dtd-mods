@@ -31,6 +31,13 @@ namespace ContestedGround
         {
             private static void Postfix(EntityPlayerLocal __instance)
             {
+                // Clients load the server's entity classes, so this is false on a server
+                // without Contested Ground, where the kit doesn't belong.
+                if (!EntityClass.list.ContainsKey(EntityClass.FromString("cgNpcTemplate")))
+                {
+                    return;
+                }
+
                 foreach (string name in Armor)
                 {
                     // Only into an empty slot, so it never replaces worn armor.
