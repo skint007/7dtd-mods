@@ -27,8 +27,11 @@ namespace ContestedGround
         private static readonly string[] FemaleVoices = { "f1", "f2", "f3" };
 
         private const float CheckSeconds = 0.5f;
-        // Nobody starts a line within this of an NPC that's still talking, so lines don't pile up.
-        private const float TalkGap = 25f;
+        // Nobody starts a line within this of an NPC that's still talking, about as far as a line
+        // carries, so a player between two NPCs doesn't hear them talk over each other.
+        private const float TalkGap = 50f;
+        // How long a warning about a special or a found player waits for a turn to talk.
+        private const float RetrySeconds = 4f;
         private const float LineMargin = 0.5f;
         private const float IdleMin = 45f, IdleMax = 120f, IdleRange = 25f;
         private const float FriendRange = 4f, FriendChance = 0.3f, FriendCooldown = 120f;
@@ -44,10 +47,12 @@ namespace ContestedGround
 
         private sealed class State
         {
-            internal float NextCheck, BusyUntil, NextIdle, NextFight, NextFriend;
+            internal float NextCheck, BusyUntil, NextIdle, NextFight, NextFriend, RetryUntil;
             internal EntityAlive Target;
-            internal bool Reloading, FriendNear, Found;
+            internal bool Reloading, Found;
             internal string Last;
+            // Friendly players within greeting range at the last check.
+            internal readonly HashSet<int> Near = new HashSet<int>();
         }
 
         private static readonly ConditionalWeakTable<EntityCgNpc, State> states = new ConditionalWeakTable<EntityCgNpc, State>();
@@ -152,11 +157,11 @@ namespace ContestedGround
             }
 
             EntityAlive last = s.Target;
-            s.Target = target;
             bool reloadStarted = npc.Reloading && !s.Reloading;
             s.Reloading = npc.Reloading;
             int hunted = NpcSpawner.HuntOf(npc.entityId);
 
+            // A target change in the same check is handled at the next one.
             if (reloadStarted)
             {
                 if (Random.value < ReloadChance)
@@ -169,26 +174,41 @@ namespace ContestedGround
 
             if (target != last)
             {
-                if (last != null && !last.IsAlive() && Random.value < GotChance)
+                // Warning about a special or calling out the hunted player waits a few seconds for
+                // a turn to talk; other callouts are skipped when someone is talking.
+                bool special = target != null && SpecialZombies.IsSpecial(target);
+                bool found = target != null && !s.Found && target.entityId == hunted;
+                bool said = special ? Say(npc, s, "special_" + SpecialZombies.NameOf(target).ToLowerInvariant())
+                    : found ? Say(npc, s, "found")
+                    : last != null && !last.IsAlive() && Random.value < GotChance ? Say(npc, s, "fight_got")
+                    : target != null && last == null && Say(npc, s, "fight");
+                if (!said && (special || found))
                 {
-                    Say(npc, s, "fight_got");
-                }
-                else if (target != null && SpecialZombies.IsSpecial(target))
-                {
-                    Say(npc, s, "special_" + SpecialZombies.NameOf(target).ToLowerInvariant());
-                }
-                else if (target != null && !s.Found && target.entityId == hunted)
-                {
-                    s.Found = true;
-                    Say(npc, s, "found");
-                }
-                else if (target != null && last == null)
-                {
-                    Say(npc, s, "fight");
+                    if (s.RetryUntil == 0f)
+                    {
+                        s.RetryUntil = now + RetrySeconds;
+                    }
+
+                    if (now < s.RetryUntil)
+                    {
+                        return;
+                    }
                 }
 
-                s.NextFight = now + Random.Range(FightMin, FightMax);
-                return;
+                s.RetryUntil = 0f;
+                s.Target = target;
+                s.Found |= found;
+                // A fight starting, or a line just said, restarts the chatter timer; switching
+                // targets mid-fight doesn't.
+                if (said || last == null)
+                {
+                    s.NextFight = now + Random.Range(FightMin, FightMax);
+                }
+
+                if (said || target == null)
+                {
+                    return;
+                }
             }
 
             if (target != null)
@@ -206,7 +226,7 @@ namespace ContestedGround
             if (npc.Search && hunted >= 0)
             {
                 (int, int) squad = (npc.Faction?.Index ?? 0, hunted);
-                if ((!squadNext.TryGetValue(squad, out float next) || now >= next) && PlayerWithin(npc, SearchRange, false) && Say(npc, s, "search"))
+                if ((!squadNext.TryGetValue(squad, out float next) || now >= next) && PlayerWithin(npc, SearchRange) && Say(npc, s, "search"))
                 {
                     squadNext[squad] = now + Random.Range(SearchMin, SearchMax);
                 }
@@ -214,16 +234,12 @@ namespace ContestedGround
                 return;
             }
 
-            // Hunters left over from a hunt chat like any patrol; raiders and reinforcements rushing in don't.
-            if (npc.Rush || npc.Role == NpcRole.Quartermaster)
+            if (npc.Role == NpcRole.Quartermaster)
             {
                 return;
             }
 
-            bool friendNear = PlayerWithin(npc, FriendRange, true);
-            bool greet = friendNear && !s.FriendNear && now >= s.NextFriend && Random.value < FriendChance;
-            s.FriendNear = friendNear;
-            if (greet && Say(npc, s, "friend"))
+            if (FriendArrived(npc, s) && now >= s.NextFriend && Random.value < FriendChance && Say(npc, s, "friend"))
             {
                 s.NextFriend = now + FriendCooldown;
                 return;
@@ -232,26 +248,44 @@ namespace ContestedGround
             if (now >= s.NextIdle)
             {
                 s.NextIdle = now + Random.Range(IdleMin, IdleMax);
-                if (PlayerWithin(npc, IdleRange, false))
+                if (PlayerWithin(npc, IdleRange))
                 {
                     Say(npc, s, "idle", npc.Faction != null ? "war_" + npc.Faction.Id : null);
                 }
             }
         }
 
-        // A live player within range; with friendlyOnly, one the NPC doesn't treat as an enemy.
-        private static bool PlayerWithin(EntityCgNpc npc, float range, bool friendlyOnly)
+        private static bool PlayerWithin(EntityCgNpc npc, float range)
         {
             foreach (EntityPlayer player in npc.world.Players.list)
             {
-                if (player.IsAlive() && !player.IsSpectator && npc.GetDistanceSq(player) <= range * range
-                    && (!friendlyOnly || !Npcs.IsEnemy(npc.Faction, player)))
+                if (player.IsAlive() && !player.IsSpectator && npc.GetDistanceSq(player) <= range * range)
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        // Whether a player the NPC doesn't treat as an enemy came within greeting range since the
+        // last check. Each player who walks up counts, even with another one already standing there.
+        private static bool FriendArrived(EntityCgNpc npc, State s)
+        {
+            bool arrived = false;
+            foreach (EntityPlayer player in npc.world.Players.list)
+            {
+                if (player.IsAlive() && !player.IsSpectator && npc.GetDistanceSq(player) <= FriendRange * FriendRange && !Npcs.IsEnemy(npc.Faction, player))
+                {
+                    arrived |= s.Near.Add(player.entityId);
+                }
+                else
+                {
+                    s.Near.Remove(player.entityId);
+                }
+            }
+
+            return arrived;
         }
 
         /// <summary>

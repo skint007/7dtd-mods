@@ -205,7 +205,7 @@ Officers are always veterans. Zombies go after NPCs the way they go after bandit
 
 NPCs talk, out loud, for everyone nearby to hear. Each one has one of six voices,
 three men and three women, matching its body, and keeps it for every line. Only one
-NPC talks at a time within 25 m, and none of it draws zombies.
+NPC talks at a time within 50 m, and none of it draws zombies.
 
 | When | What they say |
 | --- | --- |

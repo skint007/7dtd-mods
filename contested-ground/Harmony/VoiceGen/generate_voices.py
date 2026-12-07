@@ -120,6 +120,10 @@ def master(pcm):
         ["ffmpeg", "-loglevel", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-",
          "-af", chain, "-ar", str(RATE), "-ac", "1", "-f", "s16le", "-"],
         input=pcm, capture_output=True, check=True)
+    # Nothing left after trimming (a silent take) would be saved, rejected by the game, and then
+    # skipped on every later run.
+    if len(result.stdout) < RATE // 5 * 2:
+        sys.exit("ElevenLabs returned a silent or near-empty take; run again to retry it")
     return result.stdout
 
 
@@ -131,7 +135,7 @@ def write_xml(lines):
             nodes.append(
                 f'    <SoundDataNode name="{NODE_PREFIX}{clip}"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>\n'
                 f'      <AudioClip ClipName="{CLIP_PREFIX}{clip}"/>\n'
-                f'      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="1"/>\n'
+                f'      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/>\n'
                 f'    </SoundDataNode>')
     SOUNDS_XML.write_text(
         "<configs>\n"
