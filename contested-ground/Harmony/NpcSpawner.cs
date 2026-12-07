@@ -7,7 +7,8 @@ namespace ContestedGround
     /// <summary>
     /// Keeps NPCs only where players can see them. Server only.
     ///
-    /// - Guards walk around each live base, more of them the stronger the base is.
+    /// - Guards walk around each live base, more of them the stronger the base is, sentries stand
+    ///   on its watch towers, and its quartermaster waits near the middle.
     /// - Patrols of the local faction, or neutral wanderers, turn up near players in
     ///   faction territory.
     /// - Raid squads attack a live base when the war picks it as a target.
@@ -141,8 +142,8 @@ namespace ContestedGround
         /// <summary>Guards a live base should have: 2 plus 1 per 25 strength, none once it falls.</summary>
         internal static int GuardsFor(FactionBase b) => b.Owner == null ? 0 : 2 + Mathf.FloorToInt(b.Strength / 25f);
 
-        /// <summary>Sentries on a fortified base's corner pillars: 1 plus 1 per 30 strength, up to 4.</summary>
-        internal static int SentriesFor(FactionBase b) => b.Owner == null || !b.Fortified ? 0 : Mathf.Min(4, 1 + Mathf.FloorToInt(b.Strength / 30f));
+        /// <summary>Sentries on a base's watch towers: 1 plus 1 per 30 strength, one per tower at most.</summary>
+        internal static int SentriesFor(FactionBase b) => b.Owner == null ? 0 : Mathf.Min(b.Posts.Length, 1 + Mathf.FloorToInt(b.Strength / 30f));
 
         private static void UpdateGuards()
         {
@@ -163,7 +164,14 @@ namespace ContestedGround
 
                 if (group != null && group.Faction != b.Owner)
                 {
-                    // The base changed hands. The old guards stay to fight it out; new ones come for the new owner.
+                    // The base changed hands. The old guards stay to fight it out; new ones come for
+                    // the new owner. The old quartermaster leaves.
+                    foreach (int id in group.Members.Where(id => (world.GetEntity(id) as EntityCgNpc)?.Role == NpcRole.Quartermaster).ToList())
+                    {
+                        (world.GetEntity(id) as EntityAlive)?.ForceDespawn();
+                        group.Members.Remove(id);
+                    }
+
                     group.Kind = Kind.Patrol;
                     group = null;
                 }
@@ -179,27 +187,25 @@ namespace ContestedGround
                     groups.Add(group);
                 }
 
-                List<EntityCgNpc> sentries = group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n != null && n.Role == NpcRole.Sentry).ToList();
-                int guards = group.Members.Count - sentries.Count;
+                List<EntityCgNpc> members = group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n != null).ToList();
+                List<EntityCgNpc> sentries = members.Where(n => n.Role == NpcRole.Sentry).ToList();
+                bool quartermaster = members.Any(n => n.Role == NpcRole.Quartermaster);
+                int guards = group.Members.Count - sentries.Count - (quartermaster ? 1 : 0);
                 if (guards >= GuardsFor(b))
                 {
                     group.Manned = true;
                 }
 
-                // Top up slowly, one at a time, so killing guards matters. No reinforcements while a
+                // Top up slowly, one at a time, so killing guards matters. No more guards while a
                 // player is working a contract here, once the base has had its garrison.
-                if (group.Manned && Contracts.UnderContract(b))
-                {
-                    continue;
-                }
-
+                bool contracted = group.Manned && Contracts.UnderContract(b);
                 float now = Time.time;
                 if (group.Members.Any(id => world.GetEntity(id) is EntityAlive m && (m.GetAttackTarget() is EntityPlayer || m.GetAttackTarget() is EntityCgNpc)))
                 {
                     group.LastFight = now;
                 }
 
-                if (now - group.LastFight < FightMemorySeconds)
+                if (!contracted && now - group.LastFight < FightMemorySeconds)
                 {
                     // Mid-fight, help arrives where no player can see it appear.
                     if (now >= group.NextReinforcement && b.Strength >= MinReinforceStrength && guards < GuardsFor(b) + ExtraDefenders && HiddenSpot(b, out Vector3 spot))
@@ -207,7 +213,7 @@ namespace ContestedGround
                         group.NextReinforcement = now + ReinforceSeconds;
                         for (int i = Random.Range(1, 3); i > 0; i--)
                         {
-                            EntityCgNpc helper = Npcs.Spawn(b.Owner, Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee, spot + new Vector3(i, 0f, 0f));
+                            EntityCgNpc helper = Npcs.Spawn(b.Owner, Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee, Npcs.Beside(spot, new Vector3(i, 0f, 0f)));
                             helper?.SetPost(b.Center, Mathf.Max(6f, b.Radius * 0.7f), true);
                             Add(group, helper);
                         }
@@ -215,7 +221,7 @@ namespace ContestedGround
                         Debug.Log($"[ContestedGround] Reinforcements for base #{b.Id} at {spot}");
                     }
                 }
-                else if (guards < GuardsFor(b) && Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.8f), out Vector3 pos))
+                else if (!contracted && guards < GuardsFor(b) && Npcs.FindFloor(b, 2f, Mathf.Max(4f, b.Radius * 0.8f), out Vector3 pos))
                 {
                     NpcRole role = Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee;
                     EntityCgNpc guard = Npcs.Spawn(b.Owner, role, pos);
@@ -223,13 +229,22 @@ namespace ContestedGround
                     Add(group, guard);
                 }
 
-                // A sentry stands on its pillar for good; its post marks the pillar as taken.
-                // Dead sentries are only replaced once the fighting is over.
-                if (sentries.Count < SentriesFor(b) && now - group.LastFight >= FightMemorySeconds)
+                // A sentry stands on its tower for good; its post marks the tower as taken. Dead
+                // sentries and quartermasters are only replaced once the fighting is over, and
+                // sentries not while a contract is being worked here.
+                if (!quartermaster && now - group.LastFight >= FightMemorySeconds && QuartermasterSpot(b, out Vector3 desk))
                 {
-                    foreach (Vector3 spot in Fortifications.Lookouts(b))
+                    EntityCgNpc keeper = Npcs.Spawn(b.Owner, NpcRole.Quartermaster, desk);
+                    keeper?.SetPost(desk, 1f, false);
+                    Add(group, keeper);
+                }
+
+                if (!contracted && sentries.Count < SentriesFor(b) && now - group.LastFight >= FightMemorySeconds)
+                {
+                    foreach (Vector3 spot in b.Posts)
                     {
-                        if (!sentries.Any(s => (s.Post - spot).sqrMagnitude < 4f))
+                        // Not on a tower that's been shot out from under it.
+                        if (!sentries.Any(s => (s.Post - spot).sqrMagnitude < 4f) && Npcs.CanStand(spot))
                         {
                             EntityCgNpc sentry = Npcs.Spawn(b.Owner, NpcRole.Sentry, spot);
                             sentry?.SetPost(spot, 0f, false);
@@ -241,6 +256,49 @@ namespace ContestedGround
             }
         }
 
+        /// <summary>
+        /// Where a base's quartermaster stands: the ground-floor spot nearest the middle, the same
+        /// one every time, so players find them where they left them.
+        /// </summary>
+        internal static bool QuartermasterSpot(FactionBase b, out Vector3 spot)
+        {
+            World world = GameManager.Instance.World;
+            Vector3 c = b.Center;
+            int cx = Mathf.FloorToInt(c.x), cz = Mathf.FloorToInt(c.z);
+            int reach = Mathf.Max(4, Mathf.FloorToInt(b.Radius * 0.5f));
+            for (int r = 0; r <= reach; r++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    for (int dz = -r; dz <= r; dz++)
+                    {
+                        // Only the ring at this distance; nearer ones were tried already.
+                        if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) != r)
+                        {
+                            continue;
+                        }
+
+                        // Wait for the whole search to load, so it always picks the same spot.
+                        if (!world.IsChunkAreaLoaded(cx + dx, 0, cz + dz))
+                        {
+                            spot = default;
+                            return false;
+                        }
+
+                        int y = Npcs.StandingHeight(world, cx + dx, cz + dz, b.GroundY - 2, b.GroundY + 2);
+                        if (y > 0)
+                        {
+                            spot = new Vector3(cx + dx + 0.5f, y, cz + dz + 0.5f);
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            spot = default;
+            return false;
+        }
+
         // Ground no player can see for reinforcements to come from: inside the walls first, so
         // walls and shut gates don't keep them out, outside if everything inside is in view.
         private static bool HiddenSpot(FactionBase b, out Vector3 spot)
@@ -249,7 +307,7 @@ namespace ContestedGround
             {
                 bool inside = tries < 6;
                 bool found = inside
-                    ? Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.8f), out spot)
+                    ? Npcs.FindFloor(b, 2f, Mathf.Max(4f, b.Radius * 0.8f), out spot)
                     : Npcs.FindGround(b.Center, b.Radius + 20f, b.Radius + 45f, out spot);
                 if (found && !Seen(spot, inside ? 15f : 35f))
                 {

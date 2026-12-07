@@ -37,14 +37,6 @@
         <Formatter ui="0%" serialize="0.00" />
         <Description key="cgHuntsTooltip" />
       </Slider>
-      <Switch name="FortifyBases" displayKey="cgFortifyBases" type="string" defaultValue="On">
-        <Buttons left="Off" right="On" />
-        <Description key="cgFortifyBasesTooltip" />
-      </Switch>
-      <Switch name="FactionOutposts" displayKey="cgFactionOutposts" type="string" defaultValue="On">
-        <Buttons left="Off" right="On" />
-        <Description key="cgFactionOutpostsTooltip" />
-      </Switch>
     </Category>
   </World>
 </ModSettings>

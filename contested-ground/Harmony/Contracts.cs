@@ -365,7 +365,7 @@ namespace ContestedGround
                 return existing;
             }
 
-            if (!Npcs.FindGround(target.Center, 3f, Mathf.Max(6f, target.Radius * 0.7f), out Vector3 pos))
+            if (!Npcs.FindFloor(target, 3f, Mathf.Max(6f, target.Radius * 0.7f), out Vector3 pos))
             {
                 return null;
             }
@@ -386,7 +386,7 @@ namespace ContestedGround
                 List<int> ids = new List<int>();
                 for (int i = 0; i < 2; i++)
                 {
-                    EntityCgNpc jailer = Npcs.Spawn(target.Owner, NpcRole.Ranged, pos + new Vector3(2f * (i == 0 ? 1 : -1), 0f, 1f));
+                    EntityCgNpc jailer = Npcs.Spawn(target.Owner, NpcRole.Ranged, Npcs.Beside(pos, new Vector3(2f * (i == 0 ? 1 : -1), 0f, 1f)));
                     if (jailer != null)
                     {
                         jailer.SetPost(pos, 4f, false);
@@ -414,7 +414,7 @@ namespace ContestedGround
 
             World world = GameManager.Instance.World;
             bool guarded = world.Entities.list.OfType<EntityCgNpc>()
-                .Any(n => n.IsAlive() && n != captive && n.Faction != null && n.Faction.IsRivalOf(giver) && (n.position - captive.position).sqrMagnitude < RescueClearRange * RescueClearRange);
+                .Any(n => n.IsAlive() && n != captive && n.Role != NpcRole.Quartermaster && n.Faction != null && n.Faction.IsRivalOf(giver) && (n.position - captive.position).sqrMagnitude < RescueClearRange * RescueClearRange);
             if (guarded)
             {
                 Standing.Notify(player, "Guards are still too close to the prisoner.");

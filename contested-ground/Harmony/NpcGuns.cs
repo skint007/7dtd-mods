@@ -55,6 +55,8 @@ namespace ContestedGround
                     return bandit ? PipeRifle : HuntingRifle;
                 case NpcRole.Officer:
                     return bandit ? PipeMachineGun : Ak;
+                case NpcRole.Quartermaster:
+                    return bandit ? PipePistol : Pistol;
                 case NpcRole.Ranged:
                     if (faction == null)
                     {

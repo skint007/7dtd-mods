@@ -1,0 +1,124 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<prefab>
+  <property name="CopyAirBlocks" value="True" />
+  <property name="ExcludeDistantPOIMesh" value="False" />
+  <property name="ExcludePOICulling" value="False" />
+  <property name="DistantPOIYOffset" value="0" />
+  <property name="AllowTopSoilDecorations" value="False" />
+  <property name="DifficultyTier" value="5" />
+  <property name="ShowQuestClearCount" value="1" />
+  <property name="TraderArea" value="False" />
+  <property name="PrefabSize" value="100, 43, 100" />
+  <property name="RotationToFaceNorth" value="2" />
+  <property name="Zoning" value="none" />
+  <property name="POIMarkerSize" value="10, 13, 2#10, 13, 2#10, 13, 2" />
+  <property name="POIMarkerStart" value="5, 24, -1#41, 24, -1#85, 24, -1" />
+  <property name="POIMarkerGroup" value="driveway1,driveway2,drivewa3" />
+  <property name="POIMarkerTags" value="##" />
+  <property name="POIMarkerType" value="PartSpawn,PartSpawn,PartSpawn" />
+  <property name="POIMarkerPartToSpawn" value="part_driveway_countrytown_10,part_driveway_countrytown_10,part_driveway_countrytown_10" />
+  <property name="POIMarkerPartRotations" value="2,2,2" />
+  <property name="POIMarkerPartSpawnChance" value="1,1,1" />
+  <property name="YOffset" value="-25" />
+  <property name="ThemeTags" value="prison" />
+  <property name="ThemeRepeatDistance" value="2000" />
+  <property name="DuplicateRepeatDistance" value="2000" />
+  <property name="Tags" value="rural" />
+  <property class="Stats">
+    <property name="LightsVolume" value="1822306" />
+    <property name="TotalVertices" value="5180796" />
+    <property name="TotalTriangles" value="2172275" />
+    <property class="BlockEntities">
+      <property name="Vertices" value="4458146" />
+      <property name="Triangles" value="1692455" />
+    </property>
+    <property class="ChunkMeshes0">
+      <property name="Vertices" value="646758" />
+      <property name="Triangles" value="386588" />
+    </property>
+    <property class="ChunkMeshes1">
+      <property name="Vertices" value="23808" />
+      <property name="Triangles" value="11904" />
+    </property>
+    <property class="ChunkMeshes2">
+      <property name="Vertices" value="1816" />
+      <property name="Triangles" value="1060" />
+    </property>
+    <property class="ChunkMeshes3">
+      <property name="Vertices" value="360" />
+      <property name="Triangles" value="180" />
+    </property>
+    <property class="ChunkMeshes4">
+      <property name="Vertices" value="0" />
+      <property name="Triangles" value="0" />
+    </property>
+    <property class="ChunkMeshes5">
+      <property name="Vertices" value="49908" />
+      <property name="Triangles" value="80088" />
+    </property>
+  </property>
+  <property class="IndexedBlockOffsets">
+    <property class="POILight">
+      <property name="0" value="99, 31, 82" />
+      <property name="1" value="99, 31, 90" />
+    </property>
+    <property class="challenge_polymers">
+      <property name="0" value="98, 34, 42" />
+    </property>
+    <property class="challenge_sinks">
+      <property name="0" value="90, 25, 96" />
+      <property name="1" value="91, 25, 96" />
+    </property>
+    <property class="TraderOnOff">
+      <property name="0" value="90, 25, 86" />
+    </property>
+    <property class="challenge_gore">
+      <property name="0" value="98, 25, 12" />
+    </property>
+    <property class="challenge_cars">
+      <property name="0" value="70, 25, 34" />
+    </property>
+    <property class="challenge_mech_parts">
+      <property name="0" value="76, 31, 62" />
+    </property>
+    <property class="FetchContainer">
+      <property name="0" value="53, 6, 70" />
+    </property>
+    <property class="QuestRestorePower">
+      <property name="0" value="56, 31, 51" />
+    </property>
+    <property class="quest_wood">
+      <property name="0" value="57, 2, 51" />
+      <property name="1" value="52, 2, 52" />
+      <property name="2" value="54, 2, 57" />
+      <property name="3" value="52, 2, 59" />
+    </property>
+    <property class="challenge_pallet">
+      <property name="0" value="59, 25, 19" />
+      <property name="1" value="59, 26, 19" />
+      <property name="2" value="59, 27, 19" />
+      <property name="3" value="60, 25, 19" />
+      <property name="4" value="60, 26, 19" />
+      <property name="5" value="60, 27, 19" />
+      <property name="6" value="61, 25, 19" />
+      <property name="7" value="61, 26, 19" />
+      <property name="8" value="59, 25, 21" />
+      <property name="9" value="59, 26, 21" />
+      <property name="10" value="59, 27, 21" />
+      <property name="11" value="60, 25, 21" />
+      <property name="12" value="60, 26, 21" />
+      <property name="13" value="60, 27, 21" />
+      <property name="14" value="61, 25, 21" />
+      <property name="15" value="61, 26, 21" />
+      <property name="16" value="61, 27, 21" />
+      <property name="17" value="62, 25, 21" />
+      <property name="18" value="62, 26, 21" />
+    </property>
+    <property class="quest_stone_boulder">
+      <property name="0" value="51, 2, 56" />
+    </property>
+    <property class="Rally">
+      <property name="0" value="89, 25, 2" />
+    </property>
+  </property>
+</prefab>

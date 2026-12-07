@@ -6,14 +6,19 @@ using UnityEngine;
 namespace ContestedGround
 {
     /// <summary>
-    /// A faction base on a vanilla trader compound. Owner is null while the base has fallen and
-    /// is open for anyone to take.
+    /// A faction base: a placed copy of one of the base POIs (<see cref="BasePrefab"/>). Owner is
+    /// null while the base has fallen and is open for anyone to take.
     /// </summary>
     internal sealed class FactionBase
     {
         internal int Id;
+        // The POI's bounding box as placed, and how many quarter turns world generation gave it.
         internal Vector3i Position;
         internal Vector3i Size;
+        internal string Prefab;
+        internal int Rotation;
+        // Feet height of the fort's ground floor: where the terrain meets the POI.
+        internal int GroundY;
         internal Faction Owner;
         internal float Strength;
 
@@ -25,18 +30,21 @@ namespace ContestedGround
         // drops to 0 strength while they attack, they take it.
         internal Faction RaidingFaction;
 
-        // Whether the base has had its walls built (see Fortifications).
-        internal bool Fortified;
-
         // Whether a player was near the base at any point during the current blood moon.
         internal bool DefendedTonight;
 
         // When a player was last near the base, in real seconds (Time.time).
         internal float LastPlayerNear = float.NegativeInfinity;
 
-        internal Vector3 Center => new Vector3(Position.x + Size.x / 2f, Position.y, Position.z + Size.z / 2f);
+        internal Vector3 Center => new Vector3(Position.x + Size.x / 2f, GroundY, Position.z + Size.z / 2f);
 
         internal float Radius => Mathf.Max(Size.x, Size.z) / 2f;
+
+        private Vector3[] posts;
+
+        /// <summary>Where sentries stand on the watch towers, in the world.</summary>
+        internal Vector3[] Posts => posts ??= System.Array.ConvertAll(BasePrefab.Find(Prefab)?.Posts ?? new Vector3[0],
+            p => BasePrefab.ToWorld(p, Position, Size, Rotation));
 
         internal string Label => Owner != null ? $"{Owner.Name} base #{Id}" : $"Fallen base #{Id}";
 
@@ -100,6 +108,10 @@ namespace ContestedGround
         internal float RaidChance = 0.25f;
 
         internal readonly List<FactionBase> Bases = new List<FactionBase>();
+
+        // The id the next new base gets. Ids are never reused, so a contract saved against a
+        // base that's gone can't point at a new one.
+        internal int NextId = 1;
         private readonly System.Random random;
 
         internal Territory(int seed)

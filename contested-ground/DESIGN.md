@@ -19,9 +19,13 @@ The plan for the whole mod and how it's built. README.md describes what players 
 - **Multiplayer from day one.** The server owns bases, standing, membership, and
   contracts. Standing and contracts live in player cvars, which the server sets and
   the game saves with the player and sends to clients.
-- **Trader compounds become faction bases.** The trader becomes the faction's
-  quartermaster. Bases get concrete walls the first time a player comes near.
-  Hand-built fortified prefabs can replace the walls later.
+- **Bases are hand-built forts.** Five POIs ship in `Prefabs/POIs/cg_base_*`, and
+  world generation places them (`Config/rwgmixer.xml` sets the counts). On a new
+  save every placed copy becomes a base (`BasePrefabs.cs` lists them with their
+  sentry posts). Worlds without them, such as Navezgane, have no bases. Traders
+  are neutral and vanilla again. Each base has its own quartermaster NPC who talks
+  faction business; the first version turned trader compounds into bases with
+  generated concrete walls.
 - **Distant wars are numbers.** Bases far from players fight as strength values on a
   timer. Bases near players are live: guards, raids, and specials are real entities.
 - **Blood moons stay in this mod.** Timing is a sandbox preset, the base pressure is
@@ -32,13 +36,10 @@ The plan for the whole mod and how it's built. README.md describes what players 
 - **Contracts instead of custom vanilla quests.** Vanilla quests run on the client,
   which would let a client grant itself anything. Contracts run on the server, store
   their state in player cvars, and spawn their officer or prisoner only when the
-  player gets close. Vanilla trader quests still earn standing; the client reports
-  completion and the server trusts it, as vanilla does for quest rewards.
-- **Base damage is strength, not blocks.** Vanilla makes trader compounds
-  indestructible, and players are teleported out after closing. We keep the
-  protection (no griefing the quartermaster), let players stay during blood moons,
-  and track damage as base strength. The walls we add sit outside the protection, so
-  they can be breached.
+  player gets close.
+- **Base damage is strength, not blocks.** Fights at a base change its strength;
+  the blocks have no protection, so walls can be breached, and nothing repairs
+  them yet.
 
 ## Factions
 
@@ -53,7 +54,7 @@ The plan for the whole mod and how it's built. README.md describes what players 
 Prisoners wear Primitive rags. Officers always wear the helmet; others half the time.
 
 Defined in `Harmony/Factions.cs`. NPC entity classes are `cgNpc_[faction]_[role]`
-with roles melee, ranged, officer, and captive; the code reads the faction and role
+with roles melee, ranged, officer, captive, sentry, and quartermaster; the code reads the faction and role
 from the class name.
 
 Bases are assigned by growing each faction's region from a spread-out seed base, one
@@ -72,14 +73,13 @@ one.
 | Kills to standing and strength | KillRewards.cs | Server |
 | Claiming fallen bases | Claims.cs | Server |
 | Contracts | Contracts.cs | Server, markers on clients |
-| Quartermaster gating | Traders.cs | Server |
-| Prices, quest completion, dialog | Traders.cs, Requests.cs | Client, asks server |
+| Base POIs and sentry posts | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
+| Quartermaster dialog | Quartermaster.cs, Requests.cs, Config/dialogs.xml, Config/npc.xml | Client, asks server |
 | Base list and markers | ClientTerritory.cs, BaseMarkers.cs | Server sends, clients draw |
 | Faction screen, HUD | FactionUi.cs, Config/XUi_* | Client |
 | Blood moon tracking | BloodMoon.cs | Server |
 | Special zombies | SpecialZombies.cs, Config/entityclasses.xml | Server |
 | Snatcher drag | SnatchDrag.cs | The snatched player's client |
-| Walls | Fortifications.cs | Server |
 | Headshot damage | CombatDamage.cs | Wherever the attack runs |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
 | Commands, self test | Commands.cs, SelfTest.cs | Server |
@@ -92,10 +92,8 @@ one.
   in-game. `cg npcs` shows what each NPC is doing, for testing in a real game.
 - **NPC armor protects them.** NPCs wear real armor, so it reduces the damage they
   take. Headshots still hit hard.
-- **Trust in clients.** Quest completions and sample turn-ins are reported by the
-  client, like vanilla quest rewards.
-- **Spitters and walls.** Spitter acid damages player-built walls but not faction
-  compounds (protected). At bases, specials drain strength instead.
+- **Trust in clients.** Sample turn-ins are reported by the client, like vanilla
+  quest rewards.
 - **Arms vs chest.** The game tags arm hits as upper body with the chest, so body
   damage can't treat arms separately without more code.
 
@@ -110,8 +108,6 @@ one.
   (`EntityDrone`) is the model to copy. NPC armor already comes from their equipment,
   so a hired NPC's loadout would show on its body; it would need syncing, since
   today every machine works the outfit out from the entity id.
-- **Fortified base prefabs** built in the prefab editor, to replace the generated
-  walls.
 
 ## Open questions
 

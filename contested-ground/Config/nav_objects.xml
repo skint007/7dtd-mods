@@ -94,5 +94,29 @@
         <property name="has_pulse" value="true" />
       </compass_settings>
     </nav_object_class>
+    <!-- Over each base's quartermaster (entity class NavObject). -->
+    <nav_object_class name="cg_quartermaster">
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_talk" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="150" />
+        <property name="color" value="255,255,0,255" />
+      </map_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_talk" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="150" />
+        <property name="color" value="255,255,0,255" />
+        <property name="icon_clamped" value="false" />
+      </compass_settings>
+      <onscreen_settings>
+        <property name="sprite_name" value="ui_game_symbol_talk" />
+        <property name="min_distance" value="3" />
+        <property name="max_distance" value="40" />
+        <property name="color" value="255,255,0,255" />
+        <property name="text_type" value="Distance" />
+        <property name="offset" value="0,2.1,0" />
+      </onscreen_settings>
+    </nav_object_class>
   </append>
 </configs>

@@ -34,6 +34,7 @@ namespace ContestedGround
                 XmlDocument doc = new XmlDocument();
                 doc.Load(path);
                 territory.Bases.Clear();
+                territory.NextId = doc.DocumentElement.HasAttribute("nextId") ? Int(doc.DocumentElement, "nextId") : 1;
                 foreach (XmlElement e in doc.DocumentElement.SelectNodes("Base"))
                 {
                     territory.Bases.Add(new FactionBase
@@ -43,7 +44,9 @@ namespace ContestedGround
                         Size = new Vector3i(Int(e, "sx"), Int(e, "sy"), Int(e, "sz")),
                         Owner = Factions.Find(e.GetAttribute("owner")),
                         Strength = float.Parse(e.GetAttribute("strength"), CultureInfo.InvariantCulture),
-                        Fortified = e.GetAttribute("fortified") == "true",
+                        Prefab = e.GetAttribute("prefab"),
+                        Rotation = e.HasAttribute("rotation") ? Int(e, "rotation") : 0,
+                        GroundY = e.HasAttribute("ground") ? Int(e, "ground") : Int(e, "y"),
                         DefendedTonight = e.GetAttribute("defended") == "true",
                     });
                 }
@@ -67,6 +70,7 @@ namespace ContestedGround
             {
                 XmlDocument doc = new XmlDocument();
                 XmlElement root = doc.CreateElement("ContestedGround");
+                root.SetAttribute("nextId", territory.NextId.ToString(CultureInfo.InvariantCulture));
                 doc.AppendChild(root);
                 foreach (FactionBase b in territory.Bases)
                 {
@@ -80,10 +84,9 @@ namespace ContestedGround
                     e.SetAttribute("sz", b.Size.z.ToString(CultureInfo.InvariantCulture));
                     e.SetAttribute("owner", b.Owner?.Id ?? "");
                     e.SetAttribute("strength", b.Strength.ToString("0.###", CultureInfo.InvariantCulture));
-                    if (b.Fortified)
-                    {
-                        e.SetAttribute("fortified", "true");
-                    }
+                    e.SetAttribute("prefab", b.Prefab ?? "");
+                    e.SetAttribute("rotation", b.Rotation.ToString(CultureInfo.InvariantCulture));
+                    e.SetAttribute("ground", b.GroundY.ToString(CultureInfo.InvariantCulture));
 
                     // A restart mid blood moon shouldn't forget who held a base tonight.
                     if (b.DefendedTonight)

@@ -28,7 +28,7 @@ namespace ContestedGround
 
     /// <summary>
     /// The client's copy of the bases, sent by the server whenever they change and when the
-    /// player spawns. Used for map markers and trader prices. On a host or single player game
+    /// player spawns. Used for map markers, the HUD and the quartermaster dialog. On a host or single player game
     /// the server fills it directly.
     /// </summary>
     internal static class ClientTerritory
@@ -45,7 +45,7 @@ namespace ContestedGround
             }
         }
 
-        /// <summary>The base containing a position, such as a trader's, allowing a margin.</summary>
+        /// <summary>The base containing a position, allowing a margin.</summary>
         internal static BaseView? At(Vector3 pos, float margin = 0f)
         {
             foreach (BaseView b in Bases)

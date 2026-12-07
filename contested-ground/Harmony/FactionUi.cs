@@ -26,7 +26,7 @@ namespace ContestedGround
             }
         }
 
-        /// <summary>Opens the faction screen once the trader dialog has closed.</summary>
+        /// <summary>Opens the faction screen once the quartermaster dialog has closed.</summary>
         internal static void OpenSoon() => openAt = Time.time + 0.3f;
 
         internal static void Update()
@@ -333,17 +333,15 @@ namespace ContestedGround
         {
             if (rank == Rank.Hostile)
             {
-                return "Won't trade with you, shoots on sight, and may send hunters after you.";
+                return "Won't talk to you, shoots on sight, and may send hunters after you.";
             }
 
-            int percent = Mathf.RoundToInt((Traders.BuyMultiplier(player, faction) - 1f) * 100f);
-            string prices = percent == 0 ? "Normal prices" : $"Prices {percent:+0;-0}%";
             if (Standing.MemberOf(player) == faction)
             {
-                return prices + ".";
+                return "You're a member.";
             }
 
-            return rank >= Rank.Friendly ? $"{prices}. You can join." : $"{prices}. Join at Friendly ({Factions.JoinStanding}).";
+            return rank >= Rank.Friendly ? "You can join at a quartermaster." : $"Join at Friendly ({Factions.JoinStanding}).";
         }
 
         private string BaseField(EntityPlayer player, int index, string field)

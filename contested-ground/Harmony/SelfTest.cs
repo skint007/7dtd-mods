@@ -60,9 +60,15 @@ namespace ContestedGround
                 Check(gunClass?.Actions[0] is ItemActionRanged, $"NPC gun {gun.Item} is a ranged item");
             }
 
-            foreach (string block in new[] { "concreteShapes:cube", "steelShapes:cube" })
+            foreach (BasePrefab prefab in BasePrefab.All)
             {
-                Check(!Block.GetBlockValue(block).isair, $"block {block}");
+                Check(PathAbstractions.PrefabsSearchPaths.GetLocation(prefab.Name).Type != PathAbstractions.EAbstractedLocationType.None, $"base prefab {prefab.Name}");
+            }
+
+            Check(Dialog.DialogList.ContainsKey("cgQuartermaster"), "dialog cgQuartermaster");
+            foreach (Faction faction in Factions.All)
+            {
+                Check(NPCInfo.npcInfoList.ContainsKey("cgQuartermaster_" + faction.Id), $"npc.xml cgQuartermaster_{faction.Id}");
             }
 
             Check(BuffManager.GetBuff(SpecialZombies.SnatchedBuff) != null, $"buff {SpecialZombies.SnatchedBuff}");
@@ -75,6 +81,7 @@ namespace ContestedGround
 
             Check(NavObjectClass.GetNavObjectClass("cg_base_fallen") != null, "map marker cg_base_fallen");
             Check(NavObjectClass.GetNavObjectClass("cg_contract") != null, "map marker cg_contract");
+            Check(NavObjectClass.GetNavObjectClass("cg_quartermaster") != null, "map marker cg_quartermaster");
 
             Check(EAIManager.GetType("CgFactionTarget, ContestedGround") == typeof(EAICgFactionTarget), "AI task CgFactionTarget");
             Check(EAIManager.GetType("CgShoot, ContestedGround") == typeof(EAICgShoot), "AI task CgShoot");

@@ -1,6 +1,6 @@
 <configs>
-  <!-- The faction screen, opened from its tab in the inventory menu bar, the quartermaster's
-       [Faction business] menu, or the "factions" console command. -->
+  <!-- The faction screen, opened from its tab in the inventory menu bar, the quartermaster
+       dialog, or the "factions" console command. -->
   <append xpath="/xui">
     <window_group name="cgFactions">
       <window name="cgFactionsWindow"/>

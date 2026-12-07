@@ -13,15 +13,13 @@ namespace ContestedGround
         AbandonContract,
         // Arg: how many mutant samples the client took out of the player's inventory.
         TurnIn,
-        // Position: the trader compound that gave the quest. Arg: quest tier.
-        QuestDone,
     }
 
     /// <summary>
-    /// Things a player asks the server for, from the quartermaster dialog, the faction
-    /// console command, or a finished quest. The server works out the result and tells the
-    /// player. Inventory and quests live on the client, so turn-ins and quest completions
-    /// are taken on trust, the same as vanilla quest rewards.
+    /// Things a player asks the server for, from the quartermaster dialog or the faction
+    /// console command. The server works out the result and tells the
+    /// player. Inventory lives on the client, so turn-ins are taken on trust, the same as
+    /// vanilla quest rewards.
     /// </summary>
     internal static class Requests
     {
@@ -77,7 +75,7 @@ namespace ContestedGround
                     reply = Contracts.Abandon(player);
                     break;
                 case RequestType.TurnIn:
-                    // Only to a faction that would deal with the player (Traders.WontDeal).
+                    // Only to a faction that would deal with the player.
                     int counted = Mathf.Clamp(arg, 0, MaxTurnIn);
                     if (here?.Owner != null && Standing.RankWith(player, here.Owner) != Rank.Hostile && counted > 0)
                     {
@@ -89,18 +87,6 @@ namespace ContestedGround
                         // arrived: the client already took the samples, so hand them back.
                         GameManager.Instance.ItemDropServer(new ItemStack(ItemClass.GetItem(SpecialZombies.SampleItem), counted), player.GetPosition() + Vector3.up, Vector3.zero, _lifetime: 300f);
                         reply = "Nobody here to take the samples. They're at your feet.";
-                    }
-
-                    break;
-                case RequestType.QuestDone:
-                    // The quest keeps the compound's corner (its prefab position), which is what
-                    // bases are recorded by.
-                    FactionBase giver = FactionServer.Territory.Bases.Find(b =>
-                        Mathf.Abs(b.Position.x - position.x) < 1f && Mathf.Abs(b.Position.z - position.z) < 1f);
-                    if (giver?.Owner != null)
-                    {
-                        Standing.Change(player, giver.Owner, 4 + 2 * Mathf.Clamp(arg, 0, 6), $"You finished a job for {giver.Owner.Name}.");
-                        FactionServer.AddStrength(giver, 5f);
                     }
 
                     break;

@@ -1,0 +1,11 @@
+<configs>
+  <!-- Faction bases (Prefabs/POIs/cg_base_*). Contested Ground turns every one world generation
+       places into a faction base, so these counts set how many bases a map has. Crack-a-Book is a
+       downtown tile and only shows up in cities big enough to have a downtown. -->
+  <append xpath="/rwgmixer">
+    <prefab_spawn_adjust partial_name="cg_base_prison" biomeTags="forest,snow,desert,wasteland,burntforest" min_count="2" max_count="3" min_repeat_distance="1500"/>
+    <prefab_spawn_adjust partial_name="cg_base_school" min_count="2" max_count="4"/>
+    <prefab_spawn_adjust partial_name="cg_base_outpost" min_count="2" max_count="3"/>
+    <prefab_spawn_adjust partial_name="cg_base_pillbox" min_count="3" max_count="5"/>
+  </append>
+</configs>

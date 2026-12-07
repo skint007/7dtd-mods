@@ -97,8 +97,9 @@ namespace ContestedGround
             "cg special <tank|jogger|spitter|snatcher> [base] - spawn a special near you, or heading for a base\n" +
             "cg raid [base] [faction]           - send a squad at a base a player is near (default: nearest base, a rival)\n" +
             "cg hunt [faction] [player]         - send a hunt squad after a player (default: you, a faction hostile to you)\n" +
-            "cg rebuild                         - rebuild bases from the trader compounds\n" +
+            "cg rebuild                         - rebuild bases from the base POIs\n" +
             "cg observe <base>                  - keep a base loaded and live without a player (testing); again to stop\n" +
+            "cg posts <base>                    - check the base's sentry posts and quartermaster spot (needs it loaded)\n" +
             "cg selftest                        - check the mod's XML loaded";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
@@ -209,7 +210,7 @@ namespace ContestedGround
 
                     // At a base it guards the base; next to a player it stays where it is.
                     Vector3 pos = player != null ? player.position + player.GetLookVector().normalized * 4f + Vector3.up : b.Center;
-                    if (b != null && !Npcs.FindGround(b.Center, 2f, Mathf.Max(4f, b.Radius * 0.6f), out pos))
+                    if (b != null && !Npcs.FindFloor(b, 2f, Mathf.Max(4f, b.Radius * 0.6f), out pos))
                     {
                         CommandUtil.Out("No loaded ground at that base.");
                         break;
@@ -290,6 +291,32 @@ namespace ContestedGround
                     CommandUtil.Out(b == null ? "Unknown base." : FactionServer.ToggleObserver(b) ? $"Keeping base #{b.Id} loaded and live." : $"Stopped observing base #{b.Id}.");
                     break;
                 }
+                case "posts":
+                {
+                    FactionBase b = Base(1);
+                    if (b == null)
+                    {
+                        CommandUtil.Out("Unknown base.");
+                        break;
+                    }
+
+                    World world = GameManager.Instance.World;
+                    string Name(Vector3 p, int dy)
+                    {
+                        Vector3i pos = new Vector3i(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y) + dy, Mathf.FloorToInt(p.z));
+                        BlockValue block = world.GetBlock(pos);
+                        return block.Block.GetBlockName() + (block.Block.IsMovementBlocked(world, pos, block, BlockFace.None) ? "*" : "");
+                    }
+
+                    CommandUtil.Out($"Base #{b.Id} {b.Prefab} turned {b.Rotation}, corner {b.Position}, size {b.Size}. Blocks: under / feet / head (* blocks movement).");
+                    foreach (Vector3 p in b.Posts)
+                    {
+                        CommandUtil.Out($"  post {p.x:0.0} {p.y:0} {p.z:0.0}: {Name(p, -1)} / {Name(p, 0)} / {Name(p, 1)}");
+                    }
+
+                    CommandUtil.Out(NpcSpawner.QuartermasterSpot(b, out Vector3 desk) ? $"  quartermaster {desk.x:0.0} {desk.y:0} {desk.z:0.0}: {Name(desk, -1)} / {Name(desk, 0)} / {Name(desk, 1)}" : "  no quartermaster spot (not loaded?)");
+                    break;
+                }
                 case "rebuild":
                     FactionServer.Rebuild();
                     Status(sender);
@@ -336,7 +363,7 @@ namespace ContestedGround
             {
                 string distance = caller != null ? $", {b.DistanceTo(caller.position):0} m away" : "";
                 string flags = (b.Live ? ", live" : "") + (b.RaidingFaction != null ? $", raided by {b.RaidingFaction.Name}" : "");
-                CommandUtil.Out($"  #{b.Id} {b.Owner?.Name ?? "fallen"}, strength {b.Strength:0}, at {b.Center.x:0} {b.Center.z:0}{distance}{flags}");
+                CommandUtil.Out($"  #{b.Id} {b.Owner?.Name ?? "fallen"} {b.Prefab} (turned {b.Rotation}), strength {b.Strength:0}, at {b.Center.x:0} {b.Center.z:0}{distance}{flags}");
             }
         }
     }

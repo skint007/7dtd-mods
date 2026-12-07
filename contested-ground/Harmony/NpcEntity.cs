@@ -192,6 +192,24 @@ public class EntityCgNpc : EntitySurvivor
     // is online, which on a server includes the moment a raid starts after everyone logs off.
     public override bool canDespawn() => false;
 
+    // Quartermasters can be talked to (Quartermaster.cs); nobody else answers.
+    public override void InitLocalActivationCommands(System.Action<EntityActivationCommand> _addCallback)
+    {
+        base.InitLocalActivationCommands(_addCallback);
+        if (Role == NpcRole.Quartermaster)
+        {
+            _addCallback(new EntityActivationCommand("talk", "talk"));
+        }
+    }
+
+    public override void OnEntityActivated(EntityActivationCommand _command, EntityPlayerLocal _playerFocusing)
+    {
+        if (_command.commandId == "talk")
+        {
+            ContestedGround.Quartermaster.Talk(this, _playerFocusing);
+        }
+    }
+
     public override Vector3 GetLookVector()
     {
         EntityAlive target = GetAttackTarget();
@@ -679,7 +697,8 @@ public class EAICgShoot : EAIBase
     // relative to where the NPC faces, which the player animator shows as a strafe.
     private void Step()
     {
-        if (((EntityCgNpc)theEntity).Role == NpcRole.Sentry)
+        NpcRole role = ((EntityCgNpc)theEntity).Role;
+        if (role == NpcRole.Sentry || role == NpcRole.Quartermaster)
         {
             return;
         }
@@ -850,8 +869,8 @@ public class EAICgPatrol : EAIBase
             return false;
         }
 
-        // Away from the post: head back to it. At the post: walk to a spot around it. Both at
-        // ground height, since a base's position is the bottom of its prefab.
+        // Away from the post: head back to it. At the post: walk to a spot around it. Both on the
+        // ground (see Ground).
         Vector3 offset = npc.Post - npc.position;
         returning = offset.x * offset.x + offset.z * offset.z > npc.PostRadius * npc.PostRadius;
         if (returning && npc.Search)
@@ -859,13 +878,13 @@ public class EAICgPatrol : EAIBase
             // Searching: a walk of 15 to 25 m roughly toward the post, up to 35 degrees off.
             offset.y = 0f;
             Vector3 leg = Quaternion.Euler(0f, UnityEngine.Random.Range(-35f, 35f), 0f) * offset.normalized * Mathf.Min(UnityEngine.Random.Range(15f, 25f), offset.magnitude);
-            destination = Ground(npc.position.x + leg.x, npc.position.z + leg.z, npc.position.y);
-            return true;
+            return Ground(npc.position.x + leg.x, npc.position.z + leg.z, npc.position.y, out destination);
         }
 
-        Vector2 spot = returning ? Vector2.zero : UnityEngine.Random.insideUnitCircle * npc.PostRadius;
-        destination = Ground(npc.Post.x + spot.x, npc.Post.z + spot.y, npc.Post.y);
-        return true;
+        // Heading back aims near the post rather than at it: a base's middle may be a pit. No
+        // floor at the spot picked: try another next time.
+        Vector2 spot = UnityEngine.Random.insideUnitCircle * npc.PostRadius * (returning ? 0.3f : 1f);
+        return Ground(npc.Post.x + spot.x, npc.Post.z + spot.y, npc.Post.y, out destination);
     }
 
     public override void Start()
@@ -903,10 +922,17 @@ public class EAICgPatrol : EAIBase
         return theEntity.GetAttackTarget() == null && !theEntity.sleepingOrWakingUp && theEntity.bodyDamage.CurrentStun == EnumEntityStunType.None;
     }
 
-    // Where to stand at x, z, or the post's height if there's nowhere (or the chunk isn't loaded).
-    private Vector3 Ground(float x, float z, float fallbackY)
+    // Where to stand at x, z: in a base, on its ground floor (not its roofs or a pit), or nowhere;
+    // elsewhere, up from the terrain, else at the height given (or the chunk isn't loaded).
+    private bool Ground(float x, float z, float fallbackY, out Vector3 destination)
     {
-        int height = Npcs.StandingHeight(theEntity.world, Mathf.FloorToInt(x), Mathf.FloorToInt(z));
-        return new Vector3(x, height > 0 ? height : fallbackY, z);
+        int ix = Mathf.FloorToInt(x), iz = Mathf.FloorToInt(z);
+        Vector3 spot = new Vector3(x, fallbackY, z);
+        FactionBase b = FactionServer.Territory?.Bases.Find(o => o.InCompound(spot));
+        int height = b != null
+            ? Npcs.StandingHeight(theEntity.world, ix, iz, b.GroundY - 2, b.GroundY + 2)
+            : Npcs.StandingHeight(theEntity.world, ix, iz);
+        destination = new Vector3(x, height > 0 ? height : fallbackY, z);
+        return height > 0 || b == null;
     }
 }

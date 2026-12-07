@@ -1,0 +1,10 @@
+<configs>
+  <!-- Quartermasters (entity classes cgNpc_[faction]_quartermaster) need NPC info for the game's
+       dialog window, which reads dialog_id from here. No trader id: they don't trade. -->
+  <append xpath="/npc">
+    <npc_info id="cgQuartermaster_whiteriver" name="Quartermaster" faction="whiteriver" portrait="" stance="Neutral" voice_set="" dialog_id="cgQuartermaster" quest_faction="0" />
+    <npc_info id="cgQuartermaster_duke" name="Quartermaster" faction="duke" portrait="" stance="Neutral" voice_set="" dialog_id="cgQuartermaster" quest_faction="0" />
+    <npc_info id="cgQuartermaster_traders" name="Quartermaster" faction="trader" portrait="" stance="Neutral" voice_set="" dialog_id="cgQuartermaster" quest_faction="0" />
+    <npc_info id="cgQuartermaster_bandits" name="Quartermaster" faction="bandits" portrait="" stance="Neutral" voice_set="" dialog_id="cgQuartermaster" quest_faction="0" />
+  </append>
+</configs>
