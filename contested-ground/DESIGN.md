@@ -110,7 +110,9 @@ one.
   and clients can't change them. Sample turn-ins are still reported by the client,
   like vanilla quest rewards. On the first load of an older save, each player's
   state comes from their cvars, which vanilla saves from what the client sends, so
-  anything a modified client set before the upgrade carries over once.
+  anything a modified client set before the upgrade carries over once. If
+  `ContestedGround.xml` can't be read, it's moved aside and everyone imports from
+  their cvars again, which beats resetting everyone's standing.
 - **Arms vs chest.** The game tags arm hits as upper body with the chest, so body
   damage can't treat arms separately without more code.
 

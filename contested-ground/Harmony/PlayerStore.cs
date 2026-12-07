@@ -261,6 +261,9 @@ namespace ContestedGround
         [HarmonyPatch(typeof(NetPackageModifyCVar), nameof(NetPackageModifyCVar.ProcessPackage))]
         private static class DropClientChanges
         {
+            // Senders already logged, so a client sending these over and over can't flood the log.
+            private static readonly HashSet<ClientInfo> logged = new HashSet<ClientInfo>();
+
             private static bool Prefix(NetPackageModifyCVar __instance)
             {
                 if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer || !ServerOwned(__instance.cvarName))
@@ -268,7 +271,11 @@ namespace ContestedGround
                     return true;
                 }
 
-                Debug.LogWarning($"[ContestedGround] Dropped a change to {__instance.cvarName} on entity {__instance.m_entityId} from {__instance.Sender?.ToString() ?? "a client"}.");
+                if (__instance.Sender != null && logged.Add(__instance.Sender))
+                {
+                    Debug.LogWarning($"[ContestedGround] Dropping changes to faction cvars from {__instance.Sender}.");
+                }
+
                 return false;
             }
         }
