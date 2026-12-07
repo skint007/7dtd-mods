@@ -12,7 +12,7 @@ cgDialogJoin,Dialogs,Dialog,,,,"I want to join you."
 cgDialogLeave,Dialogs,Dialog,,,,"I'm leaving my faction."
 cgDialogAbandon,Dialogs,Dialog,,,,"I'm dropping my contract."
 cgMutantSample,items,Item,,,,Mutant Sample
-cgMutantSampleDesc,items,Item,,,,"Tissue from a special zombie. Every faction wants these. Quartermasters pay well, and handing them over through [Faction business] earns standing."
+cgMutantSampleDesc,items,Item,,,,"Tissue from a special zombie. Every faction wants these. Traders pay well, and handing them to a quartermaster earns standing."
 cgBuffSnatchedName,buffs,Buff,,,,Snatched
 cgBuffSnatchedDesc,buffs,Buff,,,,"A snatcher has you. Kill it or get your friends to."
 cgZombieTank,entityclasses,Entity,,,,Tank
