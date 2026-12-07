@@ -44,11 +44,49 @@ namespace ContestedGround
             return false;
         }
 
+        /// <summary>Whether any cell of a block at a spot is in a compound: big blocks cover several.</summary>
+        private static bool Covers(Vector3i pos, BlockValue value, float margin, out Faction owner)
+        {
+            Block block = value.Block;
+            if (InBase(pos.ToVector3CenterXZ(), margin, out owner))
+            {
+                return true;
+            }
+
+            if (!block.isMultiBlock)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < block.multiBlockPos.Length; i++)
+            {
+                if (InBase((pos + block.multiBlockPos.Get(i, value.type, value.rotation)).ToVector3CenterXZ(), margin, out owner))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether the block at a spot, or the big block it's part of, touches a compound.</summary>
+        private static bool Touches(WorldBase world, Vector3i pos)
+        {
+            BlockValue value = world.GetBlock(pos);
+            if (value.ischild)
+            {
+                pos = value.Block.multiBlockPos.GetParentPos(pos, value);
+                value = world.GetBlock(pos);
+            }
+
+            return Covers(pos, value, 0f, out _);
+        }
+
         /// <summary>
         /// Why a player may not change the block at a spot from one value to another, or null when
-        /// they may. Building is placing into air or over grass and other ground cover, or turning a
-        /// block into one up its upgrade chain; repairing is a drop in damage. No vanilla downgrade
-        /// does either: ground cover only downgrades to ground cover.
+        /// they may. Building is placing into air or over grass and other ground cover, turning a
+        /// block into one up its upgrade chain, a land claim or a bedroll, or turning a big block so
+        /// it covers new cells. Repairing is a drop in damage. No vanilla downgrade does any of these.
         /// </summary>
         internal static string Refusal(EntityPlayer player, Vector3i pos, BlockValue current, BlockValue next)
         {
@@ -59,22 +97,24 @@ namespace ContestedGround
             }
 
             bool newType = next.type != current.type;
-            // A land claim protects the blocks around it, and a big block covers more than the spot
-            // it's placed from, so neither may reach into a compound.
-            float margin = !newType ? 0f
-                : block.IndexName == "lpblock" ? GameStats.GetInt(EnumGameStats.LandClaimSize) / 2f
-                : block.isMultiBlock ? Mathf.Max(block.multiBlockPos.dim.x, block.multiBlockPos.dim.z) : 0f;
-            if (!InBase(pos.ToVector3CenterXZ(), margin, out Faction owner))
+            bool claim = block.IndexName == "lpblock";
+            // A land claim protects the blocks around it, so its area may not reach a compound either.
+            float margin = newType && claim ? GameStats.GetInt(EnumGameStats.LandClaimSize) / 2f : 0f;
+            if (!Covers(pos, next, margin, out Faction owner) && !Covers(pos, current, 0f, out owner))
             {
                 return null;
             }
 
-            if (current.isair || (newType && ((current.Block.CanBlocksReplace && !block.CanBlocksReplace) || Upgrades(current, next))))
+            bool building = current.isair
+                || (newType && (claim || block is BlockSleepingBag || Upgrades(current, next)
+                    || (current.Block.CanBlocksReplaceOrGroundCover() && !block.CanBlocksReplaceOrGroundCover())))
+                || (!newType && block.isMultiBlock && next.rotation != current.rotation);
+            if (building)
             {
                 return NoBuilding;
             }
 
-            if (next.type == current.type && next.damage < current.damage &&
+            if (!newType && next.damage < current.damage &&
                 !(owner != null && player != null && (Standing.MemberOf(player) == owner || Standing.RankWith(player, owner) >= Rank.Friendly)))
             {
                 return owner == null
@@ -203,8 +243,26 @@ namespace ContestedGround
         [HarmonyPatch(typeof(World), nameof(World.CanPickupBlockAt))]
         private static class CanPickup
         {
-            private static void Postfix(Vector3i blockPos, ref bool __result) =>
-                __result = __result && !InBase(blockPos.ToVector3CenterXZ(), 0f, out _);
+            private static void Postfix(World __instance, Vector3i blockPos, ref bool __result) =>
+                __result = __result && !Touches(__instance, blockPos);
+        }
+
+        // The pick-up command, which vanilla refuses there with only a sound.
+        [HarmonyPatch(typeof(Block), nameof(Block.OnBlockActivated), typeof(WorldBase), typeof(Vector3i), typeof(BlockValue), typeof(EntityPlayerLocal))]
+        private static class PickupCommand
+        {
+            private static bool Prefix(Block __instance, WorldBase _world, Vector3i _blockPos, BlockValue _blockValue, EntityPlayerLocal _player, ref bool __result)
+            {
+                bool canPickup = __instance.CanPickup || EffectManager.GetValue(PassiveEffects.BlockPickup, null, 0f, _player, null, _blockValue.Block.Tags) > 0f;
+                if (!canPickup || !Touches(_world, _blockPos))
+                {
+                    return true;
+                }
+
+                GameManager.ShowTooltip(_player, NoBuilding, string.Empty, "ui_denied");
+                __result = false;
+                return false;
+            }
         }
 
         // Taking a placed workstation or similar with a timer, which skips the pickup checks.
@@ -213,7 +271,7 @@ namespace ContestedGround
         {
             private static bool Prefix(Vector3i _blockPos, EntityPlayerLocal _player)
             {
-                if (!InBase(_blockPos.ToVector3CenterXZ(), 0f, out _))
+                if (!Touches(_player.world, _blockPos))
                 {
                     return true;
                 }
@@ -230,13 +288,26 @@ namespace ContestedGround
             private static bool Prefix(Vector3i worldPos) => !InBase(worldPos.ToVector3CenterXZ(), 0f, out _);
         }
 
+        // Land claims don't harden base blocks, so a claim from before these rules can't stop a raid.
+        [HarmonyPatch(typeof(World), nameof(World.GetLandProtectionHardnessModifier), typeof(Vector3i), typeof(EntityAlive), typeof(PersistentPlayerData))]
+        private static class ClaimHardness
+        {
+            private static void Postfix(Vector3i blockPos, ref float __result)
+            {
+                if (__result != 1f && InBase(blockPos.ToVector3CenterXZ(), 0f, out _))
+                {
+                    __result = 1f;
+                }
+            }
+        }
+
         // The server side of a pickup, whoever asked for it.
         [HarmonyPatch(typeof(GameManager), nameof(GameManager.PickupBlockServer))]
         private static class Pickup
         {
             private static bool Prefix(GameManager __instance, Vector3i _blockPos, int _playerId)
             {
-                if (!FactionServer.Running || !InBase(_blockPos.ToVector3CenterXZ(), 0f, out _))
+                if (!FactionServer.Running || !Touches(__instance.World, _blockPos))
                 {
                     return true;
                 }

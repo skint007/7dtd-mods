@@ -139,7 +139,7 @@ Each base has a strength from 0 to 100.
   so they pick off what comes at the walls from outside.
 - Bases have no trader protection, but inside a base's compound nobody can place
   blocks, pick them up, or upgrade them. Land claims can't go in a base or close
-  enough to cover any of it. Members of the base's faction, and players Friendly
+  enough to cover any of it, and don't harden base blocks. Members of the base's faction, and players Friendly
   or better with it, can repair damaged blocks by hand (a land claim's Repair All
   skips them); nobody repairs a fallen base.
   Anyone can still damage and break blocks, so bases can be raided.
@@ -344,7 +344,8 @@ Checked on a headless v3.4 dedicated server:
 - The base rules refuse placing blocks (also over grass, or a big block reaching
   in from outside) and nearby land claims, upgrades (also skipping a tier),
   pickups, and repairs by outsiders or at a fallen base, and allow damage,
-  breaking, downgrades and doors. No vanilla downgrade counts as building. A
+  breaking, downgrades and doors. None of the game's 1533 downgrades counts as
+  building. A
   placement sent by a client is dropped and put back. Spawn points in a base, or
   within 4 blocks of it, are rejected.
 - The UI patches' XPaths all match the vanilla XUi files.
