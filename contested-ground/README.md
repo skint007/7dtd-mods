@@ -46,9 +46,9 @@ Standing with each faction runs from -100 to 100:
 | Rank | Standing | At that faction's bases |
 | --- | --- | --- |
 | Hostile | -100 to -50 | The quartermaster won't talk to you, its NPCs shoot on sight, and it sends hunt squads after you near its land. |
-| Unfriendly | -49 to -11 | No contracts. |
-| Neutral | -10 to 24 | Contracts available. |
-| Friendly | 25 to 59 | You can join. |
+| Unfriendly | -49 to -11 | No contracts. Its NPCs shoot on sight if you're a member of one of its rivals. |
+| Neutral | -10 to 24 | Contracts available. Its NPCs shoot on sight if you're a member of one of its rivals. |
+| Friendly | 25 to 59 | You can join. Its NPCs leave you alone even if you're a member of a rival, unless you attack them. |
 | Honored | 60 to 100 | |
 
 Whatever you gain or lose with
@@ -72,7 +72,7 @@ Open the inventory and click the **Factions** tab (the shield at the right end o
 top bar), or type `factions` in the console (F1). It shows:
 
 - Your standing with each faction, its allies and rivals, how many bases it holds,
-  and what your rank means there (whether you can join).
+  and what your rank means there (whether you can join, whether its NPCs shoot you).
 - Your contract: what to do, where, and the reward, with a button to abandon it.
 - Every base, nearest first, with its owner, strength, distance, and direction, and
   whether it's under attack.
@@ -156,7 +156,7 @@ Officers always wear a helmet. Prisoners wear rags. The armor protects them, so 
 for the head.
 
 Faction NPCs fight zombies, their faction's rivals, and players who are Hostile
-with them or belong to a rival faction. Anyone who attacks one gets fought back,
+with them or belong to a rival faction and aren't Friendly with them. Anyone who attacks one gets fought back,
 seen or not, and its friends nearby join in. Guards walk around their base,
 raiders run to their target, and hunters search their way toward you. NPCs walk
 and run slower than a player, and open unlocked doors. Gunners shoot at targets
@@ -175,10 +175,10 @@ Officers carry an AK-47 (bandits a pipe machine gun), and sentries a hunting
 rifle (bandits a pipe rifle). Shotguns only open up within about 20 m, rifles from
 up to 60 m.
 
-Each NPC is a rookie (40%), regular (40%) or veteran (20%). Within 12 m a
+Each NPC is a rookie (40%), regular (40%) or veteran (20%). At 12 m a
 rookie's shots land up to 1.1 m from your chest, a regular's up to 0.8 m and a
-veteran's up to 0.55 m, so even veterans miss often. Farther out, every miss gets
-wider. Moving makes it worse: either the NPC walking or you running. Rookies also
+veteran's up to 0.55 m, so even veterans miss often. Closer in they get better,
+down to 40% of that at point-blank range. Farther out, every miss gets wider. Moving makes it worse: either the NPC walking or you running. Rookies also
 pause longer between shots, reload slower and take 1.5 seconds to open fire;
 veterans take 0.6 seconds.
 Officers are always veterans. Zombies go after NPCs the way they go after bandits.
@@ -274,7 +274,7 @@ Run `help cg` for details. To see NPCs in action:
 - `cg npcs` lists every NPC with its health, target, and what its AI is doing.
 
 NPCs only attack their enemies: zombies, rival factions' NPCs, and players who are
-Hostile with them or in a rival faction. To get shot at, make yourself Hostile, for
+Hostile with them or in a rival faction and below Friendly with them. To get shot at, make yourself Hostile, for
 example `cg standing duke -80`.
 
 While NPCs are being tuned, the host or server writes NPC diagnostics to the game log
