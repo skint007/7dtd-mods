@@ -135,14 +135,15 @@ def write_xml(lines):
             nodes.append(
                 f'    <SoundDataNode name="{NODE_PREFIX}{clip}"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>\n'
                 f'      <AudioClip ClipName="{CLIP_PREFIX}{clip}"/>\n'
-                f'      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/>\n'
+                f'      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>\n'
                 f'    </SoundDataNode>')
     SOUNDS_XML.write_text(
         "<configs>\n"
         "  <!-- NPC voice lines: one node per line and voice, \"cgvoice_<line id>_<voice>\". Written by\n"
         "       Harmony/VoiceGen/generate_voices.py from lines.md; edit those, not this file.\n"
         "       The clips are WAV files in Voices/, loaded by Harmony/NpcVoices.cs. No Noise entry:\n"
-        "       talking doesn't draw zombies. -->\n"
+        "       talking doesn't draw zombies. MaxRepeatRate 0: vanilla's default limit is per node\n"
+        "       across all NPCs, and NpcVoices.cs already spaces the lines. -->\n"
         "  <append xpath=\"/Sounds\">\n" + "\n".join(nodes) + "\n  </append>\n</configs>\n",
         encoding="utf-8")
     print(f"Wrote {len(nodes)} sound nodes to {SOUNDS_XML}")

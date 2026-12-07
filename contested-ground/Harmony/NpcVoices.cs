@@ -56,7 +56,8 @@ namespace ContestedGround
         }
 
         private static readonly ConditionalWeakTable<EntityCgNpc, State> states = new ConditionalWeakTable<EntityCgNpc, State>();
-        private static readonly List<(Vector3 at, float until)> talking = new List<(Vector3, float)>();
+        // NPCs talking and when they finish. Their lines follow them, so overlap uses where they are now.
+        private static readonly List<(Entity who, float until)> talking = new List<(Entity, float)>();
         // (faction index, hunted player id) -> when that hunt squad may call out again.
         private static readonly Dictionary<(int, int), float> squadNext = new Dictionary<(int, int), float>();
 
@@ -160,6 +161,8 @@ namespace ContestedGround
             bool reloadStarted = npc.Reloading && !s.Reloading;
             s.Reloading = npc.Reloading;
             int hunted = NpcSpawner.HuntOf(npc.entityId);
+            // Kept up to date in fights too, so a player who walked up mid-fight isn't greeted after it.
+            bool friendArrived = FriendArrived(npc, s);
 
             // A target change in the same check is handled at the next one.
             if (reloadStarted)
@@ -229,7 +232,7 @@ namespace ContestedGround
                 return;
             }
 
-            if (FriendArrived(npc, s) && now >= s.NextFriend && Random.value < FriendChance && Say(npc, s, "friend"))
+            if (friendArrived && now >= s.NextFriend && Random.value < FriendChance && Say(npc, s, "friend"))
             {
                 s.NextFriend = now + FriendCooldown;
                 return;
@@ -325,8 +328,8 @@ namespace ContestedGround
         private static bool Say(EntityCgNpc npc, State s, string pool, string pool2 = null)
         {
             float now = Time.time;
-            talking.RemoveAll(t => t.until <= now);
-            if (now < s.BusyUntil || talking.Exists(t => Overlaps(npc, t.at)))
+            talking.RemoveAll(t => t.until <= now || t.who == null);
+            if (now < s.BusyUntil || talking.Exists(t => t.who != npc && Overlaps(npc, t.who.position)))
             {
                 return false;
             }
@@ -354,7 +357,7 @@ namespace ContestedGround
             string clip = options[Random.Range(0, options.Count)];
             s.Last = clip;
             s.BusyUntil = now + Clips[clip] + LineMargin;
-            talking.Add((npc.position, s.BusyUntil));
+            talking.Add((npc, s.BusyUntil));
             npc.PlayOneShot(NodePrefix + clip);
             NpcDebug.Log(npc, $"says {clip}");
             return true;
