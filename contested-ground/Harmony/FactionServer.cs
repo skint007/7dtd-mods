@@ -43,6 +43,12 @@ namespace ContestedGround
                 Build();
             }
 
+            // A host or solo player can spawn before this runs, so their spawn missed the refresh.
+            foreach (EntityPlayer player in world.Players.list)
+            {
+                PlayerStore.Push(player, true);
+            }
+
             nextWarTick = world.worldTime + WarInterval;
             Debug.Log($"[ContestedGround] {Territory.Bases.Count} faction bases: " +
                 string.Join(", ", Factions.All.Select(f => $"{f.Name} {Territory.Bases.Count(b => b.Owner == f)}")));
@@ -137,7 +143,13 @@ namespace ContestedGround
             World world = GameManager.Instance.World;
             if (world.worldTime >= nextWarTick)
             {
-                nextWarTick = world.worldTime + WarInterval;
+                // A host or solo player can spawn before this runs, so their spawn missed the refresh.
+            foreach (EntityPlayer player in world.Players.list)
+            {
+                PlayerStore.Push(player, true);
+            }
+
+            nextWarTick = world.worldTime + WarInterval;
                 if (Settings.WarPace > 0f)
                 {
                     Territory.RaidChance = BaseRaidChance * Settings.WarPace;

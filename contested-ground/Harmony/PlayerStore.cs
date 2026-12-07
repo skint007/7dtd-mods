@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Xml;
 using HarmonyLib;
 using UnityEngine;
@@ -52,6 +54,21 @@ namespace ContestedGround
             foreach (PlatformUserIdentifierAbs id in GameManager.Instance.persistentPlayers?.Players.Keys ?? (IEnumerable<PlatformUserIdentifierAbs>)new PlatformUserIdentifierAbs[0])
             {
                 records[id.CombinedString] = new PlayerRecord { Pending = true };
+            }
+
+            // Vanilla drops long-gone players from players.xml but keeps their character, named
+            // by the same id, so they still get their import when they come back.
+            string dir = GameIO.GetPlayerDataDir();
+            if (Directory.Exists(dir))
+            {
+                foreach (string file in Directory.GetFiles(dir, "*." + PlayerDataFile.EXT))
+                {
+                    string id = Path.GetFileNameWithoutExtension(file);
+                    if (PlatformUserIdentifierAbs.TryFromCombinedString(id, out _))
+                    {
+                        records[id] = new PlayerRecord { Pending = true };
+                    }
+                }
             }
 
             Dirty = records.Count > 0;
@@ -150,11 +167,12 @@ namespace ContestedGround
             player.Buffs.SetCustomVar(cvar, value, _forceSendToClients: force);
         }
 
-        /// <summary>Whether a cvar is one only the server may change.</summary>
+        /// <summary>Whether a cvar is one only the server may change. Cvar names ignore case.</summary>
         internal static bool ServerOwned(string cvar)
         {
-            return cvar != null && (cvar.StartsWith("cgStanding_") || cvar == Factions.MemberCVar || cvar == Contracts.TypeCVar
-                || cvar == Contracts.BaseCVar || cvar == Contracts.GiverCVar || cvar == NpcSpawner.HuntedCVar);
+            bool Is(string name) => string.Equals(cvar, name, StringComparison.OrdinalIgnoreCase);
+            return cvar != null && (cvar.StartsWith("cgStanding_", StringComparison.OrdinalIgnoreCase) || Is(Factions.MemberCVar)
+                || Is(Contracts.TypeCVar) || Is(Contracts.BaseCVar) || Is(Contracts.GiverCVar) || Is(NpcSpawner.HuntedCVar));
         }
 
         /// <summary>Reads the saved players section, replacing what <see cref="Start"/> set up.</summary>
