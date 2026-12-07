@@ -55,19 +55,12 @@ namespace ContestedGround
             openAt = -1f;
             EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
             GUIWindowManager windows = player?.PlayerUI?.windowManager;
-            if (windows == null || player.IsDead() || windows.IsWindowOpen(WindowGroup))
+            // Opening a modal window closes the others, so a reply that arrives after the player
+            // died mustn't take the respawn screen with it.
+            if (windows != null && !player.IsDead() && !windows.IsWindowOpen(WindowGroup))
             {
-                return;
+                windows.Open(WindowGroup, true);
             }
-
-            // Opening a modal window closes the others. Only the quartermaster dialog may go;
-            // anything else the player opened since (or the respawn screen) stays.
-            if (windows.IsModalWindowOpen() && windows.GetModalWindow().Id != "dialog")
-            {
-                return;
-            }
-
-            windows.Open(WindowGroup, true);
         }
 
         /// <summary>Asks the server for the offer in a row of the window.</summary>
