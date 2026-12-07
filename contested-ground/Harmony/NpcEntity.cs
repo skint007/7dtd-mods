@@ -966,6 +966,7 @@ public class EAICgWatch : EAIBase
     private bool watching;
     private float watchUntil;
     private float nextTurn;
+    private float turnEvery;
     private float walkTime;
     private int tries;
 
@@ -995,11 +996,11 @@ public class EAICgWatch : EAIBase
         float now = Time.time;
         if (watching)
         {
-            // A quarter turn every few seconds, so the sentry looks all the way round.
+            // Four quarter turns spread over the stop, so the sentry looks all the way round.
             if (now >= nextTurn)
             {
-                nextTurn = now + UnityEngine.Random.Range(4f, 7f);
-                float yaw = theEntity.rotation.y + 90f + UnityEngine.Random.Range(-20f, 20f);
+                nextTurn = now + turnEvery;
+                float yaw = theEntity.rotation.y + 90f + UnityEngine.Random.Range(-10f, 10f);
                 theEntity.SeekYaw(yaw, 0f, 30f);
                 Vector3 ahead = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
                 theEntity.SetLookPosition(theEntity.getHeadPosition() + ahead * 20f + Vector3.down * 2f);
@@ -1024,7 +1025,8 @@ public class EAICgWatch : EAIBase
         {
             Arrive();
         }
-        else if (walkTime > WalkSeconds || theEntity.moveHelper.BlockedTime > 2f || noPath)
+        // A new path gets a second before it's judged: being blocked lingers from the last one.
+        else if (walkTime > WalkSeconds || (walkTime > 1f && (theEntity.moveHelper.BlockedTime > 2f || noPath)))
         {
             // Stuck or out of path: try again, then give up on that point.
             if (++tries >= MaxTries)
@@ -1039,8 +1041,11 @@ public class EAICgWatch : EAIBase
         }
     }
 
+    // Also drops a path still being worked out, which would otherwise arrive mid-fight and walk
+    // the sentry off while it shoots.
     public override void Reset()
     {
+        GamePath.PathFinderThread.Instance.RemovePathsFor(theEntity.entityId);
         theEntity.moveHelper.Stop();
         theEntity.SetLookPosition(Vector3.zero);
     }
@@ -1062,7 +1067,9 @@ public class EAICgWatch : EAIBase
         if (npc.Round[npc.RoundIndex].Tower)
         {
             watching = true;
-            watchUntil = Time.time + UnityEngine.Random.Range(20f, 40f);
+            float stop = UnityEngine.Random.Range(20f, 40f);
+            watchUntil = Time.time + stop;
+            turnEvery = stop / 4f;
             nextTurn = 0f;
             NpcDebug.Log(theEntity, $"keeps watch at round point {npc.RoundIndex} for {watchUntil - Time.time:0} s");
             return;
