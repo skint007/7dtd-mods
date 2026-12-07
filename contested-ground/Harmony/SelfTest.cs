@@ -119,6 +119,30 @@ namespace ContestedGround
                 Check(FactionManager.Instance.GetFactionByName(faction) != null, $"npc.xml faction {faction}");
             }
 
+            // Config/traders.xml took every trader's hours away, and TraderHours.cs keeps them talking.
+            foreach (TraderInfo trader in TraderInfo.traderInfoList)
+            {
+                if (trader == null || trader.IsVendingMachine || trader.PlayerOwned || trader.Rentable)
+                {
+                    continue;
+                }
+
+                Check(!trader.UseOpenHours, $"trader {trader.Id} has no opening hours");
+                if (GameManager.Instance.World != null && TraderInfo.TraderHoursPreset != TraderInfo.TraderHourPresets.OnlyClosedOnBM)
+                {
+                    Check(trader.IsOpen && trader.IsTraderActivitiesOpen, $"trader {trader.Id} is open now");
+                }
+            }
+
+            // The preset code turns on health bars and damage numbers (index 1 is Yes).
+            global::SandboxOptions.SandboxOptionPreset preset = global::SandboxOptions.SandboxOptionManager.Current?.GetPreset("Contested Ground");
+            Check(preset != null, "sandbox preset Contested Ground");
+            if (preset != null)
+            {
+                Check(preset.PresetValues.TryGetValue(global::SandboxOptions.SandboxOptions.ShowHealthBars, out int bars) && bars == 1, "preset turns health bars on");
+                Check(preset.PresetValues.TryGetValue(global::SandboxOptions.SandboxOptions.ShowEnemyDamage, out int damage) && damage == 1, "preset turns damage numbers on");
+            }
+
             CommandUtil.Out($"Self test: {checks - failures.Count}/{checks} passed.");
             foreach (string failure in failures)
             {

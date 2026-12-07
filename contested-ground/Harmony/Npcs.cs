@@ -65,12 +65,7 @@ namespace ContestedGround
                 case EntityCgNpc npc:
                     return own != null && !IsCaptive(npc) && own.IsRivalOf(npc.Faction);
                 case EntityPlayer player:
-                    if (own == null || player.IsIgnoredByAI())
-                    {
-                        return false;
-                    }
-
-                    return Standing.RankWith(player, own) == Rank.Hostile || own.IsRivalOf(Standing.MemberOf(player));
+                    return own != null && !player.IsIgnoredByAI() && Standing.ShotOnSight(player, own);
                 default:
                     return false;
             }

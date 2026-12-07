@@ -23,7 +23,7 @@ The plan for the whole mod and how it's built. README.md describes what players 
   world generation places them (`Config/rwgmixer.xml` sets the counts). On a new
   save every placed copy becomes a base (`BasePrefabs.cs` lists them with their
   sentry posts). Worlds without them, such as Navezgane, have no bases. Traders
-  are neutral and vanilla again. Each base has its own quartermaster NPC who talks
+  are neutral and vanilla again, except they stay open all day. Each base has its own quartermaster NPC who talks
   faction business; the first version turned trader compounds into bases with
   generated concrete walls.
 - **Distant wars are numbers.** Bases far from players fight as strength values on a
@@ -32,7 +32,8 @@ The plan for the whole mod and how it's built. README.md describes what players 
   code.
 - **Settings live in Gears world settings.** They're per world and synced from the
   server, so everyone plays by the same numbers. Without Gears, defaults apply.
-  Options the game already has, like blood moon timing, stay in its sandbox options.
+  Options the game already has, like blood moon timing, enemy health bars, and damage
+  numbers, stay in its sandbox options.
 - **Contracts instead of custom vanilla quests.** Vanilla quests run on the client,
   which would let a client grant itself anything. Contracts run on the server, store
   their state in player cvars, and spawn their officer or prisoner only when the
@@ -81,6 +82,7 @@ one.
 | Special zombies | SpecialZombies.cs, Config/entityclasses.xml | Server |
 | Snatcher drag | SnatchDrag.cs | The snatched player's client |
 | Headshot damage | CombatDamage.cs | Wherever the attack runs |
+| Traders open all day | Config/traders.xml, TraderHours.cs, map label in Config/XUi_InGame | Everywhere |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
 | Commands, self test | Commands.cs, SelfTest.cs | Server |
 | New character's starter kit | StarterKit.cs | The joining player's client |
