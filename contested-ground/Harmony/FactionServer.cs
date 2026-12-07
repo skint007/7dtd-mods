@@ -53,6 +53,8 @@ namespace ContestedGround
             // New ids follow the old ones, so contracts still naming an old base find none and
             // end, rather than pointing at a different base.
             int id = Mathf.Max(Territory.NextId, Territory.Bases.Count > 0 ? Territory.Bases.Max(b => b.Id) + 1 : 1);
+            // The same fort keeps its supply chest.
+            Dictionary<Vector3i, Vector3i?> chests = Territory.Bases.GroupBy(b => b.Position).ToDictionary(g => g.Key, g => g.First().Chest);
             Territory.Bases.Clear();
             foreach (PrefabInstance poi in GameManager.Instance.GetDynamicPrefabDecorator()?.allPrefabs ?? new List<PrefabInstance>())
             {
@@ -61,7 +63,8 @@ namespace ContestedGround
                 {
                     // YOffset is how many of the prefab's layers sit below the terrain.
                     int ground = poi.boundingBoxPosition.y - (poi.prefab?.yOffset ?? 0);
-                    Territory.Bases.Add(new FactionBase { Id = id++, Position = poi.boundingBoxPosition, Size = poi.boundingBoxSize, Prefab = name, Rotation = poi.rotation & 3, GroundY = ground });
+                    Territory.Bases.Add(new FactionBase { Id = id++, Position = poi.boundingBoxPosition, Size = poi.boundingBoxSize, Prefab = name, Rotation = poi.rotation & 3, GroundY = ground,
+                        Chest = chests.TryGetValue(poi.boundingBoxPosition, out Vector3i? chest) ? chest : null });
                 }
             }
 
