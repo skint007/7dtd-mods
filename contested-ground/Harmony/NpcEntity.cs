@@ -224,7 +224,10 @@ public class EntityCgNpc : EntitySurvivor
         EntityAlive target = GetAttackTarget();
         if (target != null && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged)
         {
-            float spread = Skill.Spread * Mathf.Max(1f, look.magnitude / 12f);
+            // Skill.Spread is the miss radius at 12 m. Closer in it shrinks to 40% at
+            // point-blank; farther out it grows with distance.
+            float range = look.magnitude / 12f;
+            float spread = Skill.Spread * (range < 1f ? Mathf.Lerp(0.4f, 1f, range) : range);
             if (new Vector2(speedForward, speedStrafe).sqrMagnitude > 0.25f)
             {
                 spread *= 1.4f;
@@ -290,7 +293,7 @@ internal static class DroneAllyNullShooter
 
 /// <summary>
 /// Targets the nearest enemy of the NPC's faction that it can see: zombies, hostile animals,
-/// NPCs of rival factions, and players who are Hostile with the faction or belong to a rival.
+/// NPCs of rival factions, and players it shoots on sight (Standing.ShotOnSight).
 /// Neutral wanderers only fight zombies and animals.
 ///
 /// Anyone who hurts the NPC becomes its target, seen or not, and nearby friends join in.
