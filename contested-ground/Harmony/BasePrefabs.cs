@@ -1,32 +1,113 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace ContestedGround
 {
+    /// <summary>A point on a sentry's round. At a tower stop they stand watch for a while.</summary>
+    internal readonly struct RoundPoint
+    {
+        internal readonly Vector3 At;
+        internal readonly bool Tower;
+
+        internal RoundPoint(Vector3 at, bool tower)
+        {
+            At = at;
+            Tower = tower;
+        }
+    }
+
     /// <summary>
     /// The hand-built base POIs (Prefabs/POIs/cg_base_*). Every placed copy becomes a faction
-    /// base. Posts are where sentries stand on the watch towers, as feet positions in the
-    /// prefab's own coordinates (as the prefab editor shows them, before world generation turns
-    /// the POI).
+    /// base. Positions are feet positions in the prefab's own coordinates (as the prefab editor
+    /// shows them, before world generation turns the POI).
     /// </summary>
     internal sealed class BasePrefab
     {
+        // Each fort's tier and its sentries' round: from tower (T) to tower along the catwalk,
+        // through the cells given (W: stair feet and tops, corners). A round that isn't a loop
+        // (the outpost's wall ends at a cliff, Crack-a-Book's roof is split by ducts) is walked
+        // to its end and back. The routes were worked out from the prefab files and checked for
+        // standing room and a walkable way between each pair of points. Crack-a-Book's way from
+        // the SE post to the helipad stairs ducks under the post's top step: a generator and a
+        // dew collector fill the rest.
         internal static readonly BasePrefab[] All =
         {
-            new BasePrefab("cg_base_prison", new Vector3(1.5f, 38f, 97.5f), new Vector3(97.5f, 38f, 98.5f), new Vector3(98.5f, 38f, 16.5f), new Vector3(2.5f, 38f, 15.5f)),
-            new BasePrefab("cg_base_school", new Vector3(12.5f, 16f, 72.5f), new Vector3(53.5f, 16f, 73.5f), new Vector3(54.5f, 16f, 27.5f), new Vector3(13.5f, 16f, 26.5f)),
-            new BasePrefab("cg_base_pillbox", new Vector3(2.5f, 10f, 22.5f), new Vector3(22.5f, 10f, 22.5f), new Vector3(22.5f, 10f, 2.5f), new Vector3(2.5f, 10f, 2.5f)),
-            new BasePrefab("cg_base_outpost", new Vector3(25.5f, 13f, 85.5f), new Vector3(25.5f, 13f, 36.5f), new Vector3(108.5f, 13f, 53.5f), new Vector3(108.5f, 13f, 87.5f)),
-            new BasePrefab("cg_base_crackabook", new Vector3(12.5f, 47f, 19.5f), new Vector3(44.5f, 47f, 46.5f), new Vector3(13.5f, 47f, 52.5f), new Vector3(45.5f, 46f, 23.5f)),
+            new BasePrefab("cg_base_prison", 5, true,
+                T(1, 38, 97), W(2, 38, 96), W(2, 34, 91), W(1, 34, 91), W(1, 34, 98), W(90, 34, 98), W(91, 34, 97), W(96, 38, 97),
+                T(97, 38, 98), W(96, 38, 97), W(91, 34, 97), W(91, 34, 98), W(98, 34, 98), W(98, 34, 22), W(97, 34, 22), W(97, 38, 17),
+                T(98, 38, 16), W(97, 38, 17), W(97, 34, 22), W(98, 34, 22), W(98, 34, 15), W(8, 34, 15), W(8, 34, 16), W(3, 38, 16),
+                T(2, 38, 15), W(3, 38, 16), W(8, 34, 16), W(8, 34, 15), W(1, 34, 15), W(1, 34, 91), W(2, 34, 91), W(2, 38, 96)),
+            new BasePrefab("cg_base_school", 2, true,
+                T(12, 16, 72), W(14, 16, 71), W(14, 12, 66), W(15, 12, 66), W(15, 12, 72), W(46, 12, 72), W(47, 12, 71), W(52, 16, 71),
+                T(53, 16, 73), W(52, 16, 71), W(47, 12, 71), W(47, 12, 69), W(53, 12, 69), W(53, 12, 34), W(52, 12, 33), W(52, 16, 28),
+                T(54, 16, 27), W(52, 16, 28), W(52, 12, 33), W(50, 12, 33), W(50, 12, 26), W(20, 12, 26), W(19, 12, 28), W(14, 16, 28),
+                T(13, 16, 26), W(14, 16, 28), W(19, 12, 28), W(19, 12, 30), W(13, 12, 30), W(13, 12, 65), W(14, 12, 66), W(14, 16, 71)),
+            new BasePrefab("cg_base_pillbox", 1, true,
+                T(2, 10, 22), W(3, 10, 21), W(7, 7, 21), W(7, 7, 19), W(19, 7, 17), W(21, 7, 17), W(21, 10, 21),
+                T(22, 10, 22), W(21, 10, 21), W(21, 7, 17), W(19, 7, 17), W(17, 7, 5), W(17, 7, 3), W(21, 10, 3),
+                T(22, 10, 2), W(21, 10, 3), W(17, 7, 3), W(17, 7, 5), W(5, 7, 7), W(3, 7, 7), W(3, 10, 3),
+                T(2, 10, 2), W(3, 10, 3), W(3, 7, 7), W(5, 7, 7), W(7, 7, 19), W(7, 7, 21), W(3, 10, 21)),
+            new BasePrefab("cg_base_outpost", 3, false,
+                T(25, 13, 85), W(26, 13, 84), W(26, 10, 80), W(25, 10, 79), W(25, 10, 42), W(26, 10, 41), W(26, 13, 37),
+                T(25, 13, 36), W(26, 13, 37), W(26, 10, 41), W(25, 10, 41), W(25, 10, 36), W(94, 10, 36), W(108, 10, 50), W(108, 10, 58), W(107, 10, 58), W(107, 13, 54),
+                T(108, 13, 53), W(107, 13, 54), W(107, 10, 58), W(108, 10, 59), W(108, 10, 81), W(107, 10, 82), W(107, 13, 86),
+                T(108, 13, 87)),
+            new BasePrefab("cg_base_crackabook", 4, false,
+                T(13, 47, 52), W(12, 47, 51), W(12, 43, 46), W(13, 43, 45), W(13, 43, 38), W(13, 43, 27), W(24, 43, 27), W(26, 43, 21), W(26, 43, 19), W(21, 47, 19),
+                T(12, 47, 19), W(21, 47, 19), W(26, 43, 19), W(33, 43, 22), W(40, 43, 22), W(44, 46, 22),
+                T(45, 46, 23), W(44, 46, 22), W(40, 43, 22), W(40, 43, 21), W(43, 43, 21), W(43, 43, 25), W(44, 43, 25), W(44, 47, 32), W(44, 47, 44),
+                T(44, 47, 46)),
         };
 
-        internal readonly string Name;
-        internal readonly Vector3[] Posts;
+        // Longer straight stretches of walk get points in between, so each walk is a short path.
+        private const float MaxHop = 16f;
 
-        private BasePrefab(string name, params Vector3[] posts)
+        internal readonly string Name;
+        // 1 to 5. Sets the garrison size, and each faction's region grows from a tier 5 base.
+        internal readonly int Tier;
+        // Where sentries start, one per tower, in the order they're manned.
+        internal readonly Vector3[] Posts;
+        // The full round, ending where it starts.
+        internal readonly RoundPoint[] Route;
+
+        private BasePrefab(string name, int tier, bool loop, params RoundPoint[] route)
         {
             Name = name;
-            Posts = posts;
+            Tier = tier;
+            Posts = route.Where(w => w.Tower).Select(w => w.At).ToArray();
+            List<RoundPoint> round = route.ToList();
+            if (!loop)
+            {
+                // Back the way it came, without stopping twice at the far end.
+                round.AddRange(route.Reverse().Skip(1).Take(route.Length - 2));
+            }
+
+            List<RoundPoint> full = new List<RoundPoint>();
+            for (int i = 0; i < round.Count; i++)
+            {
+                RoundPoint a = round[i], b = round[(i + 1) % round.Count];
+                full.Add(a);
+                Vector3 step = b.At - a.At;
+                float length = new Vector2(step.x, step.z).magnitude;
+                if (step.y == 0f && length > MaxHop)
+                {
+                    int parts = Mathf.CeilToInt(length / MaxHop);
+                    for (int j = 1; j < parts; j++)
+                    {
+                        Vector3 p = a.At + step * j / parts;
+                        full.Add(new RoundPoint(new Vector3(Mathf.Floor(p.x) + 0.5f, p.y, Mathf.Floor(p.z) + 0.5f), false));
+                    }
+                }
+            }
+
+            Route = full.ToArray();
         }
+
+        // Tower stop and walk point, by prefab cell: feet in the middle of the cell.
+        private static RoundPoint T(int x, int y, int z) => new RoundPoint(new Vector3(x + 0.5f, y, z + 0.5f), true);
+
+        private static RoundPoint W(int x, int y, int z) => new RoundPoint(new Vector3(x + 0.5f, y, z + 0.5f), false);
 
         internal static BasePrefab Find(string name) => System.Array.Find(All, p => p.Name == name);
 

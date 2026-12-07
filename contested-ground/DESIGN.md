@@ -62,9 +62,17 @@ Defined in `Harmony/Factions.cs`. NPC entity classes are `cgNpc_[faction]_[role]
 with roles melee, ranged, officer, captive, sentry, and quartermaster; the code reads the faction and role
 from the class name.
 
-Bases are assigned by growing each faction's region from a spread-out seed base, one
-base per faction per turn, so regions are contiguous and counts differ by at most
-one.
+Each fort has a tier (`BasePrefab.Tier`): pillbox 1, school 2, outpost 3,
+Crack-a-Book 4, prison 5. Bases are assigned by growing each faction's region from
+a seed base, one base per faction per turn, so regions are contiguous and counts
+differ by at most one. Seeds are each faction's tier 5 base when the world has
+enough, else the highest tier left, spread out. A base's guards are its tier plus 1
+per 25 strength. The tier comes from the prefab, so saves don't store it.
+
+Sentries walk a round per fort (`BasePrefab` routes: prefab-local points through
+the stairs and corners, turned like the posts), stopping at each tower to look
+around (`EAICgWatch`). Rounds were worked out from the .tts files and checked on a
+server with `cg posts`, which prints what's under, at and above every point.
 
 ## How it's built
 
@@ -80,7 +88,7 @@ one.
 | Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
 | Contracts | Contracts.cs | Server, markers on clients |
 | Contract window | ContractUi.cs, Config/XUi_* | Server sends offers, client picks, server re-checks the pick |
-| Base POIs and sentry posts | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
+| Base POIs, tiers, sentry posts and rounds | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
 | Quartermaster dialog | Quartermaster.cs, Requests.cs, Config/dialogs.xml, Config/npc.xml | Client, asks server |
 | Base list and markers | ClientTerritory.cs, BaseMarkers.cs | Server sends, clients draw |
 | Faction screen, HUD | FactionUi.cs, Config/XUi_* | Client |
@@ -97,8 +105,8 @@ one.
 
 - **Untested AI.** A dedicated server with nobody connected never builds terrain
   collision, so NPCs there can't move and their AI doesn't run. NPC combat, patrols,
-  animations, and the zombie/NPC fights were checked against the game code but not
-  in-game. `cg npcs` shows what each NPC is doing, for testing in a real game.
+  sentries walking their rounds, animations, and the zombie/NPC fights were checked
+  against the game code but not in-game. `cg npcs` shows what each NPC is doing, for testing in a real game.
 - **NPC armor protects them.** NPCs wear real armor, so it reduces the damage they
   take. Headshots still hit hard.
 - **Trust in clients.** Sample turn-ins are reported by the client, like vanilla
