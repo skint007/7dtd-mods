@@ -27,15 +27,15 @@ namespace ContestedGround
         private static readonly string[] FemaleVoices = { "f1", "f2", "f3" };
 
         private const float CheckSeconds = 0.5f;
-        // Nobody starts a line within this of an NPC that's still talking, about as far as a line
-        // carries, so a player between two NPCs doesn't hear them talk over each other.
-        private const float TalkGap = 50f;
-        // How long a warning about a special or a found player waits for a turn to talk.
+        // About as far as a line carries (the sound's audio source). Nobody starts a line while an
+        // NPC within this is talking, or one a player within this of both could hear.
+        private const float HearRange = 50f;
+        // How long an opening callout, a special warning, or a found-you line waits for a turn.
         private const float RetrySeconds = 4f;
         private const float LineMargin = 0.5f;
         private const float IdleMin = 45f, IdleMax = 120f, IdleRange = 25f;
         private const float FriendRange = 4f, FriendChance = 0.3f, FriendCooldown = 120f;
-        private const float SearchMin = 15f, SearchMax = 30f, SearchRange = 60f;
+        private const float SearchMin = 15f, SearchMax = 30f;
         private const float FightMin = 10f, FightMax = 20f;
         private const float ReloadChance = 0.4f, GotChance = 0.5f;
 
@@ -48,7 +48,7 @@ namespace ContestedGround
         private sealed class State
         {
             internal float NextCheck, BusyUntil, NextIdle, NextFight, NextFriend, RetryUntil;
-            internal EntityAlive Target;
+            internal EntityAlive Target, Pending;
             internal bool Reloading, Found;
             internal string Last;
             // Friendly players within greeting range at the last check.
@@ -174,18 +174,20 @@ namespace ContestedGround
 
             if (target != last)
             {
-                // Warning about a special or calling out the hunted player waits a few seconds for
-                // a turn to talk; other callouts are skipped when someone is talking.
+                // A special warning, calling out the hunted player, or opening a fight waits a few
+                // seconds for a turn to talk; a kill callout is skipped when someone is talking.
                 bool special = target != null && SpecialZombies.IsSpecial(target);
                 bool found = target != null && !s.Found && target.entityId == hunted;
+                bool opening = target != null && last == null;
                 bool said = special ? Say(npc, s, "special_" + SpecialZombies.NameOf(target).ToLowerInvariant())
                     : found ? Say(npc, s, "found")
                     : last != null && !last.IsAlive() && Random.value < GotChance ? Say(npc, s, "fight_got")
-                    : target != null && last == null && Say(npc, s, "fight");
-                if (!said && (special || found))
+                    : opening && Say(npc, s, "fight");
+                if (!said && (special || found || opening))
                 {
-                    if (s.RetryUntil == 0f)
+                    if (s.Pending != target)
                     {
+                        s.Pending = target;
                         s.RetryUntil = now + RetrySeconds;
                     }
 
@@ -195,7 +197,7 @@ namespace ContestedGround
                     }
                 }
 
-                s.RetryUntil = 0f;
+                s.Pending = null;
                 s.Target = target;
                 s.Found |= found;
                 // A fight starting, or a line just said, restarts the chatter timer; switching
@@ -222,18 +224,6 @@ namespace ContestedGround
                 return;
             }
 
-            // Hunters still looking for their player: one of the squad at a time.
-            if (npc.Search && hunted >= 0)
-            {
-                (int, int) squad = (npc.Faction?.Index ?? 0, hunted);
-                if ((!squadNext.TryGetValue(squad, out float next) || now >= next) && PlayerWithin(npc, SearchRange) && Say(npc, s, "search"))
-                {
-                    squadNext[squad] = now + Random.Range(SearchMin, SearchMax);
-                }
-
-                return;
-            }
-
             if (npc.Role == NpcRole.Quartermaster)
             {
                 return;
@@ -242,6 +232,25 @@ namespace ContestedGround
             if (FriendArrived(npc, s) && now >= s.NextFriend && Random.value < FriendChance && Say(npc, s, "friend"))
             {
                 s.NextFriend = now + FriendCooldown;
+                return;
+            }
+
+            // Hunters still looking for their player: one of the squad at a time, when someone
+            // can hear it.
+            if (npc.Search && hunted >= 0)
+            {
+                (int, int) squad = (npc.Faction?.Index ?? 0, hunted);
+                if ((!squadNext.TryGetValue(squad, out float next) || now >= next) && PlayerWithin(npc, HearRange) && Say(npc, s, "search"))
+                {
+                    squadNext[squad] = now + Random.Range(SearchMin, SearchMax);
+                }
+
+                return;
+            }
+
+            // Raiders still on their raid don't chat.
+            if (NpcSpawner.IsRaiding(npc.entityId))
+            {
                 return;
             }
 
@@ -260,6 +269,25 @@ namespace ContestedGround
             foreach (EntityPlayer player in npc.world.Players.list)
             {
                 if (player.IsAlive() && !player.IsSpectator && npc.GetDistanceSq(player) <= range * range)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Whether a line from the NPC would overlap one playing at the given spot for someone.
+        private static bool Overlaps(EntityCgNpc npc, Vector3 other)
+        {
+            if ((other - npc.position).sqrMagnitude < HearRange * HearRange)
+            {
+                return true;
+            }
+
+            foreach (EntityPlayer player in npc.world.Players.list)
+            {
+                if (npc.GetDistanceSq(player) < HearRange * HearRange && (other - player.position).sqrMagnitude < HearRange * HearRange)
                 {
                     return true;
                 }
@@ -298,7 +326,7 @@ namespace ContestedGround
         {
             float now = Time.time;
             talking.RemoveAll(t => t.until <= now);
-            if (now < s.BusyUntil || talking.Exists(t => (t.at - npc.position).sqrMagnitude < TalkGap * TalkGap))
+            if (now < s.BusyUntil || talking.Exists(t => Overlaps(npc, t.at)))
             {
                 return false;
             }
