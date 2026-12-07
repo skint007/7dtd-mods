@@ -46,7 +46,7 @@ namespace ContestedGround
             // A host or solo player can spawn before this runs, so their spawn missed the refresh.
             foreach (EntityPlayer player in world.Players.list)
             {
-                PlayerStore.Push(player, true);
+                PlayerStore.Push(player);
             }
 
             nextWarTick = world.worldTime + WarInterval;
@@ -143,13 +143,7 @@ namespace ContestedGround
             World world = GameManager.Instance.World;
             if (world.worldTime >= nextWarTick)
             {
-                // A host or solo player can spawn before this runs, so their spawn missed the refresh.
-            foreach (EntityPlayer player in world.Players.list)
-            {
-                PlayerStore.Push(player, true);
-            }
-
-            nextWarTick = world.worldTime + WarInterval;
+                nextWarTick = world.worldTime + WarInterval;
                 if (Settings.WarPace > 0f)
                 {
                     Territory.RaidChance = BaseRaidChance * Settings.WarPace;

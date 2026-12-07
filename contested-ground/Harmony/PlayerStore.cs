@@ -58,17 +58,24 @@ namespace ContestedGround
 
             // Vanilla drops long-gone players from players.xml but keeps their character, named
             // by the same id, so they still get their import when they come back.
-            string dir = GameIO.GetPlayerDataDir();
-            if (Directory.Exists(dir))
+            try
             {
-                foreach (string file in Directory.GetFiles(dir, "*." + PlayerDataFile.EXT))
+                string dir = GameIO.GetPlayerDataDir();
+                if (Directory.Exists(dir))
                 {
-                    string id = Path.GetFileNameWithoutExtension(file);
-                    if (PlatformUserIdentifierAbs.TryFromCombinedString(id, out _))
+                    foreach (string file in Directory.GetFiles(dir, "*." + PlayerDataFile.EXT))
                     {
-                        records[id] = new PlayerRecord { Pending = true };
+                        string id = Path.GetFileNameWithoutExtension(file);
+                        if (PlatformUserIdentifierAbs.TryFromCombinedString(id, out _))
+                        {
+                            records[id] = new PlayerRecord { Pending = true };
+                        }
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[ContestedGround] Couldn't list the player saves: {ex.Message}");
             }
 
             Dirty = records.Count > 0;
@@ -137,15 +144,15 @@ namespace ContestedGround
         internal static void Changed(EntityPlayer player)
         {
             Dirty = true;
-            Push(player, false);
+            Push(player);
         }
 
         /// <summary>
         /// Copies a player's record to their cvars, which the game sends to their client. Forced
-        /// on spawn, since the client's own copy may be stale or edited while the server's
-        /// matches the record.
+        /// sends go out even when the server's copy already matches, since vanilla's buff sync
+        /// can overwrite the server's copy with the client's, stale or edited.
         /// </summary>
-        internal static void Push(EntityPlayer player, bool force)
+        internal static void Push(EntityPlayer player)
         {
             PlayerRecord record = Of(player);
             foreach (Faction faction in Factions.All)
@@ -153,18 +160,18 @@ namespace ContestedGround
                 // Vanilla leaves cvars that are exactly 0 out of the player save, which would
                 // bring a standing of 0 back as the starting standing. A hair above 0 reads as 0.
                 int value = record.StandingWith(faction);
-                Set(player, faction.StandingCVar, value == 0 ? 0.01f : value, force);
+                Set(player, faction.StandingCVar, value == 0 ? 0.01f : value);
             }
 
-            Set(player, Factions.MemberCVar, record.Member?.Index ?? 0, force);
-            Set(player, Contracts.TypeCVar, (int)record.Contract, force);
-            Set(player, Contracts.BaseCVar, record.ContractBase, force);
-            Set(player, Contracts.GiverCVar, record.ContractGiver?.Index ?? 0, force);
+            Set(player, Factions.MemberCVar, record.Member?.Index ?? 0);
+            Set(player, Contracts.TypeCVar, (int)record.Contract);
+            Set(player, Contracts.BaseCVar, record.ContractBase);
+            Set(player, Contracts.GiverCVar, record.ContractGiver?.Index ?? 0);
         }
 
-        private static void Set(EntityPlayer player, string cvar, float value, bool force)
+        private static void Set(EntityPlayer player, string cvar, float value)
         {
-            player.Buffs.SetCustomVar(cvar, value, _forceSendToClients: force);
+            player.Buffs.SetCustomVar(cvar, value, _forceSendToClients: true);
         }
 
         /// <summary>Whether a cvar is one only the server may change. Cvar names ignore case.</summary>

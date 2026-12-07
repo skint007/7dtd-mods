@@ -77,7 +77,7 @@ namespace ContestedGround
             // or edited, so the server's goes out again.
             if (PlayerStore.Active)
             {
-                PlayerStore.Push(player, true);
+                PlayerStore.Push(player);
             }
 
             // A hunt ends on death and doesn't survive a restart, so neither should its HUD

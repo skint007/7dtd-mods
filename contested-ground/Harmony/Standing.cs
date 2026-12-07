@@ -66,6 +66,7 @@ namespace ContestedGround
                 }
             }
 
+            PlayerStore.Changed(player);
             Notify(player, message.ToString());
             CheckMembership(player);
         }
@@ -76,6 +77,7 @@ namespace ContestedGround
             if (PlayerStore.Active)
             {
                 Store(player, faction, Mathf.Clamp(value, Factions.MinStanding, Factions.MaxStanding));
+                PlayerStore.Changed(player);
                 CheckMembership(player);
             }
         }
@@ -165,10 +167,10 @@ namespace ContestedGround
             message.Append($" [{faction.Color}]{faction.Name} {(after > before ? "+" : "")}{after - before}{rankNote}[-]");
         }
 
+        // The caller pushes the change once it's made all of them.
         private static void Store(EntityPlayer player, Faction faction, int value)
         {
             PlayerStore.Of(player).Standing[faction.Id] = value;
-            PlayerStore.Changed(player);
         }
 
         /// <summary>Shows a short message on one player's screen.</summary>
