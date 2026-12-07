@@ -87,7 +87,7 @@ Every base with an owner has a quartermaster standing near its middle, marked on
 the compass and map with a speech bubble. Talk to them to:
 
 - Open the faction screen.
-- Ask for a contract.
+- Pick a contract from the work they have on offer.
 - Hand over mutant samples (3 standing each, up to 10 at a time; the rest stay
   in your pack).
 - Join the faction (needs Friendly), or leave yours (costs 20 standing).
@@ -98,9 +98,19 @@ another takes their place once the fighting stops.
 
 ### Contracts
 
-A contract sends you against the nearest base of one of the giver's rivals. It's
-marked on your map. If the target base falls you can still finish the job, and
-if the giver's side takes it first, the contract pays out.
+Ask a quartermaster for work and a window lists what they have: each contract
+type against the two nearest bases of the giver's rivals (within 4 km). Every
+row shows the job, the target base and its owner, how far away it is and in
+which direction, and the reward. Click **Take** on the one you want. If the base
+changed hands or you walked off in the meantime, the quartermaster turns you
+down and you can ask again.
+
+If you already have a contract, the window shows it instead, with a button to
+abandon it.
+
+Your contract's target is marked on your map. If the target base falls you can
+still finish the job, and if the giver's side takes it first, the contract pays
+out.
 
 | Contract | What to do | Reward |
 | --- | --- | --- |
@@ -284,7 +294,7 @@ factions                 open the faction screen
 faction                  your standing with every faction
 faction join             join the faction whose base you're at
 faction leave            leave your faction
-faction contract         ask for a contract, or show yours
+faction contract         show your contract, or open the list of contracts here
 faction contract abandon drop your contract
 ```
 
@@ -369,4 +379,7 @@ Checked on a headless v3.4 dedicated server:
 A dedicated server with nobody connected never builds terrain collision, so NPCs
 can't move there and their AI doesn't run. NPC movement, animations, and combat,
 talking to quartermasters, the faction screen and HUD, contracts, claims, hunts,
-the snatcher drag, and map markers are untested in-game.
+the snatcher drag, map markers, and the contract window are untested in-game.
+The contract offers were checked headless: the list the server builds, the
+package that carries it, and that a pick the quartermaster no longer offers
+(wrong base, unknown base, or a target that changed hands) is turned down.

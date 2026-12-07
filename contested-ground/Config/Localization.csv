@@ -61,4 +61,7 @@ cg_base_school,POI,POIName,,x,,School Fort
 cg_base_pillbox,POI,POIName,,x,,Pillbox
 cg_base_outpost,POI,POIName,,x,,Whiskey Outpost
 cg_base_crackabook,POI,POIName,,x,,Crack-a-Book HQ
+cgUiContracts,UI,XUI,,,,Contracts
+cgUiTake,UI,XUI,,,,Take
+cgUiNoOffers,UI,XUI,,,,"No work on offer right now. Ask the quartermaster again."
 cgMapTradersOpen,UI,XUI,,x,,Traders: [DECEA3]Open all day[-]

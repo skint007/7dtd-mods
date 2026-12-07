@@ -97,6 +97,7 @@ namespace ContestedGround
             Check(ReflectionHelpers.GetTypeWithPrefix("EModel", "CgNpc, ContestedGround") == typeof(EModelCgNpc), "model EModelCgNpc");
             Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgFactionsWindow, ContestedGround") == typeof(XUiC_CgFactionsWindow), "UI controller CgFactionsWindow");
             Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgHud, ContestedGround") == typeof(XUiC_CgHud), "UI controller CgHud");
+            Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgContractsWindow, ContestedGround") == typeof(XUiC_CgContractsWindow), "UI controller CgContractsWindow");
             Check(ReflectionHelpers.GetTypeWithPrefix("DialogAction", "ContestedGround.Cg, ContestedGround") == typeof(DialogActionCg), "dialog action ContestedGround.Cg");
 
             // Every armor piece NPCs wear, and every look's face, exists.
