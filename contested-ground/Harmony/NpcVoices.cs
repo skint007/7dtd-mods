@@ -175,7 +175,13 @@ namespace ContestedGround
                 return;
             }
 
-            if (target != last)
+            // Back on the target it had: any callout still waiting is dropped, so the next new
+            // target gets a full wait of its own.
+            if (target == last)
+            {
+                s.Pending = null;
+            }
+            else
             {
                 // A special warning, calling out the hunted player, or opening a fight waits a few
                 // seconds for a turn to talk; a kill callout is skipped when someone is talking.
@@ -227,14 +233,15 @@ namespace ContestedGround
                 return;
             }
 
-            if (npc.Role == NpcRole.Quartermaster)
-            {
-                return;
-            }
-
             if (friendArrived && now >= s.NextFriend && Random.value < FriendChance && Say(npc, s, "friend"))
             {
                 s.NextFriend = now + FriendCooldown;
+                return;
+            }
+
+            // Quartermasters greet people but don't chat; they have their dialog.
+            if (npc.Role == NpcRole.Quartermaster)
+            {
                 return;
             }
 
@@ -342,6 +349,12 @@ namespace ContestedGround
                 {
                     options.AddRange(clips);
                 }
+            }
+
+            // "Need anything, see the quartermaster." isn't for the quartermaster to say.
+            if (npc.Role == NpcRole.Quartermaster)
+            {
+                options.RemoveAll(c => c.StartsWith("friend_qm_"));
             }
 
             if (options.Count > 1)

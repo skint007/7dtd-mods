@@ -36,6 +36,8 @@ KEY_FILE = Path.home() / ".config" / "elevenlabs" / "7dtd-mods.env"
 
 # ElevenLabs premade voices: gritty, adult, and distinct from each other and from the
 # Common Sense player voices (Harry, Jessica). Names are credited in the README.
+# ElevenLabs retires its default (premade) voices on December 31, 2026. Recorded clips keep
+# working; recording or resuming after that needs new voices here (and in the README).
 VOICES = {
     "m1": ("N2lVS1w4EtoT3dr4eOWO", "Callum"),   # husky, gravelly
     "m2": ("pNInz6obpgDQGcFmaJgB", "Adam"),     # brash, firm
