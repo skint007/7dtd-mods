@@ -165,8 +165,8 @@ Each base has a strength from 0 to 100.
   while the base is raided or its guards are fighting players or rival NPCs, and
   while the base has fallen. It never builds where someone is standing, and
   never replaces anything else in the gap, so blocks players put there stay.
-  Containers that come with loot, and terrain such as asphalt, are only healed,
-  never put back. Materials you donate earn standing with the base's faction once
+  Containers that come with loot, and terrain such as asphalt, are only healed
+  (dents in terrain filled back in), never put back. Materials you donate earn standing with the base's faction once
   repairs use them: 1 per 250 of trader value (about 500 wood, 100 concrete mix
   or 5 steel), at most 3 a game day. Taking your materials back out cancels
   them, and donations not used before a server restart earn nothing. The chest
@@ -415,8 +415,8 @@ Checked on a headless v3.4 dedicated server:
   found instead of a new one. Each fort's prefab, read on the server and turned
   like its placement, matches the world block for block and paint for paint at
   rotations 0 to 3. Broken blocks came back over two rounds (5, then 1),
-  with their paint, a broken-down window was swapped back, a 2x2 ceiling light
-  came back whole, and the chest lost exactly the hammer cost. A block put in a
+  with their paint, a broken-down window and a broken-open gun safe were swapped
+  back, a 2x2 ceiling light came back whole, dented asphalt was filled back in, and the chest lost exactly the hammer cost. A block put in a
   gap was left alone, and nothing was built where an NPC stood. Repairs paused
   for a raid and a fallen base.
 

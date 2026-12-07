@@ -16,15 +16,18 @@ namespace ContestedGround
             internal readonly Vector3i Offset;
             internal readonly BlockValue Block;
             internal readonly TextureFullArray Paint;
+            // How full the cell is, for terrain: damage dents it, so a heal fills it back in.
+            internal readonly sbyte Density;
             // Only healed, never put back: terrain (it would need the ground's density) and storage
             // that comes with loot (a new one would hold fresh loot).
             internal readonly bool Restorable;
 
-            internal Cell(Vector3i offset, BlockValue block, TextureFullArray paint, bool restorable)
+            internal Cell(Vector3i offset, BlockValue block, TextureFullArray paint, sbyte density, bool restorable)
             {
                 Offset = offset;
                 Block = block;
                 Paint = paint;
+                Density = density;
                 Restorable = restorable;
             }
         }
@@ -59,7 +62,10 @@ namespace ContestedGround
                             continue;
                         }
 
-                        Cells.Add(new Cell(new Vector3i(x, y, z), bv, prefab.GetTexture(x, y, z), !block.shape.IsTerrain() && !HoldsLoot(block)));
+                        // A prefab leaves density 0 for world generation to fill in (Prefab.CopyBlocksIntoChunkNoEntities).
+                        sbyte density = prefab.GetDensity(x, y, z);
+                        Cells.Add(new Cell(new Vector3i(x, y, z), bv, prefab.GetTexture(x, y, z), density != 0 ? density : MarchingCubes.DensityTerrain,
+                            !block.shape.IsTerrain() && !HoldsLoot(block)));
                         foreach (Block.SItemNameCount item in block.RepairItems.Concat(block.RepairItemsMeshDamage ?? new List<Block.SItemNameCount>()))
                         {
                             if (ItemClass.GetItemClass(item.ItemName) is ItemClass itemClass)
@@ -212,7 +218,7 @@ namespace ContestedGround
                     job.Fix = Fix.Restore;
                     job.Damage = 1f;
                 }
-                else if (!current.isair && !current.ischild && cell.Restorable && !block.isMultiBlock && WornFrom(current, block))
+                else if (!current.isair && !current.ischild && cell.Restorable && WornFrom(current, block))
                 {
                     job.Fix = Fix.Replace;
                     job.Damage = 1f;
@@ -269,7 +275,7 @@ namespace ContestedGround
                 {
                     BlockValue healed = job.Current;
                     healed.damage = job.Cell.Block.damage;
-                    changes.Add(new BlockChangeInfo(job.Pos, healed, false));
+                    changes.Add(block.shape.IsTerrain() ? new BlockChangeInfo(job.Pos, healed, job.Cell.Density) : new BlockChangeInfo(job.Pos, healed, false));
                 }
                 else
                 {
@@ -361,8 +367,11 @@ namespace ContestedGround
             {
                 for (int i = 0; i < block.multiBlockPos.Length; i++)
                 {
+                    // Empty, or part of the worn-down block being swapped back.
                     Vector3i cell = job.Pos + block.multiBlockPos.Get(i, bv.type, bv.rotation);
-                    if (!Loaded(world, cell) || !world.GetBlock(cell).isair)
+                    BlockValue there = Loaded(world, cell) ? world.GetBlock(cell) : BlockValue.Air;
+                    bool ours = job.Fix == Fix.Replace && (cell == job.Pos || (there.ischild && there.Block.multiBlockPos.GetParentPos(cell, there) == job.Pos));
+                    if (!Loaded(world, cell) || !(there.isair || ours))
                     {
                         return false;
                     }

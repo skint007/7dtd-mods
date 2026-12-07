@@ -52,7 +52,7 @@ namespace ContestedGround
 
         // Player entity id -> the chest they have open, its owner then, and the value of its
         // materials then (NaN when it has no owner).
-        private static readonly Dictionary<int, (Vector3i pos, Faction owner, float value)> opened = new Dictionary<int, (Vector3i, Faction, float)>();
+        private static readonly Dictionary<int, (TEFeatureStorage chest, Faction owner, float value)> opened = new Dictionary<int, (TEFeatureStorage, Faction, float)>();
 
         // Base id -> donations not used yet, oldest first. Repairs pay donors from the front. Kept
         // in memory only: a restart forgets them, so those materials earn nothing.
@@ -416,36 +416,30 @@ namespace ContestedGround
                 if (FactionServer.Running && __instance.Parent?.TeData?.Block is BlockCgSupplyChest)
                 {
                     bool owned = Owned(__instance, out FactionBase b, out BaseLayout layout);
-                    opened[_lockingPlayerID] = (__instance.ToWorldPos(), b?.Owner, owned ? Value(__instance, layout) : float.NaN);
+                    opened[_lockingPlayerID] = (__instance, b?.Owner, owned ? Value(__instance, layout) : float.NaN);
                 }
             }
         }
 
-        // Vanilla takes any client's word for a chest's contents. Only the player who has this one
-        // open may change it, so a refused client can't empty it. Their last change arrives before
-        // they let go of it. A player who lost access while it was open (the base fell or changed
-        // hands) gets this change, so nothing they moved is lost or doubled, and then it's closed.
+        // Vanilla takes any client's word for a chest's contents. Only the player who has this very
+        // chest open may change it, so a refused client can't empty it, nor a stale lock on a
+        // broken one fill its replacement. Their last change arrives before they let go of it.
+        // Access is checked when they open it; one who loses it meanwhile (the base fell or
+        // changed hands) finishes, since the items they move live in their own game and cutting
+        // them off midway would lose or double some.
         [HarmonyPatch(typeof(NetPackageTileEntity), nameof(NetPackageTileEntity.ProcessPackage))]
         private static class FromClient
         {
-            private static bool Prefix(NetPackageTileEntity __instance, World _world) =>
-                !Ours(__instance, _world, out int player, out var open) || (open.HasValue && open.Value.pos == __instance.teWorldPos);
-
-            private static void Postfix(NetPackageTileEntity __instance, World _world)
+            private static bool Prefix(NetPackageTileEntity __instance, World _world)
             {
-                if (Ours(__instance, _world, out int player, out var open) && open.HasValue
-                    && Refusal(_world.GetEntity(player) as EntityPlayer, open.Value.pos) != null)
+                ClientInfo sender = __instance.Sender;
+                if (sender == null || _world == null || !FactionServer.Running || !(_world.GetBlock(__instance.teWorldPos).Block is BlockCgSupplyChest))
                 {
-                    LockManager.Instance.ForceUnlockByPlayer(player);
+                    return true;
                 }
-            }
 
-            // A client's update to a supply chest, from which player, and what they have open.
-            private static bool Ours(NetPackageTileEntity package, World world, out int player, out (Vector3i pos, Faction owner, float value)? open)
-            {
-                player = package.Sender?.entityId ?? -1;
-                open = opened.TryGetValue(player, out var o) ? o : ((Vector3i, Faction, float)?)null;
-                return package.Sender != null && world != null && FactionServer.Running && world.GetBlock(package.teWorldPos).Block is BlockCgSupplyChest;
+                return opened.TryGetValue(sender.entityId, out var open) && _world.GetTileEntity(__instance.teWorldPos) is TileEntityComposite te
+                    && te.GetFeature<TEFeatureStorage>() == open.chest;
             }
         }
 
@@ -487,6 +481,13 @@ namespace ContestedGround
                     if (!found || item == null || !int.TryParse(arg2, out int count) || count <= 0)
                     {
                         CommandUtil.Out(found ? "Usage: cg chest <base> add <item> <count>" : "The base has no chest yet.");
+                        return;
+                    }
+
+                    // The player's window would write its own copy back over these on closing.
+                    if (LockManager.Instance.IsLockedServer(storage))
+                    {
+                        CommandUtil.Out("Someone has the chest open.");
                         return;
                     }
 
