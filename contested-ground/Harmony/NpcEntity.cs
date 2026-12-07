@@ -878,13 +878,13 @@ public class EAICgPatrol : EAIBase
             // Searching: a walk of 15 to 25 m roughly toward the post, up to 35 degrees off.
             offset.y = 0f;
             Vector3 leg = Quaternion.Euler(0f, UnityEngine.Random.Range(-35f, 35f), 0f) * offset.normalized * Mathf.Min(UnityEngine.Random.Range(15f, 25f), offset.magnitude);
-            destination = Ground(npc.position.x + leg.x, npc.position.z + leg.z, npc.position.y);
-            return true;
+            return Ground(npc.position.x + leg.x, npc.position.z + leg.z, npc.position.y, out destination);
         }
 
-        Vector2 spot = returning ? Vector2.zero : UnityEngine.Random.insideUnitCircle * npc.PostRadius;
-        destination = Ground(npc.Post.x + spot.x, npc.Post.z + spot.y, npc.Post.y);
-        return true;
+        // Heading back aims near the post rather than at it: a base's middle may be a pit. No
+        // floor at the spot picked: try another next time.
+        Vector2 spot = UnityEngine.Random.insideUnitCircle * npc.PostRadius * (returning ? 0.3f : 1f);
+        return Ground(npc.Post.x + spot.x, npc.Post.z + spot.y, npc.Post.y, out destination);
     }
 
     public override void Start()
@@ -922,9 +922,9 @@ public class EAICgPatrol : EAIBase
         return theEntity.GetAttackTarget() == null && !theEntity.sleepingOrWakingUp && theEntity.bodyDamage.CurrentStun == EnumEntityStunType.None;
     }
 
-    // Where to stand at x, z: in a base, on its ground floor (not its roofs or a pit); elsewhere,
-    // up from the terrain. Else the height given (or the chunk isn't loaded).
-    private Vector3 Ground(float x, float z, float fallbackY)
+    // Where to stand at x, z: in a base, on its ground floor (not its roofs or a pit), or nowhere;
+    // elsewhere, up from the terrain, else at the height given (or the chunk isn't loaded).
+    private bool Ground(float x, float z, float fallbackY, out Vector3 destination)
     {
         int ix = Mathf.FloorToInt(x), iz = Mathf.FloorToInt(z);
         Vector3 spot = new Vector3(x, fallbackY, z);
@@ -932,7 +932,7 @@ public class EAICgPatrol : EAIBase
         int height = b != null
             ? Npcs.StandingHeight(theEntity.world, ix, iz, b.GroundY - 2, b.GroundY + 2)
             : Npcs.StandingHeight(theEntity.world, ix, iz);
-
-        return new Vector3(x, height > 0 ? height : fallbackY, z);
+        destination = new Vector3(x, height > 0 ? height : fallbackY, z);
+        return height > 0 || b == null;
     }
 }

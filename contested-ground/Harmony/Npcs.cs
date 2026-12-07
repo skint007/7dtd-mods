@@ -141,14 +141,14 @@ namespace ContestedGround
 
         /// <summary>
         /// A spot next to <paramref name="spot"/>, moved by <paramref name="offset"/> onto
-        /// whatever floor is there within a block or two, or the spot itself if there's none
+        /// whatever floor is there within a block, or the spot itself if there's none
         /// (the offset might be over a pit or inside a wall).
         /// </summary>
         internal static Vector3 Beside(Vector3 spot, Vector3 offset)
         {
             Vector3 p = spot + offset;
             int x = Mathf.FloorToInt(p.x), z = Mathf.FloorToInt(p.z), y = Mathf.FloorToInt(spot.y);
-            int height = StandingHeight(GameManager.Instance.World, x, z, y - 2, y + 2);
+            int height = StandingHeight(GameManager.Instance.World, x, z, y - 1, y + 1);
             return height > 0 ? new Vector3(p.x, height, p.z) : spot;
         }
 
@@ -166,7 +166,8 @@ namespace ContestedGround
                 Vector2 offset = Random.insideUnitCircle.normalized * Random.Range(minRange, maxRange);
                 int x = Mathf.FloorToInt(center.x + offset.x);
                 int z = Mathf.FloorToInt(center.z + offset.y);
-                int y = world.IsChunkAreaLoaded(x, 0, z) ? StandingHeight(world, x, z, b.GroundY - 2, b.GroundY + 2) : 0;
+                // Inside the fort itself: a long, narrow one doesn't fill the circle.
+                int y = b.InCompound(new Vector3(x + 0.5f, 0f, z + 0.5f)) && world.IsChunkAreaLoaded(x, 0, z) ? StandingHeight(world, x, z, b.GroundY - 2, b.GroundY + 2) : 0;
                 if (y > 0)
                 {
                     position = new Vector3(x + 0.5f, y, z + 0.5f);
