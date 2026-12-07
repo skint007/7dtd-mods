@@ -148,6 +148,26 @@ namespace ContestedGround
                 Check(preset.PresetValues.TryGetValue(global::SandboxOptions.SandboxOptions.ShowEnemyDamage, out int damage) && damage == 1, "preset turns damage numbers on");
             }
 
+            // NPC voices: every clip has its sound node, and once any are recorded, every node its
+            // clip (generate_voices.py writes both). Clients also need the clip in the game's cache.
+            int voiceNodes = 0;
+            foreach (string node in Audio.Manager.audioData.Keys)
+            {
+                if (node.StartsWith(NpcVoices.NodePrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    voiceNodes++;
+                    Check(NpcVoices.Clips.Count == 0 || NpcVoices.Clips.ContainsKey(node.Substring(NpcVoices.NodePrefix.Length)), $"voice clip for sound {node}");
+                }
+            }
+
+            Check(voiceNodes > 0, "NPC voice sound nodes");
+            foreach (string clip in NpcVoices.Clips.Keys)
+            {
+                Check(Audio.Manager.audioData.ContainsKey(NpcVoices.NodePrefix + clip), $"sound node {NpcVoices.NodePrefix}{clip}");
+                Check(GameManager.IsDedicatedServer || Audio.Manager.audioClipAssetCache.ContainsKey(NpcVoices.ClipPrefix + clip), $"audio clip {NpcVoices.ClipPrefix}{clip}");
+            }
+
+            CommandUtil.Out($"NPC voices: {NpcVoices.Clips.Count} clips, {voiceNodes} sound nodes.");
             CommandUtil.Out($"Self test: {checks - failures.Count}/{checks} passed.");
             foreach (string failure in failures)
             {

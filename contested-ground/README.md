@@ -211,6 +211,32 @@ pause longer between shots, reload slower and take 1.5 seconds to open fire;
 veterans take 0.6 seconds.
 Officers are always veterans. Zombies go after NPCs the way they go after bandits.
 
+### NPC voices
+
+NPCs talk, out loud, for everyone nearby to hear. Each one has one of six voices,
+three men and three women, matching its body, and keeps it for every line. They
+don't talk over each other: no NPC starts a line while another within 50 m, or one
+a player near it could also hear, is talking. None of it draws zombies.
+
+| When | What they say |
+| --- | --- |
+| A guard or patrol with nothing to fight, every 45 to 120 seconds, with a player within 25 m | Idle chatter ("Quiet tonight. I don't trust quiet.") or talk about the war, in their own faction's words ("The Duke pays on time. That's more than Whiteriver ever did.") |
+| You walk within 4 m of one that isn't fighting and doesn't treat you as an enemy (30% chance, at most every 2 minutes per NPC) | A greeting: "Good to see you.", "Stay safe out there." |
+| A hunt squad searching for you, every 15 to 30 seconds, one of them at a time, also while closing in on you before they see you | "Do you see them?", "You can't hide forever!" |
+| A hunter that first sees you | "There you are!", "Nowhere left to run!" |
+| An NPC that starts a fight, and every 10 to 20 seconds in one | "Contact! Contact!", "Hold the line!" |
+| A gunner that starts to reload (40% chance) | "Reloading! Cover me!" |
+| Its target dies (50% chance) | "Got one!" |
+| It targets a special zombie | "Tank! Get back!", "Spitter! Watch the acid!" |
+
+Prisoners don't talk, and quartermasters only greet people and talk in a fight.
+`cg say <npc id> <line group>` makes an NPC say a line, for testing.
+
+The voices are ElevenLabs premade voices: Callum, Adam, and Bill, and Sarah,
+Matilda, and Lily. The clips are plain WAV files in `Voices/`
+(`<line id>_<voice>.wav`, 16-bit PCM), so you can swap in your own recordings with
+the same names.
+
 ## The Contested Ground preset
 
 New games default to the **Contested Ground** sandbox preset. It's vanilla
@@ -318,7 +344,7 @@ faction contract abandon drop your contract
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg capture`, `cg strength`, `cg standing`, `cg member`, `cg npc`, `cg npcs`,
 `cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg rebuild`,
-and `cg selftest`.
+`cg say`, and `cg selftest`.
 Run `help cg` for details. To see NPCs in action:
 
 - `cg raid` sends a rival squad at the faction base you're nearest (you need to be
@@ -379,13 +405,20 @@ forts on load (a pregenerated world ends up with none).
 This builds `Harmony/ContestedGround.csproj` and copies `ContestedGround.dll`
 into the mod folder.
 
+The NPC voice lines are in `Harmony/VoiceGen/lines.md`.
+`Harmony/VoiceGen/generate_voices.py` records the missing clips with ElevenLabs
+(it needs `ffmpeg` and an API key in `~/.config/elevenlabs/7dtd-mods.env`) and
+writes `Config/sounds.xml` to match. `--dry-run` shows what it would record and
+how many characters that costs, and `--placeholder` writes short tones instead,
+for testing.
+
 ## Verification
 
 Checked on a headless v3.4 dedicated server:
 
 - The mod loads, every XML patch applies, and `cg selftest` passes: every
   entity class, item, buff, map marker, base prefab, dialog, XML-named C# type,
-  and NPC outfit resolves.
+  NPC outfit, and NPC voice sound node resolves.
 - A new 6k generated world placed all five forts, 12 in all, at every rotation.
   They became 12 bases, split 3/3/3/3, and survive a restart unchanged. A save
   from the trader-compound version rebuilt its bases from the forts.
@@ -412,14 +445,21 @@ Checked on a headless v3.4 dedicated server:
 - Player faction state saves and loads across a restart, a player from an older
   save imports their standing, membership, and contract from their cvars once, and a
   client's change to those cvars is dropped while other cvars still go through.
+- With a placeholder clip for every line and voice, the server reads all 318
+  clips and `cg selftest` finds a sound node for each. NPC voice triggers fired
+  when targets, reloads, and kills were forced on guards: a line when a fight
+  starts and every 10 to 20 seconds in it, reloads and kills at about their
+  chances, the right line for each special zombie, and only one of two guards
+  4 m apart talking at once.
 
 A dedicated server with nobody connected never builds terrain collision, so NPCs
 can't move there and their AI doesn't run. Whether sentries actually manage the
 stairs and catwalks between their points is untested. NPC movement, animations, and combat,
 talking to quartermasters, the faction screen and HUD, contracts, claims, hunts,
-the snatcher drag, map markers, the contract window, and the base rules' messages
-and repairs by members and friends, and the faction state copy reaching a joining
-player's screen are untested in-game. The contract offers were
+the snatcher drag, map markers, the contract window, the base rules' messages
+and repairs by members and friends, the faction state copy reaching a joining
+player's screen, and hearing the NPC voices (and the idle, greeting, and hunt
+lines, which need a player nearby) are untested in-game. The contract offers were
 checked headless: the list the server builds, the package that carries it, and
 that a pick the quartermaster no longer offers (wrong base, unknown base, or a
 target that changed hands) is turned down.

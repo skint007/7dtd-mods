@@ -15,6 +15,7 @@ namespace ContestedGround
         {
             Debug.Log("[ContestedGround] Loading 0.2.0");
             new Harmony("com.skint007.contestedground").PatchAll(Assembly.GetExecutingAssembly());
+            NpcVoices.Load(mod.Path);
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
             ModEvents.GameUpdate.RegisterHandler(OnGameUpdate);
             ModEvents.WorldShuttingDown.RegisterHandler(OnWorldShuttingDown);

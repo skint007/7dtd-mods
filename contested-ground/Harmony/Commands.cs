@@ -93,6 +93,7 @@ namespace ContestedGround
             "cg member <faction|none> [player]  - set membership\n" +
             "cg npc <faction|neutral> <melee|ranged|officer|captive> [base] - spawn an NPC near you, or guarding a base\n" +
             "cg npcs                            - list NPCs with health, target and AI tasks\n" +
+            "cg say <npc id> <pool>             - make an NPC say a line: idle, war_<faction>, friend, search, found, fight, fight_reload, fight_got, special_<kind>\n" +
             "cg debug                           - turn the NPC diagnostics in the game log off or on\n" +
             "cg special <tank|jogger|spitter|snatcher> [base] - spawn a special near you, or heading for a base\n" +
             "cg raid [base] [faction]           - send a squad at a base a player is near (default: nearest base, a rival)\n" +
@@ -228,6 +229,17 @@ namespace ContestedGround
                 case "npcs":
                     ListNpcs();
                     break;
+                case "say":
+                {
+                    if (!(int.TryParse(Arg(1), out int id) && GameManager.Instance.World.GetEntity(id) is EntityCgNpc npc) || Arg(2) == null)
+                    {
+                        CommandUtil.Out("Usage: cg say <npc id> <pool>");
+                        break;
+                    }
+
+                    CommandUtil.Out(NpcVoices.Say(npc, Arg(2).ToLowerInvariant()) ? $"NPC {id} ({NpcVoices.VoiceOf(npc)}) said a line." : $"NPC {id} has nothing to say from {Arg(2)}, or it or someone near it is talking.");
+                    break;
+                }
                 case "debug":
                     NpcDebug.On = !NpcDebug.On;
                     CommandUtil.Out($"NPC diagnostics in the game log ([CG-NPC] lines): {(NpcDebug.On ? "on" : "off")}.");

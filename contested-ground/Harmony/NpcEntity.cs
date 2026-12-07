@@ -155,6 +155,7 @@ public class EntityCgNpc : EntitySurvivor
         if (!isEntityRemote)
         {
             AimingGun = IsAlive() && GetAttackTarget() != null && !Reloading && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged;
+            NpcVoices.Update(this);
         }
 
         Transform hand = emodel?.avatarController?.GetRightHandTransform();
