@@ -22,9 +22,13 @@ namespace ContestedGround
             // loot), and blocks wired to others by the prefab's triggers, such as a light switch (the
             // wiring would be lost).
             internal readonly bool Restorable;
+            // For a random block, the block types world generation picks from; null otherwise. Only
+            // healed, whichever was picked.
+            internal readonly HashSet<int> Picks;
 
-            internal Cell(Vector3i offset, BlockValue block, TextureFullArray paint, sbyte density, bool restorable)
+            internal Cell(Vector3i offset, BlockValue block, TextureFullArray paint, sbyte density, bool restorable, HashSet<int> picks)
             {
+                Picks = picks;
                 Offset = offset;
                 Block = block;
                 Paint = paint;
@@ -52,11 +56,13 @@ namespace ContestedGround
                         BlockValue bv = prefab.GetBlock(x, y, z);
                         Block block = bv.Block;
                         // Left out: the cells world generation fills with whatever ground is there,
-                        // sleeper spawns, random blocks (the world holds whichever was picked), and
-                        // blocks the game has no repair cost for, such as most terrain.
-                        if (bv.isair || bv.ischild || block == null || bv.type == filler || bv.type == filler2
-                            || block.IsSleeperBlock || block.RepairItems == null || block.RepairItems.Count == 0
-                            || BlockPlaceholderMap.Instance.IsReplaceableBlockType(bv) || block is BlockCgSupplyChest)
+                        // sleeper spawns, and blocks the game has no repair cost for, such as most
+                        // terrain. A random block's cost is the picked block's.
+                        HashSet<int> picks = BlockPlaceholderMap.Instance.placeholders.TryGetValue(bv, out var targets)
+                            ? new HashSet<int>(targets.Select(t => t.blockValue.type))
+                            : null;
+                        if (bv.isair || bv.ischild || block == null || bv.type == filler || bv.type == filler2 || block.IsSleeperBlock
+                            || (picks == null && (block.RepairItems == null || block.RepairItems.Count == 0)) || block is BlockCgSupplyChest)
                         {
                             continue;
                         }
@@ -64,7 +70,7 @@ namespace ContestedGround
                         // A prefab leaves density 0 for world generation to fill in (Prefab.CopyBlocksIntoChunkNoEntities).
                         sbyte density = prefab.GetDensity(x, y, z);
                         Cells.Add(new Cell(new Vector3i(x, y, z), bv, prefab.GetTexture(x, y, z), density != 0 ? density : MarchingCubes.DensityTerrain,
-                            !HoldsLoot(block) && prefab.GetBlockTrigger(new Vector3i(x, y, z)) == null));
+                            picks == null && !HoldsLoot(block) && prefab.GetBlockTrigger(new Vector3i(x, y, z)) == null, picks));
                     }
                 }
             }
@@ -149,6 +155,8 @@ namespace ContestedGround
             internal Vector3i Pos;
             internal BlockValue Current;
             internal Fix Fix;
+            // The damage the block is left with: the prefab's (its weathering), or none for a random pick.
+            internal int Target;
             internal float Damage;
             internal float DistanceSq;
         }
@@ -191,10 +199,12 @@ namespace ContestedGround
 
                 BlockValue current = world.GetBlock(pos);
                 Block block = cell.Block.Block;
-                Job job = new Job { Cell = cell, Pos = pos, Current = current, DistanceSq = (pos - chest).ToVector3().sqrMagnitude };
-                if (current.type == cell.Block.type && !current.ischild)
+                Job job = new Job { Cell = cell, Pos = pos, Current = current, DistanceSq = (pos - chest).ToVector3().sqrMagnitude,
+                    Target = cell.Picks != null ? 0 : cell.Block.damage };
+                bool same = cell.Picks != null ? cell.Picks.Contains(current.type) : current.type == cell.Block.type;
+                if (same && !current.ischild)
                 {
-                    if (current.damage <= cell.Block.damage)
+                    if (current.damage <= job.Target)
                     {
                         survey.Intact++;
                         if (paint && !world.GetTextureFullArray(pos.x, pos.y, pos.z).Equals(cell.Paint))
@@ -206,7 +216,7 @@ namespace ContestedGround
                     }
 
                     job.Fix = Fix.Heal;
-                    job.Damage = (current.damage - cell.Block.damage) / (float)block.MaxDamage;
+                    job.Damage = (current.damage - job.Target) / (float)current.Block.MaxDamage;
                 }
                 else if (current.isair && cell.Restorable)
                 {
@@ -248,7 +258,7 @@ namespace ContestedGround
                     break;
                 }
 
-                Block block = job.Cell.Block.Block;
+                Block block = job.Fix == Fix.Heal ? job.Current.Block : job.Cell.Block.Block;
                 if ((job.Fix != Fix.Heal || block.shape.IsTerrain()) && !SafeToPlace(world, job, entities))
                 {
                     continue;
@@ -275,7 +285,7 @@ namespace ContestedGround
                 if (job.Fix == Fix.Heal)
                 {
                     BlockValue healed = job.Current;
-                    healed.damage = job.Cell.Block.damage;
+                    healed.damage = job.Target;
                     changes.Add(block.shape.IsTerrain() ? new BlockChangeInfo(job.Pos, healed, job.Cell.Density) : new BlockChangeInfo(job.Pos, healed, false));
                 }
                 else
@@ -328,29 +338,57 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// What the repair costs: what the claw hammer would charge, swing by swing, to repair the
-        /// health restored (all of it, for a block put back), as ItemActionRepair.ExecuteAction
-        /// does. A swing restores the hammer's repair amount and charges each repair item its share
-        /// of that health, at least 1, carrying any overpayment to the next swing. While a block
-        /// shows mesh damage, a swing restores 1 point for the mesh repair items instead. Null if
-        /// an item is unknown.
+        /// What the repair costs: what the claw hammer would charge. A heal is the hammer's swings
+        /// (see <see cref="Swings"/>). A worn-down block is mended and then upgraded step by step at
+        /// each step's upgrade cost, as the hammer does, when its upgrades lead back to the prefab's
+        /// block; otherwise, and for a block put back, it's the swings to repair the prefab's block
+        /// from nothing. Null if the block has no repair cost or an item is unknown.
         /// </summary>
         internal static List<(ItemClass item, int count)> Cost(Job job)
         {
-            Block block = job.Cell.Block.Block;
-            BlockValue state = job.Fix == Fix.Heal ? job.Current : job.Cell.Block;
-            int target = job.Cell.Block.damage;
-            // A block put back is charged as if repaired from nothing, with no mesh stage.
-            state.damage = job.Fix == Fix.Heal ? job.Current.damage : Mathf.Max(target + 1, block.MaxDamage);
             List<(ItemClass, int)> cost = new List<(ItemClass, int)>();
+            if (job.Fix == Fix.Heal)
+            {
+                return Swings(job.Current, job.Target, true, cost) ? cost : null;
+            }
+
+            if (job.Fix == Fix.Replace && Upgrades(job.Current, job.Cell.Block.type, cost))
+            {
+                return Swings(job.Current, 0, true, cost) ? cost : null;
+            }
+
+            cost.Clear();
+            BlockValue whole = job.Cell.Block;
+            whole.damage = Mathf.Max(whole.Block.MaxDamage, job.Target + 1);
+            return Swings(whole, job.Target, false, cost) ? cost : null;
+        }
+
+        // Adds the claw hammer's swings to repair a block down to the target damage, as
+        // ItemActionRepair.ExecuteAction charges them. A swing restores the hammer's repair amount
+        // and charges each repair item its share of that health, at least 1, carrying any
+        // overpayment to the next swing. While the block shows mesh damage, a swing restores 1 point
+        // for the mesh repair items instead.
+        private static bool Swings(BlockValue state, int target, bool mesh, List<(ItemClass, int)> cost)
+        {
+            Block block = state.Block;
+            if (state.damage <= target)
+            {
+                return true;
+            }
+
+            if (block.RepairItems == null || block.RepairItems.Count == 0)
+            {
+                return false;
+            }
+
             List<Block.SItemNameCount> last = null;
             float[] carried = null;
             while (state.damage > target)
             {
-                bool mesh = job.Fix == Fix.Heal && block.RepairItemsMeshDamage != null && block.shape.UseRepairDamageState(state);
-                List<Block.SItemNameCount> items = mesh ? block.RepairItemsMeshDamage : block.RepairItems;
-                int hit = mesh ? 1 : Mathf.Min(Swing(), state.damage - target);
-                float share = mesh ? 1f : hit / (float)block.MaxDamage;
+                bool meshSwing = mesh && block.RepairItemsMeshDamage != null && block.shape.UseRepairDamageState(state);
+                List<Block.SItemNameCount> items = meshSwing ? block.RepairItemsMeshDamage : block.RepairItems;
+                int hit = meshSwing ? 1 : Mathf.Min(Swing(), state.damage - target);
+                float share = meshSwing ? 1f : hit / (float)block.MaxDamage;
                 if (items != last)
                 {
                     last = items;
@@ -364,20 +402,9 @@ namespace ContestedGround
                     {
                         int paid = Mathf.Max((int)due, 1);
                         carried[i] += paid;
-                        ItemClass itemClass = ItemClass.GetItemClass(items[i].ItemName);
-                        if (itemClass == null)
+                        if (!Add(cost, items[i].ItemName, paid))
                         {
-                            return null;
-                        }
-
-                        int at = cost.FindIndex(c => c.Item1 == itemClass);
-                        if (at >= 0)
-                        {
-                            cost[at] = (itemClass, cost[at].Item2 + paid);
-                        }
-                        else
-                        {
-                            cost.Add((itemClass, paid));
+                            return false;
                         }
                     }
 
@@ -387,7 +414,70 @@ namespace ContestedGround
                 state.damage -= hit;
             }
 
-            return cost;
+            return true;
+        }
+
+        // Adds the upgrade costs from a block up its UpgradeBlock chain to a block type, as the
+        // hammer charges them (ItemActionRepair.RemoveRequiredResource). False if the chain doesn't
+        // get there.
+        private static bool Upgrades(BlockValue from, int to, List<(ItemClass, int)> cost)
+        {
+            List<(string item, int count)> steps = new List<(string, int)>();
+            Block block = from.Block;
+            for (int i = 0; i < 10; i++)
+            {
+                BlockValue up = block.UpgradeBlock;
+                if (up.isair || !int.TryParse(block.Properties.GetString(Block.PropUpgradeBlockClass, "UpgradeHitCount"), out _))
+                {
+                    return false;
+                }
+
+                string item = block.Properties.GetString(Block.PropUpgradeBlockClass, "Item");
+                if (item == "r")
+                {
+                    item = block.RepairItems?.FirstOrDefault().ItemName;
+                }
+
+                if (!string.IsNullOrEmpty(item))
+                {
+                    if (!int.TryParse(block.Properties.GetString(Block.PropUpgradeBlockClass, Block.PropUpgradeBlockItemCount), out int count))
+                    {
+                        return false;
+                    }
+
+                    steps.Add((item, count));
+                }
+
+                if (up.type == to)
+                {
+                    return steps.All(step => Add(cost, step.item, step.count));
+                }
+
+                block = up.Block;
+            }
+
+            return false;
+        }
+
+        private static bool Add(List<(ItemClass, int)> cost, string itemName, int count)
+        {
+            ItemClass itemClass = ItemClass.GetItemClass(itemName);
+            if (itemClass == null)
+            {
+                return false;
+            }
+
+            int at = cost.FindIndex(c => c.Item1 == itemClass);
+            if (at >= 0)
+            {
+                cost[at] = (itemClass, cost[at].Item2 + count);
+            }
+            else
+            {
+                cost.Add((itemClass, count));
+            }
+
+            return true;
         }
 
         // The claw hammer's repair per swing (items.xml Repair_amount).

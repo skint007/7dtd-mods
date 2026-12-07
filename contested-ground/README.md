@@ -165,8 +165,9 @@ Each base has a strength from 0 to 100.
   while the base is raided or its guards are fighting players or rival NPCs, and
   while the base has fallen. It never builds where someone is standing, and
   never replaces anything else in the gap, so blocks players put there stay.
-  Containers that come with loot, and blocks wired to others such as a light
-  switch, are only healed, never put back. Terrain the
+  Containers that come with loot, blocks wired to others such as a light
+  switch, and blocks world generation picked at random (cars, lanterns) are only
+  healed, never put back. Terrain the
   fort is built on, such as asphalt, is filled back in. The chest can be broken,
   which spills what's in it; the server puts a new, empty one back.
 - Zombies don't spawn inside a base (biome spawns and wandering hordes), but they

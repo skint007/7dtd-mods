@@ -45,11 +45,14 @@ namespace ContestedGround
         // of a lock whose player's connection stalled, and their last changes may still arrive.
         private static readonly Dictionary<int, (TEFeatureStorage chest, float closed)> opened = new Dictionary<int, (TEFeatureStorage, float)>();
         private const float LateSeconds = 30f;
+        // Chest -> when someone last opened it.
+        private static readonly Dictionary<TEFeatureStorage, float> lastOpened = new Dictionary<TEFeatureStorage, float>();
         private static float nextPass;
 
         internal static void Clear()
         {
             opened.Clear();
+            lastOpened.Clear();
             BaseLayout.Clear();
         }
 
@@ -104,10 +107,9 @@ namespace ContestedGround
                 return "The base's prefab couldn't be read; see the log.";
             }
 
-            // A player's open chest window would write its own copy back over what repairs take.
-            if (LockManager.Instance.IsLockedServer(storage))
+            if (Busy(storage))
             {
-                return "Someone has the chest open.";
+                return "Someone has the chest open, or just closed it.";
             }
 
             int fixedCount = BaseRepair.Run(b, layout, pos, storage, BaseRepair.BlocksPerPass);
@@ -225,6 +227,13 @@ namespace ContestedGround
             return storage != null;
         }
 
+        /// <summary>
+        /// Whether a player has the chest open, or let go of it so recently that their last changes
+        /// may still arrive. Either would write their copy back over anything taken from it meanwhile.
+        /// </summary>
+        internal static bool Busy(TEFeatureStorage chest) =>
+            LockManager.Instance.IsLockedServer(chest) || opened.Values.Any(o => o.chest == chest && Time.time - o.closed < LateSeconds);
+
         /// <summary>Why a player can't use the supply chest at a spot, or null when they can.</summary>
         internal static string Refusal(EntityPlayer player, Vector3i pos)
         {
@@ -276,6 +285,7 @@ namespace ContestedGround
                 if (FactionServer.Running && __instance.Parent?.TeData?.Block is BlockCgSupplyChest)
                 {
                     opened[_lockingPlayerID] = (__instance, float.PositiveInfinity);
+                    lastOpened[__instance] = Time.time;
                 }
             }
         }
@@ -297,10 +307,11 @@ namespace ContestedGround
                     return true;
                 }
 
-                // Late changes only while nobody else has opened it since.
+                // Late changes only while nobody else has opened it since; repairs leave it alone meanwhile.
                 return opened.TryGetValue(sender.entityId, out var open) && _world.GetTileEntity(__instance.teWorldPos) is TileEntityComposite te
                     && te.GetFeature<TEFeatureStorage>() == open.chest
-                    && (float.IsPositiveInfinity(open.closed) || (Time.time - open.closed < LateSeconds && !LockManager.Instance.IsLockedServer(open.chest)));
+                    && (float.IsPositiveInfinity(open.closed)
+                        || (Time.time - open.closed < LateSeconds && !(lastOpened.TryGetValue(open.chest, out float since) && since > open.closed)));
             }
         }
 
@@ -337,10 +348,10 @@ namespace ContestedGround
                         return;
                     }
 
-                    // The player's window would write its own copy back over these on closing.
-                    if (LockManager.Instance.IsLockedServer(storage))
+                    // The player's window would write its own copy back over these.
+                    if (Busy(storage))
                     {
-                        CommandUtil.Out("Someone has the chest open.");
+                        CommandUtil.Out("Someone has the chest open, or just closed it.");
                         return;
                     }
 
