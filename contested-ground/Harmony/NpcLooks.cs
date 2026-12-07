@@ -15,8 +15,8 @@ namespace ContestedGround
     }
 
     /// <summary>
-    /// Faction looks for NPCs. Each faction wears its own armor sets, so you can tell sides apart
-    /// at a glance, and each NPC gets one of the vanilla character presets for a face. The pick
+    /// Faction looks for NPCs. Each faction wears one uniform, so you can tell sides apart at a
+    /// glance, and each NPC gets one of the vanilla character presets for a face. The pick
     /// comes from the entity id, so the server and every client dress an NPC the same way.
     /// </summary>
     internal static class NpcLooks
@@ -33,18 +33,37 @@ namespace ContestedGround
             "Rachonne", "Nia", "Tracy", "Olivia", "Dora", "Jade", "Evelyn", "Kiri",
         };
 
-        // Armor sets per faction id. Prisoners wear rags whatever their faction.
+        // Armor sets per faction id: one uniform per faction, a mix for neutral wanderers.
+        // Prisoners wear rags whatever their faction.
         private static readonly Dictionary<string, string[]> Sets = new Dictionary<string, string[]>
         {
-            ["whiteriver"] = new[] { "Commando", "Ranger", "Assassin" },
-            ["duke"] = new[] { "Enforcer", "Biker" },
-            ["traders"] = new[] { "Farmer", "Lumberjack", "Nerd" },
-            ["bandits"] = new[] { "Raider", "Scavenger", "Nomad", "Rogue" },
+            ["whiteriver"] = new[] { "Commando" },
+            ["duke"] = new[] { "Enforcer" },
+            ["traders"] = new[] { "Lumberjack" },
+            ["bandits"] = new[] { "Raider" },
             [Npcs.NeutralId] = new[] { "Preacher", "Miner", "Athletic" },
         };
 
         private const string CaptiveSet = "Primitive";
         private static readonly string[] Pieces = { "Helmet", "Outfit", "Gloves", "Boots" };
+
+        /// <summary>Item names of every armor piece an NPC can wear, for the self test.</summary>
+        internal static IEnumerable<string> AllPieces()
+        {
+            HashSet<string> sets = new HashSet<string> { CaptiveSet };
+            foreach (string[] faction in Sets.Values)
+            {
+                sets.UnionWith(faction);
+            }
+
+            foreach (string set in sets)
+            {
+                foreach (string piece in Pieces)
+                {
+                    yield return "armor" + set + piece;
+                }
+            }
+        }
 
         internal static NpcLook For(int entityId, Faction faction, NpcRole role)
         {

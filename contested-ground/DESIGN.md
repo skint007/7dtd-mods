@@ -13,7 +13,7 @@ The plan for the whole mod and how it's built. README.md describes what players 
 - **NPC bodies are the player character system.** The trader models only have idle
   animations, so NPCs built on them slid around. `EModelCgNpc` builds an SDCS body,
   the system remote players use, with their third-person animation controller. Each
-  NPC gets a vanilla character preset for a face and wears its faction's armor sets,
+  NPC gets a vanilla character preset for a face and wears its faction's uniform,
   so sides are told apart by outfit. The look is picked from the entity id, so every
   machine builds the same NPC without syncing anything.
 - **Multiplayer from day one.** The server owns bases, standing, membership, and
@@ -23,7 +23,7 @@ The plan for the whole mod and how it's built. README.md describes what players 
   world generation places them (`Config/rwgmixer.xml` sets the counts). On a new
   save every placed copy becomes a base (`BasePrefabs.cs` lists them with their
   sentry posts). Worlds without them, such as Navezgane, have no bases. Traders
-  are neutral and vanilla again. Each base has its own quartermaster NPC who talks
+  are neutral and vanilla again, except they stay open all day. Each base has its own quartermaster NPC who talks
   faction business; the first version turned trader compounds into bases with
   generated concrete walls.
 - **Distant wars are numbers.** Bases far from players fight as strength values on a
@@ -32,7 +32,8 @@ The plan for the whole mod and how it's built. README.md describes what players 
   code.
 - **Settings live in Gears world settings.** They're per world and synced from the
   server, so everyone plays by the same numbers. Without Gears, defaults apply.
-  Options the game already has, like blood moon timing, stay in its sandbox options.
+  Options the game already has, like blood moon timing, enemy health bars, and damage
+  numbers, stay in its sandbox options.
 - **Contracts instead of custom vanilla quests.** Vanilla quests run on the client,
   which would let a client grant itself anything. Contracts run on the server, store
   their state in player cvars, and spawn their officer or prisoner only when the
@@ -47,13 +48,13 @@ The plan for the whole mod and how it's built. README.md describes what players 
 
 ## Factions
 
-| Faction | NPC faction (npc.xml) | Armor sets | Allies | Rivals |
+| Faction | NPC faction (npc.xml) | Uniform (armor set) | Allies | Rivals |
 | --- | --- | --- | --- | --- |
-| Whiteriver | whiteriver | Commando, Ranger, Assassin | Free Traders | Duke, Bandits |
-| The Duke | duke | Enforcer, Biker | | Whiteriver, Free Traders, Bandits |
-| Free Traders | trader | Farmer, Lumberjack, Nerd | Whiteriver | Duke, Bandits |
-| Bandits | bandits | Raider, Scavenger, Nomad, Rogue | | everyone |
-| (neutral wanderers) | none | Preacher, Miner, Athletic | | |
+| Whiteriver | whiteriver | Commando | Free Traders | Duke, Bandits |
+| The Duke | duke | Enforcer | | Whiteriver, Free Traders, Bandits |
+| Free Traders | trader | Lumberjack | Whiteriver | Duke, Bandits |
+| Bandits | bandits | Raider | | everyone |
+| (neutral wanderers) | none | Preacher, Miner, Athletic (mixed) | | |
 
 Prisoners wear Primitive rags. Officers always wear the helmet; others half the time.
 
@@ -78,6 +79,7 @@ one.
 | Claiming fallen bases | Claims.cs | Server |
 | Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
 | Contracts | Contracts.cs | Server, markers on clients |
+| Contract window | ContractUi.cs, Config/XUi_* | Server sends offers, client picks, server re-checks the pick |
 | Base POIs and sentry posts | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
 | Quartermaster dialog | Quartermaster.cs, Requests.cs, Config/dialogs.xml, Config/npc.xml | Client, asks server |
 | Base list and markers | ClientTerritory.cs, BaseMarkers.cs | Server sends, clients draw |
@@ -86,8 +88,10 @@ one.
 | Special zombies | SpecialZombies.cs, Config/entityclasses.xml | Server |
 | Snatcher drag | SnatchDrag.cs | The snatched player's client |
 | Headshot damage | CombatDamage.cs | Wherever the attack runs |
+| Traders open all day | Config/traders.xml, TraderHours.cs, map label in Config/XUi_InGame | Everywhere |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
 | Commands, self test | Commands.cs, SelfTest.cs | Server |
+| New character's starter kit | StarterKit.cs | The joining player's client |
 
 ## Known limits
 
@@ -113,6 +117,11 @@ one.
   (`EntityDrone`) is the model to copy. NPC armor already comes from their equipment,
   so a hired NPC's loadout would show on its body; it would need syncing, since
   today every machine works the outfit out from the entity id.
+
+- **Faction colors on uniforms.** A tint, armband, or cloth piece in the faction's
+  color. Vanilla armor has no dye mods, and the character system only tints skin
+  materials (`_Tint` on body, head, and hands), so it would take recolored armor
+  variants or guessing at the armor shader's properties.
 
 ## Open questions
 

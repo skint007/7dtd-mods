@@ -21,7 +21,8 @@ four factions in contiguous regions:
 | Bandits | none | everyone | Hostile (-60) |
 
 Bases show on the map and compass in their faction's color. Fallen bases are
-grey. Traders are neutral and work as in vanilla.
+grey. Traders are neutral and work as in vanilla, except that they stay open
+day and night (see [Traders](#traders)).
 
 Bases only come from world generation, so play a new generated (RWG) world with
 the mod installed. Navezgane and the pregenerated maps have no bases.
@@ -46,9 +47,9 @@ Standing with each faction runs from -100 to 100:
 | Rank | Standing | At that faction's bases |
 | --- | --- | --- |
 | Hostile | -100 to -50 | The quartermaster won't talk to you, its NPCs shoot on sight, and it sends hunt squads after you near its land. |
-| Unfriendly | -49 to -11 | No contracts. |
-| Neutral | -10 to 24 | Contracts available. |
-| Friendly | 25 to 59 | You can join. |
+| Unfriendly | -49 to -11 | No contracts. Its NPCs shoot on sight if you're a member of one of its rivals. |
+| Neutral | -10 to 24 | Contracts available. Its NPCs shoot on sight if you're a member of one of its rivals. |
+| Friendly | 25 to 59 | You can join. Its NPCs leave you alone even if you're a member of a rival, unless you attack them. |
 | Honored | 60 to 100 | |
 
 Whatever you gain or lose with
@@ -72,7 +73,7 @@ Open the inventory and click the **Factions** tab (the shield at the right end o
 top bar), or type `factions` in the console (F1). It shows:
 
 - Your standing with each faction, its allies and rivals, how many bases it holds,
-  and what your rank means there (whether you can join).
+  and what your rank means there (whether you can join, whether its NPCs shoot you).
 - Your contract: what to do, where, and the reward, with a button to abandon it.
 - Every base, nearest first, with its owner, strength, distance, and direction, and
   whether it's under attack.
@@ -86,7 +87,7 @@ Every base with an owner has a quartermaster standing near its middle, marked on
 the compass and map with a speech bubble. Talk to them to:
 
 - Open the faction screen.
-- Ask for a contract.
+- Pick a contract from the work they have on offer.
 - Hand over mutant samples (3 standing each, up to 10 at a time; the rest stay
   in your pack).
 - Join the faction (needs Friendly), or leave yours (costs 20 standing).
@@ -97,9 +98,19 @@ another takes their place once the fighting stops.
 
 ### Contracts
 
-A contract sends you against the nearest base of one of the giver's rivals. It's
-marked on your map. If the target base falls you can still finish the job, and
-if the giver's side takes it first, the contract pays out.
+Ask a quartermaster for work and a window lists what they have: each contract
+type against the two nearest bases of the giver's rivals (within 4 km). Every
+row shows the job, the target base and its owner, how far away it is and in
+which direction, and the reward. Click **Take** on the one you want. If the base
+changed hands or you walked off in the meantime, the quartermaster turns you
+down and you can ask again.
+
+If you already have a contract, the window shows it instead, with a button to
+abandon it.
+
+Your contract's target is marked on your map. If the target base falls you can
+still finish the job, and if the giver's side takes it first, the contract pays
+out.
 
 | Contract | What to do | Reward |
 | --- | --- | --- |
@@ -149,21 +160,21 @@ Each base has a strength from 0 to 100.
 ### NPCs
 
 NPCs are built like players, so they walk, run, aim, shoot, and swing like
-players do. Each faction wears its own armor:
+players do. Each faction wears one uniform, so you can tell sides apart:
 
 | Faction | Wears |
 | --- | --- |
-| Whiteriver | Commando, Ranger, Assassin |
-| The Duke | Enforcer, Biker |
-| Free Traders | Farmer, Lumberjack, Nerd |
-| Bandits | Raider, Scavenger, Nomad, Rogue |
-| Neutral wanderers | Preacher, Miner, Athletic |
+| Whiteriver | Commando armor |
+| The Duke | Enforcer armor |
+| Free Traders | Lumberjack armor |
+| Bandits | Raider armor |
+| Neutral wanderers | Preacher, Miner, or Athletic armor |
 
 Officers always wear a helmet. Prisoners wear rags. The armor protects them, so aim
 for the head.
 
 Faction NPCs fight zombies, their faction's rivals, and players who are Hostile
-with them or belong to a rival faction. Anyone who attacks one gets fought back,
+with them or belong to a rival faction and aren't Friendly with them. Anyone who attacks one gets fought back,
 seen or not, and its friends nearby join in. Guards walk around their base,
 raiders run to their target, and hunters search their way toward you. NPCs walk
 and run slower than a player, and open unlocked doors. Gunners shoot at targets
@@ -182,26 +193,44 @@ Officers carry an AK-47 (bandits a pipe machine gun), and sentries a hunting
 rifle (bandits a pipe rifle). Shotguns only open up within about 20 m, rifles from
 up to 60 m.
 
-Each NPC is a rookie (40%), regular (40%) or veteran (20%). Within 12 m a
+Each NPC is a rookie (40%), regular (40%) or veteran (20%). At 12 m a
 rookie's shots land up to 1.1 m from your chest, a regular's up to 0.8 m and a
-veteran's up to 0.55 m, so even veterans miss often. Farther out, every miss gets
-wider. Moving makes it worse: either the NPC walking or you running. Rookies also
+veteran's up to 0.55 m, so even veterans miss often. Closer in they get better,
+down to 40% of that at point-blank range. Farther out, every miss gets wider. Moving makes it worse: either the NPC walking or you running. Rookies also
 pause longer between shots, reload slower and take 1.5 seconds to open fire;
 veterans take 0.6 seconds.
 Officers are always veterans. Zombies go after NPCs the way they go after bandits.
 
-## Blood moons
+## The Contested Ground preset
 
 New games default to the **Contested Ground** sandbox preset. It's vanilla
 Adventurer difficulty with these changes:
 
 | Option | Vanilla | Contested Ground |
 | --- | --- | --- |
+| Entity Health Bars | No | Yes: the health of the enemy you aim at, at the top of the screen |
+| Show Entity Damage | No | Yes: damage numbers float up from what you hit |
 | Blood Moon Frequency | 7 days | 3 days |
 | Blood Moon Range | 0 days | 7 days, so each blood moon lands 3 to 10 days after the last |
 | Blood Moon Count | 8 per player | 6 per player |
 
 You can still pick another preset or change any option on the new game screen.
+Health bars and damage numbers are world options, so they're on or off for
+everyone in the world; the game has no per-player setting for them.
+
+## Traders
+
+Traders stay open around the clock: no closing time, no closing warning, and
+nobody gets sent out of the compound at night. The map shows "Traders: Open all
+day" instead of the next opening or closing time. This is part of the mod, not
+the preset, so it applies to every world and server.
+
+- The blood moon still clears players out of trader compounds, as in vanilla.
+- The **Trader Hours** sandbox option only matters on "Only Closed On Blood
+  Moon", which still closes traders for the blood moon night.
+- Vending machines work as in vanilla.
+
+## Blood moons
 
 During a blood moon:
 
@@ -221,6 +250,14 @@ During a blood moon:
 
 Every special drops a **mutant sample** (a Tank drops 3). Traders buy them, and
 quartermasters take them for standing.
+
+## Starter kit
+
+A new character starts with a few extras on top of vanilla's starting items:
+primitive armor (all four pieces, already worn), a pipe pistol, and 40 rounds of
+9mm ammo. The kit is quality 1. You get it when your character first joins the
+world, not when you respawn or rejoin. With the Permadeath death penalty, dying
+wipes your character and you get the kit again, like vanilla's starting items.
 
 ## Headshots and body shots
 
@@ -252,8 +289,8 @@ world, and the server sends them to everyone who joins.
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
 folder. Without Gears, the defaults apply.
 
-Blood moon timing stays in the game's own sandbox options, on the same New Game
-screen.
+Blood moon timing, health bars, and damage numbers stay in the game's own sandbox
+options, on the same New Game screen.
 
 ## Commands
 
@@ -264,7 +301,7 @@ factions                 open the faction screen
 faction                  your standing with every faction
 faction join             join the faction whose base you're at
 faction leave            leave your faction
-faction contract         ask for a contract, or show yours
+faction contract         show your contract, or open the list of contracts here
 faction contract abandon drop your contract
 ```
 
@@ -281,7 +318,7 @@ Run `help cg` for details. To see NPCs in action:
 - `cg npcs` lists every NPC with its health, target, and what its AI is doing.
 
 NPCs only attack their enemies: zombies, rival factions' NPCs, and players who are
-Hostile with them or in a rival faction. To get shot at, make yourself Hostile, for
+Hostile with them or in a rival faction and below Friendly with them. To get shot at, make yourself Hostile, for
 example `cg standing duke -80`.
 
 While NPCs are being tuned, the host or server writes NPC diagnostics to the game log
@@ -297,16 +334,19 @@ each NPC near a player every 5 seconds. `cg debug` turns them off.
 Gears is optional. If you use it, install it everywhere too. A client without
 it deals damage with the defaults instead of the server's settings.
 
-Dedicated servers don't use presets. To get the same blood moons, set this in
+Dedicated servers don't use presets. To get the same settings, set this in
 `serverconfig.xml`:
 
 ```xml
-<property name="SandboxCode" value="AAAJABJACJADJARFBNCBWDBXFBZB"/>
+<property name="SandboxCode" value="AAAJABJACJADJANBAOBARFBNCBWDBXFBZB"/>
 ```
 
-That's vanilla's default Adventurer code with `BWD` (frequency 3), `BXF` (range
-7), and `BZB` (count 6) added. If your server already uses a custom code, add
-those three to the end of it instead.
+That's vanilla's default Adventurer code with `ANB` (health bars), `AOB` (damage
+numbers), `BWD` (blood moon frequency 3), `BXF` (range 7), and `BZB` (count 6)
+added. If your server already uses a custom code, add those five to the end of
+it instead, and first delete any entry it already has for the same option (the
+same first two letters, like `ANA`): the game refuses a code that sets an option
+twice.
 
 Uses a Harmony DLL, so EAC must be off.
 
@@ -353,5 +393,8 @@ Checked on a headless v3.4 dedicated server:
 A dedicated server with nobody connected never builds terrain collision, so NPCs
 can't move there and their AI doesn't run. NPC movement, animations, and combat,
 talking to quartermasters, the faction screen and HUD, contracts, claims, hunts,
-the snatcher drag, map markers, and the base rules' messages and repairs by
-members and friends are untested in-game.
+the snatcher drag, map markers, the contract window, and the base rules' messages
+and repairs by members and friends are untested in-game. The contract offers were
+checked headless: the list the server builds, the package that carries it, and
+that a pick the quartermaster no longer offers (wrong base, unknown base, or a
+target that changed hands) is turned down.

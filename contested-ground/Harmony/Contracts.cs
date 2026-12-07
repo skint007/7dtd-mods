@@ -15,6 +15,14 @@ namespace ContestedGround
         Intel,
     }
 
+    /// <summary>A contract a quartermaster has on offer: what to do, at which base, for whom.</summary>
+    internal struct ContractOffer
+    {
+        internal ContractType Type;
+        internal int BaseId;
+        internal Faction Giver;
+    }
+
     /// <summary>
     /// Faction contracts: jobs a quartermaster hands out against a rival base. Server only,
     /// except that clients read the contract cvars to show a map marker.
@@ -37,6 +45,8 @@ namespace ContestedGround
         private const float RescueClearRange = 15f;
         private const float UpdateSeconds = 2f;
         private const float MaxTargetDistance = 4000f;
+        // How many of the giver's nearest rival bases a quartermaster offers work against.
+        private const int OfferBases = 2;
 
         // Player entity id -> spawned officer or captive entity id.
         private static readonly Dictionary<int, int> targets = new Dictionary<int, int>();
@@ -97,46 +107,88 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Gives the player a contract from the faction that owns the base they're standing in.
-        /// Returns a message for the player.
+        /// The contracts the quartermaster of the base the player is standing in would give right
+        /// now: every type against each of the giver's nearest rival bases. Empty, with the reason
+        /// in <paramref name="why"/>, when there's nothing on offer.
         /// </summary>
-        internal static string Offer(EntityPlayer player, ContractType wanted = ContractType.None)
+        internal static List<ContractOffer> Offers(EntityPlayer player, out string why)
         {
+            List<ContractOffer> none = new List<ContractOffer>();
             Territory territory = FactionServer.Territory;
             if (territory == null)
             {
-                return "Contracts aren't available yet.";
+                why = "Contracts aren't available yet.";
+                return none;
             }
 
             if (TypeOf(player) != ContractType.None)
             {
-                return "Finish or abandon your current contract first. " + Describe(player);
+                why = "Finish or abandon your current contract first. " + Describe(player);
+                return none;
             }
 
             FactionBase here = territory.At(player.position, 30f);
             Faction giver = here?.Owner;
             if (giver == null)
             {
-                return "Ask for contracts at a faction base.";
+                why = "Ask for contracts at a faction base.";
+                return none;
             }
 
             if (Standing.RankWith(player, giver) < Rank.Neutral)
             {
-                return $"{giver.Name} doesn't trust you with work.";
+                why = $"{giver.Name} doesn't trust you with work.";
+                return none;
             }
 
-            FactionBase target = territory.Bases
-                .Where(b => b.Owner != null && giver.IsRivalOf(b.Owner) && b.DistanceTo(player.position) <= MaxTargetDistance)
-                .OrderBy(b => b.DistanceTo(player.position))
-                .FirstOrDefault();
-            if (target == null)
+            // Measured from the base, so where the player stands in it doesn't change the list.
+            List<ContractOffer> offers = OffersFrom(territory, giver, here.Center);
+            why = offers.Count == 0 ? $"{giver.Name} has no rival bases close enough for a job right now." : null;
+            return offers;
+        }
+
+        // Every contract type against each of the giver's nearest rival bases.
+        private static List<ContractOffer> OffersFrom(Territory territory, Faction giver, Vector3 pos)
+        {
+            List<ContractOffer> offers = new List<ContractOffer>();
+            IEnumerable<FactionBase> targets = territory.Bases
+                .Where(b => b.Owner != null && giver.IsRivalOf(b.Owner) && b.DistanceTo(pos) <= MaxTargetDistance)
+                .OrderBy(b => b.DistanceTo(pos))
+                .Take(OfferBases);
+            foreach (FactionBase target in targets)
             {
-                return $"{giver.Name} has no rival bases close enough for a job right now.";
+                foreach (ContractType type in new[] { ContractType.Assassinate, ContractType.Rescue, ContractType.Intel })
+                {
+                    offers.Add(new ContractOffer { Type = type, BaseId = target.Id, Giver = giver });
+                }
             }
 
-            ContractType type = wanted != ContractType.None ? wanted : (ContractType)Random.Range(1, 4);
+            return offers;
+        }
+
+        /// <summary>
+        /// Starts the contract a player picked from the list. The pick only names a type, a base and
+        /// the giver, so it's checked against what the quartermaster would offer right now. Returns
+        /// a message for the player.
+        /// </summary>
+        internal static string Take(EntityPlayer player, ContractType type, int baseId, int giverIndex)
+        {
+            List<ContractOffer> offers = Offers(player, out string why);
+            if (offers.Count == 0)
+            {
+                return why;
+            }
+
+            // The giver too: if the base changed hands since, the same job is a different faction's.
+            int pick = offers.FindIndex(o => o.Type == type && o.BaseId == baseId && o.Giver.Index == giverIndex);
+            if (pick < 0)
+            {
+                return "That job isn't on offer any more. Ask the quartermaster again.";
+            }
+
+            Faction giver = offers[pick].Giver;
             player.Buffs.SetCustomVar(TypeCVar, (int)type);
-            player.Buffs.SetCustomVar(BaseCVar, target.Id);
+            player.Buffs.SetCustomVar(BaseCVar, baseId);
             player.Buffs.SetCustomVar(GiverCVar, giver.Index);
             return $"{giver.Name} contract: " + Describe(player);
         }
