@@ -11,8 +11,8 @@ faction bases too, along with new special zombies.
 
 The mod adds five hand-built forts, and world generation places them like other
 POIs. Each one becomes a faction base. On a new save the bases are split between
-four factions in contiguous regions, each grown from one of the faction's tier 5
-forts (see the base table below):
+four factions in contiguous regions, each grown from a tier 5 fort when the map
+has one per faction (see the base table below):
 
 | Faction | Allies | Rivals | You start at |
 | --- | --- | --- | --- |
