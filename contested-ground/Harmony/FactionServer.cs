@@ -36,10 +36,17 @@ namespace ContestedGround
         {
             World world = GameManager.Instance.World;
             Territory = new Territory(GamePrefs.GetString(EnumGamePrefs.GameName).GetHashCode());
+            PlayerStore.Start();
             // Saves from before the base POIs held trader compounds, which have no prefab.
             if (!TerritoryStore.Load(Territory) || Territory.Bases.Count == 0 || Territory.Bases.Any(b => BasePrefab.Find(b.Prefab) == null))
             {
                 Build();
+            }
+
+            // A host or solo player can spawn before this runs, so their spawn missed the refresh.
+            foreach (EntityPlayer player in world.Players.list)
+            {
+                PlayerStore.Push(player);
             }
 
             nextWarTick = world.worldTime + WarInterval;
@@ -93,6 +100,7 @@ namespace ContestedGround
             }
 
             ClearObservers();
+            PlayerStore.Stop();
             Territory = null;
             dirty = false;
             broadcastPending = false;
@@ -149,7 +157,7 @@ namespace ContestedGround
             {
                 nextSave = now + SaveSeconds;
                 // A failed save stays dirty and is tried again next time.
-                if (dirty)
+                if (dirty || PlayerStore.Dirty)
                 {
                     dirty = !TerritoryStore.Save(Territory);
                 }

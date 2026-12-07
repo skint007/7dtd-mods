@@ -193,7 +193,7 @@ namespace ContestedGround
                         break;
                     }
 
-                    player.Buffs.SetCustomVar(Factions.MemberCVar, f?.Index ?? 0);
+                    Standing.SetMember(player, f);
                     CommandUtil.Out(Requests.StandingReport(player));
                     break;
                 }

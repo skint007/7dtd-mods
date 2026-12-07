@@ -17,8 +17,13 @@ The plan for the whole mod and how it's built. README.md describes what players 
   so sides are told apart by outfit. The look is picked from the entity id, so every
   machine builds the same NPC without syncing anything.
 - **Multiplayer from day one.** The server owns bases, standing, membership, and
-  contracts. Standing and contracts live in player cvars, which the server sets and
-  the game saves with the player and sends to clients.
+  contracts. It keeps standing, membership, and contracts per player, keyed by their
+  persistent id, in `ContestedGround.xml` (`PlayerStore.cs`), and copies them to player
+  cvars only so clients can show them, sending them again on every spawn. Vanilla lets
+  clients change their cvars and saves remote players from what the client sends, so
+  server code never reads those cvars, and cvar changes from clients to them are
+  dropped. Saves from before this import each player's cvars once, the first time
+  they're seen.
 - **Bases are hand-built forts.** Five POIs ship in `Prefabs/POIs/cg_base_*`, and
   world generation places them (`Config/rwgmixer.xml` sets the counts). On a new
   save every placed copy becomes a base (`BasePrefabs.cs` lists them with their
@@ -35,8 +40,8 @@ The plan for the whole mod and how it's built. README.md describes what players 
   Options the game already has, like blood moon timing, enemy health bars, and damage
   numbers, stay in its sandbox options.
 - **Contracts instead of custom vanilla quests.** Vanilla quests run on the client,
-  which would let a client grant itself anything. Contracts run on the server, store
-  their state in player cvars, and spawn their officer or prisoner only when the
+  which would let a client grant itself anything. Contracts run on the server, keep
+  their state there, and spawn their officer or prisoner only when the
   player gets close.
 - **Base damage is strength, not blocks.** Fights at a base change its strength.
   Anyone can damage its blocks, so walls can be breached, but nobody can build,
@@ -79,7 +84,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Part | Files | Runs on |
 | --- | --- | --- |
 | Territory model, war tick, blood moon losses | Territory.cs, TerritoryStore.cs, FactionServer.cs | Server |
-| Standing, membership | Standing.cs, Factions.cs | Server (cvars read everywhere) |
+| Standing, membership, saved player state | Standing.cs, Factions.cs, PlayerStore.cs | Server (a cvar copy for clients) |
 | NPCs and their AI | NpcEntity.cs, Npcs.cs | Server |
 | NPC bodies and outfits | NpcModel.cs, NpcLooks.cs | Everywhere, same result |
 | Guards, patrols, raids, hunts | NpcSpawner.cs | Server |
@@ -109,8 +114,13 @@ server with `cg posts`, which prints what's under, at and above every point.
   against the game code but not in-game. `cg npcs` shows what each NPC is doing, for testing in a real game.
 - **NPC armor protects them.** NPCs wear real armor, so it reduces the damage they
   take. Headshots still hit hard.
-- **Trust in clients.** Sample turn-ins are reported by the client, like vanilla
-  quest rewards.
+- **Trust in clients.** Standing, membership, and contracts are kept on the server,
+  and clients can't change them. Sample turn-ins are still reported by the client,
+  like vanilla quest rewards. On the first load of an older save, each player's
+  state comes from their cvars, which vanilla saves from what the client sends, so
+  anything a modified client set before the upgrade carries over once. If
+  `ContestedGround.xml` can't be read, it's moved aside and everyone imports from
+  their cvars again, which beats resetting everyone's standing.
 - **Arms vs chest.** The game tags arm hits as upper body with the chest, so body
   damage can't treat arms separately without more code.
 
