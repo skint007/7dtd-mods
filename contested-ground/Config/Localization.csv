@@ -4,7 +4,6 @@ cgHeadshotDamage,UI,Menu,x,,,Headshot damage
 cgHeadshotDamageTooltip,UI,Menu,x,,,"Damage of a player's headshot compared with a normal hit. Vanilla is 2x. Headshot perks add on top. Default: 3x."
 cgBodyDamage,UI,Menu,x,,,Body damage
 cgBodyDamageTooltip,UI,Menu,x,,,"Damage of a player's chest, arm, and leg hits. Vanilla is 100%. Damage perks add on top. Default: 75%."
-cgDialogFaction,Dialogs,Dialog,,,,"[Faction business]"
 cgDialogFactionStatement,Dialogs,Dialog,,,,"What do you need from us?"
 cgDialogStanding,Dialogs,Dialog,,,,"Where do I stand with everyone? (opens the faction screen)"
 cgDialogContract,Dialogs,Dialog,,,,"Got any work against your rivals?"
@@ -38,6 +37,10 @@ cgNpc_bandits_officer,entityclasses,Entity,,,,Bandit Officer
 cgNpc_bandits_captive,entityclasses,Entity,,,,Bandit Prisoner
 cgNpc_neutral_melee,entityclasses,Entity,,,,Wanderer Fighter
 cgNpc_neutral_ranged,entityclasses,Entity,,,,Wanderer Gunner
+cgNpc_whiteriver_quartermaster,entityclasses,Entity,,,,Whiteriver Quartermaster
+cgNpc_duke_quartermaster,entityclasses,Entity,,,,Duke Quartermaster
+cgNpc_traders_quartermaster,entityclasses,Entity,,,,Free Trader Quartermaster
+cgNpc_bandits_quartermaster,entityclasses,Entity,,,,Bandit Quartermaster
 cgFactionsCategory,UI,Menu,x,,,Factions
 cgWarPace,UI,Menu,x,,,War pace
 cgWarPaceTooltip,UI,Menu,x,,,"How often factions raid each other's bases away from players. 0% stops the distant war. Default: 100%."
@@ -47,13 +50,14 @@ cgBloodMoonSpecials,UI,Menu,x,,,Blood moon specials
 cgBloodMoonSpecialsTooltip,UI,Menu,x,,,"How often special zombies spawn at faction bases during a blood moon. 0% turns them off. Default: 100%."
 cgHunts,UI,Menu,x,,,Hunt squads
 cgHuntsTooltip,UI,Menu,x,,,"How often a faction sends a squad after a player who's Hostile with it and near its land. 0% turns them off. Default: 100%."
-cgFortifyBases,UI,Menu,x,,,Fortify bases
-cgFortifyBasesTooltip,UI,Menu,x,,,"Build a concrete wall around each faction base the first time a player comes near it. The walls stay even if you turn this off later. Default: On."
-cgFactionOutposts,UI,Menu,x,,,Open outposts to enemies
-cgFactionOutpostsTooltip,UI,Menu,x,,,"Players can damage, build and place land claims in fallen bases, bases held by a faction they're Hostile with, and their own faction's bases. Other bases keep trader protection. Only applies while the Trader Protection sandbox option is at its default. Default: On."
 xuicgFactions,UI,XUI,,,,Factions
 cgUiStandings,UI,XUI,,,,Standing
 cgUiContract,UI,XUI,,,,Contract
-cgUiNoContract,UI,XUI,,,,"No contract. Ask a faction quartermaster for work: talk to the trader at a base you're Neutral or better with and pick [Faction business]."
+cgUiNoContract,UI,XUI,,,,"No contract. Ask for work at the quartermaster of a base you're Neutral or better with."
 cgUiAbandon,UI,XUI,,,,Abandon
 cgUiBases,UI,XUI,,,,Bases
+cg_base_prison,POI,POIName,,x,,Prison Fort
+cg_base_school,POI,POIName,,x,,School Fort
+cg_base_pillbox,POI,POIName,,x,,Pillbox
+cg_base_outpost,POI,POIName,,x,,Whiskey Outpost
+cg_base_crackabook,POI,POIName,,x,,Crack-a-Book HQ

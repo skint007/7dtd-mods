@@ -301,6 +301,56 @@
         <passive_effect name="HealthMax" operation="base_set" value="180"/>
       </effect_group>
     </entity_class>
+    <!-- Quartermasters stay at their spot (CgPatrol brings them back) and talk to players
+         (Harmony/Quartermaster.cs). NPCID points at Config/npc.xml for the dialog. -->
+    <entity_class name="cgNpc_whiteriver_quartermaster" extends="cgNpcTemplate">
+      <property name="Faction" value="whiteriver"/>
+      <property name="NPCID" value="cgQuartermaster_whiteriver"/>
+      <property name="NavObject" value="cg_quartermaster"/>
+      <property name="HandItem" value="cgNpcPistol"/>
+      <property name="AttackTimeoutDay" value="0.6"/>
+      <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="Look"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="250"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_duke_quartermaster" extends="cgNpcTemplate">
+      <property name="Faction" value="duke"/>
+      <property name="NPCID" value="cgQuartermaster_duke"/>
+      <property name="NavObject" value="cg_quartermaster"/>
+      <property name="HandItem" value="cgNpcPistol"/>
+      <property name="AttackTimeoutDay" value="0.6"/>
+      <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="Look"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="250"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_traders_quartermaster" extends="cgNpcTemplate">
+      <property name="Faction" value="trader"/>
+      <property name="NPCID" value="cgQuartermaster_traders"/>
+      <property name="NavObject" value="cg_quartermaster"/>
+      <property name="HandItem" value="cgNpcPistol"/>
+      <property name="AttackTimeoutDay" value="0.6"/>
+      <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="Look"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="250"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_bandits_quartermaster" extends="cgNpcTemplate">
+      <property name="Faction" value="bandits"/>
+      <property name="NPCID" value="cgQuartermaster_bandits"/>
+      <property name="NavObject" value="cg_quartermaster"/>
+      <property name="HandItem" value="cgNpcPipePistol"/>
+      <property name="AttackTimeoutDay" value="0.6"/>
+      <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="Look"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="250"/>
+      </effect_group>
+    </entity_class>
     <entity_class name="cgNpc_neutral_melee" extends="cgNpcTemplate">
       <property name="Faction" value="none"/>
       <property name="HandItem" value="cgNpcClub"/>

@@ -1,0 +1,82 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<prefab>
+  <property name="CopyAirBlocks" value="True" />
+  <property name="ExcludeDistantPOIMesh" value="False" />
+  <property name="ExcludePOICulling" value="False" />
+  <property name="DistantPOIYOffset" value="0" />
+  <property name="AllowTopSoilDecorations" value="False" />
+  <property name="DifficultyTier" value="0" />
+  <property name="ShowQuestClearCount" value="1" />
+  <property name="TraderArea" value="False" />
+  <property name="PrefabSize" value="154, 43, 150" />
+  <property name="RotationToFaceNorth" value="2" />
+  <property name="YOffset" value="-1" />
+  <property name="Tags" value="wilderness" />
+  <property name="Zoning" value="none" />
+  <property class="IndexedBlockOffsets">
+    <property class="TraderOnOff">
+      <property name="0" value="75, 3, 35" />
+    </property>
+    <property class="challenge_polymers">
+      <property name="0" value="100, 3, 83" />
+    </property>
+    <property class="challenge_pallet">
+      <property name="0" value="105, 3, 63" />
+      <property name="1" value="106, 3, 63" />
+      <property name="2" value="107, 3, 63" />
+    </property>
+    <property class="challenge_mech_parts">
+      <property name="0" value="107, 7, 94" />
+    </property>
+    <property class="POILight">
+      <property name="0" value="103, 7, 92" />
+      <property name="1" value="103, 8, 92" />
+    </property>
+    <property class="challenge_sinks">
+      <property name="0" value="92, 3, 79" />
+      <property name="1" value="92, 4, 79" />
+      <property name="2" value="102, 3, 79" />
+      <property name="3" value="102, 4, 79" />
+      <property name="4" value="92, 3, 80" />
+      <property name="5" value="92, 4, 80" />
+      <property name="6" value="102, 3, 80" />
+      <property name="7" value="102, 4, 80" />
+      <property name="8" value="96, 3, 85" />
+      <property name="9" value="97, 3, 85" />
+      <property name="10" value="98, 3, 85" />
+    </property>
+  </property>
+  <property class="Stats">
+    <property name="LightsVolume" value="390754.5" />
+    <property name="TotalVertices" value="1109942" />
+    <property name="TotalTriangles" value="486306" />
+    <property class="BlockEntities">
+      <property name="Vertices" value="882126" />
+      <property name="Triangles" value="281498" />
+    </property>
+    <property class="ChunkMeshes0">
+      <property name="Vertices" value="152656" />
+      <property name="Triangles" value="82472" />
+    </property>
+    <property class="ChunkMeshes1">
+      <property name="Vertices" value="0" />
+      <property name="Triangles" value="0" />
+    </property>
+    <property class="ChunkMeshes2">
+      <property name="Vertices" value="0" />
+      <property name="Triangles" value="0" />
+    </property>
+    <property class="ChunkMeshes3">
+      <property name="Vertices" value="0" />
+      <property name="Triangles" value="0" />
+    </property>
+    <property class="ChunkMeshes4">
+      <property name="Vertices" value="0" />
+      <property name="Triangles" value="0" />
+    </property>
+    <property class="ChunkMeshes5">
+      <property name="Vertices" value="75160" />
+      <property name="Triangles" value="122336" />
+    </property>
+  </property>
+</prefab>

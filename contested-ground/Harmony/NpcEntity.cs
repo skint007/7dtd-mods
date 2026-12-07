@@ -192,6 +192,24 @@ public class EntityCgNpc : EntitySurvivor
     // is online, which on a server includes the moment a raid starts after everyone logs off.
     public override bool canDespawn() => false;
 
+    // Quartermasters can be talked to (Quartermaster.cs); nobody else answers.
+    public override void InitLocalActivationCommands(System.Action<EntityActivationCommand> _addCallback)
+    {
+        base.InitLocalActivationCommands(_addCallback);
+        if (Role == NpcRole.Quartermaster)
+        {
+            _addCallback(new EntityActivationCommand("talk", "talk"));
+        }
+    }
+
+    public override void OnEntityActivated(EntityActivationCommand _command, EntityPlayerLocal _playerFocusing)
+    {
+        if (_command.commandId == "talk")
+        {
+            ContestedGround.Quartermaster.Talk(this, _playerFocusing);
+        }
+    }
+
     public override Vector3 GetLookVector()
     {
         EntityAlive target = GetAttackTarget();
@@ -679,7 +697,8 @@ public class EAICgShoot : EAIBase
     // relative to where the NPC faces, which the player animator shows as a strafe.
     private void Step()
     {
-        if (((EntityCgNpc)theEntity).Role == NpcRole.Sentry)
+        NpcRole role = ((EntityCgNpc)theEntity).Role;
+        if (role == NpcRole.Sentry || role == NpcRole.Quartermaster)
         {
             return;
         }
@@ -850,8 +869,8 @@ public class EAICgPatrol : EAIBase
             return false;
         }
 
-        // Away from the post: head back to it. At the post: walk to a spot around it. Both at
-        // ground height, since a base's position is the bottom of its prefab.
+        // Away from the post: head back to it. At the post: walk to a spot around it. Both near
+        // the height of the post (a base's ground floor), on whatever floor is there.
         Vector3 offset = npc.Post - npc.position;
         returning = offset.x * offset.x + offset.z * offset.z > npc.PostRadius * npc.PostRadius;
         if (returning && npc.Search)
@@ -903,10 +922,17 @@ public class EAICgPatrol : EAIBase
         return theEntity.GetAttackTarget() == null && !theEntity.sleepingOrWakingUp && theEntity.bodyDamage.CurrentStun == EnumEntityStunType.None;
     }
 
-    // Where to stand at x, z, or the post's height if there's nowhere (or the chunk isn't loaded).
+    // Where to stand at x, z: near the height given (a base's ground floor, not its roofs or a
+    // pit), else up from the terrain, else that height (or the chunk isn't loaded).
     private Vector3 Ground(float x, float z, float fallbackY)
     {
-        int height = Npcs.StandingHeight(theEntity.world, Mathf.FloorToInt(x), Mathf.FloorToInt(z));
+        int ix = Mathf.FloorToInt(x), iz = Mathf.FloorToInt(z), near = Mathf.FloorToInt(fallbackY);
+        int height = Npcs.StandingHeight(theEntity.world, ix, iz, near - 3, near + 3);
+        if (height <= 0)
+        {
+            height = Npcs.StandingHeight(theEntity.world, ix, iz);
+        }
+
         return new Vector3(x, height > 0 ? height : fallbackY, z);
     }
 }

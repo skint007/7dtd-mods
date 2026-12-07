@@ -365,7 +365,7 @@ namespace ContestedGround
                 return existing;
             }
 
-            if (!Npcs.FindGround(target.Center, 3f, Mathf.Max(6f, target.Radius * 0.7f), out Vector3 pos))
+            if (!Npcs.FindFloor(target, 3f, Mathf.Max(6f, target.Radius * 0.7f), out Vector3 pos))
             {
                 return null;
             }

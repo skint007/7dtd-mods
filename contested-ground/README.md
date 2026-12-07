@@ -1,6 +1,6 @@
 # Contested Ground
 
-Factions take over the trader compounds and fight over the map. You gain or lose
+Factions hold fortified bases across the map and fight over them. You gain or lose
 standing with them, join one, run contracts against its rivals, and help it take
 and hold bases. Blood moons come at random with smaller hordes, and they hit
 faction bases too, along with new special zombies.
@@ -9,8 +9,9 @@ faction bases too, along with new special zombies.
 
 ## Factions
 
-Every trader compound becomes a faction base. On a new save the bases are split
-between four factions in contiguous regions:
+The mod adds five hand-built forts, and world generation places them like other
+POIs. Each one becomes a faction base. On a new save the bases are split between
+four factions in contiguous regions:
 
 | Faction | Allies | Rivals | You start at |
 | --- | --- | --- | --- |
@@ -20,7 +21,23 @@ between four factions in contiguous regions:
 | Bandits | none | everyone | Hostile (-60) |
 
 Bases show on the map and compass in their faction's color. Fallen bases are
-grey.
+grey. Traders are neutral and work as in vanilla.
+
+Bases only come from world generation, so play a new generated (RWG) world with
+the mod installed. Navezgane and the pregenerated maps have no bases.
+
+| Base | Size | Sentry towers |
+| --- | --- | --- |
+| Prison Fort | 100 x 100 | 4 corner towers on the wall walk |
+| School Fort | 63 x 86 | 4 towers on the roof walk |
+| Whiskey Outpost | 154 x 150 | 4 posts over the wall walk |
+| Pillbox | 25 x 25 | 4 corner towers |
+| Crack-a-Book HQ | 60 x 60 | 4 roof lookouts (downtown only) |
+
+The forts are edited versions of community POIs from Nexus Mods: Prison Quarry
+(Tuax), Marrakesh Abandoned School (Hitman), Starship Troopers Whiskey Outpost,
+Pillbox Turtle, and Classic Crack-a-Book HQ. They have no zombies, traps,
+valuable loot, or locked doors, and quests never send players to them.
 
 ### Standing
 
@@ -28,19 +45,18 @@ Standing with each faction runs from -100 to 100:
 
 | Rank | Standing | At that faction's bases |
 | --- | --- | --- |
-| Hostile | -100 to -50 | The quartermaster won't deal with you, its NPCs shoot on sight, and it sends hunt squads after you near its land. |
-| Unfriendly | -49 to -11 | Prices 25% worse. |
-| Neutral | -10 to 24 | Normal prices, contracts available. |
-| Friendly | 25 to 59 | Prices 10% better. You can join. |
-| Honored | 60 to 100 | Prices 20% better. |
+| Hostile | -100 to -50 | The quartermaster won't talk to you, its NPCs shoot on sight, and it sends hunt squads after you near its land. |
+| Unfriendly | -49 to -11 | No contracts. |
+| Neutral | -10 to 24 | Contracts available. |
+| Friendly | 25 to 59 | You can join. |
+| Honored | 60 to 100 | |
 
-Members get another 10% off at their own faction. Whatever you gain or lose with
+Whatever you gain or lose with
 a faction, its allies move half as much the same way and its rivals half as much
 the other way.
 
 You gain standing by:
 
-- Finishing a trader's quests (more for higher tiers). It also strengthens that base.
 - Finishing a faction's contracts.
 - Killing zombies at one of its bases during a blood moon (up to 25 a night), and
   killing special zombies near its bases.
@@ -56,7 +72,7 @@ Open the inventory and click the **Factions** tab (the shield at the right end o
 top bar), or type `factions` in the console (F1). It shows:
 
 - Your standing with each faction, its allies and rivals, how many bases it holds,
-  and what your rank means there (prices, whether you can join).
+  and what your rank means there (whether you can join).
 - Your contract: what to do, where, and the reward, with a button to abandon it.
 - Every base, nearest first, with its owner, strength, distance, and direction, and
   whether it's under attack.
@@ -66,7 +82,8 @@ your contract, and a warning when a hunt squad is after you.
 
 ### The quartermaster
 
-Talk to a base's trader and pick **[Faction business]** to:
+Every base with an owner has a quartermaster standing near its middle, marked on
+the compass and map with a speech bubble. Talk to them to:
 
 - Open the faction screen.
 - Ask for a contract.
@@ -75,7 +92,8 @@ Talk to a base's trader and pick **[Faction business]** to:
 - Join the faction (needs Friendly), or leave yours (costs 20 standing).
 - Drop your contract.
 
-The trader of a fallen base won't deal with anyone until a faction claims it.
+A fallen base has no quartermaster until a faction claims it. If one is killed,
+another takes their place once the fighting stops.
 
 ### Contracts
 
@@ -100,7 +118,7 @@ Each base has a strength from 0 to 100.
   live. Guards stand there, more of them the stronger the base, and enemy squads
   attack it for real. Each guard that dies costs the base strength. While a base
   is fighting players or rival NPCs, 1 or 2 more defenders arrive every 30
-  seconds where no player can see them appear (inside the walls if they can,
+  seconds where no player can see them appear (inside the base if they can,
   outside if not), up to 4 more than its usual guards, until
   its strength drops below 10. Guards don't get reinforcements while a player is
   working an assassination or rescue there.
@@ -116,15 +134,10 @@ Each base has a strength from 0 to 100.
   you once they're within 50 m. The
   HUD shows how far away the nearest one is. The worse your standing, the more often
   they come (at most every 15 minutes per faction).
-- The first time a player comes near a base, it gets a concrete wall with a gate
-  on each side and steel corner pillars. Riflemen stand on the pillars, 1 to 4 by
-  strength, and are replaced once the fighting stops. They watch all around and
-  see out to 65 m, so they pick off what comes at the walls from outside.
-- With the open outposts setting on, you can damage, build and place land claims
-  in fallen bases, bases held by a faction you're Hostile with, and your own
-  faction's bases. Other bases keep trader protection. The vanilla Trader
-  Protection sandbox option still works on its own: set it to Claimable or Not
-  Claimable to open every compound to everyone.
+- Riflemen stand on the base's watch towers, 1 to 4 by strength, and are
+  replaced once the fighting stops. They watch all around and see out to 65 m,
+  so they pick off what comes at the walls from outside.
+- Bases have no trader protection: anyone can damage or build in them.
 
 ### NPCs
 
@@ -150,7 +163,7 @@ and run slower than a player, and open unlocked doors. Gunners shoot at targets
 they can see within their gun's range, including players on walls and roofs, and
 stop once you're behind cover. Only your head showing over a wall? They aim for it.
 Out of sight or out of range, they run after you until they have a shot again. While shooting they step closer, sideways, or back,
-except sentries, who hold their pillar. They don't shoot through their friends
+except sentries and quartermasters, who hold their spot. They don't shoot through their friends
 and can't hurt them.
 
 Gunners carry real guns, with the gun's magazine and fire rate. They have no
@@ -187,7 +200,6 @@ During a blood moon:
 
 - Special zombies spawn near every live base and head for it. Each one inside a
   base drains its strength until it's killed.
-- Players may stay inside trader compounds after closing to help defend them.
 - Bases no player came near during the night lose 10 to 40 strength by morning,
   and may fall.
 
@@ -200,8 +212,8 @@ During a blood moon:
 | Spitter | Spits acid that eats through walls. |
 | Snatcher | Grabs a player and drags them away from their group for a few seconds. Kill it to break free. |
 
-Every special drops a **mutant sample** (a Tank drops 3). Quartermasters buy
-them, or take them through [Faction business] for standing.
+Every special drops a **mutant sample** (a Tank drops 3). Traders buy them, and
+quartermasters take them for standing.
 
 ## Headshots and body shots
 
@@ -229,8 +241,6 @@ world, and the server sends them to everyone who joins.
 | NPC patrols | 100% | 0% (none) to 200% |
 | Blood moon specials | 100% | 0% (none) to 200% |
 | Hunt squads | 100% | 0% (none) to 200% |
-| Fortify bases | On | On or Off |
-| Open outposts to enemies | On | On or Off |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
 folder. Without Gears, the defaults apply.
@@ -253,7 +263,8 @@ faction contract abandon drop your contract
 
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg capture`, `cg strength`, `cg standing`, `cg member`, `cg npc`, `cg npcs`,
-`cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg rebuild`, and `cg selftest`.
+`cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg rebuild`,
+and `cg selftest`.
 Run `help cg` for details. To see NPCs in action:
 
 - `cg raid` sends a rival squad at the faction base you're nearest (you need to be
@@ -293,8 +304,10 @@ those three to the end of it instead.
 Uses a Harmony DLL, so EAC must be off.
 
 Base ownership and strength are saved in `ContestedGround.xml` in the save
-folder. Standing, membership, and contracts are saved with each player. Removing
-the mod leaves the base walls in the world.
+folder. Standing, membership, and contracts are saved with each player. A world
+generated with the mod needs it installed: the bases are its prefabs. Saves from
+older versions, whose bases were trader compounds, rebuild their bases from the
+forts on load (a pregenerated world ends up with none).
 
 ## Building
 
@@ -310,19 +323,20 @@ into the mod folder.
 Checked on a headless v3.4 dedicated server:
 
 - The mod loads, every XML patch applies, and `cg selftest` passes: every
-  entity class, item, buff, block, map marker, XML-named C# type, and NPC outfit
-  resolves.
-- NPCs build their player-style body with their faction's armor, a head, and hit
-  colliders.
-- Bases build from the trader compounds (15 on Pregen06k01, split 3/4/4/4),
-  and survive a restart unchanged.
+  entity class, item, buff, map marker, base prefab, dialog, XML-named C# type,
+  and NPC outfit resolves.
+- A new 6k generated world placed all five forts, 12 in all, at every rotation.
+  They became 12 bases, split 3/3/3/3, and survive a restart unchanged. A save
+  from the trader-compound version rebuilt its bases from the forts.
+- On every fort and rotation checked, the sentry posts land on the tower floors
+  with room to stand, and the quartermaster's spot is on the ground floor.
+- Bases near an observer fill up with guards, sentries on their towers, and a
+  quartermaster.
 - War ticks capture bases, blood moon losses make bases fall, and admin
   captures and strength changes report correctly.
-- A base near an observer gets its walls (632 blocks), fills up with guards,
-  and takes a raid squad. `cg raid` refuses bases nobody is near.
 - The UI patches' XPaths all match the vanilla XUi files.
 
 A dedicated server with nobody connected never builds terrain collision, so NPCs
 can't move there and their AI doesn't run. NPC movement, animations, and combat,
-the faction screen and HUD, trading, contracts, claims, hunts, the snatcher drag,
-and map markers are untested in-game.
+talking to quartermasters, the faction screen and HUD, contracts, claims, hunts,
+the snatcher drag, and map markers are untested in-game.

@@ -5,8 +5,8 @@ using UnityEngine;
 namespace ContestedGround
 {
     /// <summary>
-    /// Runs the territory on the server (or host): builds the bases from the trader compounds
-    /// on a new save, runs the distant war on game time, marks bases near players as live,
+    /// Runs the territory on the server (or host): builds the bases from the base POIs world
+    /// generation placed, on a new save, runs the distant war on game time, marks bases near players as live,
     /// saves, and sends the bases to clients.
     /// </summary>
     internal static class FactionServer
@@ -36,9 +36,10 @@ namespace ContestedGround
         {
             World world = GameManager.Instance.World;
             Territory = new Territory(GamePrefs.GetString(EnumGamePrefs.GameName).GetHashCode());
-            if (!TerritoryStore.Load(Territory) || Territory.Bases.Count == 0)
+            // Saves from before the base POIs held trader compounds, which have no prefab.
+            if (!TerritoryStore.Load(Territory) || Territory.Bases.Count == 0 || Territory.Bases.Any(b => BasePrefab.Find(b.Prefab) == null))
             {
-                BuildFromTraders(world);
+                Build();
             }
 
             nextWarTick = world.worldTime + WarInterval;
@@ -47,25 +48,36 @@ namespace ContestedGround
             Broadcast();
         }
 
-        private static void BuildFromTraders(World world)
+        private static void Build()
         {
             Territory.Bases.Clear();
             int id = 1;
-            foreach (TraderArea area in world.TraderAreas)
+            foreach (PrefabInstance poi in GameManager.Instance.GetDynamicPrefabDecorator()?.allPrefabs ?? new List<PrefabInstance>())
             {
-                Territory.Bases.Add(new FactionBase { Id = id++, Position = area.Position, Size = area.PrefabSize });
+                string name = poi.prefab?.PrefabName ?? poi.location.Name;
+                if (BasePrefab.Find(name) != null)
+                {
+                    // YOffset is how many of the prefab's layers sit below the terrain.
+                    int ground = poi.boundingBoxPosition.y - (poi.prefab?.yOffset ?? 0);
+                    Territory.Bases.Add(new FactionBase { Id = id++, Position = poi.boundingBoxPosition, Size = poi.boundingBoxSize, Prefab = name, Rotation = poi.rotation & 3, GroundY = ground });
+                }
+            }
+
+            if (Territory.Bases.Count == 0)
+            {
+                Debug.LogWarning("[ContestedGround] This world has no faction base POIs, so there are no bases. Bases come from world generation: start a new generated world with the mod installed.");
             }
 
             Territory.Assign(Factions.All);
             dirty = !TerritoryStore.Save(Territory);
         }
 
-        /// <summary>Throws away the bases and builds them again from the trader compounds.</summary>
+        /// <summary>Throws away the bases and builds them again from the base POIs.</summary>
         internal static void Rebuild()
         {
             // The old guards belong to the old bases.
             NpcSpawner.DespawnAll();
-            BuildFromTraders(GameManager.Instance.World);
+            Build();
             Broadcast();
         }
 
@@ -106,7 +118,6 @@ namespace ContestedGround
                 nextLiveCheck = now + LiveCheckSeconds;
                 UpdateLive();
                 Claims.Update(LiveCheckSeconds);
-                Fortifications.Update();
             }
 
             if (broadcastPending && now >= nextBroadcast)

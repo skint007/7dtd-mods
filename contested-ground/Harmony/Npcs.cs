@@ -13,8 +13,10 @@ namespace ContestedGround
         Officer,
         // A prisoner for rescue contracts. Doesn't fight.
         Captive,
-        // A rifleman on a fort's corner pillar. Shoots from there and never walks off.
+        // A rifleman on a base's watch tower. Shoots from there and never walks off.
         Sentry,
+        // Stands near the middle of a base and talks to players (Quartermaster.cs).
+        Quartermaster,
     }
 
     /// <summary>Who's who among the NPCs, and spawning them. Server only unless noted.</summary>
@@ -105,12 +107,13 @@ namespace ContestedGround
         internal static int StandingHeight(World world, int x, int z)
         {
             int terrain = world.GetTerrainHeight(x, z);
-            if (terrain <= 0)
-            {
-                return 0;
-            }
+            return terrain <= 0 ? 0 : StandingHeight(world, x, z, terrain + 1, terrain + 7);
+        }
 
-            for (int y = terrain + 1; y < terrain + 8; y++)
+        /// <summary>The same, for feet heights from <paramref name="fromY"/> to <paramref name="toY"/>.</summary>
+        internal static int StandingHeight(World world, int x, int z, int fromY, int toY)
+        {
+            for (int y = Mathf.Max(1, fromY); y <= toY; y++)
             {
                 if (!Blocked(world, x, y, z) && !Blocked(world, x, y + 1, z) && Blocked(world, x, y - 1, z))
                 {
@@ -129,9 +132,35 @@ namespace ContestedGround
         }
 
         /// <summary>
+        /// A spot on a base's ground floor between <paramref name="minRange"/> and
+        /// <paramref name="maxRange"/> meters from its middle, in a loaded chunk. Keeps NPCs off
+        /// roofs and out of pits, which the plain terrain search can't tell apart from the yard.
+        /// </summary>
+        internal static bool FindFloor(FactionBase b, float minRange, float maxRange, out Vector3 position)
+        {
+            World world = GameManager.Instance.World;
+            Vector3 center = b.Center;
+            for (int i = 0; i < 30; i++)
+            {
+                Vector2 offset = Random.insideUnitCircle.normalized * Random.Range(minRange, maxRange);
+                int x = Mathf.FloorToInt(center.x + offset.x);
+                int z = Mathf.FloorToInt(center.z + offset.y);
+                int y = world.IsChunkAreaLoaded(x, 0, z) ? StandingHeight(world, x, z, b.GroundY - 2, b.GroundY + 2) : 0;
+                if (y > 0)
+                {
+                    position = new Vector3(x + 0.5f, y, z + 0.5f);
+                    return true;
+                }
+            }
+
+            position = Vector3.zero;
+            return false;
+        }
+
+        /// <summary>
         /// A spot on the ground between <paramref name="minRange"/> and <paramref name="maxRange"/>
         /// meters from <paramref name="center"/>, in a loaded chunk. Tries the game's mob spawn
-        /// check first, then <see cref="StandingHeight"/> (trader compound floors refuse mob spawns).
+        /// check first, then <see cref="StandingHeight"/> (some floors refuse mob spawns).
         /// </summary>
         internal static bool FindGround(Vector3 center, float minRange, float maxRange, out Vector3 position)
         {
@@ -164,11 +193,9 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// "Talk to the trader" quest steps take the first NPC within 50 m as the trader and read
-        /// its trader info. Our NPCs have none, so one standing nearer than the trader threw and
-        /// broke the starter quest. Same search, skipping NPCs without trader info, and traders
-        /// who won't talk to this player (their base fell or is Hostile with them). With none
-        /// left, the step takes any trader, so a new player near a Bandit base isn't stuck.
+        /// "Talk to the trader" quest steps take the first NPC with NPC info within 50 m as the
+        /// trader. Our NPCs standing nearer than the trader broke the starter quest, so the same
+        /// search only takes traders.
         /// </summary>
         [HarmonyPatch(typeof(ObjectiveInteractWithNPC), nameof(ObjectiveInteractWithNPC.AddHooks))]
         private static class TraderOnlyQuestGiver
@@ -184,7 +211,7 @@ namespace ContestedGround
                 Quest quest = __instance.OwnerQuest;
                 foreach (Entity entity in GameManager.Instance.World.GetEntitiesInBounds(null, new Bounds(quest.Position, new Vector3(50f, 50f, 50f))))
                 {
-                    if (entity is EntityNPC npc && npc.NPCInfo != null && !Traders.WontDeal(GameManager.Instance.World.GetPrimaryPlayer(), npc))
+                    if (entity is EntityTrader npc && npc.NPCInfo != null)
                     {
                         quest.SetPositionData(Quest.PositionDataTypes.QuestGiver, npc.position);
                         quest.QuestGiverID = npc.entityId;
@@ -196,29 +223,6 @@ namespace ContestedGround
                 }
 
                 return false;
-            }
-        }
-
-        /// <summary>
-        /// A "talk to the trader" step stays bound to the trader it picked. If that trader's base
-        /// has since fallen or gone Hostile to the player, the trader won't talk, so another
-        /// trader counts instead.
-        /// </summary>
-        [HarmonyPatch(typeof(ObjectiveInteractWithNPC), nameof(ObjectiveInteractWithNPC.Current_NPCInteract))]
-        private static class RefusedQuestGiver
-        {
-            private static void Prefix(ObjectiveInteractWithNPC __instance, EntityNPC npc)
-            {
-                Quest quest = __instance.OwnerQuest;
-                if (quest == null || quest.QuestGiverID == -1 || npc?.NPCInfo == null || quest.CheckIsQuestGiver(npc.entityId))
-                {
-                    return;
-                }
-
-                if (quest.GetPositionData(out Vector3 giver, Quest.PositionDataTypes.QuestGiver) && Traders.WontDealAt(GameManager.Instance.World.GetPrimaryPlayer(), giver))
-                {
-                    quest.QuestGiverID = -1;
-                }
             }
         }
 
