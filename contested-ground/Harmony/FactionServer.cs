@@ -50,8 +50,10 @@ namespace ContestedGround
 
         private static void Build()
         {
+            // New ids follow the old ones, so contracts still naming an old base find none and
+            // end, rather than pointing at a different base.
+            int id = Territory.Bases.Count > 0 ? Territory.Bases.Max(b => b.Id) + 1 : 1;
             Territory.Bases.Clear();
-            int id = 1;
             foreach (PrefabInstance poi in GameManager.Instance.GetDynamicPrefabDecorator()?.allPrefabs ?? new List<PrefabInstance>())
             {
                 string name = poi.prefab?.PrefabName ?? poi.location.Name;

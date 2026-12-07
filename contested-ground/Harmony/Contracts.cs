@@ -386,7 +386,7 @@ namespace ContestedGround
                 List<int> ids = new List<int>();
                 for (int i = 0; i < 2; i++)
                 {
-                    EntityCgNpc jailer = Npcs.Spawn(target.Owner, NpcRole.Ranged, pos + new Vector3(2f * (i == 0 ? 1 : -1), 0f, 1f));
+                    EntityCgNpc jailer = Npcs.Spawn(target.Owner, NpcRole.Ranged, Npcs.Beside(pos, new Vector3(2f * (i == 0 ? 1 : -1), 0f, 1f)));
                     if (jailer != null)
                     {
                         jailer.SetPost(pos, 4f, false);

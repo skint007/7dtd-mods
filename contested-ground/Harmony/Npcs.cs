@@ -131,6 +131,27 @@ namespace ContestedGround
             return block.Block.IsMovementBlocked(world, pos, block, BlockFace.None);
         }
 
+        /// <summary>Whether there's room to stand with feet at this position.</summary>
+        internal static bool CanStand(Vector3 feet)
+        {
+            World world = GameManager.Instance.World;
+            int x = Mathf.FloorToInt(feet.x), y = Mathf.FloorToInt(feet.y), z = Mathf.FloorToInt(feet.z);
+            return StandingHeight(world, x, z, y, y) == y;
+        }
+
+        /// <summary>
+        /// A spot next to <paramref name="spot"/>, moved by <paramref name="offset"/> onto
+        /// whatever floor is there within a block or two, or the spot itself if there's none
+        /// (the offset might be over a pit or inside a wall).
+        /// </summary>
+        internal static Vector3 Beside(Vector3 spot, Vector3 offset)
+        {
+            Vector3 p = spot + offset;
+            int x = Mathf.FloorToInt(p.x), z = Mathf.FloorToInt(p.z), y = Mathf.FloorToInt(spot.y);
+            int height = StandingHeight(GameManager.Instance.World, x, z, y - 2, y + 2);
+            return height > 0 ? new Vector3(p.x, height, p.z) : spot;
+        }
+
         /// <summary>
         /// A spot on a base's ground floor between <paramref name="minRange"/> and
         /// <paramref name="maxRange"/> meters from its middle, in a loaded chunk. Keeps NPCs off

@@ -196,20 +196,16 @@ namespace ContestedGround
                     group.Manned = true;
                 }
 
-                // Top up slowly, one at a time, so killing guards matters. No reinforcements while a
+                // Top up slowly, one at a time, so killing guards matters. No more guards while a
                 // player is working a contract here, once the base has had its garrison.
-                if (group.Manned && Contracts.UnderContract(b))
-                {
-                    continue;
-                }
-
+                bool contracted = group.Manned && Contracts.UnderContract(b);
                 float now = Time.time;
                 if (group.Members.Any(id => world.GetEntity(id) is EntityAlive m && (m.GetAttackTarget() is EntityPlayer || m.GetAttackTarget() is EntityCgNpc)))
                 {
                     group.LastFight = now;
                 }
 
-                if (now - group.LastFight < FightMemorySeconds)
+                if (!contracted && now - group.LastFight < FightMemorySeconds)
                 {
                     // Mid-fight, help arrives where no player can see it appear.
                     if (now >= group.NextReinforcement && b.Strength >= MinReinforceStrength && guards < GuardsFor(b) + ExtraDefenders && HiddenSpot(b, out Vector3 spot))
@@ -217,7 +213,7 @@ namespace ContestedGround
                         group.NextReinforcement = now + ReinforceSeconds;
                         for (int i = Random.Range(1, 3); i > 0; i--)
                         {
-                            EntityCgNpc helper = Npcs.Spawn(b.Owner, Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee, spot + new Vector3(i, 0f, 0f));
+                            EntityCgNpc helper = Npcs.Spawn(b.Owner, Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee, Npcs.Beside(spot, new Vector3(i, 0f, 0f)));
                             helper?.SetPost(b.Center, Mathf.Max(6f, b.Radius * 0.7f), true);
                             Add(group, helper);
                         }
@@ -225,7 +221,7 @@ namespace ContestedGround
                         Debug.Log($"[ContestedGround] Reinforcements for base #{b.Id} at {spot}");
                     }
                 }
-                else if (guards < GuardsFor(b) && Npcs.FindFloor(b, 2f, Mathf.Max(4f, b.Radius * 0.8f), out Vector3 pos))
+                else if (!contracted && guards < GuardsFor(b) && Npcs.FindFloor(b, 2f, Mathf.Max(4f, b.Radius * 0.8f), out Vector3 pos))
                 {
                     NpcRole role = Random.value < 0.6f ? NpcRole.Ranged : NpcRole.Melee;
                     EntityCgNpc guard = Npcs.Spawn(b.Owner, role, pos);
@@ -246,7 +242,8 @@ namespace ContestedGround
                 {
                     foreach (Vector3 spot in b.Posts)
                     {
-                        if (!sentries.Any(s => (s.Post - spot).sqrMagnitude < 4f))
+                        // Not on a tower that's been shot out from under it.
+                        if (!sentries.Any(s => (s.Post - spot).sqrMagnitude < 4f) && Npcs.CanStand(spot))
                         {
                             EntityCgNpc sentry = Npcs.Spawn(b.Owner, NpcRole.Sentry, spot);
                             sentry?.SetPost(spot, 0f, false);
