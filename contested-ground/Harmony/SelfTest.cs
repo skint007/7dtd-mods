@@ -54,6 +54,14 @@ namespace ContestedGround
                 Check(!ItemClass.GetItem(item).IsEmpty(), $"item {item}");
             }
 
+            foreach (string piece in StarterKit.Armor)
+            {
+                Check(ItemClass.GetItemClass(piece) is ItemClassArmor, $"starter kit armor {piece}");
+            }
+
+            Check(ItemClass.GetItemClass(StarterKit.Gun)?.Actions[0] is ItemActionRanged, $"starter kit gun {StarterKit.Gun}");
+            Check(!ItemClass.GetItem(StarterKit.Ammo).IsEmpty(), $"starter kit ammo {StarterKit.Ammo}");
+
             foreach (NpcGun gun in NpcGun.All)
             {
                 ItemClass gunClass = ItemClass.GetItemClass(gun.Item);
@@ -91,14 +99,18 @@ namespace ContestedGround
             Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgHud, ContestedGround") == typeof(XUiC_CgHud), "UI controller CgHud");
             Check(ReflectionHelpers.GetTypeWithPrefix("DialogAction", "ContestedGround.Cg, ContestedGround") == typeof(DialogActionCg), "dialog action ContestedGround.Cg");
 
-            // Every look's armor and face exists.
+            // Every armor piece NPCs wear, and every look's face, exists.
+            foreach (string piece in NpcLooks.AllPieces())
+            {
+                Check(ItemClass.GetItemClass(piece) is ItemClassArmor, $"NPC armor {piece}");
+            }
+
             foreach (Faction faction in new List<Faction>(Factions.All) { null })
             {
                 for (int id = 0; id < 40; id++)
                 {
                     NpcLook look = NpcLooks.For(id, faction, id % 10 == 0 ? NpcRole.Captive : NpcRole.Ranged);
                     Check(Archetype.GetArchetype(look.Body) != null, $"archetype {look.Body}");
-                    Check(ItemClass.GetItemClass("armor" + look.Set + "Outfit") is ItemClassArmor, $"armor set {look.Set}");
                 }
             }
 
