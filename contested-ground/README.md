@@ -154,6 +154,21 @@ Each base has a strength from 0 to 100.
   or better with it, can repair damaged blocks by hand (a land claim's Repair All
   skips them); nobody repairs a fallen base.
   Anyone can still damage and break blocks, so bases can be raided.
+- Each owned base has a supply chest beside its quartermaster. Members of the
+  base's faction, and players Friendly or better with it, can open it; others are
+  turned away. Stock it with building materials (wood, cobblestone, concrete mix,
+  forged iron, steel, and whatever else the base's blocks are made of) and, while a
+  player is near, the base repairs itself from it: up to 5 blocks every 30 seconds,
+  the most damaged first, then those nearest the chest. Damaged blocks are healed,
+  broken-down blocks swapped back, and destroyed blocks put back as the fort was
+  built, with their paint. Each repair takes what a repair hammer would. It pauses
+  while the base is raided or its guards are fighting, during a blood moon, and
+  while the base has fallen. It never builds where someone is standing, and
+  never replaces anything else in the gap, so blocks players put there stay.
+  Storage isn't put back, only healed. Donating materials the base can use earns
+  standing with its faction: 1 per 2000 of trader value, at most 3 a game day.
+  Taking materials back out counts against it. The chest can be broken, which
+  spills what's in it; the server puts a new, empty one back.
 - Zombies don't spawn inside a base (biome spawns and wandering hordes), but they
   can walk in. Blood moon hordes spawn as usual.
 
@@ -307,8 +322,8 @@ faction contract abandon drop your contract
 
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg capture`, `cg strength`, `cg standing`, `cg member`, `cg npc`, `cg npcs`,
-`cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg rebuild`,
-and `cg selftest`.
+`cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg chest`,
+`cg rebuild`, and `cg selftest`.
 Run `help cg` for details. To see NPCs in action:
 
 - `cg raid` sends a rival squad at the faction base you're nearest (you need to be
@@ -316,6 +331,10 @@ Run `help cg` for details. To see NPCs in action:
 - `cg hunt` sends a hunt squad after you.
 - `cg npc duke ranged` spawns a Duke gunner in front of you.
 - `cg npcs` lists every NPC with its health, target, and what its AI is doing.
+- `cg chest <base>` shows the base's supply chest and what the base needs, with
+  costs. `cg chest <base> add resourceConcreteMix 50` stocks it,
+  `cg chest <base> wreck 6` breaks blocks beside it, and `cg chest <base> repair`
+  runs a round of repairs now.
 
 NPCs only attack their enemies: zombies, rival factions' NPCs, and players who are
 Hostile with them or in a rival faction and below Friendly with them. To get shot at, make yourself Hostile, for
@@ -389,12 +408,22 @@ Checked on a headless v3.4 dedicated server:
   placement sent by a client is dropped and put back. Spawn points in a base, or
   within 4 blocks of it, are rejected.
 - The UI patches' XPaths all match the vanilla XUi files.
+- Supply chests: each owned base got its chest beside the quartermaster the first
+  time it was live, and after a restart the same chest, with its contents, was
+  found instead of a new one. Each fort's prefab, read on the server and turned
+  like its placement, matches the world block for block and paint for paint at
+  rotations 0 to 3. Broken blocks came back over two rounds (5, then 1),
+  with their paint, a broken-down window was swapped back, a 2x2 ceiling light
+  came back whole, and the chest lost exactly the hammer cost. A block put in a
+  gap was left alone, and nothing was built where an NPC stood. Repairs paused
+  for a raid and a fallen base.
 
 A dedicated server with nobody connected never builds terrain collision, so NPCs
 can't move there and their AI doesn't run. NPC movement, animations, and combat,
 talking to quartermasters, the faction screen and HUD, contracts, claims, hunts,
 the snatcher drag, map markers, the contract window, and the base rules' messages
-and repairs by members and friends are untested in-game. The contract offers were
+and repairs by members and friends, and opening the supply chest and the
+standing for donations, are untested in-game. The contract offers were
 checked headless: the list the server builds, the package that carries it, and
 that a pick the quartermaster no longer offers (wrong base, unknown base, or a
 target that changed hands) is turned down.

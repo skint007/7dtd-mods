@@ -73,6 +73,9 @@ namespace ContestedGround
                 Check(PathAbstractions.PrefabsSearchPaths.GetLocation(prefab.Name).Type != PathAbstractions.EAbstractedLocationType.None, $"base prefab {prefab.Name}");
             }
 
+            Check(Block.GetBlockByName(SupplyChest.BlockName) is BlockCgSupplyChest chest && chest.CompositeData.HasFeature<TEFeatureStorage>(), $"block {SupplyChest.BlockName} is a BlockCgSupplyChest with storage");
+            Check(LootContainer.GetLootContainer(SupplyChest.BlockName) != null, $"loot container {SupplyChest.BlockName}");
+
             Check(Dialog.DialogList.ContainsKey("cgQuartermaster"), "dialog cgQuartermaster");
             foreach (Faction faction in Factions.All)
             {

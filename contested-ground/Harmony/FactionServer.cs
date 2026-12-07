@@ -102,6 +102,7 @@ namespace ContestedGround
             Contracts.Clear();
             Claims.Clear();
             KillRewards.Clear();
+            SupplyChest.Clear();
         }
 
         internal static void Update()
@@ -131,6 +132,7 @@ namespace ContestedGround
             SpecialZombies.Update();
             Contracts.Update();
             NpcDebug.Update();
+            SupplyChest.Update();
 
             World world = GameManager.Instance.World;
             if (world.worldTime >= nextWarTick)

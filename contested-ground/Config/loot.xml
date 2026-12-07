@@ -1,0 +1,8 @@
+<configs>
+  <append xpath="/lootcontainers">
+    <!-- The supply chest's storage: empty, like a player's crate, and roomier. -->
+    <lootcontainer name="cgSupplyChest" count="0" size="10,8" sound_open="UseActions/crate_iron_open" sound_close="UseActions/crate_iron_close" loot_quality_template="qualBaseTemplate">
+      <item name="cobweb" count="0"/>
+    </lootcontainer>
+  </append>
+</configs>

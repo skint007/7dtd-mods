@@ -95,6 +95,10 @@ namespace ContestedGround
         /// <summary>The base the NPC guards (sentries included), or null.</summary>
         internal static FactionBase GuardedBy(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Guard && g.Members.Contains(entityId))?.Base;
 
+        /// <summary>Whether a base's guards fought a player or rival NPC in the last little while.</summary>
+        internal static bool Fighting(FactionBase b) =>
+            groups.Any(g => g.Kind == Kind.Guard && g.Base == b && Time.time - g.LastFight < FightMemorySeconds);
+
         internal static bool IsHunted(int playerId) => groups.Any(g => g.Kind == Kind.Hunt && g.Target == playerId);
 
         /// <summary>Number of NPCs this spawner has alive, for the status command.</summary>
