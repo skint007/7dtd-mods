@@ -1041,13 +1041,18 @@ public class EAICgWatch : EAIBase
         }
     }
 
-    // Also drops a path still being worked out, which would otherwise arrive mid-fight and walk
-    // the sentry off while it shoots.
     public override void Reset()
+    {
+        Halt();
+        theEntity.SetLookPosition(Vector3.zero);
+    }
+
+    // Stops, and drops a path still being worked out, which would otherwise arrive later and
+    // walk the sentry off mid-fight or mid-watch.
+    private void Halt()
     {
         GamePath.PathFinderThread.Instance.RemovePathsFor(theEntity.entityId);
         theEntity.moveHelper.Stop();
-        theEntity.SetLookPosition(Vector3.zero);
     }
 
     // Walk to the point the sentry is heading for.
@@ -1063,7 +1068,7 @@ public class EAICgWatch : EAIBase
     private void Arrive()
     {
         EntityCgNpc npc = Npc;
-        theEntity.moveHelper.Stop();
+        Halt();
         if (npc.Round[npc.RoundIndex].Tower)
         {
             watching = true;
