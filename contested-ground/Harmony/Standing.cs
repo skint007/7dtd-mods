@@ -24,6 +24,16 @@ namespace ContestedGround
         internal static Faction MemberOf(EntityPlayer player) => Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(Factions.MemberCVar)));
 
         /// <summary>
+        /// Whether the faction's NPCs shoot the player on sight: when Hostile, or when a member of
+        /// one of its rivals and below Friendly. Friendly or better wins over rival membership.
+        /// </summary>
+        internal static bool ShotOnSight(EntityPlayer player, Faction faction)
+        {
+            Rank rank = RankWith(player, faction);
+            return rank == Rank.Hostile || (rank < Rank.Friendly && faction.IsRivalOf(MemberOf(player)));
+        }
+
+        /// <summary>
         /// Changes standing with a faction, and by a share of the same amount with its allies
         /// (same direction) and rivals (opposite direction). Tells the player what changed.
         /// Server only.

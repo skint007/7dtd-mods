@@ -6,6 +6,12 @@
       <window name="cgFactionsWindow"/>
     </window_group>
   </append>
+  <!-- The contract window, opened by asking a quartermaster for work. -->
+  <append xpath="/xui">
+    <window_group name="cgContracts">
+      <window name="cgContractsWindow"/>
+    </window_group>
+  </append>
   <!-- The HUD lines show with the rest of the HUD. -->
   <append xpath="/xui/window_group[@name='toolbelt']">
     <window name="cgHud"/>

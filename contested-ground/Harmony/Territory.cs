@@ -66,11 +66,11 @@ namespace ContestedGround
 
         internal bool Contains(Vector3 pos, float margin = 0f) => DistanceTo(pos) <= Radius + margin;
 
-        /// <summary>Inside the compound itself, corners included.</summary>
-        internal bool InCompound(Vector3 pos)
+        /// <summary>Inside the compound itself, corners included, allowing a margin.</summary>
+        internal bool InCompound(Vector3 pos, float margin = 0f)
         {
             Vector3 c = Center;
-            return Mathf.Abs(pos.x - c.x) <= Size.x / 2f && Mathf.Abs(pos.z - c.z) <= Size.z / 2f;
+            return Mathf.Abs(pos.x - c.x) <= Size.x / 2f + margin && Mathf.Abs(pos.z - c.z) <= Size.z / 2f + margin;
         }
     }
 

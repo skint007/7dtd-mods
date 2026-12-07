@@ -50,7 +50,7 @@ namespace ContestedGround
             "faction                 - your standing with every faction\n" +
             "faction join            - join the faction whose base you're at (needs Friendly)\n" +
             "faction leave           - leave your faction (costs standing)\n" +
-            "faction contract        - ask the base you're at for a contract, or show yours\n" +
+            "faction contract        - show your contract, or open the list of contracts at the base you're at\n" +
             "faction contract abandon - drop your contract (costs a little standing)";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
@@ -71,7 +71,7 @@ namespace ContestedGround
                 "contract" => Contracts.TypeOf(player) != ContractType.None ? Contracts.Describe(player) : Requests.Handle(player, RequestType.Contract, 0, default),
                 _ => Requests.StandingReport(player),
             };
-            CommandUtil.Out(reply ?? "Done.");
+            CommandUtil.Out(reply ?? (sub == "contract" ? "Pick a contract in the window." : "Done."));
         }
     }
 

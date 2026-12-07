@@ -44,6 +44,7 @@ namespace ContestedGround
                 SnatchDrag.Update();
                 BaseMarkers.UpdateContract();
                 FactionInfo.Update();
+                ContractPicker.Update();
             }
         }
 

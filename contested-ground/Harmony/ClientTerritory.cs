@@ -11,6 +11,8 @@ namespace ContestedGround
         internal int Id;
         internal Vector3 Center;
         internal float Radius;
+        // The compound's width (x) and depth (z).
+        internal Vector2 Size;
         internal Faction Owner;
         internal float Strength;
         internal int Tier;
@@ -23,6 +25,10 @@ namespace ContestedGround
             float dz = Center.z - pos.z;
             return dx * dx + dz * dz <= (Radius + margin) * (Radius + margin);
         }
+
+        /// <summary>Inside the compound itself, corners included, allowing a margin.</summary>
+        internal bool InCompound(Vector3 pos, float margin = 0f) =>
+            Mathf.Abs(pos.x - Center.x) <= Size.x / 2f + margin && Mathf.Abs(pos.z - Center.z) <= Size.y / 2f + margin;
 
         internal string Label => Owner != null ? $"{Owner.Name} tier {Tier} base ({Mathf.RoundToInt(Strength)}%)" : $"Fallen tier {Tier} base, open to claim";
     }
@@ -96,6 +102,7 @@ namespace ContestedGround
                     Id = _reader.ReadInt32(),
                     Center = new Vector3(_reader.ReadSingle(), _reader.ReadSingle(), _reader.ReadSingle()),
                     Radius = _reader.ReadSingle(),
+                    Size = new Vector2(_reader.ReadSingle(), _reader.ReadSingle()),
                     Owner = Factions.ByIndex(_reader.ReadByte()),
                     Strength = _reader.ReadSingle(),
                     Raider = Factions.ByIndex(_reader.ReadByte()),
@@ -116,6 +123,8 @@ namespace ContestedGround
                 writer.Write(b.Center.y);
                 writer.Write(b.Center.z);
                 writer.Write(b.Radius);
+                writer.Write(b.Size.x);
+                writer.Write(b.Size.y);
                 writer.Write((byte)(b.Owner?.Index ?? 0));
                 writer.Write(b.Strength);
                 writer.Write((byte)(b.Raider?.Index ?? 0));
