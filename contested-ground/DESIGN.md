@@ -37,9 +37,13 @@ The plan for the whole mod and how it's built. README.md describes what players 
   which would let a client grant itself anything. Contracts run on the server, store
   their state in player cvars, and spawn their officer or prisoner only when the
   player gets close.
-- **Base damage is strength, not blocks.** Fights at a base change its strength;
-  the blocks have no protection, so walls can be breached, and nothing repairs
-  them yet.
+- **Base damage is strength, not blocks.** Fights at a base change its strength.
+  Anyone can damage its blocks, so walls can be breached, but nobody can build,
+  upgrade, pick up, or claim land there. Its faction and their friends can repair
+  it (`BaseRules.cs`). The server checks the block changes clients send, since
+  vanilla trusts them.
+- **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
+  a bedroll's dead zone. Blood moon hordes stay vanilla.
 
 ## Factions
 
@@ -72,6 +76,7 @@ one.
 | Guards, patrols, raids, hunts | NpcSpawner.cs | Server |
 | Kills to standing and strength | KillRewards.cs | Server |
 | Claiming fallen bases | Claims.cs | Server |
+| Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
 | Contracts | Contracts.cs | Server, markers on clients |
 | Base POIs and sentry posts | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
 | Quartermaster dialog | Quartermaster.cs, Requests.cs, Config/dialogs.xml, Config/npc.xml | Client, asks server |

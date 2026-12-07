@@ -137,7 +137,13 @@ Each base has a strength from 0 to 100.
 - Riflemen stand on the base's watch towers, 1 to 4 by strength, and are
   replaced once the fighting stops. They watch all around and see out to 65 m,
   so they pick off what comes at the walls from outside.
-- Bases have no trader protection: anyone can damage or build in them.
+- Bases have no trader protection, but inside a base's compound nobody can place
+  blocks, pick them up, or upgrade them. Land claims can't go in a base or close
+  enough to cover any of it. Members of the base's faction, and players Friendly
+  or better with it, can repair damaged blocks; nobody repairs a fallen base.
+  Anyone can still damage and break blocks, so bases can be raided.
+- Zombies don't spawn inside a base (biome spawns and wandering hordes), but they
+  can walk in. Blood moon hordes spawn as usual.
 
 ### NPCs
 
@@ -334,9 +340,14 @@ Checked on a headless v3.4 dedicated server:
   quartermaster.
 - War ticks capture bases, blood moon losses make bases fall, and admin
   captures and strength changes report correctly.
+- The base rules refuse placing blocks and nearby land claims, upgrades, pickups,
+  and repairs by outsiders or at a fallen base, and allow damage, breaking and
+  doors. A placement sent by a client is dropped and put back. Spawn points in a
+  base, or within 4 blocks of it, are rejected.
 - The UI patches' XPaths all match the vanilla XUi files.
 
 A dedicated server with nobody connected never builds terrain collision, so NPCs
 can't move there and their AI doesn't run. NPC movement, animations, and combat,
 talking to quartermasters, the faction screen and HUD, contracts, claims, hunts,
-the snatcher drag, and map markers are untested in-game.
+the snatcher drag, map markers, and the base rules' messages and repairs by
+members and friends are untested in-game.

@@ -297,6 +297,7 @@ namespace ContestedGround
                 Id = b.Id,
                 Center = b.Center,
                 Radius = b.Radius,
+                Size = new Vector2(b.Size.x, b.Size.z),
                 Owner = b.Owner,
                 Strength = b.Strength,
                 Raider = b.RaidingFaction,

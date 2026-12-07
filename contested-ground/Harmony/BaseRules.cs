@@ -1,0 +1,239 @@
+using System.Collections.Generic;
+using HarmonyLib;
+using UnityEngine;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// What players and zombies can do inside a base's compound. Nobody places blocks or land
+    /// claims, picks up blocks, or upgrades blocks there. Members of the owning faction and players
+    /// Friendly or better with it can repair damaged blocks; nobody repairs a fallen base. Anyone
+    /// can still damage and destroy blocks, so raids work. Biome and wandering horde zombies don't
+    /// spawn there, though they can walk in.
+    ///
+    /// The acting player's own game checks first, so they get a message. The server checks again
+    /// what remote clients send, so a modified client can't get around it.
+    /// </summary>
+    internal static class BaseRules
+    {
+        // Spawn points this close to a compound count as inside it.
+        private const float SpawnMargin = 4f;
+
+        private const string NoBuilding = "You can't build, upgrade or pick up blocks in a faction base.";
+
+        /// <summary>Whether a spot is inside a base's compound, allowing a margin, and who owns that base.</summary>
+        internal static bool InBase(Vector3 pos, float margin, out Faction owner)
+        {
+            owner = null;
+            if (FactionServer.Running)
+            {
+                FactionBase b = FactionServer.Territory.Bases.Find(x => x.InCompound(pos, margin));
+                owner = b?.Owner;
+                return b != null;
+            }
+
+            foreach (BaseView v in ClientTerritory.Bases)
+            {
+                if (v.InCompound(pos, margin))
+                {
+                    owner = v.Owner;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Why a player may not change the block at a spot from one value to another, or null when
+        /// they may. Placing is a change from air, upgrading a change to the block's upgrade, and
+        /// repairing a drop in damage.
+        /// </summary>
+        internal static string Refusal(EntityPlayer player, Vector3i pos, BlockValue current, BlockValue next)
+        {
+            if (next.isair)
+            {
+                return null;
+            }
+
+            bool placing = current.isair;
+            // A land claim protects the blocks around it, so it can't reach into a compound either.
+            float margin = placing && next.Block.IndexName == "lpblock" ? GameStats.GetInt(EnumGameStats.LandClaimSize) / 2f : 0f;
+            if (!InBase(pos.ToVector3CenterXZ(), margin, out Faction owner))
+            {
+                return null;
+            }
+
+            if (placing || next.type == current.Block.UpgradeBlock.type)
+            {
+                return NoBuilding;
+            }
+
+            if (next.type == current.type && next.damage < current.damage &&
+                !(owner != null && player != null && (Standing.MemberOf(player) == owner || Standing.RankWith(player, owner) >= Rank.Friendly)))
+            {
+                return owner == null
+                    ? "Nobody can repair a fallen base until a faction claims it."
+                    : $"Only {owner.Name} members and players Friendly with them can repair this base.";
+            }
+
+            return null;
+        }
+
+        // Placing a block or land claim from the hand. The aimed-at spot can differ by a block from
+        // where a big block ends up; the server check catches that.
+        [HarmonyPatch(typeof(ItemActionPlaceAsBlock), nameof(ItemActionPlaceAsBlock.ExecuteAction))]
+        private static class Place
+        {
+            private static bool Prefix(ItemActionPlaceAsBlock __instance, ItemActionData _actionData, bool _bReleased)
+            {
+                ItemInventoryData data = _actionData.invData;
+                if (!_bReleased || !(data.holdingEntity is EntityPlayerLocal player) || !player.HitInfo.bHitValid)
+                {
+                    return true;
+                }
+
+                BlockValue block = data.item.OnConvertToBlockValue(data.itemValue, __instance.blockToPlace);
+                string refusal = Refusal(player, player.HitInfo.lastBlockPos, BlockValue.Air, block);
+                if (refusal == null)
+                {
+                    return true;
+                }
+
+                _actionData.lastUseTime = Time.time;
+                GameManager.ShowTooltip(player, refusal, string.Empty, "ui_denied");
+                return false;
+            }
+        }
+
+        // Repairing or upgrading with a hammer or nailgun.
+        [HarmonyPatch(typeof(ItemActionRepair), nameof(ItemActionRepair.ExecuteAction))]
+        private static class Repair
+        {
+            private static bool Prefix(ItemActionData _actionData, bool _bReleased)
+            {
+                ItemInventoryData data = _actionData.invData;
+                if (_bReleased || !(data.holdingEntity is EntityPlayerLocal player) || !player.HitInfo.bHitValid)
+                {
+                    return true;
+                }
+
+                Vector3i pos = player.HitInfo.hit.blockPos;
+                BlockValue block = data.world.GetBlock(pos);
+                if (block.ischild)
+                {
+                    pos = block.Block.multiBlockPos.GetParentPos(pos, block);
+                    block = data.world.GetBlock(pos);
+                }
+
+                BlockValue next = block;
+                if (block.Block.CanRepair(block))
+                {
+                    next.damage = 0;
+                }
+                else
+                {
+                    next = block.Block.UpgradeBlock;
+                }
+
+                string refusal = Refusal(player, pos, block, next);
+                if (refusal == null)
+                {
+                    return true;
+                }
+
+                // This runs every frame the button is held, so the message shows once a second.
+                if (Time.time - _actionData.lastUseTime >= 1f)
+                {
+                    _actionData.lastUseTime = Time.time;
+                    GameManager.ShowTooltip(player, refusal, string.Empty, "ui_denied");
+                }
+
+                return false;
+            }
+        }
+
+        // Hides the pick-up prompt and stops the pickup on the player's machine.
+        [HarmonyPatch(typeof(World), nameof(World.CanPickupBlockAt))]
+        private static class CanPickup
+        {
+            private static void Postfix(Vector3i blockPos, ref bool __result) =>
+                __result = __result && !InBase(blockPos.ToVector3CenterXZ(), 0f, out _);
+        }
+
+        // The server side of a pickup, whoever asked for it.
+        [HarmonyPatch(typeof(GameManager), nameof(GameManager.PickupBlockServer))]
+        private static class Pickup
+        {
+            private static bool Prefix(GameManager __instance, Vector3i _blockPos, int _playerId)
+            {
+                if (!FactionServer.Running || !InBase(_blockPos.ToVector3CenterXZ(), 0f, out _))
+                {
+                    return true;
+                }
+
+                if (__instance.World.GetEntity(_playerId) is EntityPlayer player)
+                {
+                    Standing.Notify(player, NoBuilding);
+                }
+
+                return false;
+            }
+        }
+
+        // Block changes a remote client sends: drops the ones it may not make before the server
+        // applies or forwards them, and puts the client's copy of those blocks back.
+        [HarmonyPatch(typeof(NetPackageSetBlock), nameof(NetPackageSetBlock.ProcessPackage))]
+        private static class FromClient
+        {
+            private static void Prefix(NetPackageSetBlock __instance, World _world)
+            {
+                ClientInfo sender = __instance.Sender;
+                if (_world == null || sender == null || !FactionServer.Running)
+                {
+                    return;
+                }
+
+                EntityPlayer player = _world.GetEntity(sender.entityId) as EntityPlayer;
+                List<BlockChangeInfo> undo = null;
+                string refusal = null;
+                __instance.blockChanges?.RemoveAll(change =>
+                {
+                    if (!change.bChangeBlockValue || !change.blockValueRef.TryGetBlockPos(out Vector3i pos))
+                    {
+                        return false;
+                    }
+
+                    BlockValue current = _world.GetBlock(pos);
+                    string why = Refusal(player, pos, current, change.blockValue);
+                    if (why == null)
+                    {
+                        return false;
+                    }
+
+                    refusal = why;
+                    (undo ??= new List<BlockChangeInfo>()).Add(new BlockChangeInfo(pos, current, _world.GetDensity(pos)));
+                    return true;
+                });
+
+                if (undo != null)
+                {
+                    sender.SendPackage(NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, undo, -1));
+                    if (player != null)
+                    {
+                        Standing.Notify(player, refusal);
+                    }
+                }
+            }
+        }
+
+        // Biome and wandering horde spawns skip spots near bedrolls, so a spot in a base counts as
+        // near one. Blood moon hordes, our specials and NPCs don't check bedrolls.
+        [HarmonyPatch(typeof(World), nameof(World.isPositionInRangeOfBedrolls))]
+        private static class NoSpawns
+        {
+            private static void Postfix(Vector3 _position, ref bool __result) =>
+                __result = __result || (FactionServer.Running && InBase(_position, SpawnMargin, out _));
+        }
+    }
+}
