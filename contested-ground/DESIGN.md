@@ -47,9 +47,11 @@ The plan for the whole mod and how it's built. README.md describes what players 
   chest beside its quartermaster (`SupplyChest.cs`). Repairs read the base's
   prefab on the server, turned like the placement, and restore only cells holding
   air, the prefab's block, or one it breaks down into, at hammer cost
-  (`BaseRepair.cs`). The chest is found again by looking beside the
-  quartermaster's spot, so nothing extra is saved. Donation credit is kept in
-  memory, so a restart resets the day's cap.
+  (`BaseRepair.cs`). The chest's position is saved with the base. Each player's
+  net donations and the standing they've earned are player cvars, so the same
+  materials earn standing once; only the daily cap is kept in memory. Only the
+  player holding a chest open may change its contents, since vanilla accepts any
+  client's tile entity update.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
 

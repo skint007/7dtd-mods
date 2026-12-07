@@ -31,7 +31,8 @@ namespace ContestedGround
     /// time the base is live without it, and again if it's destroyed. Members of the owner and
     /// players Friendly or better with them stock it, and every 30 seconds, while the base isn't
     /// fighting, it pays for a few repairs (<see cref="BaseRepair"/>). Donating materials the base
-    /// can use earns a little standing, capped per game day. Server only, apart from the block.
+    /// can use earns a little standing, capped per game day; the same materials only count once.
+    /// Server only, apart from the block.
     /// </summary>
     internal static class SupplyChest
     {
@@ -39,31 +40,26 @@ namespace ContestedGround
         private const float PassSeconds = 30f;
         // Standing for donations: 1 per this much trader value of usable materials, at most
         // DailyCap a game day with each faction. Taking materials back out counts against it.
-        private const float ValuePerStanding = 2000f;
+        private const float ValuePerStanding = 250f;
         private const int DailyCap = 3;
+        // Player cvars, per faction index: the trader value they've given its chests, net of what
+        // they took out, and the standing that has earned them so far. A player only earns more
+        // once they've given more than ever before.
+        private const string DonatedCVar = "cgDonated";
+        private const string CreditedCVar = "cgDonationCredit";
         // How far from the quartermaster's spot to look for the chest.
         private const int Reach = 3;
 
-        // Base id -> where its chest is.
-        private static readonly Dictionary<int, Vector3i> chests = new Dictionary<int, Vector3i>();
-        // Player entity id -> value of the materials in the chest they opened, when they opened it.
-        private static readonly Dictionary<int, float> opened = new Dictionary<int, float>();
-        private static readonly Dictionary<(int player, int faction), Ledger> ledgers = new Dictionary<(int, int), Ledger>();
+        // Player entity id -> the chest they have open, and the value of its materials then.
+        private static readonly Dictionary<int, (Vector3i pos, float value)> opened = new Dictionary<int, (Vector3i, float)>();
+        // (player entity id, faction index) -> game day and standing earned from donations that day.
+        private static readonly Dictionary<(int player, int faction), (int day, int earned)> today = new Dictionary<(int, int), (int, int)>();
         private static float nextPass;
-
-        // One player's donations to one faction on one game day.
-        private sealed class Ledger
-        {
-            internal int Day;
-            internal float Value;
-            internal int Awarded;
-        }
 
         internal static void Clear()
         {
-            chests.Clear();
             opened.Clear();
-            ledgers.Clear();
+            today.Clear();
             BaseLayout.Clear();
         }
 
@@ -94,18 +90,21 @@ namespace ContestedGround
             : null;
 
         /// <summary>
-        /// Places the base's chest if it's missing, then has it pay for a pass of repairs. Returns
-        /// how many blocks were fixed, or why none could be.
+        /// Places an owned base's chest if it's missing, then has it pay for a pass of repairs.
+        /// Returns how many blocks were fixed, or why none could be.
         /// </summary>
         internal static string Tend(FactionBase b)
         {
+            Vector3i pos = default;
+            TEFeatureStorage storage = null;
+            bool found = b.Owner != null && Find(b, true, out pos, out storage);
             string paused = Paused(b);
             if (paused != null)
             {
                 return $"Repairs are paused: {paused}.";
             }
 
-            if (!Find(b, true, out Vector3i pos, out TEFeatureStorage storage))
+            if (!found)
             {
                 return "The chest isn't there yet: the middle of the base isn't loaded, or there's no room beside the quartermaster.";
             }
@@ -117,7 +116,7 @@ namespace ContestedGround
             }
 
             // A player's open chest window would write its own copy back over what repairs take.
-            if (storage.IsUserAccessing())
+            if (LockManager.Instance.IsLockedServer(storage))
             {
                 return "Someone has the chest open.";
             }
@@ -132,20 +131,32 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// The base's chest, looked for beside the quartermaster's spot. With <paramref name="place"/>,
-        /// one is put on the nearest free floor there if there isn't one. False until the middle of
-        /// the base is loaded.
+        /// The base's chest, where it was saved, else looked for beside the quartermaster's spot.
+        /// With <paramref name="place"/>, one is put on the nearest free floor there if there isn't
+        /// one. False until the chest's or the middle of the base's chunks are loaded.
         /// </summary>
         internal static bool Find(FactionBase b, bool place, out Vector3i pos, out TEFeatureStorage storage)
         {
             World world = GameManager.Instance.World;
-            if (chests.TryGetValue(b.Id, out pos) && IsChest(world, pos, out storage))
+            storage = null;
+            pos = b.Chest ?? default;
+            if (b.Chest.HasValue)
             {
-                return true;
+                if (!BaseRepair.Loaded(world, pos))
+                {
+                    return false;
+                }
+
+                if (IsChest(world, pos, out storage))
+                {
+                    return true;
+                }
+
+                // Destroyed: a new one goes beside the quartermaster.
+                b.Chest = null;
+                FactionServer.Changed();
             }
 
-            chests.Remove(b.Id);
-            storage = null;
             if (!NpcSpawner.QuartermasterSpot(b, out Vector3 desk))
             {
                 return false;
@@ -167,9 +178,12 @@ namespace ContestedGround
             {
                 for (int dy = -2; dy <= 2; dy++)
                 {
+                    // One left from before the bases were rebuilt.
                     if (IsChest(world, spot + new Vector3i(0, dy, 0), out storage))
                     {
-                        pos = chests[b.Id] = spot + new Vector3i(0, dy, 0);
+                        pos = spot + new Vector3i(0, dy, 0);
+                        b.Chest = pos;
+                        FactionServer.Changed();
                         return true;
                     }
                 }
@@ -206,7 +220,9 @@ namespace ContestedGround
                 storage.ItemGrid.PlayerOwned = true;
                 storage.ItemGrid.Touch();
                 storage.SetModified();
-                pos = chests[b.Id] = spot;
+                pos = spot;
+                b.Chest = pos;
+                FactionServer.Changed();
                 Debug.Log($"[ContestedGround] Placed the supply chest for base #{b.Id} at {spot}.");
                 return true;
             }
@@ -242,7 +258,8 @@ namespace ContestedGround
                 ItemStack stack = storage.ItemGrid[i];
                 if (!stack.IsEmpty() && layout.Materials.Contains(stack.itemValue.ItemClass))
                 {
-                    value += stack.itemValue.ItemClass.EconomicValue * stack.count;
+                    ItemClass item = stack.itemValue.ItemClass;
+                    value += item.EconomicValue / Mathf.Max(1, item.EconomicBundleSize) * stack.count;
                 }
             }
 
@@ -265,21 +282,21 @@ namespace ContestedGround
             return layout != null;
         }
 
-        // Counts what a player put in (or took out) since opening the chest toward today's standing.
+        // Counts what a player put in (or took out, as a negative value) toward standing: whatever
+        // their total gift has earned beyond what it already paid, within today's cap.
         private static void Donated(EntityPlayer player, Faction faction, float value)
         {
+            float donated = player.Buffs.GetCustomVar(DonatedCVar + faction.Index) + value;
+            player.Buffs.SetCustomVar(DonatedCVar + faction.Index, donated);
+            int credited = Mathf.RoundToInt(player.Buffs.GetCustomVar(CreditedCVar + faction.Index));
             int day = GameUtils.WorldTimeToDays(GameManager.Instance.World.worldTime);
-            if (!ledgers.TryGetValue((player.entityId, faction.Index), out Ledger ledger) || ledger.Day != day)
+            int earnedToday = today.TryGetValue((player.entityId, faction.Index), out var t) && t.day == day ? t.earned : 0;
+            int award = Mathf.Min(Mathf.FloorToInt(donated / ValuePerStanding) - credited, DailyCap - earnedToday);
+            if (award > 0)
             {
-                ledger = ledgers[(player.entityId, faction.Index)] = new Ledger { Day = day };
-            }
-
-            ledger.Value += value;
-            int earned = Mathf.Clamp(Mathf.FloorToInt(ledger.Value / ValuePerStanding), 0, DailyCap);
-            if (earned > ledger.Awarded)
-            {
-                Standing.Change(player, faction, earned - ledger.Awarded, $"{faction.Name} thanks you for the supplies.");
-                ledger.Awarded = earned;
+                player.Buffs.SetCustomVar(CreditedCVar + faction.Index, credited + award);
+                today[(player.entityId, faction.Index)] = (day, earnedToday + award);
+                Standing.Change(player, faction, award, $"{faction.Name} thanks you for the supplies.");
             }
         }
 
@@ -311,16 +328,34 @@ namespace ContestedGround
             }
         }
 
-        // The chest opened: remember what was in it.
+        // The chest opened: remember who has it and what was in it.
         [HarmonyPatch(typeof(TEFeatureStorage), nameof(TEFeatureStorage.OnLockResponseServer))]
         private static class Opened
         {
             private static void Postfix(TEFeatureStorage __instance, int _lockingPlayerID)
             {
-                if (Owned(__instance, out _, out BaseLayout layout))
+                if (FactionServer.Running && __instance.Parent?.TeData?.Block is BlockCgSupplyChest)
                 {
-                    opened[_lockingPlayerID] = Value(__instance, layout);
+                    opened[_lockingPlayerID] = (__instance.ToWorldPos(), Owned(__instance, out _, out BaseLayout layout) ? Value(__instance, layout) : float.NaN);
                 }
+            }
+        }
+
+        // Vanilla takes any client's word for a chest's contents. Only the player who has this one
+        // open may change it, so a refused client can't empty it. Their last change arrives before
+        // they let go of it.
+        [HarmonyPatch(typeof(NetPackageTileEntity), nameof(NetPackageTileEntity.ProcessPackage))]
+        private static class FromClient
+        {
+            private static bool Prefix(NetPackageTileEntity __instance, World _world)
+            {
+                ClientInfo sender = __instance.Sender;
+                if (sender == null || _world == null || !FactionServer.Running || !(_world.GetBlock(__instance.teWorldPos).Block is BlockCgSupplyChest))
+                {
+                    return true;
+                }
+
+                return opened.TryGetValue(sender.entityId, out var open) && open.pos == __instance.teWorldPos;
             }
         }
 
@@ -331,13 +366,14 @@ namespace ContestedGround
         {
             private static void Postfix(TEFeatureStorage __instance, int _unlockingPlayerId)
             {
-                if (!opened.TryGetValue(_unlockingPlayerId, out float before))
+                if (!opened.TryGetValue(_unlockingPlayerId, out var open))
                 {
                     return;
                 }
 
                 opened.Remove(_unlockingPlayerId);
-                if (Owned(__instance, out FactionBase b, out BaseLayout layout)
+                float before = open.value;
+                if (!float.IsNaN(before) && Owned(__instance, out FactionBase b, out BaseLayout layout)
                     && GameManager.Instance.World.GetEntity(_unlockingPlayerId) is EntityPlayer player)
                 {
                     Donated(player, b.Owner, Value(__instance, layout) - before);

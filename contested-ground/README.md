@@ -166,9 +166,10 @@ Each base has a strength from 0 to 100.
   while the base has fallen. It never builds where someone is standing, and
   never replaces anything else in the gap, so blocks players put there stay.
   Storage isn't put back, only healed. Donating materials the base can use earns
-  standing with its faction: 1 per 2000 of trader value, at most 3 a game day.
-  Taking materials back out counts against it. The chest can be broken, which
-  spills what's in it; the server puts a new, empty one back.
+  standing with its faction: 1 per 250 of trader value (about 500 wood, 100
+  concrete mix or 5 steel), at most 3 a game day. Taking materials back out counts
+  against it, so the same materials only earn standing once. The chest can be
+  broken, which spills what's in it; the server puts a new, empty one back.
 - Zombies don't spawn inside a base (biome spawns and wandering hordes), but they
   can walk in. Blood moon hordes spawn as usual.
 

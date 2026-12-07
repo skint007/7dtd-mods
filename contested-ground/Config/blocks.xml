@@ -3,7 +3,8 @@
     <!-- A base's supply chest (SupplyChest.cs). Only the server places it, beside the
          quartermaster. Members and friends of the owner stock it with building materials, and
          the base uses them to repair itself. An iron crate without the lock or sign, sturdy
-         enough to take a raid. Destroying it drops what's inside. -->
+         enough to take a raid. Destroying it drops what's inside, but no scrap:
+         the server puts a new one back for free. -->
     <block name="cgSupplyChest">
       <property name="Class" value="ContestedGround.CgSupplyChest, ContestedGround"/>
       <property name="CreativeMode" value="None"/>
@@ -25,7 +26,6 @@
       <property class="RepairItems">
         <property name="resourceForgedIron" value="10"/>
       </property>
-      <drop event="Destroy" name="resourceScrapIron" count="10,30"/>
       <property name="FilterTags" value="SC_decor"/>
     </block>
   </append>

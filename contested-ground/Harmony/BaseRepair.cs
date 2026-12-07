@@ -279,7 +279,8 @@ namespace ContestedGround
 
         /// <summary>
         /// What the repair costs, as a repair hammer would charge it: each repair item's count times
-        /// the share of the block's health restored, at least 1. Null if an item is unknown.
+        /// the share of the block's health restored, rounded up (the hammer carries fractions over
+        /// from hit to hit), at least 1. Null if an item is unknown.
         /// </summary>
         internal static List<(ItemClass item, int count)> Cost(Job job)
         {
@@ -301,7 +302,7 @@ namespace ContestedGround
                     return null;
                 }
 
-                cost.Add((itemClass, Mathf.Max(1, (int)(item.Count * share * block.ResourceScale))));
+                cost.Add((itemClass, Mathf.Max(1, Mathf.CeilToInt(item.Count * share * block.ResourceScale - 0.001f))));
             }
 
             return cost;
