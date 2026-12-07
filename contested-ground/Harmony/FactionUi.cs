@@ -361,7 +361,7 @@ namespace ContestedGround
             switch (field)
             {
                 case "name":
-                    return FactionInfo.BaseName(b);
+                    return $"{FactionInfo.BaseName(b)}, tier {b.Tier}";
                 case "where":
                     return FactionInfo.Where(player.position, b.Center);
                 case "state":

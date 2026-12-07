@@ -13,6 +13,7 @@ namespace ContestedGround
         internal float Radius;
         internal Faction Owner;
         internal float Strength;
+        internal int Tier;
         // The faction raiding it right now, or null.
         internal Faction Raider;
 
@@ -23,7 +24,7 @@ namespace ContestedGround
             return dx * dx + dz * dz <= (Radius + margin) * (Radius + margin);
         }
 
-        internal string Label => Owner != null ? $"{Owner.Name} base ({Mathf.RoundToInt(Strength)}%)" : "Fallen base, open to claim";
+        internal string Label => Owner != null ? $"{Owner.Name} tier {Tier} base ({Mathf.RoundToInt(Strength)}%)" : $"Fallen tier {Tier} base, open to claim";
     }
 
     /// <summary>
@@ -98,6 +99,7 @@ namespace ContestedGround
                     Owner = Factions.ByIndex(_reader.ReadByte()),
                     Strength = _reader.ReadSingle(),
                     Raider = Factions.ByIndex(_reader.ReadByte()),
+                    Tier = _reader.ReadByte(),
                 });
             }
         }
@@ -117,6 +119,7 @@ namespace ContestedGround
                 writer.Write((byte)(b.Owner?.Index ?? 0));
                 writer.Write(b.Strength);
                 writer.Write((byte)(b.Raider?.Index ?? 0));
+                writer.Write((byte)b.Tier);
             }
         }
 

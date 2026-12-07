@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace ContestedGround
 {
@@ -63,6 +64,8 @@ namespace ContestedGround
             foreach (BasePrefab prefab in BasePrefab.All)
             {
                 Check(PathAbstractions.PrefabsSearchPaths.GetLocation(prefab.Name).Type != PathAbstractions.EAbstractedLocationType.None, $"base prefab {prefab.Name}");
+                Check(prefab.Tier >= 1 && prefab.Tier <= 5, $"base prefab {prefab.Name} has tier {prefab.Tier}");
+                Check(prefab.Posts.Length > 0 && prefab.Posts.All(p => prefab.Route.Any(w => w.Tower && w.At == p)), $"base prefab {prefab.Name}: every post is a stop on its round");
             }
 
             Check(Dialog.DialogList.ContainsKey("cgQuartermaster"), "dialog cgQuartermaster");
@@ -86,6 +89,7 @@ namespace ContestedGround
             Check(EAIManager.GetType("CgFactionTarget, ContestedGround") == typeof(EAICgFactionTarget), "AI task CgFactionTarget");
             Check(EAIManager.GetType("CgShoot, ContestedGround") == typeof(EAICgShoot), "AI task CgShoot");
             Check(EAIManager.GetType("CgPatrol, ContestedGround") == typeof(EAICgPatrol), "AI task CgPatrol");
+            Check(EAIManager.GetType("CgWatch, ContestedGround") == typeof(EAICgWatch), "AI task CgWatch");
             Check(ReflectionHelpers.GetTypeWithPrefix("EModel", "CgNpc, ContestedGround") == typeof(EModelCgNpc), "model EModelCgNpc");
             Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgFactionsWindow, ContestedGround") == typeof(XUiC_CgFactionsWindow), "UI controller CgFactionsWindow");
             Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgHud, ContestedGround") == typeof(XUiC_CgHud), "UI controller CgHud");
