@@ -162,14 +162,15 @@ Each base has a strength from 0 to 100.
   the most damaged first, then those nearest the chest. Damaged blocks are healed,
   broken-down blocks swapped back, and destroyed blocks put back as the fort was
   built, with their paint. Each repair takes what a repair hammer would. It pauses
-  while the base is raided or its guards are fighting, during a blood moon, and
+  while the base is raided or its guards are fighting players or rival NPCs, and
   while the base has fallen. It never builds where someone is standing, and
   never replaces anything else in the gap, so blocks players put there stay.
-  Storage isn't put back, only healed. Donating materials the base can use earns
-  standing with its faction: 1 per 250 of trader value (about 500 wood, 100
-  concrete mix or 5 steel), at most 3 a game day. Taking materials back out counts
-  against it, so the same materials only earn standing once. The chest can be
-  broken, which spills what's in it; the server puts a new, empty one back.
+  Containers that come with loot, and terrain such as asphalt, are only healed,
+  never put back. Materials you donate earn standing with the base's faction once
+  repairs use them: 1 per 250 of trader value (about 500 wood, 100 concrete mix
+  or 5 steel), at most 3 a game day. Taking your materials back out cancels
+  them, and donations not used before a server restart earn nothing. The chest
+  can be broken, which spills what's in it; the server puts a new, empty one back.
 - Zombies don't spawn inside a base (biome spawns and wandering hordes), but they
   can walk in. Blood moon hordes spawn as usual.
 

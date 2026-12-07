@@ -16,7 +16,8 @@ namespace ContestedGround
             internal readonly Vector3i Offset;
             internal readonly BlockValue Block;
             internal readonly TextureFullArray Paint;
-            // Storage is only healed, never put back: a new one would hold fresh loot.
+            // Only healed, never put back: terrain (it would need the ground's density) and storage
+            // that comes with loot (a new one would hold fresh loot).
             internal readonly bool Restorable;
 
             internal Cell(Vector3i offset, BlockValue block, TextureFullArray paint, bool restorable)
@@ -48,18 +49,17 @@ namespace ContestedGround
                     {
                         BlockValue bv = prefab.GetBlock(x, y, z);
                         Block block = bv.Block;
-                        // Left out: terrain, the cells world generation fills with whatever ground
-                        // is there, sleeper spawns, random blocks (the world holds whichever was
-                        // picked), and blocks the game has no repair cost for.
-                        if (bv.isair || bv.ischild || block == null || block.shape.IsTerrain() || bv.type == filler || bv.type == filler2
+                        // Left out: the cells world generation fills with whatever ground is there,
+                        // sleeper spawns, random blocks (the world holds whichever was picked), and
+                        // blocks the game has no repair cost for, such as most terrain.
+                        if (bv.isair || bv.ischild || block == null || bv.type == filler || bv.type == filler2
                             || block.IsSleeperBlock || block.RepairItems == null || block.RepairItems.Count == 0
                             || BlockPlaceholderMap.Instance.IsReplaceableBlockType(bv) || block is BlockCgSupplyChest)
                         {
                             continue;
                         }
 
-                        bool storage = block is BlockCompositeTileEntity composite && composite.CompositeData.HasFeature<TEFeatureStorage>();
-                        Cells.Add(new Cell(new Vector3i(x, y, z), bv, prefab.GetTexture(x, y, z), !storage));
+                        Cells.Add(new Cell(new Vector3i(x, y, z), bv, prefab.GetTexture(x, y, z), !block.shape.IsTerrain() && !HoldsLoot(block)));
                         foreach (Block.SItemNameCount item in block.RepairItems.Concat(block.RepairItemsMeshDamage ?? new List<Block.SItemNameCount>()))
                         {
                             if (ItemClass.GetItemClass(item.ItemName) is ItemClass itemClass)
@@ -70,6 +70,17 @@ namespace ContestedGround
                     }
                 }
             }
+        }
+
+        // Storage the game fills with loot, unlike a player's crate.
+        private static bool HoldsLoot(Block block)
+        {
+            if (!(block is BlockCompositeTileEntity composite) || !composite.CompositeData.TryGetFeatureData<TEFeatureStorage>(out TileEntityFeatureData storage))
+            {
+                return false;
+            }
+
+            return !storage.Props.Values.TryGetValue(TEFeatureStorage.PropLootList, out string list) || LootContainer.GetLootContainer(list) is not LootContainer loot || loot.maxCount > 0;
         }
 
         /// <summary>The prefab's block at an offset from the base's corner, air outside it.</summary>
@@ -221,10 +232,11 @@ namespace ContestedGround
 
         /// <summary>
         /// Fixes up to <paramref name="max"/> blocks the chest can pay for, taking the materials
-        /// from it. Returns how many it fixed.
+        /// from it. Returns how many it fixed, and the trader value of what it took.
         /// </summary>
-        internal static int Run(FactionBase b, BaseLayout layout, Vector3i chest, TEFeatureStorage storage, int max)
+        internal static int Run(FactionBase b, BaseLayout layout, Vector3i chest, TEFeatureStorage storage, int max, out float spent)
         {
+            spent = 0f;
             World world = GameManager.Instance.World;
             List<BlockChangeInfo> changes = new List<BlockChangeInfo>();
             List<Entity> entities = new List<Entity>();
@@ -250,6 +262,7 @@ namespace ContestedGround
                 foreach ((ItemClass item, int count) in cost)
                 {
                     storage.RemoveItems(new ItemValue(item.Id), count);
+                    spent += SupplyChest.UnitValue(item) * count;
                 }
 
                 if (job.Fix == Fix.Heal)
@@ -280,32 +293,40 @@ namespace ContestedGround
         /// <summary>
         /// What the repair costs, as a repair hammer would charge it: each repair item's count times
         /// the share of the block's health restored, rounded up (the hammer carries fractions over
-        /// from hit to hit), at least 1. Null if an item is unknown.
+        /// from hit to hit), at least 1. A block showing mesh damage also costs the one-off mesh
+        /// repair the hammer charges first. Null if an item is unknown.
         /// </summary>
         internal static List<(ItemClass item, int count)> Cost(Job job)
         {
             Block block = job.Cell.Block.Block;
-            List<Block.SItemNameCount> items = block.RepairItems;
-            float share = job.Damage;
-            if (job.Fix == Fix.Heal && block.RepairItemsMeshDamage != null && block.shape.UseRepairDamageState(job.Current))
-            {
-                items = block.RepairItemsMeshDamage;
-                share = 1f;
-            }
-
             List<(ItemClass, int)> cost = new List<(ItemClass, int)>();
-            foreach (Block.SItemNameCount item in items)
+            bool Add(List<Block.SItemNameCount> items, float share)
             {
-                ItemClass itemClass = ItemClass.GetItemClass(item.ItemName);
-                if (itemClass == null)
+                foreach (Block.SItemNameCount item in items)
                 {
-                    return null;
+                    ItemClass itemClass = ItemClass.GetItemClass(item.ItemName);
+                    if (itemClass == null)
+                    {
+                        return false;
+                    }
+
+                    int count = Mathf.Max(1, Mathf.CeilToInt(item.Count * share * block.ResourceScale - 0.001f));
+                    int i = cost.FindIndex(c => c.Item1 == itemClass);
+                    if (i >= 0)
+                    {
+                        cost[i] = (itemClass, cost[i].Item2 + count);
+                    }
+                    else
+                    {
+                        cost.Add((itemClass, count));
+                    }
                 }
 
-                cost.Add((itemClass, Mathf.Max(1, Mathf.CeilToInt(item.Count * share * block.ResourceScale - 0.001f))));
+                return true;
             }
 
-            return cost;
+            bool mesh = job.Fix == Fix.Heal && block.RepairItemsMeshDamage != null && block.shape.UseRepairDamageState(job.Current);
+            return Add(block.RepairItems, job.Damage) && (!mesh || Add(block.RepairItemsMeshDamage, 1f)) ? cost : null;
         }
 
         internal static bool Loaded(World world, Vector3i pos) => world.GetChunkSync(World.toChunkXZ(pos.x), World.toChunkXZ(pos.z)) != null;
