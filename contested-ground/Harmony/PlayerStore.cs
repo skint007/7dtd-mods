@@ -254,6 +254,23 @@ namespace ContestedGround
         private static int Int(XmlElement e, string name) => int.Parse(e.GetAttribute(name), CultureInfo.InvariantCulture);
 
         /// <summary>
+        /// A returning player's one-time import reads their cvars as their own saved character
+        /// set them, just before the player enters the world. After that, vanilla's buff sync
+        /// would let any client change them, without checking who sent it.
+        /// </summary>
+        [HarmonyPatch(typeof(World), nameof(World.SpawnEntityInWorld))]
+        private static class ImportOnSpawn
+        {
+            private static void Prefix(Entity _entity)
+            {
+                if (Active && _entity is EntityPlayer player)
+                {
+                    Of(player);
+                }
+            }
+        }
+
+        /// <summary>
         /// Vanilla applies a client's cvar change to any entity, without checking who sent it, so
         /// a modified client could set its own standing or membership, or someone else's. Changes
         /// to the server-owned cvars that come from clients are dropped.
@@ -262,7 +279,7 @@ namespace ContestedGround
         private static class DropClientChanges
         {
             // Senders already logged, so a client sending these over and over can't flood the log.
-            private static readonly HashSet<ClientInfo> logged = new HashSet<ClientInfo>();
+            private static readonly HashSet<string> logged = new HashSet<string>();
 
             private static bool Prefix(NetPackageModifyCVar __instance)
             {
@@ -271,7 +288,7 @@ namespace ContestedGround
                     return true;
                 }
 
-                if (__instance.Sender != null && logged.Add(__instance.Sender))
+                if (__instance.Sender != null && logged.Add(__instance.Sender.InternalId?.CombinedString ?? __instance.Sender.entityId.ToString()))
                 {
                     Debug.LogWarning($"[ContestedGround] Dropping changes to faction cvars from {__instance.Sender}.");
                 }
