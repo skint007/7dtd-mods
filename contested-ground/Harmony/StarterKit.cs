@@ -7,10 +7,13 @@ namespace ContestedGround
     /// vanilla's starting items, so a first run-in with faction gunners is survivable.
     ///
     /// Vanilla gives starting items in EntityPlayerLocal.SetupStartingItems, only when a
-    /// character first enters a world (and when permadeath resets one), never on respawn or
-    /// rejoin. Its XML list (ItemsOnEnterGame) can't do this: the items go into toolbelt
-    /// slots 1 to 9, vanilla already fills 5, and every item gets a random quality 1 to 6.
-    /// The kit is quality 1. Runs on the player's own machine, and equipment syncs as usual.
+    /// character first enters a world, never on respawn or rejoin. The one exception is a
+    /// permadeath death, which wipes the character's items and progression and gives the
+    /// starting items again; it's a fresh character, so it gets the kit too.
+    ///
+    /// Vanilla's XML list (ItemsOnEnterGame) can't do this: the items go into toolbelt slots
+    /// 1 to 9, vanilla already fills 5, and every item gets a random quality 1 to 6. The kit
+    /// is quality 1. Runs on the player's own machine, and equipment syncs as usual.
     /// </summary>
     internal static class StarterKit
     {
@@ -30,7 +33,7 @@ namespace ContestedGround
             {
                 foreach (string name in Armor)
                 {
-                    // Only into an empty slot, so a permadeath reset never deletes worn armor.
+                    // Only into an empty slot, so it never replaces worn armor.
                     ItemValue piece = ItemClass.CreateItemValue(name, 1);
                     if (piece.ItemClass is ItemClassArmor armor && __instance.equipment.GetSlotItem((int)armor.EquipSlot).IsEmpty())
                     {

@@ -219,8 +219,9 @@ quartermasters take them for standing.
 
 A new character starts with a few extras on top of vanilla's starting items:
 primitive armor (all four pieces, already worn), a pipe pistol, and 40 rounds of
-9mm ammo. The kit is quality 1. You only get it once, when your character first
-joins the world, not when you respawn or rejoin.
+9mm ammo. The kit is quality 1. You get it when your character first joins the
+world, not when you respawn or rejoin. With the Permadeath death penalty, dying
+wipes your character and you get the kit again, like vanilla's starting items.
 
 ## Headshots and body shots
 
