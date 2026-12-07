@@ -21,7 +21,8 @@ four factions in contiguous regions:
 | Bandits | none | everyone | Hostile (-60) |
 
 Bases show on the map and compass in their faction's color. Fallen bases are
-grey. Traders are neutral and work as in vanilla.
+grey. Traders are neutral and work as in vanilla, except that they stay open
+day and night (see [Traders](#traders)).
 
 Bases only come from world generation, so play a new generated (RWG) world with
 the mod installed. Navezgane and the pregenerated maps have no bases.
@@ -183,18 +184,36 @@ pause longer between shots, reload slower and take 1.5 seconds to open fire;
 veterans take 0.6 seconds.
 Officers are always veterans. Zombies go after NPCs the way they go after bandits.
 
-## Blood moons
+## The Contested Ground preset
 
 New games default to the **Contested Ground** sandbox preset. It's vanilla
 Adventurer difficulty with these changes:
 
 | Option | Vanilla | Contested Ground |
 | --- | --- | --- |
+| Entity Health Bars | No | Yes: the health of the enemy you aim at, at the top of the screen |
+| Show Entity Damage | No | Yes: damage numbers float up from what you hit |
 | Blood Moon Frequency | 7 days | 3 days |
 | Blood Moon Range | 0 days | 7 days, so each blood moon lands 3 to 10 days after the last |
 | Blood Moon Count | 8 per player | 6 per player |
 
 You can still pick another preset or change any option on the new game screen.
+Health bars and damage numbers are world options, so they're on or off for
+everyone in the world; the game has no per-player setting for them.
+
+## Traders
+
+Traders stay open around the clock: no closing time, no closing warning, and
+nobody gets sent out of the compound at night. The map shows "Traders: Open all
+day" instead of the next opening or closing time. This is part of the mod, not
+the preset, so it applies to every world and server.
+
+- The blood moon still clears players out of trader compounds, as in vanilla.
+- The **Trader Hours** sandbox option only matters on "Only Closed On Blood
+  Moon", which still closes traders for the blood moon night.
+- Vending machines work as in vanilla.
+
+## Blood moons
 
 During a blood moon:
 
@@ -245,8 +264,8 @@ world, and the server sends them to everyone who joins.
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
 folder. Without Gears, the defaults apply.
 
-Blood moon timing stays in the game's own sandbox options, on the same New Game
-screen.
+Blood moon timing, health bars, and damage numbers stay in the game's own sandbox
+options, on the same New Game screen.
 
 ## Commands
 
@@ -290,16 +309,19 @@ each NPC near a player every 5 seconds. `cg debug` turns them off.
 Gears is optional. If you use it, install it everywhere too. A client without
 it deals damage with the defaults instead of the server's settings.
 
-Dedicated servers don't use presets. To get the same blood moons, set this in
+Dedicated servers don't use presets. To get the same settings, set this in
 `serverconfig.xml`:
 
 ```xml
-<property name="SandboxCode" value="AAAJABJACJADJARFBNCBWDBXFBZB"/>
+<property name="SandboxCode" value="AAAJABJACJADJANBAOBARFBNCBWDBXFBZB"/>
 ```
 
-That's vanilla's default Adventurer code with `BWD` (frequency 3), `BXF` (range
-7), and `BZB` (count 6) added. If your server already uses a custom code, add
-those three to the end of it instead.
+That's vanilla's default Adventurer code with `ANB` (health bars), `AOB` (damage
+numbers), `BWD` (blood moon frequency 3), `BXF` (range 7), and `BZB` (count 6)
+added. If your server already uses a custom code, add those five to the end of
+it instead, and first delete any entry it already has for the same option (the
+same first two letters, like `ANA`): the game refuses a code that sets an option
+twice.
 
 Uses a Harmony DLL, so EAC must be off.
 
