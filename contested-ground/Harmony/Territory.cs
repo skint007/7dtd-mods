@@ -108,6 +108,10 @@ namespace ContestedGround
         internal float RaidChance = 0.25f;
 
         internal readonly List<FactionBase> Bases = new List<FactionBase>();
+
+        // The id the next new base gets. Ids are never reused, so a contract saved against a
+        // base that's gone can't point at a new one.
+        internal int NextId = 1;
         private readonly System.Random random;
 
         internal Territory(int seed)

@@ -414,7 +414,7 @@ namespace ContestedGround
 
             World world = GameManager.Instance.World;
             bool guarded = world.Entities.list.OfType<EntityCgNpc>()
-                .Any(n => n.IsAlive() && n != captive && n.Faction != null && n.Faction.IsRivalOf(giver) && (n.position - captive.position).sqrMagnitude < RescueClearRange * RescueClearRange);
+                .Any(n => n.IsAlive() && n != captive && n.Role != NpcRole.Quartermaster && n.Faction != null && n.Faction.IsRivalOf(giver) && (n.position - captive.position).sqrMagnitude < RescueClearRange * RescueClearRange);
             if (guarded)
             {
                 Standing.Notify(player, "Guards are still too close to the prisoner.");

@@ -34,6 +34,7 @@ namespace ContestedGround
                 XmlDocument doc = new XmlDocument();
                 doc.Load(path);
                 territory.Bases.Clear();
+                territory.NextId = doc.DocumentElement.HasAttribute("nextId") ? Int(doc.DocumentElement, "nextId") : 1;
                 foreach (XmlElement e in doc.DocumentElement.SelectNodes("Base"))
                 {
                     territory.Bases.Add(new FactionBase
@@ -69,6 +70,7 @@ namespace ContestedGround
             {
                 XmlDocument doc = new XmlDocument();
                 XmlElement root = doc.CreateElement("ContestedGround");
+                root.SetAttribute("nextId", territory.NextId.ToString(CultureInfo.InvariantCulture));
                 doc.AppendChild(root);
                 foreach (FactionBase b in territory.Bases)
                 {

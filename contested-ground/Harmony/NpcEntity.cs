@@ -869,8 +869,8 @@ public class EAICgPatrol : EAIBase
             return false;
         }
 
-        // Away from the post: head back to it. At the post: walk to a spot around it. Both near
-        // the height of the post (a base's ground floor), on whatever floor is there.
+        // Away from the post: head back to it. At the post: walk to a spot around it. Both on the
+        // ground (see Ground).
         Vector3 offset = npc.Post - npc.position;
         returning = offset.x * offset.x + offset.z * offset.z > npc.PostRadius * npc.PostRadius;
         if (returning && npc.Search)
@@ -922,14 +922,15 @@ public class EAICgPatrol : EAIBase
         return theEntity.GetAttackTarget() == null && !theEntity.sleepingOrWakingUp && theEntity.bodyDamage.CurrentStun == EnumEntityStunType.None;
     }
 
-    // Where to stand at x, z: in a base, near the height given (its ground floor, not its roofs
-    // or a pit); elsewhere, up from the terrain. Else that height (or the chunk isn't loaded).
+    // Where to stand at x, z: in a base, on its ground floor (not its roofs or a pit); elsewhere,
+    // up from the terrain. Else the height given (or the chunk isn't loaded).
     private Vector3 Ground(float x, float z, float fallbackY)
     {
-        int ix = Mathf.FloorToInt(x), iz = Mathf.FloorToInt(z), near = Mathf.FloorToInt(fallbackY);
+        int ix = Mathf.FloorToInt(x), iz = Mathf.FloorToInt(z);
         Vector3 spot = new Vector3(x, fallbackY, z);
-        int height = FactionServer.Territory?.Bases.Exists(b => b.InCompound(spot)) == true
-            ? Npcs.StandingHeight(theEntity.world, ix, iz, near - 3, near + 3)
+        FactionBase b = FactionServer.Territory?.Bases.Find(o => o.InCompound(spot));
+        int height = b != null
+            ? Npcs.StandingHeight(theEntity.world, ix, iz, b.GroundY - 2, b.GroundY + 2)
             : Npcs.StandingHeight(theEntity.world, ix, iz);
 
         return new Vector3(x, height > 0 ? height : fallbackY, z);

@@ -52,7 +52,7 @@ namespace ContestedGround
         {
             // New ids follow the old ones, so contracts still naming an old base find none and
             // end, rather than pointing at a different base.
-            int id = Territory.Bases.Count > 0 ? Territory.Bases.Max(b => b.Id) + 1 : 1;
+            int id = Mathf.Max(Territory.NextId, Territory.Bases.Count > 0 ? Territory.Bases.Max(b => b.Id) + 1 : 1);
             Territory.Bases.Clear();
             foreach (PrefabInstance poi in GameManager.Instance.GetDynamicPrefabDecorator()?.allPrefabs ?? new List<PrefabInstance>())
             {
@@ -65,6 +65,7 @@ namespace ContestedGround
                 }
             }
 
+            Territory.NextId = id;
             if (Territory.Bases.Count == 0)
             {
                 Debug.LogWarning("[ContestedGround] This world has no faction base POIs, so there are no bases. Bases come from world generation: start a new generated world with the mod installed.");
