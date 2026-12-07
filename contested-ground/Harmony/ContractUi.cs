@@ -19,6 +19,9 @@ namespace ContestedGround
         /// <summary>The offers the server last sent, in its order.</summary>
         internal static readonly List<ContractOffer> Offers = new List<ContractOffer>();
 
+        /// <summary>Goes up with every new list, so an open window redraws its rows at once.</summary>
+        internal static int Version;
+
         private static float openAt = -1f;
 
         /// <summary>Sends a player the offers and opens their contract window. Server only.</summary>
@@ -37,6 +40,7 @@ namespace ContestedGround
         {
             Offers.Clear();
             Offers.AddRange(offers);
+            Version++;
             // The quartermaster dialog closes on this option; open after it has.
             openAt = Time.time + 0.3f;
         }
@@ -49,11 +53,21 @@ namespace ContestedGround
             }
 
             openAt = -1f;
-            GUIWindowManager windows = GameManager.Instance.World?.GetPrimaryPlayer()?.PlayerUI?.windowManager;
-            if (windows != null && !windows.IsWindowOpen(WindowGroup))
+            EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
+            GUIWindowManager windows = player?.PlayerUI?.windowManager;
+            if (windows == null || player.IsDead() || windows.IsWindowOpen(WindowGroup))
             {
-                windows.Open(WindowGroup, true);
+                return;
             }
+
+            // Opening a modal window closes the others. Only the quartermaster dialog may go;
+            // anything else the player opened since (or the respawn screen) stays.
+            if (windows.IsModalWindowOpen() && windows.GetModalWindow().Id != "dialog")
+            {
+                return;
+            }
+
+            windows.Open(WindowGroup, true);
         }
 
         /// <summary>Asks the server for the offer in a row of the window.</summary>
@@ -77,6 +91,7 @@ namespace ContestedGround
     {
         private static readonly string[] OwnBindings = { "giver", "hascontract", "nooffers", "contracttitle", "contractjob", "contractreward" };
         private float nextRefresh;
+        private int shownVersion;
 
         public override void Init()
         {
@@ -125,9 +140,10 @@ namespace ContestedGround
         public override void Update(float _dt)
         {
             base.Update(_dt);
-            if (Time.time >= nextRefresh)
+            if (Time.time >= nextRefresh || shownVersion != ContractPicker.Version)
             {
                 nextRefresh = Time.time + 0.5f;
+                shownVersion = ContractPicker.Version;
                 RefreshBindings();
             }
         }

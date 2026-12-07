@@ -141,7 +141,8 @@ namespace ContestedGround
                 return none;
             }
 
-            List<ContractOffer> offers = OffersFrom(territory, giver, player.position);
+            // Measured from the base, so where the player stands in it doesn't change the list.
+            List<ContractOffer> offers = OffersFrom(territory, giver, here.Center);
             why = offers.Count == 0 ? $"{giver.Name} has no rival bases close enough for a job right now." : null;
             return offers;
         }
