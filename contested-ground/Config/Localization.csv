@@ -64,3 +64,4 @@ cg_base_crackabook,POI,POIName,,x,,Crack-a-Book HQ
 cgUiContracts,UI,XUI,,,,Contracts
 cgUiTake,UI,XUI,,,,Take
 cgUiNoOffers,UI,XUI,,,,"No work on offer right now. Ask the quartermaster again."
+cgMapTradersOpen,UI,XUI,,x,,Traders: [DECEA3]Open all day[-]

@@ -54,6 +54,14 @@ namespace ContestedGround
                 Check(!ItemClass.GetItem(item).IsEmpty(), $"item {item}");
             }
 
+            foreach (string piece in StarterKit.Armor)
+            {
+                Check(ItemClass.GetItemClass(piece) is ItemClassArmor, $"starter kit armor {piece}");
+            }
+
+            Check(ItemClass.GetItemClass(StarterKit.Gun)?.Actions[0] is ItemActionRanged, $"starter kit gun {StarterKit.Gun}");
+            Check(!ItemClass.GetItem(StarterKit.Ammo).IsEmpty(), $"starter kit ammo {StarterKit.Ammo}");
+
             foreach (NpcGun gun in NpcGun.All)
             {
                 ItemClass gunClass = ItemClass.GetItemClass(gun.Item);
@@ -92,20 +100,48 @@ namespace ContestedGround
             Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgContractsWindow, ContestedGround") == typeof(XUiC_CgContractsWindow), "UI controller CgContractsWindow");
             Check(ReflectionHelpers.GetTypeWithPrefix("DialogAction", "ContestedGround.Cg, ContestedGround") == typeof(DialogActionCg), "dialog action ContestedGround.Cg");
 
-            // Every look's armor and face exists.
+            // Every armor piece NPCs wear, and every look's face, exists.
+            foreach (string piece in NpcLooks.AllPieces())
+            {
+                Check(ItemClass.GetItemClass(piece) is ItemClassArmor, $"NPC armor {piece}");
+            }
+
             foreach (Faction faction in new List<Faction>(Factions.All) { null })
             {
                 for (int id = 0; id < 40; id++)
                 {
                     NpcLook look = NpcLooks.For(id, faction, id % 10 == 0 ? NpcRole.Captive : NpcRole.Ranged);
                     Check(Archetype.GetArchetype(look.Body) != null, $"archetype {look.Body}");
-                    Check(ItemClass.GetItemClass("armor" + look.Set + "Outfit") is ItemClassArmor, $"armor set {look.Set}");
                 }
             }
 
             foreach (string faction in new[] { "whiteriver", "duke", "trader", "bandits" })
             {
                 Check(FactionManager.Instance.GetFactionByName(faction) != null, $"npc.xml faction {faction}");
+            }
+
+            // Config/traders.xml took every trader's hours away, and TraderHours.cs keeps them talking.
+            foreach (TraderInfo trader in TraderInfo.traderInfoList)
+            {
+                if (trader == null || trader.IsVendingMachine || trader.PlayerOwned || trader.Rentable)
+                {
+                    continue;
+                }
+
+                Check(!trader.UseOpenHours, $"trader {trader.Id} has no opening hours");
+                if (GameManager.Instance.World != null && TraderInfo.TraderHoursPreset != TraderInfo.TraderHourPresets.OnlyClosedOnBM)
+                {
+                    Check(trader.IsOpen && trader.IsTraderActivitiesOpen, $"trader {trader.Id} is open now");
+                }
+            }
+
+            // The preset code turns on health bars and damage numbers (index 1 is Yes).
+            global::SandboxOptions.SandboxOptionPreset preset = global::SandboxOptions.SandboxOptionManager.Current?.GetPreset("Contested Ground");
+            Check(preset != null, "sandbox preset Contested Ground");
+            if (preset != null)
+            {
+                Check(preset.PresetValues.TryGetValue(global::SandboxOptions.SandboxOptions.ShowHealthBars, out int bars) && bars == 1, "preset turns health bars on");
+                Check(preset.PresetValues.TryGetValue(global::SandboxOptions.SandboxOptions.ShowEnemyDamage, out int damage) && damage == 1, "preset turns damage numbers on");
             }
 
             CommandUtil.Out($"Self test: {checks - failures.Count}/{checks} passed.");

@@ -348,6 +348,11 @@ namespace ContestedGround
                 return "You're a member.";
             }
 
+            if (Standing.ShotOnSight(player, faction))
+            {
+                return $"Shoots members of its rivals on sight until you're Friendly ({Factions.JoinStanding}).";
+            }
+
             return rank >= Rank.Friendly ? "You can join at a quartermaster." : $"Join at Friendly ({Factions.JoinStanding}).";
         }
 

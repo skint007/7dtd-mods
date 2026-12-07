@@ -1,0 +1,9 @@
+<configs>
+  <!-- Traders stay open all day. A trader_info without open_time and close_time has no hours
+       (TraderInfo.UseOpenHours stays false), so its compound never closes, never warns, and
+       never teleports players out at night. TraderHours.cs keeps talking to them open too.
+       Vending machines, player-owned and rentable traders have no hours and aren't touched.
+       The blood moon still clears players out of the compound, as in vanilla. -->
+  <removeattribute xpath="/traders/trader_info[@open_time]/@open_time" />
+  <removeattribute xpath="/traders/trader_info[@close_time]/@close_time" />
+</configs>
