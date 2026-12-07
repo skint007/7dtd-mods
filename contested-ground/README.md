@@ -350,8 +350,12 @@ twice.
 
 Uses a Harmony DLL, so EAC must be off.
 
-Base ownership and strength are saved in `ContestedGround.xml` in the save
-folder. Standing, membership, and contracts are saved with each player. A world
+Base ownership and strength, and each player's standing, membership, and
+contract, are saved in `ContestedGround.xml` in the save folder. The server keeps
+that player state itself, so a modified client can't change it, and it isn't lost
+when a player leaves before their game catches up. On the first load of a save from
+an older version, each player's standing, membership, and contract carry over the
+first time they join. A world
 generated with the mod needs it installed: the bases are its prefabs. Saves from
 older versions, whose bases were trader compounds, rebuild their bases from the
 forts on load (a pregenerated world ends up with none).
@@ -389,12 +393,16 @@ Checked on a headless v3.4 dedicated server:
   placement sent by a client is dropped and put back. Spawn points in a base, or
   within 4 blocks of it, are rejected.
 - The UI patches' XPaths all match the vanilla XUi files.
+- Player faction state saves and loads across a restart, a player from an older
+  save imports their standing, membership, and contract from their cvars once, and a
+  client's change to those cvars is dropped while other cvars still go through.
 
 A dedicated server with nobody connected never builds terrain collision, so NPCs
 can't move there and their AI doesn't run. NPC movement, animations, and combat,
 talking to quartermasters, the faction screen and HUD, contracts, claims, hunts,
 the snatcher drag, map markers, the contract window, and the base rules' messages
-and repairs by members and friends are untested in-game. The contract offers were
+and repairs by members and friends, and the faction state copy reaching a joining
+player's screen are untested in-game. The contract offers were
 checked headless: the list the server builds, the package that carries it, and
 that a pick the quartermaster no longer offers (wrong base, unknown base, or a
 target that changed hands) is turned down.

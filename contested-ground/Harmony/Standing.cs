@@ -5,14 +5,19 @@ using UnityEngine;
 namespace ContestedGround
 {
     /// <summary>
-    /// Player standing with each faction and faction membership, kept in player cvars. Only the
-    /// server changes them. A cvar set on the server goes to every client and saves with the
-    /// player, so clients can read standing straight from the player entity.
+    /// Player standing with each faction and faction membership. The server keeps them in
+    /// <see cref="PlayerStore"/> and only the server changes them; it copies them to player cvars,
+    /// which clients read for the UI.
     /// </summary>
     internal static class Standing
     {
         internal static int Get(EntityPlayer player, Faction faction)
         {
+            if (PlayerStore.Active)
+            {
+                return PlayerStore.Of(player).StandingWith(faction);
+            }
+
             return player.Buffs.HasCustomVar(faction.StandingCVar)
                 ? Mathf.RoundToInt(player.Buffs.GetCustomVar(faction.StandingCVar))
                 : faction.StartingStanding;
@@ -21,7 +26,9 @@ namespace ContestedGround
         internal static Rank RankWith(EntityPlayer player, Faction faction) => Factions.RankOf(Get(player, faction));
 
         /// <summary>The faction the player joined, or null.</summary>
-        internal static Faction MemberOf(EntityPlayer player) => Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(Factions.MemberCVar)));
+        internal static Faction MemberOf(EntityPlayer player) => PlayerStore.Active
+            ? PlayerStore.Of(player).Member
+            : Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(Factions.MemberCVar)));
 
         /// <summary>
         /// Whether the faction's NPCs shoot the player on sight: when Hostile, or when a member of
@@ -40,7 +47,7 @@ namespace ContestedGround
         /// </summary>
         internal static void Change(EntityPlayer player, Faction faction, int delta, string reason)
         {
-            if (player == null || faction == null || delta == 0 || !IsServer)
+            if (player == null || faction == null || delta == 0 || !PlayerStore.Active)
             {
                 return;
             }
@@ -66,13 +73,31 @@ namespace ContestedGround
         /// <summary>Sets standing with one faction exactly, without spreading it. Server only.</summary>
         internal static void Set(EntityPlayer player, Faction faction, int value)
         {
-            Store(player, faction, Mathf.Clamp(value, Factions.MinStanding, Factions.MaxStanding));
-            CheckMembership(player);
+            if (PlayerStore.Active)
+            {
+                Store(player, faction, Mathf.Clamp(value, Factions.MinStanding, Factions.MaxStanding));
+                CheckMembership(player);
+            }
+        }
+
+        /// <summary>Sets the player's faction, or none, without any standing change. Server only.</summary>
+        internal static void SetMember(EntityPlayer player, Faction faction)
+        {
+            if (PlayerStore.Active)
+            {
+                PlayerStore.Of(player).Member = faction;
+                PlayerStore.Changed(player);
+            }
         }
 
         /// <summary>Joins a faction. Returns why not when the player can't. Server only.</summary>
         internal static string Join(EntityPlayer player, Faction faction)
         {
+            if (!PlayerStore.Active)
+            {
+                return "Factions aren't ready yet.";
+            }
+
             Faction current = MemberOf(player);
             if (current == faction)
             {
@@ -90,7 +115,7 @@ namespace ContestedGround
                 return $"{faction.Name} needs standing {Factions.JoinStanding} to let you join. You have {standing}.";
             }
 
-            player.Buffs.SetCustomVar(Factions.MemberCVar, faction.Index);
+            SetMember(player, faction);
             Change(player, faction, 5, $"You joined {faction.Name}.");
             return null;
         }
@@ -104,7 +129,7 @@ namespace ContestedGround
                 return "You're not in a faction.";
             }
 
-            player.Buffs.SetCustomVar(Factions.MemberCVar, 0);
+            SetMember(player, null);
             Change(player, current, -20, $"You left {current.Name}.");
             return null;
         }
@@ -115,7 +140,7 @@ namespace ContestedGround
             Faction current = MemberOf(player);
             if (current != null && RankWith(player, current) <= Rank.Unfriendly)
             {
-                player.Buffs.SetCustomVar(Factions.MemberCVar, 0);
+                SetMember(player, null);
                 Notify(player, $"{current.Name} has thrown you out.");
             }
         }
@@ -140,11 +165,10 @@ namespace ContestedGround
             message.Append($" [{faction.Color}]{faction.Name} {(after > before ? "+" : "")}{after - before}{rankNote}[-]");
         }
 
-        // Vanilla leaves cvars that are exactly 0 out of the player save, which would bring a
-        // standing of 0 back as the faction's starting standing. A hair above 0 still reads as 0.
         private static void Store(EntityPlayer player, Faction faction, int value)
         {
-            player.Buffs.SetCustomVar(faction.StandingCVar, value == 0 ? 0.01f : value);
+            PlayerStore.Of(player).Standing[faction.Id] = value;
+            PlayerStore.Changed(player);
         }
 
         /// <summary>Shows a short message on one player's screen.</summary>
@@ -158,7 +182,5 @@ namespace ContestedGround
         {
             GameManager.Instance.ChatMessageServer(null, EChatType.Global, -1, $"[ffcc66][Contested Ground][-] {text}", null, EMessageSender.Server);
         }
-
-        internal static bool IsServer => SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer;
     }
 }
