@@ -319,7 +319,9 @@ Dedicated servers don't use presets. To get the same settings, set this in
 That's vanilla's default Adventurer code with `ANB` (health bars), `AOB` (damage
 numbers), `BWD` (blood moon frequency 3), `BXF` (range 7), and `BZB` (count 6)
 added. If your server already uses a custom code, add those five to the end of
-it instead.
+it instead, and first delete any entry it already has for the same option (the
+same first two letters, like `ANA`): the game refuses a code that sets an option
+twice.
 
 Uses a Harmony DLL, so EAC must be off.
 
