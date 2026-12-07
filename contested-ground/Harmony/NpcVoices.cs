@@ -176,13 +176,13 @@ namespace ContestedGround
             }
 
             // A hunter closing in on its player (within 50 m it goes for them, seen or not) keeps
-            // searching until it sees them, then calls out that it found them. Lines carry about
-            // that far, so this is when the player hears the search.
+            // searching until it sees them close enough to hear it, then calls out that it found
+            // them. Lines carry about that far, so this is when the player hears the search.
             if (target != null && target.entityId == hunted && !s.Found)
             {
                 s.Target = target;
                 s.Pending = null;
-                if (!npc.CanSee(target))
+                if (!npc.CanSee(target) || npc.GetDistanceSq(target) > HearRange * HearRange)
                 {
                     s.SeenAt = 0f;
                     Search(npc, s, hunted, now);
