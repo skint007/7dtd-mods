@@ -271,6 +271,9 @@ namespace ContestedGround
                     case "CgChase, ContestedGround":
                         __result = typeof(EAICgChase);
                         return false;
+                    case "CgWatch, ContestedGround":
+                        __result = typeof(EAICgWatch);
+                        return false;
                     default:
                         return true;
                 }

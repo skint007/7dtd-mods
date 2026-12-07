@@ -1020,8 +1020,10 @@ public class EAICgWatch : EAIBase
         Vector3 to = npc.Round[npc.RoundIndex].At - theEntity.position;
         float flat = to.x * to.x + to.z * to.z;
         bool noPath = theEntity.navigator.noPathAndNotPlanningOne();
-        // There, or the path ran out right beside it.
-        if (Mathf.Abs(to.y) < 1.5f && (flat <= ArriveRange * ArriveRange || (noPath && flat <= 2.5f * 2.5f)))
+        // There, or the path ran out right beside a walk point. A tower stop needs the sentry on
+        // its deck, not on the stairs below it.
+        bool nearEnough = !npc.Round[npc.RoundIndex].Tower && noPath && flat <= 2.5f * 2.5f;
+        if (Mathf.Abs(to.y) < 1.5f && (flat <= ArriveRange * ArriveRange || nearEnough))
         {
             Arrive();
         }
