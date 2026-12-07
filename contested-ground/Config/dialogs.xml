@@ -16,7 +16,8 @@
       <response id="cg_standing" text="cgDialogStanding">
         <action type="ContestedGround.Cg, ContestedGround" id="standing"/>
       </response>
-      <response id="cg_contract" text="cgDialogContract" nextstatementid="start">
+      <!-- No next statement: the dialog closes and the contract window opens. -->
+      <response id="cg_contract" text="cgDialogContract">
         <action type="ContestedGround.Cg, ContestedGround" id="contract"/>
       </response>
       <response id="cg_turnin" text="cgDialogTurnIn" nextstatementid="start">

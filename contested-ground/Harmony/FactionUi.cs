@@ -114,8 +114,18 @@ namespace ContestedGround
                 return false;
             }
 
-            BaseView b = target.Value;
-            string where = $"{BaseName(b)}, {Where(player.position, b.Center)}";
+            ContractText(type, giver, target.Value, player.position, out title, out job, out reward);
+            title = $"{title} for {Name(giver)}";
+            return true;
+        }
+
+        /// <summary>
+        /// Describes a contract, held or on offer: its type as the title, the job with where the
+        /// target base is from <paramref name="from"/>, and the reward.
+        /// </summary>
+        internal static void ContractText(ContractType type, Faction giver, BaseView b, Vector3 from, out string title, out string job, out string reward)
+        {
+            string where = $"{BaseName(b)}, {Where(from, b.Center)}";
             switch (type)
             {
                 case ContractType.Assassinate:
@@ -134,9 +144,6 @@ namespace ContestedGround
                     reward = $"10 standing with {Name(giver)}, and the base loses 15 strength.";
                     break;
             }
-
-            title = $"{title} for {Name(giver)}";
-            return true;
         }
 
         /// <summary>A short line about where the player is: the base they're in, or whose land it is.</summary>

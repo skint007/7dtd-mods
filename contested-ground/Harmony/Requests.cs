@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Scripting;
@@ -9,10 +10,13 @@ namespace ContestedGround
         Standing,
         Join,
         Leave,
+        // Opens the contract window: the offers here, or the player's contract.
         Contract,
         AbandonContract,
         // Arg: how many mutant samples the client took out of the player's inventory.
         TurnIn,
+        // Args: the picked offer's contract type and target base id.
+        TakeContract,
     }
 
     /// <summary>
@@ -26,21 +30,21 @@ namespace ContestedGround
         internal const int MaxTurnIn = 10;
 
         /// <summary>Sends a request for the local player, or handles it directly on a host.</summary>
-        internal static void Send(RequestType type, int arg = 0, Vector3 position = default)
+        internal static void Send(RequestType type, int arg = 0, int arg2 = 0)
         {
             ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
             if (connections.IsServer)
             {
-                Handle(GameManager.Instance.World.GetPrimaryPlayer(), type, arg, position);
+                Handle(GameManager.Instance.World.GetPrimaryPlayer(), type, arg, arg2);
             }
             else
             {
-                connections.SendToServer(NetPackageManager.GetPackage<NetPackageCgRequest>().Setup(type, arg, position));
+                connections.SendToServer(NetPackageManager.GetPackage<NetPackageCgRequest>().Setup(type, arg, arg2));
             }
         }
 
         /// <summary>Handles a request on the server and returns the reply it showed the player.</summary>
-        internal static string Handle(EntityPlayer player, RequestType type, int arg, Vector3 position)
+        internal static string Handle(EntityPlayer player, RequestType type, int arg, int arg2)
         {
             if (player == null || !FactionServer.Running)
             {
@@ -69,7 +73,20 @@ namespace ContestedGround
                     reply = Standing.Leave(player);
                     break;
                 case RequestType.Contract:
-                    reply = Contracts.Offer(player);
+                    List<ContractOffer> offers = Contracts.Offers(player, out string why);
+                    if (offers.Count > 0 || Contracts.TypeOf(player) != ContractType.None)
+                    {
+                        // The window lists the offers, or shows the contract the player has.
+                        ContractPicker.SendTo(player, offers);
+                    }
+                    else
+                    {
+                        reply = why;
+                    }
+
+                    break;
+                case RequestType.TakeContract:
+                    reply = Contracts.Take(player, (ContractType)arg, arg2);
                     break;
                 case RequestType.AbandonContract:
                     reply = Contracts.Abandon(player);
@@ -120,15 +137,15 @@ namespace ContestedGround
     {
         private RequestType type;
         private int arg;
-        private Vector3 position;
+        private int arg2;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToServer;
 
-        internal NetPackageCgRequest Setup(RequestType _type, int _arg, Vector3 _position)
+        internal NetPackageCgRequest Setup(RequestType _type, int _arg, int _arg2)
         {
             type = _type;
             arg = _arg;
-            position = _position;
+            arg2 = _arg2;
             return this;
         }
 
@@ -136,7 +153,7 @@ namespace ContestedGround
         {
             type = (RequestType)_reader.ReadByte();
             arg = _reader.ReadInt32();
-            position = new Vector3(_reader.ReadSingle(), _reader.ReadSingle(), _reader.ReadSingle());
+            arg2 = _reader.ReadInt32();
         }
 
         public override void write(PooledBinaryWriter _writer)
@@ -145,9 +162,7 @@ namespace ContestedGround
             BinaryWriter writer = _writer;
             writer.Write((byte)type);
             writer.Write(arg);
-            writer.Write(position.x);
-            writer.Write(position.y);
-            writer.Write(position.z);
+            writer.Write(arg2);
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
@@ -155,7 +170,7 @@ namespace ContestedGround
             // Only trust the sender's own player.
             if (_world != null && Sender != null && _world.GetEntity(Sender.entityId) is EntityPlayer player)
             {
-                Requests.Handle(player, type, arg, position);
+                Requests.Handle(player, type, arg, arg2);
             }
         }
     }
