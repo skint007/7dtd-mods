@@ -77,8 +77,9 @@ namespace ContestedGround
         /// <summary>Throws away the bases and builds them again from the base POIs.</summary>
         internal static void Rebuild()
         {
-            // The old guards belong to the old bases.
+            // The old guards and observers belong to the old bases.
             NpcSpawner.DespawnAll();
+            ClearObservers();
             Build();
             Broadcast();
         }
@@ -90,12 +91,7 @@ namespace ContestedGround
                 TerritoryStore.Save(Territory);
             }
 
-            foreach (ChunkManager.ChunkObserver observer in observers.Values)
-            {
-                GameManager.Instance.RemoveChunkObserver(observer);
-            }
-
-            observers.Clear();
+            ClearObservers();
             Territory = null;
             dirty = false;
             broadcastPending = false;
@@ -182,6 +178,16 @@ namespace ContestedGround
         private static readonly Dictionary<int, ChunkManager.ChunkObserver> observers = new Dictionary<int, ChunkManager.ChunkObserver>();
 
         /// <summary>Starts or stops keeping a base loaded and live without a player. Returns whether it's now observed.</summary>
+        private static void ClearObservers()
+        {
+            foreach (ChunkManager.ChunkObserver observer in observers.Values)
+            {
+                GameManager.Instance.RemoveChunkObserver(observer);
+            }
+
+            observers.Clear();
+        }
+
         internal static bool ToggleObserver(FactionBase b)
         {
             if (observers.TryGetValue(b.Id, out ChunkManager.ChunkObserver observer))

@@ -922,17 +922,15 @@ public class EAICgPatrol : EAIBase
         return theEntity.GetAttackTarget() == null && !theEntity.sleepingOrWakingUp && theEntity.bodyDamage.CurrentStun == EnumEntityStunType.None;
     }
 
-    // Where to stand at x, z: near the height given (a base's ground floor, not its roofs or a
-    // pit), else up from the terrain outside bases, else that height (or the chunk isn't loaded).
+    // Where to stand at x, z: in a base, near the height given (its ground floor, not its roofs
+    // or a pit); elsewhere, up from the terrain. Else that height (or the chunk isn't loaded).
     private Vector3 Ground(float x, float z, float fallbackY)
     {
         int ix = Mathf.FloorToInt(x), iz = Mathf.FloorToInt(z), near = Mathf.FloorToInt(fallbackY);
-        int height = Npcs.StandingHeight(theEntity.world, ix, iz, near - 3, near + 3);
         Vector3 spot = new Vector3(x, fallbackY, z);
-        if (height <= 0 && FactionServer.Territory?.Bases.Exists(b => b.InCompound(spot)) != true)
-        {
-            height = Npcs.StandingHeight(theEntity.world, ix, iz);
-        }
+        int height = FactionServer.Territory?.Bases.Exists(b => b.InCompound(spot)) == true
+            ? Npcs.StandingHeight(theEntity.world, ix, iz, near - 3, near + 3)
+            : Npcs.StandingHeight(theEntity.world, ix, iz);
 
         return new Vector3(x, height > 0 ? height : fallbackY, z);
     }

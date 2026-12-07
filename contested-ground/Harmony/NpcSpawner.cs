@@ -230,7 +230,8 @@ namespace ContestedGround
                 }
 
                 // A sentry stands on its tower for good; its post marks the tower as taken. Dead
-                // sentries and quartermasters are only replaced once the fighting is over.
+                // sentries and quartermasters are only replaced once the fighting is over, and
+                // sentries not while a contract is being worked here.
                 if (!quartermaster && now - group.LastFight >= FightMemorySeconds && QuartermasterSpot(b, out Vector3 desk))
                 {
                     EntityCgNpc keeper = Npcs.Spawn(b.Owner, NpcRole.Quartermaster, desk);
@@ -238,7 +239,7 @@ namespace ContestedGround
                     Add(group, keeper);
                 }
 
-                if (sentries.Count < SentriesFor(b) && now - group.LastFight >= FightMemorySeconds)
+                if (!contracted && sentries.Count < SentriesFor(b) && now - group.LastFight >= FightMemorySeconds)
                 {
                     foreach (Vector3 spot in b.Posts)
                     {
@@ -272,9 +273,16 @@ namespace ContestedGround
                     for (int dz = -r; dz <= r; dz++)
                     {
                         // Only the ring at this distance; nearer ones were tried already.
-                        if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) != r || !world.IsChunkAreaLoaded(cx + dx, 0, cz + dz))
+                        if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) != r)
                         {
                             continue;
+                        }
+
+                        // Wait for the whole search to load, so it always picks the same spot.
+                        if (!world.IsChunkAreaLoaded(cx + dx, 0, cz + dz))
+                        {
+                            spot = default;
+                            return false;
                         }
 
                         int y = Npcs.StandingHeight(world, cx + dx, cz + dz, b.GroundY - 2, b.GroundY + 2);
