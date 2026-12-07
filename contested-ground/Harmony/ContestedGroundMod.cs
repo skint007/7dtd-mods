@@ -13,8 +13,9 @@ namespace ContestedGround
     {
         public void InitMod(Mod mod)
         {
-            Debug.Log("[ContestedGround] Loading 0.1.0");
+            Debug.Log("[ContestedGround] Loading 0.3.0");
             new Harmony("com.skint007.contestedground").PatchAll(Assembly.GetExecutingAssembly());
+            NpcVoices.Load(mod.Path);
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
             ModEvents.GameUpdate.RegisterHandler(OnGameUpdate);
             ModEvents.WorldShuttingDown.RegisterHandler(OnWorldShuttingDown);
@@ -68,9 +69,21 @@ namespace ContestedGround
                 FactionServer.SendTo(data.ClientInfo);
             }
 
+            if (!(GameManager.Instance.World.GetEntity(data.EntityId) is EntityPlayer player))
+            {
+                return;
+            }
+
+            // The client's copy of its faction state comes from its own save, which may be stale
+            // or edited, so the server's goes out again.
+            if (PlayerStore.Active)
+            {
+                PlayerStore.Push(player);
+            }
+
             // A hunt ends on death and doesn't survive a restart, so neither should its HUD
             // warning. Teleports also count as spawning, so leave it while a hunt is on.
-            if (GameManager.Instance.World.GetEntity(data.EntityId) is EntityPlayer player && !NpcSpawner.IsHunted(player.entityId))
+            if (!NpcSpawner.IsHunted(player.entityId))
             {
                 player.Buffs.SetCustomVar(NpcSpawner.HuntedCVar, 0f);
             }

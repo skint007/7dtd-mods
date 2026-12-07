@@ -11,7 +11,8 @@ faction bases too, along with new special zombies.
 
 The mod adds five hand-built forts, and world generation places them like other
 POIs. Each one becomes a faction base. On a new save the bases are split between
-four factions in contiguous regions:
+four factions in contiguous regions, each grown from a tier 5 fort when the map
+has one per faction (see the base table below):
 
 | Faction | Allies | Rivals | You start at |
 | --- | --- | --- | --- |
@@ -27,13 +28,18 @@ day and night (see [Traders](#traders)).
 Bases only come from world generation, so play a new generated (RWG) world with
 the mod installed. Navezgane and the pregenerated maps have no bases.
 
-| Base | Size | Sentry towers |
-| --- | --- | --- |
-| Prison Fort | 100 x 100 | 4 corner towers on the wall walk |
-| School Fort | 63 x 86 | 4 towers on the roof walk |
-| Whiskey Outpost | 154 x 150 | 4 posts over the wall walk |
-| Pillbox | 25 x 25 | 4 corner towers |
-| Crack-a-Book HQ | 60 x 60 | 4 roof lookouts (downtown only) |
+| Base | Tier | Size | Sentry towers |
+| --- | --- | --- | --- |
+| Prison Fort | 5 | 100 x 100 | 4 corner towers on the wall walk |
+| Crack-a-Book HQ | 4 | 60 x 60 | 4 roof lookouts (downtown only) |
+| Whiskey Outpost | 3 | 154 x 150 | 4 posts over the wall walk |
+| School Fort | 2 | 63 x 86 | 4 towers on the roof walk |
+| Pillbox | 1 | 25 x 25 | 4 corner towers |
+
+The higher a base's tier, the more guards it has. World generation aims for 4 or
+5 prison forts, one per faction, though a map can end up with fewer. When there
+aren't enough to go round, the factions left over start from the highest-tier
+bases that remain.
 
 The forts are edited versions of community POIs from Nexus Mods: Prison Quarry
 (Tuax), Marrakesh Abandoned School (Hitman), Starship Troopers Whiskey Outpost,
@@ -75,8 +81,8 @@ top bar), or type `factions` in the console (F1). It shows:
 - Your standing with each faction, its allies and rivals, how many bases it holds,
   and what your rank means there (whether you can join, whether its NPCs shoot you).
 - Your contract: what to do, where, and the reward, with a button to abandon it.
-- Every base, nearest first, with its owner, strength, distance, and direction, and
-  whether it's under attack.
+- Every base, nearest first, with its owner, tier, strength, distance, and direction,
+  and whether it's under attack.
 
 The HUD in the top left shows the base or territory you're in and your rank there,
 your contract, and a warning when a hunt squad is after you.
@@ -126,8 +132,8 @@ Each base has a strength from 0 to 100.
   Bases regain strength and raid their rivals' bases, and a raided base can
   change hands.
 - Near a player (within 200 m, and for 30 seconds after they leave), a base is
-  live. Guards stand there, more of them the stronger the base, and enemy squads
-  attack it for real. Each guard that dies costs the base strength. While a base
+  live. Guards stand there, as many as its tier plus 1 per 25 strength, and enemy
+  squads attack it for real. Each guard that dies costs the base strength. While a base
   is fighting players or rival NPCs, 1 or 2 more defenders arrive every 30
   seconds where no player can see them appear (inside the base if they can,
   outside if not), up to 4 more than its usual guards, until
@@ -145,9 +151,13 @@ Each base has a strength from 0 to 100.
   you once they're within 50 m. The
   HUD shows how far away the nearest one is. The worse your standing, the more often
   they come (at most every 15 minutes per faction).
-- Riflemen stand on the base's watch towers, 1 to 4 by strength, and are
-  replaced once the fighting stops. They watch all around and see out to 65 m,
-  so they pick off what comes at the walls from outside.
+- Riflemen keep watch from the base's towers, 1 to 4 by strength, and are
+  replaced once the fighting stops. They walk the catwalk from tower to tower,
+  stop at each one for 20 to 40 seconds to look all around, then move on. Where
+  the walk doesn't go all the way round (the outpost's wall, Crack-a-Book's
+  roof), they walk to the end and back. They watch all around and see out to
+  65 m, so they pick off what comes at the walls from outside. Once they spot
+  something they stop where they are and shoot.
 - Bases have no trader protection, but inside a base's compound nobody can place
   blocks, pick them up, or upgrade them. Land claims can't go in a base or close
   enough to cover any of it, and don't harden base blocks. Members of the base's faction, and players Friendly
@@ -167,7 +177,10 @@ Each base has a strength from 0 to 100.
   never replaces anything else in the gap, so blocks players put there stay.
   Containers that come with loot, beds, blocks wired to others such as a light
   switch, and blocks world generation picked at random (cars, lanterns) are only
-  healed, never put back. Terrain the
+  healed, never put back. Nor is anything that would hang off another block, such
+  as a roof or a ledge: a destroyed block only comes back where it stands on blocks
+  reaching all the way down to the ground, so a repair never overloads a span and
+  brings it down. Terrain the
   fort is built on, such as asphalt, is filled back in. The chest can be broken,
   which spills what's in it; the server puts a new, empty one back.
 - Zombies don't spawn inside a base (biome spawns and wandering hordes), but they
@@ -216,6 +229,32 @@ down to 40% of that at point-blank range. Farther out, every miss gets wider. Mo
 pause longer between shots, reload slower and take 1.5 seconds to open fire;
 veterans take 0.6 seconds.
 Officers are always veterans. Zombies go after NPCs the way they go after bandits.
+
+### NPC voices
+
+NPCs talk, out loud, for everyone nearby to hear. Each one has one of six voices,
+three men and three women, matching its body, and keeps it for every line. They
+don't talk over each other: no NPC starts a line while another within 50 m, or one
+a player near it could also hear, is talking. None of it draws zombies.
+
+| When | What they say |
+| --- | --- |
+| A guard or patrol with nothing to fight, every 45 to 120 seconds, with a player within 25 m | Idle chatter ("Quiet tonight. I don't trust quiet.") or talk about the war, in their own faction's words ("The Duke pays on time. That's more than Whiteriver ever did.") |
+| You walk within 4 m of one that isn't fighting and doesn't treat you as an enemy (30% chance, at most every 2 minutes per NPC) | A greeting: "Good to see you.", "Stay safe out there." |
+| A hunt squad searching for you, every 15 to 30 seconds, one of them at a time, also while closing in on you before they see you | "Do you see them?", "You can't hide forever!" |
+| A hunter that first sees you | "There you are!", "Nowhere left to run!" |
+| An NPC that starts a fight, and every 10 to 20 seconds in one | "Contact! Contact!", "Hold the line!" |
+| A gunner that starts to reload (40% chance) | "Reloading! Cover me!" |
+| Its target dies (50% chance) | "Got one!" |
+| It targets a special zombie | "Tank! Get back!", "Spitter! Watch the acid!" |
+
+Prisoners don't talk, and quartermasters only greet people and talk in a fight.
+`cg say <npc id> <line group>` makes an NPC say a line, for testing.
+
+The voices are ElevenLabs premade voices: Callum, Adam, and Bill, and Sarah,
+Matilda, and Lily. The clips are plain WAV files in `Voices/`
+(`<line id>_<voice>.wav`, 16-bit PCM), so you can swap in your own recordings with
+the same names.
 
 ## The Contested Ground preset
 
@@ -324,7 +363,7 @@ faction contract abandon drop your contract
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg capture`, `cg strength`, `cg standing`, `cg member`, `cg npc`, `cg npcs`,
 `cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg chest`,
-`cg rebuild`, and `cg selftest`.
+`cg rebuild`, `cg say`, and `cg selftest`.
 Run `help cg` for details. To see NPCs in action:
 
 - `cg raid` sends a rival squad at the faction base you're nearest (you need to be
@@ -370,8 +409,12 @@ twice.
 
 Uses a Harmony DLL, so EAC must be off.
 
-Base ownership and strength are saved in `ContestedGround.xml` in the save
-folder. Standing, membership, and contracts are saved with each player. A world
+Base ownership and strength, and each player's standing, membership, and
+contract, are saved in `ContestedGround.xml` in the save folder. The server keeps
+that player state itself, so a modified client can't change it, and it isn't lost
+when a player leaves before their game catches up. On the first load of a save from
+an older version, each player's standing, membership, and contract carry over the
+first time they join. A world
 generated with the mod needs it installed: the bases are its prefabs. Saves from
 older versions, whose bases were trader compounds, rebuild their bases from the
 forts on load (a pregenerated world ends up with none).
@@ -385,18 +428,31 @@ forts on load (a pregenerated world ends up with none).
 This builds `Harmony/ContestedGround.csproj` and copies `ContestedGround.dll`
 into the mod folder.
 
+The NPC voice lines are in `Harmony/VoiceGen/lines.md`.
+`Harmony/VoiceGen/generate_voices.py` records the missing clips with ElevenLabs
+(it needs `ffmpeg` and an API key in `~/.config/elevenlabs/7dtd-mods.env`) and
+writes `Config/sounds.xml` to match. `--dry-run` shows what it would record and
+how many characters that costs, and `--placeholder` writes short tones instead,
+for testing.
+
 ## Verification
 
 Checked on a headless v3.4 dedicated server:
 
 - The mod loads, every XML patch applies, and `cg selftest` passes: every
   entity class, item, buff, map marker, base prefab, dialog, XML-named C# type,
-  and NPC outfit resolves.
+  NPC outfit, and NPC voice sound node resolves.
 - A new 6k generated world placed all five forts, 12 in all, at every rotation.
   They became 12 bases, split 3/3/3/3, and survive a restart unchanged. A save
   from the trader-compound version rebuilt its bases from the forts.
 - On every fort and rotation checked, the sentry posts land on the tower floors
   with room to stand, and the quartermaster's spot is on the ground floor.
+- Every point on the sentries' rounds (12 forts, all five kinds, all four
+  rotations) has a floor and room to stand, and the sentry AI, driven point by
+  point, goes round in order and stops only at the towers.
+- Bases get their tier from their fort, and a rebuild seeds three factions from
+  that world's three prisons and the fourth from the Crack-a-Book farthest from
+  them.
 - Bases near an observer fill up with guards, sentries on their towers, and a
   quartermaster.
 - War ticks capture bases, blood moon losses make bases fall, and admin
@@ -409,6 +465,15 @@ Checked on a headless v3.4 dedicated server:
   placement sent by a client is dropped and put back. Spawn points in a base, or
   within 4 blocks of it, are rejected.
 - The UI patches' XPaths all match the vanilla XUi files.
+- Player faction state saves and loads across a restart, a player from an older
+  save imports their standing, membership, and contract from their cvars once, and a
+  client's change to those cvars is dropped while other cvars still go through.
+- With a placeholder clip for every line and voice, the server reads all 318
+  clips and `cg selftest` finds a sound node for each. NPC voice triggers fired
+  when targets, reloads, and kills were forced on guards: a line when a fight
+  starts and every 10 to 20 seconds in it, reloads and kills at about their
+  chances, the right line for each special zombie, and only one of two guards
+  4 m apart talking at once.
 - Supply chests: each owned base got its chest beside the quartermaster the first
   time it was live, and after a restart the same chest, with its contents, was
   found instead of a new one. Each fort's prefab, read on the server and turned
@@ -420,11 +485,13 @@ Checked on a headless v3.4 dedicated server:
   for a raid and a fallen base.
 
 A dedicated server with nobody connected never builds terrain collision, so NPCs
-can't move there and their AI doesn't run. NPC movement, animations, and combat,
+can't move there and their AI doesn't run. Whether sentries actually manage the
+stairs and catwalks between their points is untested. NPC movement, animations, and combat,
 talking to quartermasters, the faction screen and HUD, contracts, claims, hunts,
-the snatcher drag, map markers, the contract window, and the base rules' messages
-and repairs by members and friends, and opening the supply chest, are untested
-in-game. The contract offers were
+the snatcher drag, map markers, the contract window, the base rules' messages
+and repairs by members and friends, opening the supply chest, the faction state
+copy reaching a joining player's screen, and hearing the NPC voices (and the idle,
+greeting, and hunt lines, which need a player nearby) are untested in-game. The contract offers were
 checked headless: the list the server builds, the package that carries it, and
 that a pick the quartermaster no longer offers (wrong base, unknown base, or a
 target that changed hands) is turned down.

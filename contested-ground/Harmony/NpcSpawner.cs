@@ -7,8 +7,9 @@ namespace ContestedGround
     /// <summary>
     /// Keeps NPCs only where players can see them. Server only.
     ///
-    /// - Guards walk around each live base, more of them the stronger the base is, sentries stand
-    ///   on its watch towers, and its quartermaster waits near the middle.
+    /// - Guards walk around each live base, more of them the higher its tier and the stronger it
+    ///   is, sentries walk its catwalk from watch tower to watch tower, and its quartermaster
+    ///   waits near the middle.
     /// - Patrols of the local faction, or neutral wanderers, turn up near players in
     ///   faction territory.
     /// - Raid squads attack a live base when the war picks it as a target.
@@ -99,6 +100,11 @@ namespace ContestedGround
         internal static bool Fighting(FactionBase b) =>
             groups.Any(g => g.Kind == Kind.Guard && g.Base == b && Time.time - g.LastFight < FightMemorySeconds);
 
+        /// <summary>The player a hunter's squad is after, or -1 if it isn't hunting.</summary>
+        internal static int HuntOf(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Hunt && g.Members.Contains(entityId))?.Target ?? -1;
+
+        internal static bool IsRaiding(int entityId) => groups.Any(g => g.Kind == Kind.Raid && g.Members.Contains(entityId));
+
         internal static bool IsHunted(int playerId) => groups.Any(g => g.Kind == Kind.Hunt && g.Target == playerId);
 
         /// <summary>Number of NPCs this spawner has alive, for the status command.</summary>
@@ -143,8 +149,8 @@ namespace ContestedGround
             groups.RemoveAll(g => g.Members.Count == 0 && g.Kind != Kind.Guard);
         }
 
-        /// <summary>Guards a live base should have: 2 plus 1 per 25 strength, none once it falls.</summary>
-        internal static int GuardsFor(FactionBase b) => b.Owner == null ? 0 : 2 + Mathf.FloorToInt(b.Strength / 25f);
+        /// <summary>Guards a live base should have: its tier plus 1 per 25 strength, none once it falls.</summary>
+        internal static int GuardsFor(FactionBase b) => b.Owner == null ? 0 : b.Tier + Mathf.FloorToInt(b.Strength / 25f);
 
         /// <summary>Sentries on a base's watch towers: 1 plus 1 per 30 strength, one per tower at most.</summary>
         internal static int SentriesFor(FactionBase b) => b.Owner == null ? 0 : Mathf.Min(b.Posts.Length, 1 + Mathf.FloorToInt(b.Strength / 30f));
@@ -233,9 +239,9 @@ namespace ContestedGround
                     Add(group, guard);
                 }
 
-                // A sentry stands on its tower for good; its post marks the tower as taken. Dead
-                // sentries and quartermasters are only replaced once the fighting is over, and
-                // sentries not while a contract is being worked here.
+                // A sentry starts on its tower and walks the round from there; its post marks the
+                // tower as taken. Dead sentries and quartermasters are only replaced once the
+                // fighting is over, and sentries not while a contract is being worked here.
                 if (!quartermaster && now - group.LastFight >= FightMemorySeconds && QuartermasterSpot(b, out Vector3 desk))
                 {
                     EntityCgNpc keeper = Npcs.Spawn(b.Owner, NpcRole.Quartermaster, desk);
@@ -252,6 +258,7 @@ namespace ContestedGround
                         {
                             EntityCgNpc sentry = Npcs.Spawn(b.Owner, NpcRole.Sentry, spot);
                             sentry?.SetPost(spot, 0f, false);
+                            sentry?.SetRound(b.Route, System.Array.FindIndex(b.Route, w => w.Tower && w.At == spot));
                             Add(group, sentry);
                             break;
                         }

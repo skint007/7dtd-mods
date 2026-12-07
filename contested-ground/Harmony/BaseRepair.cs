@@ -514,8 +514,9 @@ namespace ContestedGround
         }
 
         // No repair may trap anyone: a heal can fill a dent in terrain or a breached door's opening.
-        // A block put back must also fit (a big block needs all its cells empty) and touch
-        // something, so it doesn't fall the moment it's placed.
+        // A block put back must also fit (a big block needs all its cells empty) and stand on a
+        // column of blocks reaching the ground. One hanging off a span (a roof, a ledge) could
+        // overload it and bring it down, so those are only healed, never put back.
         private static bool SafeToPlace(World world, Job job, List<Entity> entities)
         {
             BlockValue bv = job.Fix == Fix.Heal ? job.Current : job.Cell.Block;
@@ -550,8 +551,27 @@ namespace ContestedGround
                 return false;
             }
 
-            return job.Fix == Fix.Heal
-                || cells.Any(cell => Vector3i.AllDirections.Any(side => !cells.Contains(cell + side) && !world.GetBlock(cell + side).isair));
+            return job.Fix != Fix.Restore || cells.All(cell => cells.Contains(cell + Vector3i.down) || Grounded(world, cell + Vector3i.down));
+        }
+
+        // Solid blocks all the way down from here to the terrain.
+        private static bool Grounded(World world, Vector3i pos)
+        {
+            for (; pos.y > 0; pos.y--)
+            {
+                BlockValue below = Loaded(world, pos) ? world.GetBlock(pos) : BlockValue.Air;
+                if (below.isair)
+                {
+                    return false;
+                }
+
+                if (below.Block.shape.IsTerrain())
+                {
+                    return true;
+                }
+            }
+
+            return true;
         }
     }
 }

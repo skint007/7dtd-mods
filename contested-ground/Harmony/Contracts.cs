@@ -27,8 +27,9 @@ namespace ContestedGround
     /// Faction contracts: jobs a quartermaster hands out against a rival base. Server only,
     /// except that clients read the contract cvars to show a map marker.
     ///
-    /// The contract lives in player cvars, so it saves with the player: cgContract (type),
-    /// cgContractBase (target base id) and cgContractGiver (giver faction index). The officer
+    /// The server keeps the contract in <see cref="PlayerStore"/> and copies it to player cvars
+    /// for the client: cgContract (type), cgContractBase (target base id) and cgContractGiver
+    /// (giver faction index). The officer
     /// or captive only spawns once the player is near the target, and respawns if the player
     /// leaves and comes back.
     /// </summary>
@@ -81,11 +82,27 @@ namespace ContestedGround
             scouting.Clear();
         }
 
-        internal static ContractType TypeOf(EntityPlayer player) => (ContractType)Mathf.RoundToInt(player.Buffs.GetCustomVar(TypeCVar));
+        internal static ContractType TypeOf(EntityPlayer player) => PlayerStore.Active
+            ? PlayerStore.Of(player).Contract
+            : (ContractType)Mathf.RoundToInt(player.Buffs.GetCustomVar(TypeCVar));
 
-        internal static int BaseOf(EntityPlayer player) => Mathf.RoundToInt(player.Buffs.GetCustomVar(BaseCVar));
+        internal static int BaseOf(EntityPlayer player) => PlayerStore.Active
+            ? PlayerStore.Of(player).ContractBase
+            : Mathf.RoundToInt(player.Buffs.GetCustomVar(BaseCVar));
 
-        internal static Faction GiverOf(EntityPlayer player) => Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(GiverCVar)));
+        internal static Faction GiverOf(EntityPlayer player) => PlayerStore.Active
+            ? PlayerStore.Of(player).ContractGiver
+            : Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(GiverCVar)));
+
+        // Sets a player's contract, or clears it with ContractType.None. Server only.
+        private static void SetContract(EntityPlayer player, ContractType type, int baseId, Faction giver)
+        {
+            PlayerRecord record = PlayerStore.Of(player);
+            record.Contract = type;
+            record.ContractBase = baseId;
+            record.ContractGiver = giver;
+            PlayerStore.Changed(player);
+        }
 
         /// <summary>Describes a player's contract, or says they have none.</summary>
         internal static string Describe(EntityPlayer player)
@@ -187,9 +204,7 @@ namespace ContestedGround
             }
 
             Faction giver = offers[pick].Giver;
-            player.Buffs.SetCustomVar(TypeCVar, (int)type);
-            player.Buffs.SetCustomVar(BaseCVar, baseId);
-            player.Buffs.SetCustomVar(GiverCVar, giver.Index);
+            SetContract(player, type, baseId, giver);
             return $"{giver.Name} contract: " + Describe(player);
         }
 
@@ -213,9 +228,7 @@ namespace ContestedGround
 
         private static void End(EntityPlayer player)
         {
-            player.Buffs.SetCustomVar(TypeCVar, 0);
-            player.Buffs.SetCustomVar(BaseCVar, 0);
-            player.Buffs.SetCustomVar(GiverCVar, 0);
+            SetContract(player, ContractType.None, 0, null);
             scouting.Remove(player.entityId);
             // The contract's officer or captive and the jailers go with it, so repeat contracts
             // don't pile NPCs up at a base that stays loaded.
@@ -299,7 +312,7 @@ namespace ContestedGround
             World world = GameManager.Instance.World;
 
             // A player who left takes their contract's NPCs with them; the contract itself is
-            // in their cvars and spawns new ones when they come back.
+            // kept on the server and spawns new ones when they come back.
             foreach (int gone in targets.Keys.Concat(jailers.Keys).Distinct().Where(id => !(world.GetEntity(id) is EntityPlayer)).ToList())
             {
                 if (targets.TryGetValue(gone, out int id))

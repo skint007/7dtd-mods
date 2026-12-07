@@ -7,8 +7,8 @@ using UnityEngine;
 namespace ContestedGround
 {
     /// <summary>
-    /// Saves and loads the bases to ContestedGround.xml in the save folder. Only the server
-    /// (or host) reads and writes it.
+    /// Saves and loads the bases, and the players' faction state (<see cref="PlayerStore"/>), to
+    /// ContestedGround.xml in the save folder. Only the server (or host) reads and writes it.
     /// </summary>
     internal static class TerritoryStore
     {
@@ -33,6 +33,13 @@ namespace ContestedGround
             {
                 XmlDocument doc = new XmlDocument();
                 doc.Load(path);
+                // Saves from before the server kept player state have no players section, so
+                // everyone keeps the import PlayerStore.Start set up.
+                if (doc.DocumentElement["Players"] is XmlElement players)
+                {
+                    PlayerStore.Read(players);
+                }
+
                 territory.Bases.Clear();
                 territory.NextId = doc.DocumentElement.HasAttribute("nextId") ? Int(doc.DocumentElement, "nextId") : 1;
                 foreach (XmlElement e in doc.DocumentElement.SelectNodes("Base"))
@@ -103,6 +110,8 @@ namespace ContestedGround
                     root.AppendChild(e);
                 }
 
+                PlayerStore.Write(doc, root);
+
                 // Write next to the old file, then swap it in one step, so a crash at any point
                 // leaves a whole save behind.
                 string temp = path + ".tmp";
@@ -124,6 +133,7 @@ namespace ContestedGround
                     File.Move(temp, path);
                 }
 
+                PlayerStore.Dirty = false;
                 return true;
             }
             catch (Exception ex)

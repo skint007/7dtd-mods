@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace ContestedGround
 {
@@ -71,6 +72,8 @@ namespace ContestedGround
             foreach (BasePrefab prefab in BasePrefab.All)
             {
                 Check(PathAbstractions.PrefabsSearchPaths.GetLocation(prefab.Name).Type != PathAbstractions.EAbstractedLocationType.None, $"base prefab {prefab.Name}");
+                Check(prefab.Tier >= 1 && prefab.Tier <= 5, $"base prefab {prefab.Name} has tier {prefab.Tier}");
+                Check(prefab.Posts.Length > 0 && prefab.Posts.All(p => prefab.Route.Any(w => w.Tower && w.At == p)), $"base prefab {prefab.Name}: every post is a stop on its round");
             }
 
             Check(Block.GetBlockByName(SupplyChest.BlockName) is BlockCgSupplyChest chest && chest.CompositeData.HasFeature<TEFeatureStorage>(), $"block {SupplyChest.BlockName} is a BlockCgSupplyChest with storage");
@@ -97,6 +100,7 @@ namespace ContestedGround
             Check(EAIManager.GetType("CgFactionTarget, ContestedGround") == typeof(EAICgFactionTarget), "AI task CgFactionTarget");
             Check(EAIManager.GetType("CgShoot, ContestedGround") == typeof(EAICgShoot), "AI task CgShoot");
             Check(EAIManager.GetType("CgPatrol, ContestedGround") == typeof(EAICgPatrol), "AI task CgPatrol");
+            Check(EAIManager.GetType("CgWatch, ContestedGround") == typeof(EAICgWatch), "AI task CgWatch");
             Check(ReflectionHelpers.GetTypeWithPrefix("EModel", "CgNpc, ContestedGround") == typeof(EModelCgNpc), "model EModelCgNpc");
             Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgFactionsWindow, ContestedGround") == typeof(XUiC_CgFactionsWindow), "UI controller CgFactionsWindow");
             Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgHud, ContestedGround") == typeof(XUiC_CgHud), "UI controller CgHud");
@@ -147,6 +151,26 @@ namespace ContestedGround
                 Check(preset.PresetValues.TryGetValue(global::SandboxOptions.SandboxOptions.ShowEnemyDamage, out int damage) && damage == 1, "preset turns damage numbers on");
             }
 
+            // NPC voices: every clip has its sound node, and once any are recorded, every node its
+            // clip (generate_voices.py writes both). Clients also need the clip in the game's cache.
+            int voiceNodes = 0;
+            foreach (string node in Audio.Manager.audioData.Keys)
+            {
+                if (node.StartsWith(NpcVoices.NodePrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    voiceNodes++;
+                    Check(NpcVoices.Clips.Count == 0 || NpcVoices.Clips.ContainsKey(node.Substring(NpcVoices.NodePrefix.Length)), $"voice clip for sound {node}");
+                }
+            }
+
+            Check(voiceNodes > 0, "NPC voice sound nodes");
+            foreach (string clip in NpcVoices.Clips.Keys)
+            {
+                Check(Audio.Manager.audioData.ContainsKey(NpcVoices.NodePrefix + clip), $"sound node {NpcVoices.NodePrefix}{clip}");
+                Check(GameManager.IsDedicatedServer || Audio.Manager.audioClipAssetCache.ContainsKey(NpcVoices.ClipPrefix + clip), $"audio clip {NpcVoices.ClipPrefix}{clip}");
+            }
+
+            CommandUtil.Out($"NPC voices: {NpcVoices.Clips.Count} clips, {voiceNodes} sound nodes.");
             CommandUtil.Out($"Self test: {checks - failures.Count}/{checks} passed.");
             foreach (string failure in failures)
             {
