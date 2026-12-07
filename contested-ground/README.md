@@ -191,7 +191,7 @@ Adventurer difficulty with these changes:
 
 | Option | Vanilla | Contested Ground |
 | --- | --- | --- |
-| Entity Health Bars | No | Yes: a health bar over the enemy you aim at |
+| Entity Health Bars | No | Yes: the health of the enemy you aim at, at the top of the screen |
 | Show Entity Damage | No | Yes: damage numbers float up from what you hit |
 | Blood Moon Frequency | 7 days | 3 days |
 | Blood Moon Range | 0 days | 7 days, so each blood moon lands 3 to 10 days after the last |

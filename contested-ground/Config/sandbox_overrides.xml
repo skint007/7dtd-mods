@@ -8,7 +8,7 @@
        option's value list (A = 0).
 
          AAAJABJACJADJARFBNC  vanilla Adventurer (from serverconfig.xml's SandboxCode)
-         ANB  ShowHealthBars (13), Yes: a health bar over the targeted enemy
+         ANB  ShowHealthBars (13), Yes: the aimed-at enemy's health at the top of the HUD
          AOB  ShowEnemyDamage (14), Yes: floating damage numbers on hits
          BWD  BloodMoonFrequency (48), value 3 days
          BXF  BloodMoonRange (49), value 7 days, so a blood moon lands on day 3 to 10
