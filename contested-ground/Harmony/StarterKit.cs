@@ -1,0 +1,66 @@
+using HarmonyLib;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// A new character starts with primitive armor on, a pipe pistol and ammo, on top of
+    /// vanilla's starting items, so a first run-in with faction gunners is survivable.
+    ///
+    /// Vanilla gives starting items in EntityPlayerLocal.SetupStartingItems, only when a
+    /// character first enters a world (and when permadeath resets one), never on respawn or
+    /// rejoin. Its XML list (ItemsOnEnterGame) can't do this: the items go into toolbelt
+    /// slots 1 to 9, vanilla already fills 5, and every item gets a random quality 1 to 6.
+    /// The kit is quality 1. Runs on the player's own machine, and equipment syncs as usual.
+    /// </summary>
+    internal static class StarterKit
+    {
+        internal static readonly string[] Armor =
+        {
+            "armorPrimitiveHelmet", "armorPrimitiveOutfit", "armorPrimitiveGloves", "armorPrimitiveBoots",
+        };
+
+        internal const string Gun = "gunHandgunT0PipePistol";
+        internal const string Ammo = "ammo9mmBulletBall";
+        internal const int AmmoCount = 40;
+
+        [HarmonyPatch(typeof(EntityPlayerLocal), nameof(EntityPlayerLocal.SetupStartingItems))]
+        private static class SetupStartingItemsPatch
+        {
+            private static void Postfix(EntityPlayerLocal __instance)
+            {
+                foreach (string name in Armor)
+                {
+                    // Only into an empty slot, so a permadeath reset never deletes worn armor.
+                    ItemValue piece = ItemClass.CreateItemValue(name, 1);
+                    if (piece.ItemClass is ItemClassArmor armor && __instance.equipment.GetSlotItem((int)armor.EquipSlot).IsEmpty())
+                    {
+                        __instance.equipment.SetSlotItem((int)armor.EquipSlot, piece);
+                    }
+                }
+
+                ItemValue gun = ItemClass.CreateItemValue(Gun, 1);
+                if (!gun.IsEmpty())
+                {
+                    gun.Meta = gun.ItemClass.GetInitialMetadata(gun);
+                    Give(__instance, new ItemStack(gun, 1));
+                }
+
+                ItemValue ammo = ItemClass.CreateItemValue(Ammo, 1);
+                if (!ammo.IsEmpty())
+                {
+                    Give(__instance, new ItemStack(ammo, AmmoCount));
+                }
+            }
+
+            // Toolbelt after vanilla's items (slot 0 stays empty, as vanilla leaves it), else
+            // the backpack.
+            private static void Give(EntityPlayerLocal player, ItemStack stack)
+            {
+                if (!player.inventory.AddItem(stack, 1, player.inventory.Length - 1, out _))
+                {
+                    player.bag.AddItem(stack);
+                }
+            }
+        }
+    }
+}

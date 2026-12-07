@@ -142,15 +142,15 @@ Each base has a strength from 0 to 100.
 ### NPCs
 
 NPCs are built like players, so they walk, run, aim, shoot, and swing like
-players do. Each faction wears its own armor:
+players do. Each faction wears one uniform, so you can tell sides apart:
 
 | Faction | Wears |
 | --- | --- |
-| Whiteriver | Commando, Ranger, Assassin |
-| The Duke | Enforcer, Biker |
-| Free Traders | Farmer, Lumberjack, Nerd |
-| Bandits | Raider, Scavenger, Nomad, Rogue |
-| Neutral wanderers | Preacher, Miner, Athletic |
+| Whiteriver | Commando armor |
+| The Duke | Enforcer armor |
+| Free Traders | Lumberjack armor |
+| Bandits | Raider armor |
+| Neutral wanderers | Preacher, Miner, or Athletic armor |
 
 Officers always wear a helmet. Prisoners wear rags. The armor protects them, so aim
 for the head.
@@ -214,6 +214,13 @@ During a blood moon:
 
 Every special drops a **mutant sample** (a Tank drops 3). Traders buy them, and
 quartermasters take them for standing.
+
+## Starter kit
+
+A new character starts with a few extras on top of vanilla's starting items:
+primitive armor (all four pieces, already worn), a pipe pistol, and 40 rounds of
+9mm ammo. The kit is quality 1. You only get it once, when your character first
+joins the world, not when you respawn or rejoin.
 
 ## Headshots and body shots
 

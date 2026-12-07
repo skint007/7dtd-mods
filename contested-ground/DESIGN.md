@@ -13,7 +13,7 @@ The plan for the whole mod and how it's built. README.md describes what players 
 - **NPC bodies are the player character system.** The trader models only have idle
   animations, so NPCs built on them slid around. `EModelCgNpc` builds an SDCS body,
   the system remote players use, with their third-person animation controller. Each
-  NPC gets a vanilla character preset for a face and wears its faction's armor sets,
+  NPC gets a vanilla character preset for a face and wears its faction's uniform,
   so sides are told apart by outfit. The look is picked from the entity id, so every
   machine builds the same NPC without syncing anything.
 - **Multiplayer from day one.** The server owns bases, standing, membership, and
@@ -43,13 +43,13 @@ The plan for the whole mod and how it's built. README.md describes what players 
 
 ## Factions
 
-| Faction | NPC faction (npc.xml) | Armor sets | Allies | Rivals |
+| Faction | NPC faction (npc.xml) | Uniform (armor set) | Allies | Rivals |
 | --- | --- | --- | --- | --- |
-| Whiteriver | whiteriver | Commando, Ranger, Assassin | Free Traders | Duke, Bandits |
-| The Duke | duke | Enforcer, Biker | | Whiteriver, Free Traders, Bandits |
-| Free Traders | trader | Farmer, Lumberjack, Nerd | Whiteriver | Duke, Bandits |
-| Bandits | bandits | Raider, Scavenger, Nomad, Rogue | | everyone |
-| (neutral wanderers) | none | Preacher, Miner, Athletic | | |
+| Whiteriver | whiteriver | Commando | Free Traders | Duke, Bandits |
+| The Duke | duke | Enforcer | | Whiteriver, Free Traders, Bandits |
+| Free Traders | trader | Lumberjack | Whiteriver | Duke, Bandits |
+| Bandits | bandits | Raider | | everyone |
+| (neutral wanderers) | none | Preacher, Miner, Athletic (mixed) | | |
 
 Prisoners wear Primitive rags. Officers always wear the helmet; others half the time.
 
@@ -83,6 +83,7 @@ one.
 | Headshot damage | CombatDamage.cs | Wherever the attack runs |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
 | Commands, self test | Commands.cs, SelfTest.cs | Server |
+| New character's starter kit | StarterKit.cs | The joining player's client |
 
 ## Known limits
 
@@ -108,6 +109,11 @@ one.
   (`EntityDrone`) is the model to copy. NPC armor already comes from their equipment,
   so a hired NPC's loadout would show on its body; it would need syncing, since
   today every machine works the outfit out from the entity id.
+
+- **Faction colors on uniforms.** A tint, armband, or cloth piece in the faction's
+  color. Vanilla armor has no dye mods, and the character system only tints skin
+  materials (`_Tint` on body, head, and hands), so it would take recolored armor
+  variants or guessing at the armor shader's properties.
 
 ## Open questions
 
