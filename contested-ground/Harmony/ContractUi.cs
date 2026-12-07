@@ -61,7 +61,8 @@ namespace ContestedGround
         {
             if (index < Offers.Count)
             {
-                Requests.Send(RequestType.TakeContract, (int)Offers[index].Type, Offers[index].BaseId);
+                ContractOffer offer = Offers[index];
+                Requests.Send(RequestType.TakeContract, (int)offer.Type | (offer.Giver?.Index ?? 0) << 8, offer.BaseId);
             }
         }
     }
@@ -97,11 +98,8 @@ namespace ContestedGround
             {
                 abandon.OnPressed += (_sender, _button) =>
                 {
-                    // Then ask again, so the window lists fresh offers.
-                    ContractPicker.Offers.Clear();
                     Requests.Send(RequestType.AbandonContract);
-                    Requests.Send(RequestType.Contract);
-                    nextRefresh = Time.time + 0.5f;
+                    xui.playerUI.windowManager.Close(WindowGroup);
                 };
             }
 

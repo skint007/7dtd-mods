@@ -15,7 +15,8 @@ namespace ContestedGround
         AbandonContract,
         // Arg: how many mutant samples the client took out of the player's inventory.
         TurnIn,
-        // Args: the picked offer's contract type and target base id.
+        // Args: the picked offer's contract type plus its giver's index times 256, and its target
+        // base id.
         TakeContract,
     }
 
@@ -86,7 +87,7 @@ namespace ContestedGround
 
                     break;
                 case RequestType.TakeContract:
-                    reply = Contracts.Take(player, (ContractType)arg, arg2);
+                    reply = Contracts.Take(player, (ContractType)(arg & 255), arg2, arg >> 8);
                     break;
                 case RequestType.AbandonContract:
                     reply = Contracts.Abandon(player);

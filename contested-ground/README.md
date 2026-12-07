@@ -105,7 +105,7 @@ changed hands or you walked off in the meantime, the quartermaster turns you
 down and you can ask again.
 
 If you already have a contract, the window shows it instead, with a button to
-abandon it. Abandoning there lists fresh offers.
+abandon it.
 
 Your contract's target is marked on your map. If the target base falls you can
 still finish the job, and if the giver's side takes it first, the contract pays

@@ -166,11 +166,11 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Starts the contract a player picked from the list. The pick only names a type and a
-        /// base, so it's checked against what the quartermaster would offer right now. Returns a
-        /// message for the player.
+        /// Starts the contract a player picked from the list. The pick only names a type, a base and
+        /// the giver, so it's checked against what the quartermaster would offer right now. Returns
+        /// a message for the player.
         /// </summary>
-        internal static string Take(EntityPlayer player, ContractType type, int baseId)
+        internal static string Take(EntityPlayer player, ContractType type, int baseId, int giverIndex)
         {
             List<ContractOffer> offers = Offers(player, out string why);
             if (offers.Count == 0)
@@ -178,7 +178,8 @@ namespace ContestedGround
                 return why;
             }
 
-            int pick = offers.FindIndex(o => o.Type == type && o.BaseId == baseId);
+            // The giver too: if the base changed hands since, the same job is a different faction's.
+            int pick = offers.FindIndex(o => o.Type == type && o.BaseId == baseId && o.Giver.Index == giverIndex);
             if (pick < 0)
             {
                 return "That job isn't on offer any more. Ask the quartermaster again.";
