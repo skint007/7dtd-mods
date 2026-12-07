@@ -962,11 +962,14 @@ public class EAICgWatch : EAIBase
     private const float ArriveRange = 1.2f;
     private const float WalkSeconds = 30f;
     private const int MaxTries = 3;
+    // Size of the pathing grid asked for along each walk; points are at most 16 m apart.
+    private const int PathArea = 32;
 
     private bool watching;
     private float watchUntil;
     private float nextTurn;
     private float turnEvery;
+    private float nextArea;
     private float walkTime;
     private int tries;
 
@@ -1018,6 +1021,14 @@ public class EAICgWatch : EAIBase
 
         walkTime += 0.05f;
         Vector3 to = npc.Round[npc.RoundIndex].At - theEntity.position;
+        // Paths only exist on grids the game keeps around players and where AI asks for one,
+        // and an ask lasts 4 seconds: keep the way to the point covered while walking it.
+        if (now >= nextArea)
+        {
+            nextArea = now + 2f;
+            AstarManager.Instance?.AddLocationLine(theEntity.position, npc.Round[npc.RoundIndex].At, PathArea);
+        }
+
         float flat = to.x * to.x + to.z * to.z;
         bool noPath = theEntity.navigator.noPathAndNotPlanningOne();
         // There, or the path ran out right beside a walk point. A tower stop needs the sentry on
@@ -1027,8 +1038,9 @@ public class EAICgWatch : EAIBase
         {
             Arrive();
         }
-        // A new path gets a second before it's judged: being blocked lingers from the last one.
-        else if (walkTime > WalkSeconds || (walkTime > 1f && (theEntity.moveHelper.BlockedTime > 2f || noPath)))
+        // A new path gets two seconds before it's judged: being blocked lingers from the last one,
+        // and the grid asked for in Head may still be building.
+        else if (walkTime > WalkSeconds || (walkTime > 2f && (theEntity.moveHelper.BlockedTime > 2f || noPath)))
         {
             // Stuck or out of path: try again, then give up on that point.
             if (++tries >= MaxTries)
@@ -1063,6 +1075,8 @@ public class EAICgWatch : EAIBase
         EntityCgNpc npc = Npc;
         walkTime = 0f;
         RoundPoint point = npc.Round[npc.RoundIndex];
+        AstarManager.Instance?.AddLocationLine(theEntity.position, point.At, PathArea);
+        nextArea = Time.time + 2f;
         theEntity.FindPath(point.At, theEntity.GetMoveSpeed(), false, this);
         NpcDebug.Log(theEntity, $"walks to round point {npc.RoundIndex}/{npc.Round.Length}{(point.Tower ? " (tower)" : "")} at {Where(point.At)}, {Vector3.Distance(theEntity.position, point.At):0.0} m");
     }
