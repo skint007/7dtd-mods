@@ -61,3 +61,4 @@ cg_base_school,POI,POIName,,x,,School Fort
 cg_base_pillbox,POI,POIName,,x,,Pillbox
 cg_base_outpost,POI,POIName,,x,,Whiskey Outpost
 cg_base_crackabook,POI,POIName,,x,,Crack-a-Book HQ
+cgMapTradersOpen,UI,XUI,,x,,Traders: [DECEA3]Open all day[-]
