@@ -46,25 +46,30 @@ namespace ContestedGround
 
         /// <summary>
         /// Why a player may not change the block at a spot from one value to another, or null when
-        /// they may. Placing is a change from air, upgrading a change to the block's upgrade, and
-        /// repairing a drop in damage.
+        /// they may. Building is placing into air or over grass and other ground cover, or turning a
+        /// block into one up its upgrade chain; repairing is a drop in damage. No vanilla downgrade
+        /// does either: ground cover only downgrades to ground cover.
         /// </summary>
         internal static string Refusal(EntityPlayer player, Vector3i pos, BlockValue current, BlockValue next)
         {
-            if (next.isair)
+            Block block = next.Block;
+            if (next.isair || block == null)
             {
                 return null;
             }
 
-            bool placing = current.isair;
-            // A land claim protects the blocks around it, so it can't reach into a compound either.
-            float margin = placing && next.Block.IndexName == "lpblock" ? GameStats.GetInt(EnumGameStats.LandClaimSize) / 2f : 0f;
+            bool newType = next.type != current.type;
+            // A land claim protects the blocks around it, and a big block covers more than the spot
+            // it's placed from, so neither may reach into a compound.
+            float margin = !newType ? 0f
+                : block.IndexName == "lpblock" ? GameStats.GetInt(EnumGameStats.LandClaimSize) / 2f
+                : block.isMultiBlock ? Mathf.Max(block.multiBlockPos.dim.x, block.multiBlockPos.dim.z) : 0f;
             if (!InBase(pos.ToVector3CenterXZ(), margin, out Faction owner))
             {
                 return null;
             }
 
-            if (placing || next.type == current.Block.UpgradeBlock.type)
+            if (current.isair || (newType && ((current.Block.CanBlocksReplace && !block.CanBlocksReplace) || Upgrades(current, next))))
             {
                 return NoBuilding;
             }
@@ -80,8 +85,49 @@ namespace ContestedGround
             return null;
         }
 
-        // Placing a block or land claim from the hand. The aimed-at spot can differ by a block from
-        // where a big block ends up; the server check catches that.
+        // Whether a block is somewhere up another's upgrade chain, so skipping a tier counts too.
+        private static bool Upgrades(BlockValue from, BlockValue to)
+        {
+            BlockValue up = from.Block.UpgradeBlock;
+            for (int i = 0; i < 10 && !up.isair; i++)
+            {
+                if (up.type == to.type)
+                {
+                    return true;
+                }
+
+                up = up.Block.UpgradeBlock;
+            }
+
+            return false;
+        }
+
+        // Placing a building block or land claim, where it will actually go. Refusing here returns
+        // before the item is used up.
+        [HarmonyPatch(typeof(BlockToolSelection), nameof(BlockToolSelection.PlaceBlock))]
+        private static class PlaceBlock
+        {
+            private static bool Prefix(ItemInventoryData data, BlockPlacement.Result result, ref bool __result)
+            {
+                if (!(data.holdingEntity is EntityPlayerLocal player))
+                {
+                    return true;
+                }
+
+                string refusal = Refusal(player, result.blockPos, data.world.GetBlock(result.blockPos), result.blockValue);
+                if (refusal == null)
+                {
+                    return true;
+                }
+
+                GameManager.ShowTooltip(player, refusal, string.Empty, "ui_denied");
+                __result = false;
+                return false;
+            }
+        }
+
+        // Placing items that turn into blocks, such as seeds. The aimed-at spot can differ by a
+        // block from where a big block ends up; the server check catches that.
         [HarmonyPatch(typeof(ItemActionPlaceAsBlock), nameof(ItemActionPlaceAsBlock.ExecuteAction))]
         private static class Place
         {
@@ -161,6 +207,29 @@ namespace ContestedGround
                 __result = __result && !InBase(blockPos.ToVector3CenterXZ(), 0f, out _);
         }
 
+        // Taking a placed workstation or similar with a timer, which skips the pickup checks.
+        [HarmonyPatch(typeof(Block), nameof(Block.TakeItemWithTimer))]
+        private static class TakeWithTimer
+        {
+            private static bool Prefix(Vector3i _blockPos, EntityPlayerLocal _player)
+            {
+                if (!InBase(_blockPos.ToVector3CenterXZ(), 0f, out _))
+                {
+                    return true;
+                }
+
+                GameManager.ShowTooltip(_player, NoBuilding, string.Empty, "ui_denied");
+                return false;
+            }
+        }
+
+        // A land claim's repair-all reaches farther than the claim, so it skips base blocks.
+        [HarmonyPatch(typeof(TEFeatureAreaRepair), nameof(TEFeatureAreaRepair.repairBlock))]
+        private static class ClaimRepair
+        {
+            private static bool Prefix(Vector3i worldPos) => !InBase(worldPos.ToVector3CenterXZ(), 0f, out _);
+        }
+
         // The server side of a pickup, whoever asked for it.
         [HarmonyPatch(typeof(GameManager), nameof(GameManager.PickupBlockServer))]
         private static class Pickup
@@ -211,7 +280,9 @@ namespace ContestedGround
                         return false;
                     }
 
-                    refusal = why;
+                    // A repair refusal can also be a stale damage update racing another hit, so only
+                    // building refusals get a message.
+                    refusal = why == NoBuilding ? why : refusal;
                     (undo ??= new List<BlockChangeInfo>()).Add(new BlockChangeInfo(pos, current, _world.GetDensity(pos)));
                     return true;
                 });
@@ -219,7 +290,7 @@ namespace ContestedGround
                 if (undo != null)
                 {
                     sender.SendPackage(NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, undo, -1));
-                    if (player != null)
+                    if (player != null && refusal != null)
                     {
                         Standing.Notify(player, refusal);
                     }
