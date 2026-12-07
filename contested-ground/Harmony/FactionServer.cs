@@ -309,6 +309,7 @@ namespace ContestedGround
                 Owner = b.Owner,
                 Strength = b.Strength,
                 Raider = b.RaidingFaction,
+                Tier = b.Tier,
             }).ToList();
         }
 
