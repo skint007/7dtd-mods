@@ -45,8 +45,9 @@ namespace ContestedGround
         // of a lock whose player's connection stalled, and their last changes may still arrive.
         private static readonly Dictionary<int, (TEFeatureStorage chest, float closed)> opened = new Dictionary<int, (TEFeatureStorage, float)>();
         private const float LateSeconds = 30f;
-        // Chest -> when someone last opened it.
-        private static readonly Dictionary<TEFeatureStorage, float> lastOpened = new Dictionary<TEFeatureStorage, float>();
+        // Chest position -> when someone last opened it. By position, since the game makes a new
+        // storage object each time the chunk loads.
+        private static readonly Dictionary<Vector3i, float> lastOpened = new Dictionary<Vector3i, float>();
         private static float nextPass;
 
         internal static void Clear()
@@ -285,7 +286,7 @@ namespace ContestedGround
                 if (FactionServer.Running && __instance.Parent?.TeData?.Block is BlockCgSupplyChest)
                 {
                     opened[_lockingPlayerID] = (__instance, float.PositiveInfinity);
-                    lastOpened[__instance] = Time.time;
+                    lastOpened[__instance.ToWorldPos()] = Time.time;
                 }
             }
         }
@@ -311,7 +312,7 @@ namespace ContestedGround
                 return opened.TryGetValue(sender.entityId, out var open) && _world.GetTileEntity(__instance.teWorldPos) is TileEntityComposite te
                     && te.GetFeature<TEFeatureStorage>() == open.chest
                     && (float.IsPositiveInfinity(open.closed)
-                        || (Time.time - open.closed < LateSeconds && !(lastOpened.TryGetValue(open.chest, out float since) && since > open.closed)));
+                        || (Time.time - open.closed < LateSeconds && !(lastOpened.TryGetValue(__instance.teWorldPos, out float since) && since >= open.closed)));
             }
         }
 

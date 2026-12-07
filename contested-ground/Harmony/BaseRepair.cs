@@ -259,7 +259,7 @@ namespace ContestedGround
                 }
 
                 Block block = job.Fix == Fix.Heal ? job.Current.Block : job.Cell.Block.Block;
-                if ((job.Fix != Fix.Heal || block.shape.IsTerrain()) && !SafeToPlace(world, job, entities))
+                if (!SafeToPlace(world, job, entities))
                 {
                     continue;
                 }
@@ -513,26 +513,26 @@ namespace ContestedGround
             return false;
         }
 
-        // A block put back, or terrain filled back in, mustn't trap anyone. A block put back must
-        // also fit (a big block needs all its cells empty) and touch something, so it doesn't fall
-        // the moment it's placed.
+        // No repair may trap anyone: a heal can fill a dent in terrain or a breached door's opening.
+        // A block put back must also fit (a big block needs all its cells empty) and touch
+        // something, so it doesn't fall the moment it's placed.
         private static bool SafeToPlace(World world, Job job, List<Entity> entities)
         {
-            BlockValue bv = job.Cell.Block;
+            BlockValue bv = job.Fix == Fix.Heal ? job.Current : job.Cell.Block;
             Block block = bv.Block;
             // The whole cell but its top face, so feet resting on top of it don't count.
             Vector3 size = new Vector3(1f, 0.98f, 1f);
             Vector3 middle = new Vector3(0.5f, 0.49f, 0.5f);
             Bounds bounds = new Bounds(job.Pos.ToVector3() + middle, size);
             List<Vector3i> cells = new List<Vector3i> { job.Pos };
-            if (block.isMultiBlock && job.Fix != Fix.Heal)
+            if (block.isMultiBlock)
             {
                 for (int i = 0; i < block.multiBlockPos.Length; i++)
                 {
-                    // Empty, or part of the worn-down block being swapped back.
+                    // Empty, or part of the block being healed or swapped back.
                     Vector3i cell = job.Pos + block.multiBlockPos.Get(i, bv.type, bv.rotation);
                     BlockValue there = Loaded(world, cell) ? world.GetBlock(cell) : BlockValue.Air;
-                    bool ours = job.Fix == Fix.Replace && (cell == job.Pos || (there.ischild && there.Block.multiBlockPos.GetParentPos(cell, there) == job.Pos));
+                    bool ours = job.Fix != Fix.Restore && (cell == job.Pos || (there.ischild && there.Block.multiBlockPos.GetParentPos(cell, there) == job.Pos));
                     if (!Loaded(world, cell) || !(there.isair || ours))
                     {
                         return false;
