@@ -673,6 +673,13 @@ namespace ContestedGround
         // the fall check reads as 0.
         private static bool Holds(World world, Job job, List<Vector3i> cells)
         {
+            // One on the ground: the placement check takes it as a hanging block, not the full stability
+            // it and the blocks above it get.
+            if (Grounded(world, job.Pos + Vector3i.down))
+            {
+                return HoldsOnGround(world, job.Pos, job.Cell.Block);
+            }
+
             HashSet<Vector3i> seen = new HashSet<Vector3i>(cells);
             List<Vector3i> ring = new List<Vector3i>(cells);
             for (int step = 0; step < 25 && ring.Count > 0; step++)
@@ -705,13 +712,6 @@ namespace ContestedGround
                 ring = next;
             }
 
-            // One on the ground: the placement check takes it as a hanging block, not the full stability
-            // it and the blocks above it get.
-            if (Grounded(world, job.Pos + Vector3i.down))
-            {
-                return HoldsOnGround(world, job.Pos, job.Cell.Block);
-            }
-
             try
             {
                 return StabilityCalculator.GetBlockStabilityIfPlaced(job.Pos, job.Cell.Block) > 0f;
@@ -729,10 +729,12 @@ namespace ContestedGround
         // The game's fall check (StabilityCalculator.CalcPhysicsStabilityToFall) from a block put in on
         // the ground, run over what placing leaves (ChannelCalculator.BlockPlacedAt): the block, if it
         // bears load, and the load-bearing blocks stacked on it at full stability, so the check stops
-        // at them, and the first block that bears no load at 1. Ring by ring out to 20, the weight of
-        // the blocks it walks must not outgrow the hold of those at full stability plus this ring's
-        // hold on the next, unless a block rests on one below. Its "shuffled" directions are in a fixed order, the same
-        // as AllDirections, and the block that reaches a neighbour first sets that hold.
+        // at them, and the first block that bears no load at 1; from those at full stability, each
+        // block out is lifted to at least one less (ChangeStability), so one at 0 nearby may count as
+        // weight. Ring by ring out to 20, the weight of the blocks it walks must not outgrow the hold
+        // of those at full stability plus this ring's hold on the next, unless a block rests on one
+        // below. Its "shuffled" directions are in a fixed order, the same as AllDirections, and the
+        // block that reaches a neighbour first sets that hold.
         private static bool HoldsOnGround(World world, Vector3i pos, BlockValue placed)
         {
             Dictionary<Vector3i, int> after = new Dictionary<Vector3i, int>();
@@ -752,6 +754,23 @@ namespace ContestedGround
             }
 
             BlockValue At(Vector3i p) => p == pos ? placed : Loaded(world, p) ? world.GetBlock(p) : BlockValue.Air;
+            int Stability(Vector3i p) => At(p).isair ? 0 : after.TryGetValue(p, out int s) ? s : world.GetStability(p);
+            Queue<Vector3i> lift = new Queue<Vector3i>(after.Keys.Where(p => after[p] == 15));
+            while (lift.Count > 0)
+            {
+                Vector3i p = lift.Dequeue();
+                int stab = Stability(p) - 1;
+                foreach (Vector3i dir in Vector3i.AllDirections)
+                {
+                    BlockValue other = (p + dir).y is >= 0 and < 256 ? At(p + dir) : BlockValue.Air;
+                    if (stab > 0 && !other.isair && !other.Block.blockMaterial.IsLiquid && !other.Block.StabilityIgnore && Stability(p + dir) < stab)
+                    {
+                        after[p + dir] = other.Block.StabilitySupport ? stab : 1;
+                        lift.Enqueue(p + dir);
+                    }
+                }
+            }
+
             int Glue(BlockValue a, BlockValue b) => Mathf.Min(a.Block.blockMaterial.StabilityGlue, b.Block.blockMaterial.StabilityGlue);
             HashSet<Vector3i> seen = new HashSet<Vector3i> { pos };
             List<Vector3i> ring = new List<Vector3i> { pos };
@@ -774,7 +793,7 @@ namespace ContestedGround
                         }
 
                         BlockValue other = At(at);
-                        int stability = other.isair ? 0 : after.TryGetValue(at, out int s) ? s : world.GetStability(at);
+                        int stability = Stability(at);
                         bool full = stability == 15;
                         if (full || (((stability > 0 && other.Block.StabilitySupport) || stability > 1) && seen.Add(at)))
                         {
