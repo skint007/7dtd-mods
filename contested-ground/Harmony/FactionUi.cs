@@ -178,16 +178,22 @@ namespace ContestedGround
 
     /// <summary>
     /// The faction screen (Config/XUi_InGame/windows.xml, window cgFactionsWindow): standing
-    /// with each faction, the player's contract, and every base. Bindings are named by row:
-    /// f0name is the first faction's name, b3text the fourth base's line.
+    /// with each faction, the player's contract, and every base, nearest first, a page of
+    /// BaseRows at a time. Bindings are named by row: f0name is the first faction's name,
+    /// b3name the fourth base on the page shown.
     /// </summary>
     [Preserve]
     public class XUiC_CgFactionsWindow : XUiController
     {
         private const int BaseRows = 15;
-        private static readonly string[] OwnBindings = { "membership", "hascontract", "nocontract", "contracttitle", "contractjob", "contractreward", "here", "hunted" };
+        private static readonly string[] OwnBindings = { "membership", "hascontract", "nocontract", "contracttitle", "contractjob", "contractreward", "here", "hunted", "basepaging", "basepage" };
         private float nextRefresh;
         private readonly List<BaseView> sortedBases = new List<BaseView>();
+        private int basePage;
+        private XUiC_SimpleButton prevPage;
+        private XUiC_SimpleButton nextPage;
+
+        private int BasePages => Mathf.Max(1, (sortedBases.Count + BaseRows - 1) / BaseRows);
 
         public override void Init()
         {
@@ -200,11 +206,30 @@ namespace ContestedGround
                     nextRefresh = Time.time + 0.5f;
                 };
             }
+
+            prevPage = GetChildById("btnPrevPage") as XUiC_SimpleButton;
+            if (prevPage != null)
+            {
+                prevPage.OnPressed += (_sender, _button) => TurnPage(-1);
+            }
+
+            nextPage = GetChildById("btnNextPage") as XUiC_SimpleButton;
+            if (nextPage != null)
+            {
+                nextPage.OnPressed += (_sender, _button) => TurnPage(1);
+            }
         }
 
         public override void OnOpen()
         {
             base.OnOpen();
+            basePage = 0;
+            Refresh();
+        }
+
+        private void TurnPage(int by)
+        {
+            basePage += by;
             Refresh();
         }
 
@@ -227,6 +252,19 @@ namespace ContestedGround
                 sortedBases.AddRange(ClientTerritory.Bases.OrderBy(b => (b.Center - player.position).sqrMagnitude));
             }
 
+            // Bases can fall or be added while the window is open: stay on the same page
+            // number, or the last one if the list got shorter.
+            basePage = Mathf.Clamp(basePage, 0, BasePages - 1);
+            if (prevPage != null)
+            {
+                prevPage.Enabled = basePage > 0;
+            }
+
+            if (nextPage != null)
+            {
+                nextPage.Enabled = basePage < BasePages - 1;
+            }
+
             RefreshBindings();
         }
 
@@ -244,7 +282,7 @@ namespace ContestedGround
                     return base.GetBindingValueInternal(ref value, bindingName);
                 }
 
-                value = bindingName.EndsWith("visible") || bindingName == "hascontract" || bindingName == "nocontract" ? "false"
+                value = bindingName.EndsWith("visible") || bindingName == "hascontract" || bindingName == "nocontract" || bindingName == "basepaging" ? "false"
                     : bindingName.EndsWith("color") ? "255,255,255,255"
                     : bindingName.EndsWith("fill") ? "0"
                     : "";
@@ -293,6 +331,12 @@ namespace ContestedGround
                 case "hunted":
                     Faction hunter = Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(NpcSpawner.HuntedCVar)));
                     value = hunter != null ? FactionInfo.Colored($"{hunter.Name} hunters are tracking you.", "E04040") : "";
+                    return true;
+                case "basepaging":
+                    value = (BasePages > 1).ToString();
+                    return true;
+                case "basepage":
+                    value = $"Page {basePage + 1} of {BasePages}";
                     return true;
                 default:
                     return base.GetBindingValueInternal(ref value, bindingName);
@@ -358,7 +402,8 @@ namespace ContestedGround
 
         private string BaseField(EntityPlayer player, int index, string field)
         {
-            bool exists = index < sortedBases.Count && index < BaseRows;
+            int at = basePage * BaseRows + index;
+            bool exists = index < BaseRows && at < sortedBases.Count;
             if (field == "visible")
             {
                 return exists.ToString();
@@ -369,7 +414,7 @@ namespace ContestedGround
                 return "";
             }
 
-            BaseView b = sortedBases[index];
+            BaseView b = sortedBases[at];
             switch (field)
             {
                 case "name":
