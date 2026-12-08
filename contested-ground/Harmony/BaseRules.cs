@@ -410,13 +410,18 @@ namespace ContestedGround
                 string refusal = null;
                 __instance.blockChanges?.RemoveAll(change =>
                 {
-                    if (!change.bChangeBlockValue || !change.blockValueRef.TryGetBlockPos(out Vector3i pos))
+                    if (!change.blockValueRef.TryGetBlockPos(out Vector3i pos))
                     {
                         return false;
                     }
 
                     BlockValue current = _world.GetBlock(pos);
-                    string why = Refusal(player, pos, current, change.blockValue);
+                    string why = change.bChangeBlockValue ? Refusal(player, pos, current, change.blockValue) : null;
+                    if (why == null && Solidifies(change, pos, current, _world.GetDensity(pos)))
+                    {
+                        why = NoBuilding;
+                    }
+
                     if (why == null)
                     {
                         return false;
@@ -438,6 +443,22 @@ namespace ContestedGround
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Whether a change makes the terrain in a compound cell more solid, such as filling in mined
+        /// ground. That's the density the change carries, or full terrain when it turns a cell with
+        /// air density into a terrain block, as vanilla applies it. A downgrade may carry the density
+        /// of the block it leaves.
+        /// </summary>
+        private static bool Solidifies(BlockChangeInfo change, Vector3i pos, BlockValue current, sbyte density)
+        {
+            BlockValue next = change.bChangeBlockValue ? change.blockValue : current;
+            bool newType = next.type != current.type;
+            sbyte after = change.bChangeDensity ? change.density
+                : newType && density >= 0 && next.Block.shape.IsTerrain() ? MarchingCubes.DensityTerrain
+                : density;
+            return after < density && !(newType && Downgrades(current, next)) && InBase(pos.ToVector3CenterXZ(), 0f, out _);
         }
 
         // Biome and wandering horde spawns skip spots near bedrolls, so a spot in a base counts as
