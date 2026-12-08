@@ -729,10 +729,10 @@ namespace ContestedGround
         // The game's fall check (StabilityCalculator.CalcPhysicsStabilityToFall) from a block put in on
         // the ground, run over what placing leaves (ChannelCalculator.BlockPlacedAt): the block, if it
         // bears load, and the load-bearing blocks stacked on it at full stability, so the check stops
-        // at them, and the first block that bears no load at 1. Ring by ring out to 20, the weight of the blocks it walks
-        // must not outgrow the hold of those at full stability plus this ring's hold on the next,
-        // unless a block rests on one below. The game walks in a shuffled order, and the block that
-        // reaches a neighbour first sets that hold, so the weakest is taken.
+        // at them, and the first block that bears no load at 1. Ring by ring out to 20, the weight of
+        // the blocks it walks must not outgrow the hold of those at full stability plus this ring's
+        // hold on the next, unless a block rests on one below. Its "shuffled" directions are in a fixed order, the same
+        // as AllDirections, and the block that reaches a neighbour first sets that hold.
         private static bool HoldsOnGround(World world, Vector3i pos, BlockValue placed)
         {
             Dictionary<Vector3i, int> after = new Dictionary<Vector3i, int>();
@@ -758,8 +758,8 @@ namespace ContestedGround
             int weight = 0, held = 0;
             for (int step = 0; step < 20 && ring.Count > 0; step++)
             {
-                // The next ring: for each block, the weakest hold on it from this ring, or null when one rests on it.
-                Dictionary<Vector3i, int?> next = new Dictionary<Vector3i, int?>();
+                List<Vector3i> next = new List<Vector3i>();
+                int ringHeld = held;
                 bool rests = false;
                 foreach (Vector3i p in ring)
                 {
@@ -775,27 +775,31 @@ namespace ContestedGround
 
                         BlockValue other = At(at);
                         int stability = other.isair ? 0 : after.TryGetValue(at, out int s) ? s : world.GetStability(at);
-                        if (stability == 15)
+                        bool full = stability == 15;
+                        if (full || (((stability > 0 && other.Block.StabilitySupport) || stability > 1) && seen.Add(at)))
                         {
-                            held += Glue(bv, other);
+                            if (full)
+                            {
+                                held += Glue(bv, other);
+                            }
+                            else
+                            {
+                                next.Add(at);
+                            }
+
+                            // Resting on a block below counts as holding everything (100000).
                             rests |= dir.y == -1;
-                        }
-                        else if (((stability > 0 && other.Block.StabilitySupport) || stability > 1) && !seen.Contains(at))
-                        {
-                            int? hold = dir.y == -1 ? (int?)null : Glue(bv, other);
-                            next[at] = !next.TryGetValue(at, out int? had) ? hold : had == null ? hold : hold == null ? had : Mathf.Min(had.Value, hold.Value);
+                            ringHeld += Glue(bv, other);
                         }
                     }
                 }
 
-                // Resting on a block below counts as holding everything (100000).
-                if (!rests && !next.Values.Any(h => h == null) && weight > held + next.Values.Sum(h => h.Value))
+                if (!rests && weight > ringHeld)
                 {
                     return false;
                 }
 
-                seen.UnionWith(next.Keys);
-                ring = next.Keys.ToList();
+                ring = next;
             }
 
             return true;
