@@ -69,6 +69,8 @@ You gain standing by:
   killing special zombies near its bases.
 - Handing over mutant samples.
 - Claiming a fallen base for it.
+- Donating building materials to its bases' supply chests, once repairs use them:
+  1 standing per 250 dukes of materials used, at trader value, up to 10 a day.
 
 You lose standing by killing its NPCs, abandoning or failing its contracts, and
 leaving it.
@@ -182,13 +184,25 @@ Each base has a strength from 0 to 100.
   roof, a ceiling, a ledge) only when the game's own stability check says it, and
   the span it hangs from, will hold. So does a block on the ground right beside a
   hanging one, such as the free end of a span, since the game counts its weight
-  against the span. These go back one per pass, the best supported first, so a span
-  is rebuilt outward from what holds it; a span already carrying all it can stays
-  short. A hanging block bigger than one cell, such as a ceiling light, or one
+  against the span. These are checked together, as the game will check them once
+  they're all in, so two that only hold with each other go back in the same pass.
+  The best supported go first, so a span is rebuilt outward from what holds it; a
+  span already carrying all it can stays short. A hanging block bigger than one cell, such as a ceiling light, or one
   resting on a block the game treats as grounded when it isn't, such as a flotation
   block, is only healed. Terrain the
   fort is built on, such as asphalt, is filled back in. The chest can be broken,
   which spills what's in it; the server puts a new, empty one back.
+- What you put in a supply chest earns standing with the base's faction when
+  repairs use it, not when you put it in. Each 250 dukes' worth of your materials
+  used (at the trader's price) is 1 standing, up to 10 a game day per faction.
+  Repairs use the oldest donations of each material first, so your wood earns
+  nothing while it sits unused, whoever's concrete gets spent. Taking items back
+  out takes them off what you gave. Take out what others gave and you owe it
+  back: what you put in next, in any base's chest, goes back to them first, so
+  moving someone's donation out and in again doesn't make it yours. What was in a
+  broken chest no longer counts, and what you gave a base earns nothing while
+  another faction holds it. Its allies and rivals shift by their usual share. Credit past the day's cap, or
+  earned while you're offline, is paid later: the next day, or when you're back.
 - Zombies don't spawn inside a base (biome spawns and wandering hordes), but they
   can walk in. Blood moon hordes spawn as usual.
 
@@ -379,8 +393,8 @@ Run `help cg` for details. To see NPCs in action:
 - `cg hunt` sends a hunt squad after you.
 - `cg npc duke ranged` spawns a Duke gunner in front of you.
 - `cg npcs` lists every NPC with its health, target, and what its AI is doing.
-- `cg chest <base>` shows the base's supply chest and what the base needs, with
-  costs. `cg chest <base> add resourceConcreteMix 50` stocks it,
+- `cg chest <base>` shows the base's supply chest, what's in it that was
+  donated and not used yet, and what the base needs, with costs. `cg chest <base> add resourceConcreteMix 50` stocks it,
   `cg chest <base> wreck 6` breaks blocks beside it, and `cg chest <base> repair`
   runs a round of repairs now.
 
@@ -417,8 +431,8 @@ twice.
 
 Uses a Harmony DLL, so EAC must be off.
 
-Base ownership and strength, and each player's standing, membership, and
-contract, are saved in `ContestedGround.xml` in the save folder. The server keeps
+Base ownership and strength, and each player's standing, membership,
+contract, and supply chest donations, are saved in `ContestedGround.xml` in the save folder. The server keeps
 that player state itself, so a modified client can't change it, and it isn't lost
 when a player leaves before their game catches up. On the first load of a save from
 an older version, each player's standing, membership, and contract carry over the

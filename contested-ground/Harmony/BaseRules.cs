@@ -84,9 +84,10 @@ namespace ContestedGround
 
         /// <summary>
         /// Why a player may not change the block at a spot from one value to another, or null when
-        /// they may. Building is placing into air or over grass and other ground cover, turning a
-        /// block into one up its upgrade chain, a land claim or a bedroll, or turning a big block so
-        /// it covers new cells. Repairing is a drop in damage. No vanilla downgrade does any of these.
+        /// they may. Building is placing into air, turning grass or other ground cover into anything
+        /// but its own downgrade, turning a block into one up its upgrade chain, a land claim or a
+        /// bedroll, or turning a big block so it covers new cells. Repairing is a drop in damage. No
+        /// vanilla downgrade does any of these.
         /// </summary>
         internal static string Refusal(EntityPlayer player, Vector3i pos, BlockValue current, BlockValue next)
         {
@@ -99,7 +100,8 @@ namespace ContestedGround
             bool newType = next.type != current.type;
             bool claim = block.IndexName == "lpblock";
             // A land claim protects the blocks around it, so its area may not reach a compound either.
-            float margin = newType && claim ? GameStats.GetInt(EnumGameStats.LandClaimSize) / 2f : 0f;
+            // Vanilla's area reaches (size - 1) / 2 cells each side.
+            float margin = newType && claim ? (GameStats.GetInt(EnumGameStats.LandClaimSize) - 1) / 2 : 0f;
             if (!Covers(pos, next, margin, out Faction owner) && !Covers(pos, current, 0f, out owner))
             {
                 return null;
@@ -107,7 +109,7 @@ namespace ContestedGround
 
             bool building = current.isair
                 || (newType && (claim || block is BlockSleepingBag || Upgrades(current, next)
-                    || (current.Block.CanBlocksReplaceOrGroundCover() && !block.CanBlocksReplaceOrGroundCover())))
+                    || (current.Block.CanBlocksReplaceOrGroundCover() && !(block.CanBlocksReplaceOrGroundCover() && Downgrades(current, next)))))
                 || (!newType && block.isMultiBlock && next.rotation != current.rotation);
             if (building)
             {
@@ -148,7 +150,52 @@ namespace ContestedGround
             return false;
         }
 
-        // Placing a building block or land claim, where it will actually go. Refusing here returns
+        /// <summary>
+        /// Whether a block is somewhere down another's downgrade chain, or is its lock pick
+        /// downgrade: what damage or a lock pick leaves. Vanilla swaps a placeholder in the chain for
+        /// one of its blocks.
+        /// </summary>
+        internal static bool Downgrades(BlockValue from, BlockValue to)
+        {
+            var step = new List<BlockValue> { from.Block.DowngradeBlock, from.Block.LockpickDowngradeBlock };
+            for (int i = 0; i < 10 && step.Count > 0; i++)
+            {
+                var after = new List<BlockValue>();
+                foreach (BlockValue down in step)
+                {
+                    if (down.isair)
+                    {
+                        continue;
+                    }
+
+                    if (down.type == to.type)
+                    {
+                        return true;
+                    }
+
+                    after.Add(down.Block.DowngradeBlock);
+                    if (BlockPlaceholderMap.Instance != null && BlockPlaceholderMap.Instance.placeholders.TryGetValue(down, out var targets))
+                    {
+                        foreach (var target in targets)
+                        {
+                            if (target.blockValue.type == to.type)
+                            {
+                                return true;
+                            }
+
+                            after.Add(target.blockValue.Block.DowngradeBlock);
+                        }
+                    }
+                }
+
+                step = after;
+            }
+
+            return false;
+        }
+
+        // Placing a building block or land claim, where it will actually go. Every placement counts
+        // as placing into air, so grass seed over forest grass is building too. Refusing here returns
         // before the item is used up.
         [HarmonyPatch(typeof(BlockToolSelection), nameof(BlockToolSelection.PlaceBlock))]
         private static class PlaceBlock
@@ -160,7 +207,7 @@ namespace ContestedGround
                     return true;
                 }
 
-                string refusal = Refusal(player, result.blockPos, data.world.GetBlock(result.blockPos), result.blockValue);
+                string refusal = Refusal(player, result.blockPos, BlockValue.Air, result.blockValue);
                 if (refusal == null)
                 {
                     return true;
@@ -287,11 +334,30 @@ namespace ContestedGround
             }
         }
 
-        // A land claim's repair-all reaches farther than the claim, so it skips base blocks.
+        // A player vending machine's take command, which gives the item and clears the block without
+        // the pickup checks. The server can't tell that from breaking the block, so this is client only.
+        [HarmonyPatch(typeof(BlockVendingMachine), nameof(BlockVendingMachine.OnBlockActivated), typeof(string), typeof(WorldBase), typeof(Vector3i), typeof(BlockValue), typeof(EntityPlayerLocal))]
+        private static class VendingTake
+        {
+            private static bool Prefix(string _commandName, WorldBase _world, Vector3i _blockPos, EntityPlayerLocal _player, ref bool __result)
+            {
+                if (_commandName != "take" || !Touches(_world, _blockPos))
+                {
+                    return true;
+                }
+
+                GameManager.ShowTooltip(_player, NoBuilding, string.Empty, "ui_denied");
+                __result = false;
+                return false;
+            }
+        }
+
+        // A land claim's repair-all reaches farther than the claim, so it skips base blocks,
+        // including big blocks that only reach into a compound.
         [HarmonyPatch(typeof(TEFeatureAreaRepair), nameof(TEFeatureAreaRepair.repairBlock))]
         private static class ClaimRepair
         {
-            private static bool Prefix(Vector3i worldPos) => !InBase(worldPos.ToVector3CenterXZ(), 0f, out _);
+            private static bool Prefix(World _world, Vector3i worldPos) => !Touches(_world, worldPos);
         }
 
         // Land claims don't harden base blocks, so a claim from before these rules can't stop a raid.
@@ -327,52 +393,145 @@ namespace ContestedGround
             }
         }
 
-        // Block changes a remote client sends: drops the ones it may not make before the server
-        // applies or forwards them, and puts the client's copy of those blocks back.
+        // Block changes a remote client sends. Vanilla applies a batch in order, and a change can
+        // clear or fill other cells (the rest of a big block), so this forwards and applies the
+        // changes one at a time, each checked against the world as the ones before it left it, and
+        // puts the client's copy of the others back.
         [HarmonyPatch(typeof(NetPackageSetBlock), nameof(NetPackageSetBlock.ProcessPackage))]
         private static class FromClient
         {
-            private static void Prefix(NetPackageSetBlock __instance, World _world)
+            private static bool Prefix(NetPackageSetBlock __instance, World _world, GameManager _callbacks)
             {
                 ClientInfo sender = __instance.Sender;
-                if (_world == null || sender == null || !FactionServer.Running)
+                if (_world?.ChunkCache == null || sender == null || __instance.blockChanges == null || !FactionServer.Running)
                 {
-                    return;
+                    return true;
+                }
+
+                if (!__instance.ValidUserIdForSender(__instance.persistentPlayerId) || !__instance.ValidEntityIdForSender(__instance.localPlayerThatChanged))
+                {
+                    return false;
                 }
 
                 EntityPlayer player = _world.GetEntity(sender.entityId) as EntityPlayer;
-                List<BlockChangeInfo> undo = null;
+                // Cells whose copy on the sender's machine differs from the server's after this.
+                var resync = new HashSet<Vector3i>();
                 string refusal = null;
-                __instance.blockChanges?.RemoveAll(change =>
+                try
                 {
-                    if (!change.bChangeBlockValue || !change.blockValueRef.TryGetBlockPos(out Vector3i pos))
+                    foreach (BlockChangeInfo change in __instance.blockChanges)
                     {
-                        return false;
+                        string why = null;
+                        if (change.blockValueRef.TryGetBlockPos(out Vector3i pos))
+                        {
+                            BlockValue current = _world.GetBlock(pos);
+                            if ((change.bChangeBlockValue && change.blockValue.Block == null) || (change.bChangeDamage && current.type != change.blockValue.type))
+                            {
+                                // Vanilla skips (or throws on) these anyway.
+                                continue;
+                            }
+
+                            sbyte density = _world.GetDensity(pos);
+                            if (change.bChangeBlockValue && change.blockValue.type == current.type && change.blockValue.damage > current.damage
+                                && change.blockValue.Block.shape.IsTerrain() && DensityAfter(change, density) < density && InBase(pos.ToVector3CenterXZ(), 0f, out _))
+                            {
+                                // A hit on terrain whose cell has air density fills it in vanilla, and so can a
+                                // hit the client made before the server reset that. Keep the cell's density,
+                                // so hits can't fill a compound back in.
+                                change.bChangeDensity = true;
+                                change.density = density;
+                                resync.Add(pos);
+                            }
+
+                            why = change.bChangeBlockValue ? Refusal(player, pos, current, change.blockValue) : null;
+                            if (why == null && Solidifies(change, pos, current, density))
+                            {
+                                // No message: placing a block next to a compound can snap terrain in it.
+                                why = string.Empty;
+                            }
+                        }
+
+                        if (why == null)
+                        {
+                            // Other clients get each change before what applying it sends, such as a
+                            // new block's tile entity, as in vanilla.
+                            var one = new List<BlockChangeInfo> { change };
+                            NetPackageSetBlock forward = NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, one, __instance.localPlayerThatChanged);
+                            forward.persistentPlayerId = __instance.persistentPlayerId;
+                            _callbacks.SetBlocksOnClients(__instance.localPlayerThatChanged, forward);
+                            _callbacks.ChangeBlocks(__instance.persistentPlayerId, one);
+                            continue;
+                        }
+
+                        // A repair refusal can also be a stale damage update racing another hit, so
+                        // only building refusals get a message.
+                        refusal = why == NoBuilding ? why : refusal;
+                        resync.Add(pos);
+                    }
+                }
+                finally
+                {
+                    if (resync.Count > 0)
+                    {
+                        var undo = new List<BlockChangeInfo>();
+                        foreach (Vector3i pos in resync)
+                        {
+                            undo.Add(new BlockChangeInfo(pos, _world.GetBlock(pos), _world.GetDensity(pos)));
+                        }
+
+                        sender.SendPackage(NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, undo, -1));
                     }
 
-                    BlockValue current = _world.GetBlock(pos);
-                    string why = Refusal(player, pos, current, change.blockValue);
-                    if (why == null)
-                    {
-                        return false;
-                    }
-
-                    // A repair refusal can also be a stale damage update racing another hit, so only
-                    // building refusals get a message.
-                    refusal = why == NoBuilding ? why : refusal;
-                    (undo ??= new List<BlockChangeInfo>()).Add(new BlockChangeInfo(pos, current, _world.GetDensity(pos)));
-                    return true;
-                });
-
-                if (undo != null)
-                {
-                    sender.SendPackage(NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, undo, -1));
                     if (player != null && refusal != null)
                     {
                         Standing.Notify(player, refusal);
                     }
                 }
+
+                return false;
             }
+        }
+
+        // The density vanilla leaves in a cell after a change (GameManager.ChangeBlocks).
+        private static sbyte DensityAfter(BlockChangeInfo change, sbyte density)
+        {
+            if (change.bChangeDensity)
+            {
+                return change.density;
+            }
+
+            if (density < 0 && change.blockValue.isair)
+            {
+                return MarchingCubes.DensityAir;
+            }
+
+            return density >= 0 && change.blockValue.Block?.shape.IsTerrain() == true ? MarchingCubes.DensityTerrain : density;
+        }
+
+        /// <summary>
+        /// Whether a change makes the terrain in a compound cell more solid, such as filling in mined
+        /// ground. That's the density the change carries, or full terrain when a terrain block lands
+        /// in a cell with air density, as vanilla applies it. A downgrade may carry the density of the
+        /// block it leaves, and a repair on terrain the density vanilla's hammer gives it.
+        /// </summary>
+        private static bool Solidifies(BlockChangeInfo change, Vector3i pos, BlockValue current, sbyte density)
+        {
+            if (DensityAfter(change, density) >= density || !InBase(pos.ToVector3CenterXZ(), 0f, out _))
+            {
+                return false;
+            }
+
+            BlockValue next = change.bChangeBlockValue ? change.blockValue : current;
+            if (next.type != current.type)
+            {
+                // Vanilla sends a downgrade with no density, or the new block's own.
+                return !Downgrades(current, next) || (change.bChangeDensity && change.density < next.Block.Density);
+            }
+
+            // Refusal decides who may repair.
+            Block block = next.Block;
+            bool repair = change.bChangeBlockValue && change.bChangeDensity && next.damage < current.damage && block != null && block.shape.IsTerrain();
+            return !repair || change.density < Mathf.Min(-1f, MarchingCubes.DensityTerrain * (1f - (float)next.damage / block.MaxDamage));
         }
 
         // Biome and wandering horde spawns skip spots near bedrolls, so a spot in a base counts as
