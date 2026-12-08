@@ -813,7 +813,27 @@ internal static class NpcPaths
     // spot farther from that grid gets no path at all, not one partway. Aim no farther than this.
     private const float Reach = 60f;
 
-    internal static void Ask(EntityAlive npc, Vector3 to) => AstarManager.Instance?.AddLocationLine(npc.position, to, Area);
+    // The game merges an ask within 19 m of a player into that player's grid and drags the grid
+    // toward it, which can uncover the player's surroundings. That grid already covers the spot.
+    private const float PlayerMerge = 19f;
+
+    internal static void Ask(EntityAlive npc, Vector3 to)
+    {
+        // Where the game centres the area (AstarManager.AddLocationLine).
+        Vector3 way = to - npc.position;
+        way.y = 0f;
+        Vector3 centre = npc.position + way.normalized * (Area * 0.4f);
+        foreach (EntityPlayer player in npc.world.Players.list)
+        {
+            float dx = player.position.x - centre.x, dz = player.position.z - centre.z;
+            if (dx * dx + dz * dz <= PlayerMerge * PlayerMerge)
+            {
+                return;
+            }
+        }
+
+        AstarManager.Instance?.AddLocationLine(npc.position, to, Area);
+    }
 
     // Where to path to on the way to a spot: the spot, or a point Reach m toward it at the
     // spot's height, so the path heads for the spot's floor all the way.
@@ -916,7 +936,10 @@ public class EAICgPatrol : EAIBase
     private Vector3 destination;
     private float limit;
     private bool returning;
+    // Seconds since the walk started, on the game clock: AI far from players updates less often
+    // but still walks in real time.
     private float time;
+    private float startedAt;
     private float restUntil;
     private float speed;
     private float pathAt;
@@ -964,6 +987,7 @@ public class EAICgPatrol : EAIBase
     public override void Start()
     {
         time = 0f;
+        startedAt = Time.time;
         retries = 0;
         // Stopping doesn't clear being blocked: left over from the last walk, it would end this one at once.
         theEntity.moveHelper.ClearBlocked();
@@ -986,7 +1010,7 @@ public class EAICgPatrol : EAIBase
     // path runs out short of the spot.
     public override void Update()
     {
-        time += 0.05f;
+        time = Time.time - startedAt;
         if (Time.time >= nextAsk)
         {
             nextAsk = Time.time + NpcPaths.AskEvery;
