@@ -394,9 +394,9 @@ namespace ContestedGround
         }
 
         // Block changes a remote client sends. Vanilla applies a batch in order, and a change can
-        // clear or fill other cells (the rest of a big block), so this applies the changes one at a
-        // time, each checked against the world as the ones before it left it. Then it forwards the
-        // ones it applied and puts the client's copy of the others back.
+        // clear or fill other cells (the rest of a big block), so this forwards and applies the
+        // changes one at a time, each checked against the world as the ones before it left it, and
+        // puts the client's copy of the others back.
         [HarmonyPatch(typeof(NetPackageSetBlock), nameof(NetPackageSetBlock.ProcessPackage))]
         private static class FromClient
         {
@@ -414,62 +414,72 @@ namespace ContestedGround
                 }
 
                 EntityPlayer player = _world.GetEntity(sender.entityId) as EntityPlayer;
-                var applied = new List<BlockChangeInfo>();
-                var refused = new HashSet<Vector3i>();
+                // Cells whose copy on the sender's machine differs from the server's after this.
+                var resync = new HashSet<Vector3i>();
                 string refusal = null;
-                foreach (BlockChangeInfo change in __instance.blockChanges)
+                try
                 {
-                    string why = null;
-                    if (change.blockValueRef.TryGetBlockPos(out Vector3i pos))
+                    foreach (BlockChangeInfo change in __instance.blockChanges)
                     {
-                        BlockValue current = _world.GetBlock(pos);
-                        if ((change.bChangeBlockValue && change.blockValue.Block == null) || (change.bChangeDamage && current.type != change.blockValue.type))
+                        string why = null;
+                        if (change.blockValueRef.TryGetBlockPos(out Vector3i pos))
                         {
-                            // Vanilla skips (or throws on) these anyway.
+                            BlockValue current = _world.GetBlock(pos);
+                            if ((change.bChangeBlockValue && change.blockValue.Block == null) || (change.bChangeDamage && current.type != change.blockValue.type))
+                            {
+                                // Vanilla skips (or throws on) these anyway.
+                                continue;
+                            }
+
+                            sbyte density = _world.GetDensity(pos);
+                            if (change.bChangeBlockValue && !change.bChangeDensity && density >= 0 && change.blockValue.type == current.type
+                                && change.blockValue.damage > current.damage && change.blockValue.Block.shape.IsTerrain() && InBase(pos.ToVector3CenterXZ(), 0f, out _))
+                            {
+                                // Vanilla fills the cell of a hit terrain block with air density. Keep its
+                                // density, so hits can't fill a compound back in.
+                                change.bChangeDensity = true;
+                                change.density = density;
+                                resync.Add(pos);
+                            }
+
+                            why = change.bChangeBlockValue ? Refusal(player, pos, current, change.blockValue) : null;
+                            if (why == null && Solidifies(change, pos, current, density))
+                            {
+                                why = NoBuilding;
+                            }
+                        }
+
+                        if (why == null)
+                        {
+                            // Other clients get each change before what applying it sends, such as a
+                            // new block's tile entity, as in vanilla.
+                            var one = new List<BlockChangeInfo> { change };
+                            NetPackageSetBlock forward = NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, one, __instance.localPlayerThatChanged);
+                            forward.persistentPlayerId = __instance.persistentPlayerId;
+                            _callbacks.SetBlocksOnClients(__instance.localPlayerThatChanged, forward);
+                            _callbacks.ChangeBlocks(__instance.persistentPlayerId, one);
                             continue;
                         }
 
-                        sbyte density = _world.GetDensity(pos);
-                        if (change.bChangeBlockValue && !change.bChangeDensity && density >= 0 && change.blockValue.type == current.type
-                            && change.blockValue.damage > current.damage && change.blockValue.Block.shape.IsTerrain())
-                        {
-                            // Vanilla fills the cell of a hit terrain block with air density. Keep its
-                            // density, so hits can't fill a compound back in.
-                            change.bChangeDensity = true;
-                            change.density = density;
-                        }
-
-                        why = change.bChangeBlockValue ? Refusal(player, pos, current, change.blockValue) : null;
-                        if (why == null && Solidifies(change, pos, current, density))
-                        {
-                            why = NoBuilding;
-                        }
+                        // A repair refusal can also be a stale damage update racing another hit, so
+                        // only building refusals get a message.
+                        refusal = why == NoBuilding ? why : refusal;
+                        resync.Add(pos);
                     }
-
-                    if (why == null)
-                    {
-                        _callbacks.ChangeBlocks(__instance.persistentPlayerId, new List<BlockChangeInfo> { change });
-                        applied.Add(change);
-                        continue;
-                    }
-
-                    // A repair refusal can also be a stale damage update racing another hit, so only
-                    // building refusals get a message.
-                    refusal = why == NoBuilding ? why : refusal;
-                    refused.Add(pos);
                 }
-
-                __instance.blockChanges = applied;
-                _callbacks.SetBlocksOnClients(__instance.localPlayerThatChanged, __instance);
-                if (refused.Count > 0)
+                finally
                 {
-                    var undo = new List<BlockChangeInfo>();
-                    foreach (Vector3i pos in refused)
+                    if (resync.Count > 0)
                     {
-                        undo.Add(new BlockChangeInfo(pos, _world.GetBlock(pos), _world.GetDensity(pos)));
+                        var undo = new List<BlockChangeInfo>();
+                        foreach (Vector3i pos in resync)
+                        {
+                            undo.Add(new BlockChangeInfo(pos, _world.GetBlock(pos), _world.GetDensity(pos)));
+                        }
+
+                        sender.SendPackage(NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, undo, -1));
                     }
 
-                    sender.SendPackage(NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, undo, -1));
                     if (player != null && refusal != null)
                     {
                         Standing.Notify(player, refusal);
