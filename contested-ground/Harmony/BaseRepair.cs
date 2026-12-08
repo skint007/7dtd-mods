@@ -614,21 +614,16 @@ namespace ContestedGround
             return entities.Count == 0;
         }
 
-        // Load-bearing blocks all the way down from here to the terrain: what the game gives full
-        // stability (Chunk.ResetStability), so a block put on top can't fall.
+        // Load-bearing blocks all the way down from here to the bottom of the world: what the game
+        // gives full stability (Chunk.ResetStability), so a block put on top can't fall. Terrain
+        // counts only on such a column too: asphalt hanging off a ledge is part of a span.
         private static bool Grounded(World world, Vector3i pos)
         {
-            for (; pos.y > 0; pos.y--)
+            for (; pos.y >= 0; pos.y--)
             {
-                BlockValue below = Loaded(world, pos) ? world.GetBlock(pos) : BlockValue.Air;
-                if (!LoadBearing(below))
+                if (!Loaded(world, pos) || !LoadBearing(world.GetBlock(pos)))
                 {
                     return false;
-                }
-
-                if (below.Block.shape.IsTerrain())
-                {
-                    return true;
                 }
             }
 
@@ -658,14 +653,17 @@ namespace ContestedGround
 
         // Whether a block that hangs off others holds once put in, with everything it hangs from: what
         // the game's fall check (StabilityCalculator.CalcPhysicsStabilityToFall) will find. The game's
-        // placement check walks the same way, but over the stabilities as they are before placing, so
-        // it misses what placing changes: a load-bearing block at 0 that the new block lifts (lifts
-        // reach along load-bearing blocks below 15, as far as stability climbs) then counts as weight.
+        // placement check walks the same way, but over the stabilities as they are before placing, and
+        // reads them even in air, so this first walks what it will (blocks below 15 that hold others
+        // or are above 1, 25 rings out) and gives up on what it would get wrong: a load-bearing block
+        // at 0, which the new block may lift so that it then counts as weight, or air left with a
+        // stability (a big block swapped for a smaller one leaves its old value), which the fall
+        // check reads as 0.
         private static bool Holds(World world, Job job, List<Vector3i> cells)
         {
             HashSet<Vector3i> seen = new HashSet<Vector3i>(cells);
             List<Vector3i> ring = new List<Vector3i>(cells);
-            for (int step = 0; step < 15 && ring.Count > 0; step++)
+            for (int step = 0; step < 25 && ring.Count > 0; step++)
             {
                 List<Vector3i> next = new List<Vector3i>();
                 foreach (Vector3i pos in ring)
@@ -673,18 +671,19 @@ namespace ContestedGround
                     foreach (Vector3i dir in Vector3i.AllDirections)
                     {
                         Vector3i at = pos + dir;
-                        if (!seen.Add(at) || !Loaded(world, at) || !LoadBearing(world.GetBlock(at)))
+                        if (at.y < 0 || at.y > 255 || !seen.Add(at) || !Loaded(world, at))
                         {
                             continue;
                         }
 
+                        BlockValue there = world.GetBlock(at);
                         int stability = world.GetStability(at);
-                        if (stability == 0)
+                        if ((there.isair && stability != 0) || (stability == 0 && LoadBearing(there)))
                         {
                             return false;
                         }
 
-                        if (stability < 15)
+                        if (!there.isair && stability > 0 && stability < 15 && (stability > 1 || there.Block.StabilitySupport))
                         {
                             next.Add(at);
                         }
