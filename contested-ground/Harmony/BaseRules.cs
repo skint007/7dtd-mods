@@ -421,10 +421,11 @@ namespace ContestedGround
                     }
 
                     (BlockValue current, sbyte density) = batch.TryGetValue(pos, out var cell) ? cell : (_world.GetBlock(pos), _world.GetDensity(pos));
-                    if (change.bChangeDamage && current.type != change.blockValue.type)
+                    if ((change.bChangeBlockValue && change.blockValue.Block == null) || (change.bChangeDamage && current.type != change.blockValue.type))
                     {
-                        // Vanilla skips a damage update for a block that's no longer there.
-                        return false;
+                        // Vanilla skips an unknown block and a damage update for a block that's no longer
+                        // there, so dropping them changes nothing and keeps the batch's copy right.
+                        return true;
                     }
 
                     string why = change.bChangeBlockValue ? Refusal(player, pos, current, change.blockValue) : null;
@@ -446,7 +447,11 @@ namespace ContestedGround
                                 for (int i = 0; i < whole.Block.multiBlockPos.Length; i++)
                                 {
                                     Vector3i at = parent + whole.Block.multiBlockPos.Get(i, whole.type, whole.rotation);
-                                    batch[at] = (BlockValue.Air, batch.TryGetValue(at, out var c) ? c.density : _world.GetDensity(at));
+                                    (BlockValue value, sbyte d) = batch.TryGetValue(at, out var c) ? c : (_world.GetBlock(at), _world.GetDensity(at));
+                                    if (value.type == whole.type)
+                                    {
+                                        batch[at] = (BlockValue.Air, at == parent ? d : MarchingCubes.DensityAir);
+                                    }
                                 }
                             }
                         }
@@ -519,6 +524,12 @@ namespace ContestedGround
             if (next.type != current.type)
             {
                 return !Downgrades(current, next);
+            }
+
+            // A hit on terrain carries no density when the cell has air density, and vanilla fills it.
+            if (!change.bChangeDensity && next.damage > current.damage)
+            {
+                return false;
             }
 
             // Refusal decides who may repair.
