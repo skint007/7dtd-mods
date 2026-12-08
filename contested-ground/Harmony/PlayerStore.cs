@@ -23,9 +23,9 @@ namespace ContestedGround
         internal bool Pending;
         // What they put in supply chests that repairs haven't used yet (Donations.cs).
         internal readonly List<Donation> Donations = new List<Donation>();
-        // (Chest, item) -> how many they took out of it that others had given. They put these
-        // back before anything they give counts as theirs.
-        internal readonly Dictionary<(Vector3i chest, string item), int> Taken = new Dictionary<(Vector3i, string), int>();
+        // What they took out of supply chests that others had given, or nobody had. Putting the
+        // item back repays these first, giving each donation back to its donor.
+        internal readonly List<Donation> Taken = new List<Donation>();
         // Faction id -> what their used donations earned and how much of it was paid today.
         internal readonly Dictionary<string, DonationCredit> Credit = new Dictionary<string, DonationCredit>();
 
@@ -42,6 +42,9 @@ namespace ContestedGround
         internal int Count;
         // When it was given, across all players: repairs use the oldest first.
         internal long Seq;
+        // In a list of what a player took out (PlayerRecord.Taken): the id of whose donation it
+        // was, or null for items nobody gave.
+        internal string Owner;
     }
 
     /// <summary>A player's credit with one faction for donations its repairs used.</summary>
@@ -75,6 +78,12 @@ namespace ContestedGround
 
         /// <summary>The order number of the newest donation (<see cref="Donation.Seq"/>).</summary>
         internal static long LastDonation;
+
+        /// <summary>The id a record is saved under, or null for one that isn't.</summary>
+        internal static string IdOf(PlayerRecord record) => records.FirstOrDefault(entry => entry.Value == record).Key;
+
+        /// <summary>The record saved under an id, or null.</summary>
+        internal static PlayerRecord ById(string id) => id != null && records.TryGetValue(id, out PlayerRecord record) ? record : null;
 
         /// <summary>Every record, saved or not.</summary>
         internal static IEnumerable<PlayerRecord> All => records.Values.Concat(unnamed.Values);
@@ -247,7 +256,8 @@ namespace ContestedGround
 
                 foreach (XmlElement t in e.SelectNodes("Taken"))
                 {
-                    record.Taken[(Vector3i.Parse(t.GetAttribute("chest")), t.GetAttribute("item"))] = Int(t, "count");
+                    record.Taken.Add(new Donation { Chest = Vector3i.Parse(t.GetAttribute("chest")), Faction = NullIfEmpty(t.GetAttribute("faction")), Item = t.GetAttribute("item"),
+                        Count = Int(t, "count"), Seq = long.Parse(t.GetAttribute("seq"), CultureInfo.InvariantCulture), Owner = NullIfEmpty(t.GetAttribute("owner")) });
                 }
 
                 foreach (XmlElement c in e.SelectNodes("Credit"))
@@ -259,7 +269,8 @@ namespace ContestedGround
                 read[e.GetAttribute("id")] = record;
             }
 
-            LastDonation = read.Values.SelectMany(r => r.Donations).Select(d => d.Seq).DefaultIfEmpty(0).Max();
+            // Taken out ones too, so a donation given back keeps a place no new one shares.
+            LastDonation = read.Values.SelectMany(r => r.Donations.Concat(r.Taken)).Select(d => d.Seq).Where(seq => seq != long.MaxValue).DefaultIfEmpty(0).Max();
             records.Clear();
             foreach (KeyValuePair<string, PlayerRecord> entry in read)
             {
@@ -312,12 +323,15 @@ namespace ContestedGround
                         e.AppendChild(d);
                     }
 
-                    foreach (KeyValuePair<(Vector3i chest, string item), int> taken in record.Taken)
+                    foreach (Donation taken in record.Taken)
                     {
                         XmlElement t = doc.CreateElement("Taken");
-                        t.SetAttribute("chest", $"{taken.Key.chest.x},{taken.Key.chest.y},{taken.Key.chest.z}");
-                        t.SetAttribute("item", taken.Key.item);
-                        t.SetAttribute("count", taken.Value.ToString(CultureInfo.InvariantCulture));
+                        t.SetAttribute("chest", $"{taken.Chest.x},{taken.Chest.y},{taken.Chest.z}");
+                        t.SetAttribute("item", taken.Item);
+                        t.SetAttribute("count", taken.Count.ToString(CultureInfo.InvariantCulture));
+                        t.SetAttribute("seq", taken.Seq.ToString(CultureInfo.InvariantCulture));
+                        t.SetAttribute("faction", taken.Faction ?? "");
+                        t.SetAttribute("owner", taken.Owner ?? "");
                         e.AppendChild(t);
                     }
 
@@ -335,6 +349,8 @@ namespace ContestedGround
                 section.AppendChild(e);
             }
         }
+
+        private static string NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
 
         private static int Int(XmlElement e, string name) => int.Parse(e.GetAttribute(name), CultureInfo.InvariantCulture);
 

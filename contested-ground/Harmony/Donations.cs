@@ -52,9 +52,10 @@ namespace ContestedGround
         /// Notes what a player put in or took out of a chest between two counts of it. Items taken
         /// out come off their own newest donations first. Past those they weren't theirs: they come
         /// off everyone's newest, so the tally never exceeds what's in the chest, and the player
-        /// owes them back, so putting someone else's donation back in earns them nothing. Items put
-        /// in pay that back first; the rest are theirs, given to the base's owner (none for a
-        /// fallen base).
+        /// owes them back. Items put in pay that back first, which gives the donations back to
+        /// whoever made them, in their old place: moving someone else's donation out and in again
+        /// neither earns the mover anything nor costs the donor. The rest are the player's own,
+        /// given to the base's owner (none for a fallen base).
         /// </summary>
         internal static void Moved(EntityPlayer player, Vector3i chest, Faction owner, Dictionary<string, int> before, Dictionary<string, int> after)
         {
@@ -68,13 +69,36 @@ namespace ContestedGround
             {
                 int had = before.TryGetValue(item, out int b) ? b : 0;
                 int has = after.TryGetValue(item, out int a) ? a : 0;
-                (Vector3i, string) key = (chest, item);
-                int owed = record.Taken.TryGetValue(key, out int t) ? t : 0;
-                if (has > had && owed > 0)
+                // The oldest debts first; what nobody had given (Seq long.MaxValue) last.
+                foreach (Donation debt in record.Taken.Where(d => d.Chest == chest && d.Item == item).OrderBy(d => d.Seq).ToList())
                 {
-                    int repaid = Mathf.Min(owed, has - had);
-                    Owe(record, key, owed - repaid);
+                    if (has <= had)
+                    {
+                        break;
+                    }
+
+                    int repaid = Mathf.Min(debt.Count, has - had);
                     had += repaid;
+                    debt.Count -= repaid;
+                    if (debt.Count == 0)
+                    {
+                        record.Taken.Remove(debt);
+                    }
+
+                    if (PlayerStore.ById(debt.Owner) is PlayerRecord giver)
+                    {
+                        Donation lot = giver.Donations.FirstOrDefault(d => d.Chest == chest && d.Item == item && d.Seq == debt.Seq);
+                        if (lot != null)
+                        {
+                            lot.Count += repaid;
+                        }
+                        else
+                        {
+                            giver.Donations.Add(new Donation { Chest = chest, Faction = debt.Faction, Item = item, Count = repaid, Seq = debt.Seq });
+                        }
+                    }
+
+                    PlayerStore.Dirty = true;
                 }
 
                 if (has > had && owner != null)
@@ -107,8 +131,14 @@ namespace ContestedGround
                         }
                     }
 
-                    Owe(record, key, owed + back);
-                    Trim(Lots(chest, item), has);
+                    foreach ((PlayerRecord giver, Donation part) in Trim(Lots(chest, item), has))
+                    {
+                        Owe(record, chest, item, part.Count, PlayerStore.IdOf(giver), part.Faction, part.Seq);
+                        back -= part.Count;
+                    }
+
+                    // Past every donation: items nobody gave, which they still owe before giving more.
+                    Owe(record, chest, item, back, null, null, long.MaxValue);
                 }
             }
         }
@@ -231,9 +261,7 @@ namespace ContestedGround
 
             foreach (PlayerRecord record in PlayerStore.All)
             {
-                List<(Vector3i chest, string item)> taken = record.Taken.Keys.Where(k => k.chest == chest).ToList();
-                taken.ForEach(k => record.Taken.Remove(k));
-                if (record.Donations.RemoveAll(d => d.Chest == chest) > 0 || taken.Count > 0)
+                if (record.Donations.RemoveAll(d => d.Chest == chest) + record.Taken.RemoveAll(d => d.Chest == chest) > 0)
                 {
                     PlayerStore.Dirty = true;
                 }
@@ -246,15 +274,22 @@ namespace ContestedGround
         internal static Dictionary<string, int> Waiting(Vector3i chest) => PlayerStore.All.SelectMany(r => r.Donations).Where(d => d.Chest == chest)
             .GroupBy(d => d.Item).ToDictionary(g => g.Key, g => g.Sum(d => d.Count));
 
-        private static void Owe(PlayerRecord record, (Vector3i, string) key, int count)
+        // Notes that a player took out items they owe back: a donation of someone else's, or none.
+        private static void Owe(PlayerRecord record, Vector3i chest, string item, int count, string giver, string faction, long seq)
         {
-            if (count > 0)
+            if (count <= 0)
             {
-                record.Taken[key] = count;
+                return;
+            }
+
+            Donation debt = record.Taken.FirstOrDefault(d => d.Chest == chest && d.Item == item && d.Seq == seq && d.Owner == giver);
+            if (debt != null)
+            {
+                debt.Count += count;
             }
             else
             {
-                record.Taken.Remove(key);
+                record.Taken.Add(new Donation { Chest = chest, Faction = faction, Item = item, Count = count, Seq = seq, Owner = giver });
             }
 
             PlayerStore.Dirty = true;
@@ -277,15 +312,25 @@ namespace ContestedGround
             .OrderBy(x => x.d.Seq).ToList();
 
         // Takes donations off the newest first until the chest holds at least what's left of them.
-        private static void Trim(List<(PlayerRecord record, Donation lot)> lots, int holds)
+        // Returns what it took, by donor.
+        private static List<(PlayerRecord record, Donation part)> Trim(List<(PlayerRecord record, Donation lot)> lots, int holds)
         {
+            List<(PlayerRecord, Donation)> taken = new List<(PlayerRecord, Donation)>();
             int excess = lots.Sum(x => x.lot.Count) - holds;
             for (int i = lots.Count - 1; i >= 0 && excess > 0; i--)
             {
-                int take = Mathf.Min(excess, lots[i].lot.Count);
-                Reduce(lots[i].record, lots[i].lot, take);
+                Donation lot = lots[i].lot;
+                int take = Mathf.Min(excess, lot.Count);
+                if (take > 0)
+                {
+                    taken.Add((lots[i].record, new Donation { Chest = lot.Chest, Faction = lot.Faction, Item = lot.Item, Count = take, Seq = lot.Seq }));
+                }
+
+                Reduce(lots[i].record, lot, take);
                 excess -= take;
             }
+
+            return taken;
         }
 
         private static void Reduce(PlayerRecord record, Donation lot, int count)
