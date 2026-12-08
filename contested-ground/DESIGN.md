@@ -52,17 +52,41 @@ The plan for the whole mod and how it's built. README.md describes what players 
   chest beside its quartermaster (`SupplyChest.cs`). Repairs read the base's
   prefab on the server, turned like the placement, and restore only cells holding
   air, the prefab's block, or one it breaks down into, at hammer cost
-  (`BaseRepair.cs`). A block that would hang off others is put in only when the
-  game's placement check (`StabilityCalculator.GetBlockStabilityIfPlaced`, the same
-  walk the fall check runs after placing) says it holds and nothing at stability 0
-  is in reach to be lifted, one single-cell block per pass, and only once the
-  game's pending fall checks near the base are done. A one-cell block on the ground
-  beside a hanging one goes through the fall check's own walk instead, run over the
-  full stability placing gives it and the blocks stacked on it, since the game's
-  fall check counts its weight against the span; one over a block held at full stability that
-  isn't grounded (a flotation block) is never put in. The chest's position is saved
+  (`BaseRepair.cs`). Single-cell blocks that would hang off others, or stand on the
+  ground beside one that hangs, go in as a set in a pass of their own, only once
+  the game's pending fall checks near the base are done. The repair runs the game's
+  own stability code over the set without touching the world: the stabilities
+  placing leaves (`ChannelCalculator.BlockPlacedAt`, block by block) and the fall
+  check the game then runs from each new block
+  (`StabilityCalculator.CalcPhysicsStabilityToFall`, 20 rings). The set goes in only
+  if none of them falls or is left at stability 0. So two blocks that only hold
+  together go in together. One over a block held at full stability that isn't
+  grounded (a flotation block) is never put in. The chest's position is saved
   with the base. Only the player holding a chest open may change its contents,
   since vanilla accepts any client's tile entity update.
+- **Donations earn standing when used, per material.** Credit on deposit could be
+  farmed by taking items back out or breaking the chest and giving them again, so
+  donors are paid only when repairs consume their items (`Donations.cs`). What a
+  player puts in or takes out is measured as the change in the chest's item
+  counts across their open, each update the server accepts from them, and their
+  close. Each deposit is a lot on the player's record (chest, faction, item,
+  count, order). A repair that uses N of an item takes them from that item's lots,
+  oldest first, and credits trader value (`EconomicValue / EconomicBundleSize`)
+  with the base's owner; lots given to another faction than the one holding the
+  base when they're used are used without credit. Taking out comes off the player's own newest lots first, then
+  everyone's newest, so the lots never add up to more than the chest holds; a
+  repair trims them the same way before paying. What a player takes past their
+  own lots they owe back (`Taken`, keeping each lot's donor, faction and order):
+  their next deposits of that item, in any chest, repay it first, giving the lots
+  back to their donors in the chest the items went into, so moving someone else's
+  donation out and back in, here or at another base, neither makes it theirs nor
+  costs the donor. A broken chest drops its lots; what was taken from it earlier
+  is still owed. The cap is
+  on the direct award; allies and rivals move by their usual share.
+  Credit is kept in dukes, to the fraction, and paid as 1 standing per 250 up to
+  10 a game day per faction, through the usual standing change. The rest, and
+  what offline donors earn, waits on the record in `ContestedGround.xml` and is
+  paid on a later repair pass once allowed.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
 
@@ -108,6 +132,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Claiming fallen bases | Claims.cs | Server |
 | Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
 | Supply chests and base repairs | SupplyChest.cs, BaseRepair.cs, Config/blocks.xml, Config/loot.xml | Server; the chest refuses outsiders on their own game too |
+| Standing for supply chest donations | Donations.cs, SupplyChest.cs, PlayerStore.cs | Server |
 | Contracts | Contracts.cs | Server, markers on clients |
 | Contract window | ContractUi.cs, Config/XUi_* | Server sends offers, client picks, server re-checks the pick |
 | Base POIs, tiers, sentry posts and rounds | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |

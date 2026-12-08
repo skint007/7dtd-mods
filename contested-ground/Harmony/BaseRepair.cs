@@ -254,7 +254,7 @@ namespace ContestedGround
             List<Job> restored = new List<Job>();
             // Cells this pass puts a load-bearing block back in, so a wall can rise more than a block a pass.
             HashSet<Vector3i> filled = new HashSet<Vector3i>();
-            List<(Job job, List<Vector3i> cells, int stability)> hanging = new List<(Job, List<Vector3i>, int)>();
+            List<(Job job, int stability)> hanging = new List<(Job, int)>();
             bool settled = Settled(world, b);
 
             // Whether this pass puts any block in, rather than only healing.
@@ -267,6 +267,7 @@ namespace ContestedGround
                 foreach ((ItemClass item, int count) in cost)
                 {
                     storage.RemoveItems(new ItemValue(item.Id), count);
+                    Donations.Used(b, chest, storage, item, count);
                 }
 
                 if (job.Fix == Fix.Heal)
@@ -321,11 +322,10 @@ namespace ContestedGround
                 // on blocks all the way down to the ground can't fall itself; the rest wait for the check below.
                 if (job.Fix != Fix.Heal)
                 {
-                    // Only a block of one cell, put in for air or another one-cell block. For a bigger
-                    // one the game's placement check takes every cell as held, though placing can leave
-                    // some at 0, which the fall check then can't lean on; it leaves out the cells a
-                    // swapped-out big block takes with it; and an oversized block has a support check
-                    // of its own (MultiBlockManager).
+                    // Only a block of one cell, put in for air or another one-cell block: the check below
+                    // follows the game's code for one cell. A bigger one is placed cell by cell, a
+                    // swapped-out big block takes cells with it, and an oversized block has a support
+                    // check of its own (MultiBlockManager).
                     Block block = job.Cell.Block.Block, current = job.Current.Block;
                     bool single = cells.Count == 1 && !block.isOversized && (job.Current.isair || (!current.isMultiBlock && !current.isOversized));
                     bool grounded = cells.All(cell => cells.Contains(cell + Vector3i.down) || filled.Contains(cell + Vector3i.down) || Grounded(world, cell + Vector3i.down));
@@ -338,13 +338,12 @@ namespace ContestedGround
                         // Not over a block the game holds at full stability without it standing on the
                         // ground (one on a flotation block), nor one the game always gives full stability
                         // (a flotation block): the game then takes this block and those above it as on the
-                        // ground, and its fall check stops at them, missing support further on that the
-                        // placement check counted.
+                        // ground, though they aren't (#61).
                         int stability = single && (grounded || (!block.StabilityFull && world.GetStability(job.Pos + Vector3i.down) != 15))
                             ? StabilityIfPlaced(world, job.Pos, block) : 0;
                         if (stability > 0)
                         {
-                            hanging.Add((job, cells, stability));
+                            hanging.Add((job, stability));
                         }
 
                         continue;
@@ -359,21 +358,17 @@ namespace ContestedGround
                 Apply(job, cost);
             }
 
-            // Then one block that hangs off others (a roof, a ledge) or stands beside one, if it and
-            // everything it hangs from will hold. The game checks each new block once the whole pass is in, so it goes in a pass
-            // of its own: two that hold alone could overload a span together, and a block put under
-            // what it hangs from changes how the game's check counts the load. The best held first, so
-            // a span is rebuilt outward from what holds it.
-            if (changes.Count < max && !built)
+            // Then blocks that hang off others (a roof, a ledge) or stand beside one, if they and
+            // everything they hang from will hold. The game checks each new block once the whole pass
+            // is in, so they're judged together, in a pass of their own: two that hold alone could
+            // overload a span together, and two that each overload it alone can hold together. The best
+            // held first, so a span is rebuilt outward from what holds it.
+            if (changes.Count < max && !built && hanging.Count > 0)
             {
-                foreach ((Job job, List<Vector3i> cells, int stability) in hanging.OrderByDescending(h => h.stability))
+                List<Job> candidates = hanging.OrderByDescending(h => h.stability).Select(h => h.job).ToList();
+                foreach (Job job in Together(world, candidates, max - changes.Count, storage))
                 {
-                    List<(ItemClass item, int count)> cost = Cost(job);
-                    if (Affordable(cost) && Holds(world, job, cells, stability))
-                    {
-                        Apply(job, cost);
-                        break;
-                    }
+                    Apply(job, Cost(job));
                 }
             }
 
@@ -663,186 +658,293 @@ namespace ContestedGround
         // A block the game counts as holding others up (ChannelCalculator).
         private static bool LoadBearing(BlockValue bv) => !bv.isair && bv.Block.StabilitySupport && !bv.Block.StabilityIgnore && !bv.Block.blockMaterial.IsLiquid;
 
-        // Whether a block that hangs off others holds once put in, with everything it hangs from: what
-        // the game's fall check (StabilityCalculator.CalcPhysicsStabilityToFall) will find. The game's
-        // placement check walks the same way, but over the stabilities as they are before placing, and
-        // reads them even in air, so this first walks what it will (blocks below 15 that hold others
-        // or are above 1, 25 rings out) and gives up on what it would get wrong: air left with a
-        // stability (a big block swapped for a smaller one leaves its old value), which the fall check
-        // reads as 0, or a load-bearing block at 0 that placing lifts (ChangeStability) so that it
-        // then counts as weight.
-        private static bool Holds(World world, Job job, List<Vector3i> cells, int placed)
+        // The most of the candidates, up to the budget and what the chest holds, that go in together
+        // without the game dropping anything. First one at a time in order, each kept if the whole
+        // set so far still holds. Then, if some were left out, all of them at once, leaving out the
+        // least held one whose fall check fails until the rest hold, then the last ones until the
+        // chest can pay: blocks that only hold with each other in, such as two that each add a hold
+        // for the other, go in that way. Whichever puts in more. Never one the game skips: its
+        // stability isn't worked out in a chunk that has it stopped (a POI being reset,
+        // ChunkCluster.SetBlock), and nothing is set at the bottom or top of the world.
+        private static List<Job> Together(World world, List<Job> candidates, int budget, TEFeatureStorage storage)
         {
-            // One on the ground: the placement check takes it as a hanging block, not the full stability
-            // it and the blocks above it get.
-            if (Grounded(world, job.Pos + Vector3i.down))
+            candidates = candidates.Where(job => job.Pos.y > 0 && job.Pos.y < 255
+                && world.GetChunkFromWorldPos(job.Pos) is Chunk chunk && !chunk.StopStabilityCalculation).ToList();
+            List<Job> one = new List<Job>();
+            bool left = false;
+            foreach (Job job in candidates)
             {
-                return HoldsOnGround(world, job.Pos, job.Cell.Block);
-            }
-
-            HashSet<Vector3i> seen = new HashSet<Vector3i>(cells);
-            List<Vector3i> ring = new List<Vector3i>(cells);
-            for (int step = 0; step < 25 && ring.Count > 0; step++)
-            {
-                List<Vector3i> next = new List<Vector3i>();
-                foreach (Vector3i pos in ring)
+                List<Job> trial = new List<Job>(one) { job };
+                if (one.Count < budget && Pays(storage, trial) && Failing(world, trial).Count == 0)
                 {
-                    foreach (Vector3i dir in Vector3i.AllDirections)
-                    {
-                        Vector3i at = pos + dir;
-                        if (at.y < 0 || at.y > 255 || !seen.Add(at) || !Loaded(world, at))
-                        {
-                            continue;
-                        }
-
-                        BlockValue there = world.GetBlock(at);
-                        int stability = world.GetStability(at);
-                        if (there.isair && stability != 0)
-                        {
-                            return false;
-                        }
-
-                        if (!there.isair && stability > 0 && stability < 15 && (stability > 1 || there.Block.StabilitySupport))
-                        {
-                            next.Add(at);
-                        }
-                    }
+                    one = trial;
                 }
-
-                ring = next;
+                else
+                {
+                    left = true;
+                }
             }
 
-            Dictionary<Vector3i, int> after = new Dictionary<Vector3i, int> { [job.Pos] = placed };
-            Lift(world, after, job.Pos, job.Cell.Block);
-            if (after.Keys.Any(p => p != job.Pos && world.GetStability(p) == 0 && LoadBearing(RealBlock(world, p))))
+            if (!left || one.Count >= budget)
             {
-                return false;
+                return one;
             }
 
-            try
+            // A few at most: every round runs the game's checks over the whole set.
+            List<Job> all = candidates.Take(16).ToList();
+            while (all.Count > 0)
             {
-                return StabilityCalculator.GetBlockStabilityIfPlaced(job.Pos, job.Cell.Block) > 0f;
+                HashSet<Vector3i> failing = Failing(world, all);
+                if (failing.Count > 0)
+                {
+                    // The least held of them: the others may hold once it's out.
+                    all.RemoveAt(all.FindLastIndex(job => failing.Contains(job.Pos)));
+                }
+                else if (all.Count > budget || !Pays(storage, all))
+                {
+                    all.RemoveAt(all.Count - 1);
+                }
+                else
+                {
+                    break;
+                }
             }
-            catch (System.Exception e)
-            {
-                // It reads past the top of the world for blocks near it. What it had marked as placed
-                // would stay and skew its next answer.
-                StabilityCalculator.posPlaced.Clear();
-                Debug.LogWarning($"[ContestedGround] Couldn't check whether a block at {job.Pos} would hold, so it isn't put back: {e.Message}");
-                return false;
-            }
+
+            return all.Count > one.Count ? all : one;
         }
 
-        // The game's fall check (StabilityCalculator.CalcPhysicsStabilityToFall) from a block put in on
-        // the ground, run over what placing leaves (ChannelCalculator.BlockPlacedAt): the block, if it
-        // bears load, and the load-bearing blocks stacked on it at full stability, so the check stops
-        // at them, and the first block that bears no load at 1; from those at full stability, each
-        // block out is lifted to at least one less (ChangeStability), so one at 0 nearby may count as
-        // weight. Ring by ring out to 20, the weight of the blocks it walks must not outgrow the hold
-        // of those at full stability plus this ring's hold on the next (a block resting on one below
-        // makes it 100000 plus what follows). Its "shuffled" directions are in a fixed order, the
-        // same as AllDirections, and the block that reaches a neighbour first sets that hold.
-        private static bool HoldsOnGround(World world, Vector3i pos, BlockValue placed)
+        // Whether the chest holds what all these repairs cost together.
+        private static bool Pays(TEFeatureStorage storage, List<Job> jobs)
         {
-            Dictionary<Vector3i, int> after = new Dictionary<Vector3i, int>();
-            for (Vector3i up = pos; up.y < 256; up.y++)
+            Dictionary<ItemClass, int> total = new Dictionary<ItemClass, int>();
+            foreach (Job job in jobs)
             {
-                BlockValue bv = up == pos ? placed : world.GetBlock(up);
-                if (bv.isair || bv.Block.blockMaterial.IsLiquid || bv.Block.StabilityIgnore)
-                {
-                    break;
-                }
-
-                after[up] = bv.Block.StabilitySupport ? 15 : 1;
-                if (!bv.Block.StabilitySupport)
-                {
-                    break;
-                }
-            }
-
-            Lift(world, after, pos, placed);
-            BlockValue At(Vector3i p) => p == pos ? placed : RealBlock(world, p);
-            int Stability(Vector3i p) => At(p).isair ? 0 : after.TryGetValue(p, out int s) ? s : world.GetStability(p);
-
-            int Glue(BlockValue a, BlockValue b) => Mathf.Min(a.Block.blockMaterial.StabilityGlue, b.Block.blockMaterial.StabilityGlue);
-            HashSet<Vector3i> seen = new HashSet<Vector3i> { pos };
-            List<Vector3i> ring = new List<Vector3i> { pos };
-            int weight = 0, held = 0;
-            for (int step = 0; step < 20 && ring.Count > 0; step++)
-            {
-                List<Vector3i> next = new List<Vector3i>();
-                int ringHeld = held;
-                foreach (Vector3i p in ring)
-                {
-                    BlockValue bv = At(p);
-                    weight += bv.Block.blockMaterial.Mass.Value;
-                    foreach (Vector3i dir in Vector3i.AllDirections)
-                    {
-                        Vector3i at = p + dir;
-                        if (at.y < 0 || at.y > 255)
-                        {
-                            continue;
-                        }
-
-                        BlockValue other = At(at);
-                        int stability = Stability(at);
-                        bool full = stability == 15;
-                        if (full || (((stability > 0 && other.Block.StabilitySupport) || stability > 1) && seen.Add(at)))
-                        {
-                            if (full)
-                            {
-                                held += Glue(bv, other);
-                            }
-                            else
-                            {
-                                next.Add(at);
-                            }
-
-                            // Resting on a block below sets the ring's hold to 100000, as if holding everything.
-                            ringHeld = dir.y == -1 ? 100000 : ringHeld + Glue(bv, other);
-                        }
-                    }
-                }
-
-                if (weight > ringHeld)
+                List<(ItemClass item, int count)> cost = Cost(job);
+                if (cost == null)
                 {
                     return false;
                 }
 
-                ring = next;
+                foreach ((ItemClass item, int count) in cost)
+                {
+                    total[item] = (total.TryGetValue(item, out int sum) ? sum : 0) + count;
+                }
             }
 
-            return true;
+            return total.All(t => storage.CountItem(t.Key) >= t.Value);
+        }
+
+        // The blocks of a set, put in one pass in this order, that the game would drop or leave
+        // wrong: one its fall check after placing finds too heavy for what holds it (that drops it,
+        // maybe with others), one placing leaves at 0 (it drops the next time a neighbour changes),
+        // or one beside air that still keeps a stability from an old block (a big block swapped for
+        // a smaller one leaves it): placing reads that, though the fall check takes air as 0. Only
+        // for blocks of one cell.
+        private static HashSet<Vector3i> Failing(World world, List<Job> set)
+        {
+            Placing placing = new Placing(world);
+            foreach (Job job in set)
+            {
+                placing.Place(job.Pos, job.Cell.Block);
+            }
+
+            HashSet<Vector3i> failing = new HashSet<Vector3i>();
+            foreach (Job job in set)
+            {
+                if (placing.Stability(job.Pos) == 0 || Vector3i.AllDirections.Any(dir => placing.Stale(job.Pos + dir)) || placing.Falls(job.Pos))
+                {
+                    failing.Add(job.Pos);
+                }
+            }
+
+            return failing;
+        }
+
+        /// <summary>
+        /// The game's stability code run over blocks put in one pass, without changing the world:
+        /// the stabilities placing them leaves (ChannelCalculator.BlockPlacedAt, block by block in the
+        /// pass's order) and the fall check the game then runs from each
+        /// (StabilityCalculator.CalcPhysicsStabilityToFall, 20 rings). Reads blocks and stabilities
+        /// where the game does: World.GetBlock, which gives a filler block for a POI's culled
+        /// insides, or Chunk.GetBlockNoDamage, and raw stabilities, which air can keep.
+        /// </summary>
+        private sealed class Placing
+        {
+            private readonly World world;
+            private readonly Dictionary<Vector3i, BlockValue> blocks = new Dictionary<Vector3i, BlockValue>();
+            private readonly Dictionary<Vector3i, int> stability = new Dictionary<Vector3i, int>();
+
+            internal Placing(World world)
+            {
+                this.world = world;
+            }
+
+            // As Chunk.GetBlockNoDamage reads it; air where no chunk is loaded.
+            private BlockValue Block(Vector3i p) => blocks.TryGetValue(p, out BlockValue bv) ? bv : RealBlock(world, p);
+
+            // As World.GetBlock reads it.
+            private BlockValue WorldBlock(Vector3i p) => blocks.TryGetValue(p, out BlockValue bv) ? bv : p.y >= 0 && p.y < 256 ? world.GetBlock(p) : BlockValue.Air;
+
+            internal int Stability(Vector3i p) => stability.TryGetValue(p, out int s) ? s : p.y >= 0 && p.y < 256 ? world.GetStability(p) : 0;
+
+            // Air, not put in by this pass, that keeps a stability.
+            internal bool Stale(Vector3i p) => !blocks.ContainsKey(p) && Block(p).isair && Stability(p) != 0;
+
+            private static bool Ignored(BlockValue bv) => bv.isair || bv.Block.blockMaterial.IsLiquid || bv.Block.StabilityIgnore;
+
+            // ChannelCalculator.BlockPlacedAt. On a block at full stability (or as a block the game
+            // always gives it, a flotation block): this block and the load-bearing ones stacked on
+            // it get full stability, the first that bears no load 1. Otherwise it gets its best
+            // load-bearing neighbour's, one less unless that equals the stability below, at most 1
+            // if it bears no load. Then from each, every block out is raised to at least one less.
+            internal void Place(Vector3i pos, BlockValue bv)
+            {
+                blocks[pos] = bv;
+                if (bv.Block.StabilityFull || Stability(pos + Vector3i.down) == 15)
+                {
+                    List<Vector3i> stack = new List<Vector3i>();
+                    for (Vector3i p = pos; p.y < 256; p.y++)
+                    {
+                        BlockValue there = WorldBlock(p);
+                        if (Ignored(there))
+                        {
+                            break;
+                        }
+
+                        if (!there.Block.StabilitySupport)
+                        {
+                            stability[p] = 1;
+                            break;
+                        }
+
+                        stability[p] = 15;
+                        stack.Add(p);
+                    }
+
+                    for (int i = stack.Count - 1; i >= 0; i--)
+                    {
+                        Raise(stack[i], 15);
+                    }
+
+                    return;
+                }
+
+                int best = 0, below = 0;
+                foreach (Vector3i dir in Vector3i.AllDirections)
+                {
+                    int s = Stability(pos + dir);
+                    if (dir.y == -1)
+                    {
+                        below = s;
+                    }
+
+                    if (s > best && WorldBlock(pos + dir).Block.StabilitySupport)
+                    {
+                        best = s;
+                    }
+                }
+
+                int stab = best == below ? best : best - 1;
+                if (!Ignored(bv))
+                {
+                    if (stab > 1 && !bv.Block.StabilitySupport)
+                    {
+                        stab = 1;
+                    }
+
+                    stability[pos] = Mathf.Max(stab, 0);
+                    Raise(pos, stab);
+                }
+            }
+
+            // ChannelCalculator.ChangeStability: each block next to one at this stability, below one
+            // less, is raised to one less (at most 1 if it bears no load), and on from there.
+            private void Raise(Vector3i pos, int stab)
+            {
+                foreach (Vector3i dir in Vector3i.AllDirections)
+                {
+                    Vector3i at = pos + dir;
+                    BlockValue there = Block(at);
+                    if (Ignored(there))
+                    {
+                        continue;
+                    }
+
+                    int s = stab - 1;
+                    if (Stability(at) >= s)
+                    {
+                        continue;
+                    }
+
+                    if (!there.Block.StabilitySupport && s > 1)
+                    {
+                        s = 1;
+                    }
+
+                    stability[at] = s;
+                    Raise(at, s);
+                }
+            }
+
+            // StabilityCalculator.CalcPhysicsStabilityToFall from a block put in. Ring by ring out to
+            // 20, the weight of the blocks it walks (those below full stability that bear load, or
+            // above 1) must not outgrow the hold of those at full stability met so far plus this
+            // ring's hold on the blocks it walks next; resting on one below makes that 100000 plus
+            // what follows. The block that reaches a neighbour first sets that hold, in the game's
+            // order (its "shuffled" directions are never shuffled).
+            internal bool Falls(Vector3i start)
+            {
+                HashSet<Vector3i> walked = new HashSet<Vector3i> { start };
+                List<Vector3i> ring = new List<Vector3i> { start };
+                int weight = 0, held = 0;
+                for (int step = 0; step < 20; step++)
+                {
+                    int ringHeld = held;
+                    List<Vector3i> next = new List<Vector3i>();
+                    foreach (Vector3i p in ring)
+                    {
+                        BlockValue bv = Block(p);
+                        weight += bv.Block.blockMaterial.Mass.Value;
+                        foreach (Vector3i dir in Vector3i.AllDirectionsShuffled)
+                        {
+                            Vector3i at = p + dir;
+                            BlockValue other = Block(at);
+                            int s = other.isair ? 0 : Stability(at);
+                            if (s == 15)
+                            {
+                                int force = bv.GetForceToOtherBlock(other);
+                                ringHeld = dir.y == -1 ? 100000 : ringHeld + force;
+                                held += force;
+                            }
+                            else if (((s > 0 && other.Block.StabilitySupport) || s > 1) && walked.Add(at))
+                            {
+                                next.Add(at);
+                                ringHeld = dir.y == -1 ? 100000 : ringHeld + bv.GetForceToOtherBlock(other);
+                            }
+                        }
+                    }
+
+                    if (weight > ringHeld)
+                    {
+                        return true;
+                    }
+
+                    if (next.Count == 0)
+                    {
+                        break;
+                    }
+
+                    ring = next;
+                }
+
+                return false;
+            }
         }
 
         // The block the game's stability code reads (Chunk.GetBlockNoDamage): World.GetBlock gives a
         // filler block for a POI's culled insides.
         private static BlockValue RealBlock(World world, Vector3i p) => p.y >= 0 && p.y < 256 && world.GetChunkFromWorldPos(p) is Chunk c
             ? c.GetBlockNoDamage(World.toBlockXZ(p.x), p.y, World.toBlockXZ(p.z)) : BlockValue.Air;
-
-        // The stabilities placing leaves (ChannelCalculator.ChangeStability): from each block in
-        // after, every block out is raised to at least one less, one that bears no load to at most 1.
-        // Adds the raised blocks to after.
-        private static void Lift(World world, Dictionary<Vector3i, int> after, Vector3i pos, BlockValue placed)
-        {
-            Queue<Vector3i> lift = new Queue<Vector3i>(after.Keys);
-            while (lift.Count > 0)
-            {
-                Vector3i p = lift.Dequeue();
-                int stab = after[p] - 1;
-                foreach (Vector3i dir in Vector3i.AllDirections)
-                {
-                    Vector3i at = p + dir;
-                    BlockValue other = at == pos ? placed : RealBlock(world, at);
-                    if (stab > 0 && !other.isair && !other.Block.blockMaterial.IsLiquid && !other.Block.StabilityIgnore
-                        && (after.TryGetValue(at, out int s) ? s : world.GetStability(at)) < stab)
-                    {
-                        after[at] = other.Block.StabilitySupport ? stab : 1;
-                        lift.Enqueue(at);
-                    }
-                }
-            }
-        }
 
         // A block the game's fall check walks through, or one at 0 that placing would lift so that it
         // then does, next to this cell: one hanging off others (StabilityCalculator.CalcPhysicsStabilityToFall).
