@@ -184,9 +184,10 @@ Each base has a strength from 0 to 100.
   roof, a ceiling, a ledge) only when the game's own stability check says it, and
   the span it hangs from, will hold. So does a block on the ground right beside a
   hanging one, such as the free end of a span, since the game counts its weight
-  against the span. These go back one per pass, the best supported first, so a span
-  is rebuilt outward from what holds it; a span already carrying all it can stays
-  short. A hanging block bigger than one cell, such as a ceiling light, or one
+  against the span. These are checked together, as the game will check them once
+  they're all in, so two that only hold with each other go back in the same pass.
+  The best supported go first, so a span is rebuilt outward from what holds it; a
+  span already carrying all it can stays short. A hanging block bigger than one cell, such as a ceiling light, or one
   resting on a block the game treats as grounded when it isn't, such as a flotation
   block, is only healed. Terrain the
   fort is built on, such as asphalt, is filled back in. The chest can be broken,
