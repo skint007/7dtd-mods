@@ -266,6 +266,6 @@
 
   <!-- The map's trader line counts down to the next opening or closing. Traders here have no
        hours (Config/traders.xml), so it would read "Closes at: 00:00" all day. -->
-  <set xpath="/windows/window[@name='mapArea']//label[@name='traderLabel']/@text">Traders: [DECEA3]Open all day[-]</set>
+  <set xpath="/windows/window[@name='mapArea']//label[@name='traderLabel']/@text">Traders: [DECEA3]Open all day, closed blood moon nights[-]</set>
   <setattribute xpath="/windows/window[@name='mapArea']//label[@name='traderLabel']" name="text_key">cgMapTradersOpen</setattribute>
 </configs>
