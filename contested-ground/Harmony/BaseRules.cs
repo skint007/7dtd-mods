@@ -446,7 +446,8 @@ namespace ContestedGround
                             why = change.bChangeBlockValue ? Refusal(player, pos, current, change.blockValue) : null;
                             if (why == null && Solidifies(change, pos, current, density))
                             {
-                                why = NoBuilding;
+                                // No message: placing a block next to a compound can snap terrain in it.
+                                why = string.Empty;
                             }
                         }
 
@@ -523,7 +524,8 @@ namespace ContestedGround
             BlockValue next = change.bChangeBlockValue ? change.blockValue : current;
             if (next.type != current.type)
             {
-                return !Downgrades(current, next);
+                // Vanilla sends a downgrade with no density, or the new block's own.
+                return !Downgrades(current, next) || (change.bChangeDensity && change.density < next.Block.Density);
             }
 
             // Refusal decides who may repair.
