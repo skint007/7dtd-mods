@@ -52,9 +52,17 @@ The plan for the whole mod and how it's built. README.md describes what players 
   chest beside its quartermaster (`SupplyChest.cs`). Repairs read the base's
   prefab on the server, turned like the placement, and restore only cells holding
   air, the prefab's block, or one it breaks down into, at hammer cost
-  (`BaseRepair.cs`). The chest's position is saved with the base. Only the player
-  holding a chest open may change its contents, since vanilla accepts any
-  client's tile entity update.
+  (`BaseRepair.cs`). A block that would hang off others is put in only when the
+  game's placement check (`StabilityCalculator.GetBlockStabilityIfPlaced`, the same
+  walk the fall check runs after placing) says it holds and nothing at stability 0
+  is in reach to be lifted, one single-cell block per pass, and only once the
+  game's pending fall checks near the base are done. A one-cell block on the ground
+  beside a hanging one goes through the fall check's own walk instead, run over the
+  full stability placing gives it and the blocks stacked on it, since the game's
+  fall check counts its weight against the span; one over a block held at full stability that
+  isn't grounded (a flotation block) is never put in. The chest's position is saved
+  with the base. Only the player holding a chest open may change its contents,
+  since vanilla accepts any client's tile entity update.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
 
