@@ -336,10 +336,12 @@ namespace ContestedGround
                     if (!grounded || (single && TouchesHanging(world, job.Pos)))
                     {
                         // Not over a block the game holds at full stability without it standing on the
-                        // ground (one on a flotation block): the game then takes this block and those
-                        // above it as on the ground too, and its fall check stops at them, missing support
-                        // further on that the placement check counted.
-                        int stability = single && (grounded || world.GetStability(job.Pos + Vector3i.down) != 15) ? StabilityIfPlaced(world, job.Pos, block) : 0;
+                        // ground (one on a flotation block), nor one the game always gives full stability
+                        // (a flotation block): the game then takes this block and those above it as on the
+                        // ground, and its fall check stops at them, missing support further on that the
+                        // placement check counted.
+                        int stability = single && (grounded || (!block.StabilityFull && world.GetStability(job.Pos + Vector3i.down) != 15))
+                            ? StabilityIfPlaced(world, job.Pos, block) : 0;
                         if (stability > 0)
                         {
                             hanging.Add((job, cells, stability));
@@ -724,18 +726,18 @@ namespace ContestedGround
         }
 
         // The game's fall check (StabilityCalculator.CalcPhysicsStabilityToFall) from a block put in on
-        // the ground, run over what placing leaves (ChannelCalculator.BlockPlacedAt): the block and the
-        // load-bearing blocks stacked on it at full stability, so the check stops at them, and a block
-        // on top that bears no load at 1. Ring by ring out to 20, the weight of the blocks it walks
+        // the ground, run over what placing leaves (ChannelCalculator.BlockPlacedAt): the block, if it
+        // bears load, and the load-bearing blocks stacked on it at full stability, so the check stops
+        // at them, and the first block that bears no load at 1. Ring by ring out to 20, the weight of the blocks it walks
         // must not outgrow the hold of those at full stability plus this ring's hold on the next,
         // unless a block rests on one below. The game walks in a shuffled order, and the block that
         // reaches a neighbour first sets that hold, so the weakest is taken.
         private static bool HoldsOnGround(World world, Vector3i pos, BlockValue placed)
         {
-            Dictionary<Vector3i, int> after = new Dictionary<Vector3i, int> { [pos] = 15 };
-            for (Vector3i up = pos + Vector3i.up; up.y < 256; up.y++)
+            Dictionary<Vector3i, int> after = new Dictionary<Vector3i, int>();
+            for (Vector3i up = pos; up.y < 256; up.y++)
             {
-                BlockValue bv = world.GetBlock(up);
+                BlockValue bv = up == pos ? placed : world.GetBlock(up);
                 if (bv.isair || bv.Block.blockMaterial.IsLiquid || bv.Block.StabilityIgnore)
                 {
                     break;
