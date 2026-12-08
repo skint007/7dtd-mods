@@ -100,7 +100,8 @@ namespace ContestedGround
             bool newType = next.type != current.type;
             bool claim = block.IndexName == "lpblock";
             // A land claim protects the blocks around it, so its area may not reach a compound either.
-            float margin = newType && claim ? GameStats.GetInt(EnumGameStats.LandClaimSize) / 2f : 0f;
+            // Vanilla's area reaches (size - 1) / 2 cells each side.
+            float margin = newType && claim ? (GameStats.GetInt(EnumGameStats.LandClaimSize) - 1) / 2 : 0f;
             if (!Covers(pos, next, margin, out Faction owner) && !Covers(pos, current, 0f, out owner))
             {
                 return null;
