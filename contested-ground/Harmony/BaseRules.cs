@@ -393,101 +393,90 @@ namespace ContestedGround
             }
         }
 
-        // Block changes a remote client sends: drops the ones it may not make before the server
-        // applies or forwards them, and afterwards puts the client's copy of those blocks back.
-        // Vanilla applies a batch in order, so each change is checked against the ones before it.
+        // Block changes a remote client sends. Vanilla applies a batch in order, and a change can
+        // clear or fill other cells (the rest of a big block), so this applies the changes one at a
+        // time, each checked against the world as the ones before it left it. Then it forwards the
+        // ones it applied and puts the client's copy of the others back.
         [HarmonyPatch(typeof(NetPackageSetBlock), nameof(NetPackageSetBlock.ProcessPackage))]
         private static class FromClient
         {
-            private static void Prefix(NetPackageSetBlock __instance, World _world, out (ClientInfo sender, List<Vector3i> cells) __state)
+            private static bool Prefix(NetPackageSetBlock __instance, World _world, GameManager _callbacks)
             {
-                __state = default;
                 ClientInfo sender = __instance.Sender;
-                if (_world == null || sender == null || !FactionServer.Running)
+                if (_world?.ChunkCache == null || sender == null || __instance.blockChanges == null || !FactionServer.Running)
                 {
-                    return;
+                    return true;
+                }
+
+                if (!__instance.ValidUserIdForSender(__instance.persistentPlayerId) || !__instance.ValidEntityIdForSender(__instance.localPlayerThatChanged))
+                {
+                    return false;
                 }
 
                 EntityPlayer player = _world.GetEntity(sender.entityId) as EntityPlayer;
-                List<Vector3i> refused = null;
+                var applied = new List<BlockChangeInfo>();
+                var refused = new HashSet<Vector3i>();
                 string refusal = null;
-                // What the earlier changes in the batch leave in each cell.
-                var batch = new Dictionary<Vector3i, (BlockValue value, sbyte density)>();
-                __instance.blockChanges?.RemoveAll(change =>
+                foreach (BlockChangeInfo change in __instance.blockChanges)
                 {
-                    if (!change.blockValueRef.TryGetBlockPos(out Vector3i pos))
+                    string why = null;
+                    if (change.blockValueRef.TryGetBlockPos(out Vector3i pos))
                     {
-                        return false;
-                    }
+                        BlockValue current = _world.GetBlock(pos);
+                        if ((change.bChangeBlockValue && change.blockValue.Block == null) || (change.bChangeDamage && current.type != change.blockValue.type))
+                        {
+                            // Vanilla skips (or throws on) these anyway.
+                            continue;
+                        }
 
-                    (BlockValue current, sbyte density) = batch.TryGetValue(pos, out var cell) ? cell : (_world.GetBlock(pos), _world.GetDensity(pos));
-                    if ((change.bChangeBlockValue && change.blockValue.Block == null) || (change.bChangeDamage && current.type != change.blockValue.type))
-                    {
-                        // Vanilla skips an unknown block and a damage update for a block that's no longer
-                        // there, so dropping them changes nothing and keeps the batch's copy right.
-                        return true;
-                    }
+                        sbyte density = _world.GetDensity(pos);
+                        if (change.bChangeBlockValue && !change.bChangeDensity && density >= 0 && change.blockValue.type == current.type
+                            && change.blockValue.damage > current.damage && change.blockValue.Block.shape.IsTerrain())
+                        {
+                            // Vanilla fills the cell of a hit terrain block with air density. Keep its
+                            // density, so hits can't fill a compound back in.
+                            change.bChangeDensity = true;
+                            change.density = density;
+                        }
 
-                    string why = change.bChangeBlockValue ? Refusal(player, pos, current, change.blockValue) : null;
-                    if (why == null && Solidifies(change, pos, current, density))
-                    {
-                        why = NoBuilding;
+                        why = change.bChangeBlockValue ? Refusal(player, pos, current, change.blockValue) : null;
+                        if (why == null && Solidifies(change, pos, current, density))
+                        {
+                            why = NoBuilding;
+                        }
                     }
 
                     if (why == null)
                     {
-                        BlockValue next = change.bChangeBlockValue ? change.blockValue : current;
-                        if (next.type != current.type && current.Block?.isMultiBlock == true)
-                        {
-                            // Vanilla clears every cell of a big block when any of them changes type.
-                            Vector3i parent = current.ischild ? current.Block.multiBlockPos.GetParentPos(pos, current) : pos;
-                            BlockValue whole = batch.TryGetValue(parent, out var p) ? p.value : _world.GetBlock(parent);
-                            if (whole.type == current.type && !whole.ischild)
-                            {
-                                for (int i = 0; i < whole.Block.multiBlockPos.Length; i++)
-                                {
-                                    Vector3i at = parent + whole.Block.multiBlockPos.Get(i, whole.type, whole.rotation);
-                                    (BlockValue value, sbyte d) = batch.TryGetValue(at, out var c) ? c : (_world.GetBlock(at), _world.GetDensity(at));
-                                    if (value.type == whole.type)
-                                    {
-                                        batch[at] = (BlockValue.Air, at == parent ? d : MarchingCubes.DensityAir);
-                                    }
-                                }
-                            }
-                        }
-
-                        batch[pos] = (next, DensityAfter(change, density));
-                        return false;
+                        _callbacks.ChangeBlocks(__instance.persistentPlayerId, new List<BlockChangeInfo> { change });
+                        applied.Add(change);
+                        continue;
                     }
 
                     // A repair refusal can also be a stale damage update racing another hit, so only
                     // building refusals get a message.
                     refusal = why == NoBuilding ? why : refusal;
-                    (refused ??= new List<Vector3i>()).Add(pos);
-                    return true;
-                });
-
-                __state = (sender, refused);
-                if (player != null && refusal != null)
-                {
-                    Standing.Notify(player, refusal);
-                }
-            }
-
-            private static void Postfix(World _world, (ClientInfo sender, List<Vector3i> cells) __state)
-            {
-                if (__state.cells == null)
-                {
-                    return;
+                    refused.Add(pos);
                 }
 
-                var undo = new List<BlockChangeInfo>();
-                foreach (Vector3i pos in new HashSet<Vector3i>(__state.cells))
+                __instance.blockChanges = applied;
+                _callbacks.SetBlocksOnClients(__instance.localPlayerThatChanged, __instance);
+                if (refused.Count > 0)
                 {
-                    undo.Add(new BlockChangeInfo(pos, _world.GetBlock(pos), _world.GetDensity(pos)));
+                    var undo = new List<BlockChangeInfo>();
+                    foreach (Vector3i pos in refused)
+                    {
+                        undo.Add(new BlockChangeInfo(pos, _world.GetBlock(pos), _world.GetDensity(pos)));
+                    }
+
+                    sender.SendPackage(NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, undo, -1));
+                    if (player != null && refusal != null)
+                    {
+                        Standing.Notify(player, refusal);
+                    }
                 }
 
-                __state.sender.SendPackage(NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, undo, -1));
+                return false;
             }
         }
 
@@ -524,12 +513,6 @@ namespace ContestedGround
             if (next.type != current.type)
             {
                 return !Downgrades(current, next);
-            }
-
-            // A hit on terrain carries no density when the cell has air density, and vanilla fills it.
-            if (!change.bChangeDensity && next.damage > current.damage)
-            {
-                return false;
             }
 
             // Refusal decides who may repair.
