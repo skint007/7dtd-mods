@@ -801,15 +801,27 @@ public class EAICgShoot : EAIBase
 /// Paths only exist on the 76 x 76 grids the game keeps around players and on areas AI asks for,
 /// and an ask lasts 4 seconds. A walk away from players asks for an area on the way every 2
 /// seconds, as vanilla's scouts do. A path only reaches the edge of the grid it was found on,
-/// so a long walk also needs a fresh path as the area moves along with the NPC.
+/// so a long walk also needs a fresh path as the area moves along with the NPC. Asks are timed
+/// on the game clock: AI far from players updates less often, and an ask still lapses in 4 s.
 /// </summary>
 internal static class NpcPaths
 {
     // The area asked for is centred 13 m ahead of the NPC and reaches about 29 m ahead.
     internal const int Area = 32;
     internal const float AskEvery = 2f;
+    // A path only ends on a node within 100 m of the point asked for, in the start's own grid: a
+    // spot farther from that grid gets no path at all, not one partway. Aim no farther than this.
+    private const float Reach = 60f;
 
     internal static void Ask(EntityAlive npc, Vector3 to) => AstarManager.Instance?.AddLocationLine(npc.position, to, Area);
+
+    // Where to path to on the way to a spot: the spot, or a point Reach m toward it.
+    internal static Vector3 Aim(EntityAlive npc, Vector3 to)
+    {
+        Vector3 way = to - npc.position;
+        way.y = 0f;
+        return way.sqrMagnitude <= Reach * Reach ? to : npc.position + way.normalized * Reach;
+    }
 }
 
 /// <summary>
@@ -823,6 +835,7 @@ public class EAICgChase : EAIBase
 {
     private EntityAlive target;
     private int repathTicks;
+    private float nextAsk;
 
     public override void Init(EntityAlive _theEntity)
     {
@@ -845,8 +858,8 @@ public class EAICgChase : EAIBase
         NpcDebug.Log(theEntity, $"chases {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away");
     }
 
-    // A fresh path every 1.5 seconds as the target moves, sooner if the last one ran out. Each
-    // asks for a pathing area on the way, for a target away from players (see NpcPaths).
+    // A fresh path every 1.5 seconds as the target moves, sooner if the last one ran out, with a
+    // pathing area asked for on the way, for a target away from players (see NpcPaths).
     public override void Update()
     {
         if (theEntity.navigator.noPathAndNotPlanningOne())
@@ -854,11 +867,16 @@ public class EAICgChase : EAIBase
             repathTicks = Mathf.Min(repathTicks, 5);
         }
 
+        if (Time.time >= nextAsk)
+        {
+            nextAsk = Time.time + NpcPaths.AskEvery;
+            NpcPaths.Ask(theEntity, target.position);
+        }
+
         if (--repathTicks <= 0)
         {
             repathTicks = 30;
-            NpcPaths.Ask(theEntity, target.position);
-            theEntity.FindPath(target.position, theEntity.GetMoveSpeedAggro(), false, this);
+            theEntity.FindPath(NpcPaths.Aim(theEntity, target.position), theEntity.GetMoveSpeedAggro(), false, this);
         }
     }
 
@@ -894,6 +912,7 @@ public class EAICgPatrol : EAIBase
     private float restUntil;
     private float speed;
     private float pathAt;
+    private Vector3 pathFrom;
     private float nextAsk;
     private int retries;
 
@@ -959,16 +978,18 @@ public class EAICgPatrol : EAIBase
     public override void Update()
     {
         time += 0.05f;
-        if (time >= nextAsk)
+        if (Time.time >= nextAsk)
         {
-            nextAsk = time + NpcPaths.AskEvery;
+            nextAsk = Time.time + NpcPaths.AskEvery;
             NpcPaths.Ask(theEntity, destination);
         }
 
         bool noPath = theEntity.navigator.noPathAndNotPlanningOne();
         if (noPath && time - pathAt >= PathGrace && !There() && retries < MaxRetries)
         {
-            retries++;
+            // Out of path at a grid's edge after some way: path on. Out of path where the last
+            // one started: that's a try.
+            retries = (theEntity.position - pathFrom).sqrMagnitude > 2f * 2f ? 0 : retries + 1;
             Path();
         }
         else if (!noPath && time - pathAt >= RepathEvery && Left() > Far * Far && !GamePath.PathFinderThread.Instance.IsCalculatingPath(theEntity.entityId))
@@ -981,6 +1002,9 @@ public class EAICgPatrol : EAIBase
     {
         string why = !Idle() ? "interrupted" : time >= limit ? "took too long" : theEntity.moveHelper.BlockedTime > 1f ? "blocked" : There() ? "arrived" : "no path";
         NpcDebug.Log(theEntity, $"stops walking after {time:0.0}s, {Vector3.Distance(theEntity.position, destination):0} m short: {why}");
+        // Also drop a path still being worked out: it would otherwise arrive mid-fight and walk
+        // the NPC off.
+        GamePath.PathFinderThread.Instance.RemovePathsFor(theEntity.entityId);
         theEntity.moveHelper.Stop();
         // A short pause after heading back or rushing (also so an unreachable post doesn't ask for
         // a path every half second), a longer look around after a stroll.
@@ -991,9 +1015,10 @@ public class EAICgPatrol : EAIBase
     private void Path()
     {
         pathAt = time;
-        nextAsk = time + NpcPaths.AskEvery;
+        pathFrom = theEntity.position;
+        nextAsk = Time.time + NpcPaths.AskEvery;
         NpcPaths.Ask(theEntity, destination);
-        theEntity.FindPath(destination, speed, false, this);
+        theEntity.FindPath(NpcPaths.Aim(theEntity, destination), speed, false, this);
     }
 
     // No path, and a fresh one either isn't needed or won't come.
@@ -1005,7 +1030,8 @@ public class EAICgPatrol : EAIBase
         return to.x * to.x + to.z * to.z;
     }
 
-    private bool There() => Left() <= ArriveRange * ArriveRange;
+    // On the spot's floor too: not on a roof or walkway right above it.
+    private bool There() => Left() <= ArriveRange * ArriveRange && Mathf.Abs(destination.y - theEntity.position.y) < 1.5f;
 
     private bool Idle()
     {
