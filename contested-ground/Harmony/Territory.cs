@@ -21,6 +21,8 @@ namespace ContestedGround
         internal int GroundY;
         internal Faction Owner;
         internal float Strength;
+        // Where the server put the base's supply chest (SupplyChest.cs), once it has.
+        internal Vector3i? Chest;
 
         // Set by the server each update: true while a player is close enough to see the base,
         // so its fights happen live instead of as numbers.

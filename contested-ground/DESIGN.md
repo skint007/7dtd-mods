@@ -48,6 +48,13 @@ The plan for the whole mod and how it's built. README.md describes what players 
   upgrade, pick up, or claim land there. Its faction and their friends can repair
   it (`BaseRules.cs`). The server checks the block changes clients send, since
   vanilla trusts them.
+- **Supply chests put forts back as built.** Each owned base gets a server-placed
+  chest beside its quartermaster (`SupplyChest.cs`). Repairs read the base's
+  prefab on the server, turned like the placement, and restore only cells holding
+  air, the prefab's block, or one it breaks down into, at hammer cost
+  (`BaseRepair.cs`). The chest's position is saved with the base. Only the player
+  holding a chest open may change its contents, since vanilla accepts any
+  client's tile entity update.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
 
@@ -92,6 +99,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Kills to standing and strength | KillRewards.cs | Server |
 | Claiming fallen bases | Claims.cs | Server |
 | Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
+| Supply chests and base repairs | SupplyChest.cs, BaseRepair.cs, Config/blocks.xml, Config/loot.xml | Server; the chest refuses outsiders on their own game too |
 | Contracts | Contracts.cs | Server, markers on clients |
 | Contract window | ContractUi.cs, Config/XUi_* | Server sends offers, client picks, server re-checks the pick |
 | Base POIs, tiers, sentry posts and rounds | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |

@@ -1,0 +1,32 @@
+<configs>
+  <append xpath="/blocks">
+    <!-- A base's supply chest (SupplyChest.cs). Only the server places it, beside the
+         quartermaster. Members and friends of the owner stock it with building materials, and
+         the base uses them to repair itself. An iron crate without the lock or sign, sturdy
+         enough to take a raid. Destroying it drops what's inside, but no scrap:
+         the server puts a new one back for free. -->
+    <block name="cgSupplyChest">
+      <property name="Class" value="ContestedGround.CgSupplyChest, ContestedGround"/>
+      <property name="CreativeMode" value="None"/>
+      <property class="CompositeFeatures">
+        <property class="TEFeatureStorage">
+          <property name="LootList" value="cgSupplyChest"/>
+        </property>
+      </property>
+      <property name="DescriptionKey" value="cgSupplyChestDesc"/>
+      <property name="CustomIcon" value="cntIronWritableCrate"/>
+      <property name="Material" value="Mmetal"/>
+      <property name="Shape" value="ModelEntity"/>
+      <property name="Model" value="@:Entities/LootContainers/ironWritableCratePrefab.prefab"/>
+      <property name="WaterFlow" value="permitted"/>
+      <property name="Path" value="solid"/>
+      <property name="AllowedRotations" value="Basic90"/>
+      <property name="MaxDamage" value="2500"/>
+      <property name="CanPickup" value="false"/>
+      <property class="RepairItems">
+        <property name="resourceForgedIron" value="10"/>
+      </property>
+      <property name="FilterTags" value="SC_decor"/>
+    </block>
+  </append>
+</configs>

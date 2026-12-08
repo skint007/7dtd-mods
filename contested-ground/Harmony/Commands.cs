@@ -101,6 +101,7 @@ namespace ContestedGround
             "cg rebuild                         - rebuild bases from the base POIs\n" +
             "cg observe <base>                  - keep a base loaded and live without a player (testing); again to stop\n" +
             "cg posts <base>                    - check the base's sentry posts, sentry round, and quartermaster spot (needs it loaded)\n" +
+            "cg chest <base> [add <item> <count>|wreck [count]|repair] - the supply chest and what the base needs; testing: stock it, break blocks, repair now\n" +
             "cg selftest                        - check the mod's XML loaded";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
@@ -335,6 +336,18 @@ namespace ContestedGround
                     }
 
                     CommandUtil.Out(NpcSpawner.QuartermasterSpot(b, out Vector3 desk) ? $"  quartermaster {desk.x:0.0} {desk.y:0} {desk.z:0.0}: {Name(desk, -1)} / {Name(desk, 0)} / {Name(desk, 1)}" : "  no quartermaster spot (not loaded?)");
+                    break;
+                }
+                case "chest":
+                {
+                    FactionBase b = Base(1);
+                    if (b == null)
+                    {
+                        CommandUtil.Out("Usage: cg chest <base> [add <item> <count>|wreck [count]|repair]");
+                        break;
+                    }
+
+                    SupplyChest.Command(b, Arg(2)?.ToLowerInvariant(), Arg(3), Arg(4));
                     break;
                 }
                 case "rebuild":

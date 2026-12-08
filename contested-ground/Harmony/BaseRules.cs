@@ -114,8 +114,7 @@ namespace ContestedGround
                 return NoBuilding;
             }
 
-            if (!newType && next.damage < current.damage &&
-                !(owner != null && player != null && (Standing.MemberOf(player) == owner || Standing.RankWith(player, owner) >= Rank.Friendly)))
+            if (!newType && next.damage < current.damage && !Trusted(player, owner))
             {
                 return owner == null
                     ? "Nobody can repair a fallen base until a faction claims it."
@@ -124,6 +123,13 @@ namespace ContestedGround
 
             return null;
         }
+
+        /// <summary>
+        /// Whether a player may repair a base held by <paramref name="owner"/> and use its supply
+        /// chest: a member, or Friendly or better with them. Nobody, for a fallen base.
+        /// </summary>
+        internal static bool Trusted(EntityPlayer player, Faction owner) =>
+            owner != null && player != null && (Standing.MemberOf(player) == owner || Standing.RankWith(player, owner) >= Rank.Friendly);
 
         // Whether a block is somewhere up another's upgrade chain, so skipping a tier counts too.
         private static bool Upgrades(BlockValue from, BlockValue to)

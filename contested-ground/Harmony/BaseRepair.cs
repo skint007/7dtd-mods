@@ -1,0 +1,577 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// The blocks a base POI is built from, turned the way world generation placed it, read from
+    /// the prefab file once per prefab and turn. Server only.
+    /// </summary>
+    internal sealed class BaseLayout
+    {
+        /// <summary>A block repairs look after, at its offset from the base's corner.</summary>
+        internal readonly struct Cell
+        {
+            internal readonly Vector3i Offset;
+            internal readonly BlockValue Block;
+            internal readonly TextureFullArray Paint;
+            // How full the cell is, for terrain: damage dents it, so a heal fills it back in.
+            internal readonly sbyte Density;
+            // Only healed, never put back: storage that comes with loot (a new one would hold fresh
+            // loot), blocks wired to others by the prefab's triggers, such as a light switch (the
+            // wiring would be lost), and beds (the game would make a new one the host's respawn point).
+            internal readonly bool Restorable;
+            // For a random block, the block types world generation picks from; null otherwise. Only
+            // healed, whichever was picked.
+            internal readonly HashSet<int> Picks;
+
+            internal Cell(Vector3i offset, BlockValue block, TextureFullArray paint, sbyte density, bool restorable, HashSet<int> picks)
+            {
+                Picks = picks;
+                Offset = offset;
+                Block = block;
+                Paint = paint;
+                Density = density;
+                Restorable = restorable;
+            }
+        }
+
+        internal readonly List<Cell> Cells = new List<Cell>();
+        private readonly Prefab prefab;
+
+        private static readonly Dictionary<string, BaseLayout> cache = new Dictionary<string, BaseLayout>();
+
+        private BaseLayout(Prefab prefab)
+        {
+            this.prefab = prefab;
+            int filler = Block.GetBlockValue(Constants.cTerrainFillerBlockName).type;
+            int filler2 = Block.GetBlockValue(Constants.cTerrainFiller2BlockName).type;
+            for (int x = 0; x < prefab.size.x; x++)
+            {
+                for (int y = 0; y < prefab.size.y; y++)
+                {
+                    for (int z = 0; z < prefab.size.z; z++)
+                    {
+                        BlockValue bv = prefab.GetBlock(x, y, z);
+                        Block block = bv.Block;
+                        // Left out: the cells world generation fills with whatever ground is there,
+                        // sleeper spawns, and blocks the game has no repair cost for, such as most
+                        // terrain. A random block's cost is the picked block's.
+                        HashSet<int> picks = BlockPlaceholderMap.Instance.placeholders.TryGetValue(bv, out var targets)
+                            ? new HashSet<int>(targets.Select(t => t.blockValue.type))
+                            : null;
+                        if (bv.isair || bv.ischild || block == null || bv.type == filler || bv.type == filler2 || block.IsSleeperBlock
+                            || (picks == null && (block.RepairItems == null || block.RepairItems.Count == 0)) || block is BlockCgSupplyChest)
+                        {
+                            continue;
+                        }
+
+                        // A prefab leaves density 0 for world generation to fill in (Prefab.CopyBlocksIntoChunkNoEntities).
+                        sbyte density = prefab.GetDensity(x, y, z);
+                        Cells.Add(new Cell(new Vector3i(x, y, z), bv, prefab.GetTexture(x, y, z), density != 0 ? density : MarchingCubes.DensityTerrain,
+                            picks == null && !HoldsLoot(block) && !(block is BlockSleepingBag) && prefab.GetBlockTrigger(new Vector3i(x, y, z)) == null, picks));
+                    }
+                }
+            }
+        }
+
+        // Storage the game fills with loot, unlike a player's crate.
+        private static bool HoldsLoot(Block block)
+        {
+            if (!(block is BlockCompositeTileEntity composite) || !composite.CompositeData.TryGetFeatureData<TEFeatureStorage>(out TileEntityFeatureData storage))
+            {
+                return false;
+            }
+
+            return !storage.Props.Values.TryGetValue(TEFeatureStorage.PropLootList, out string list) || LootContainer.GetLootContainer(list) is not LootContainer loot || loot.maxCount > 0;
+        }
+
+        /// <summary>The prefab's block at an offset from the base's corner, air outside it.</summary>
+        internal BlockValue At(Vector3i offset) => prefab.GetBlock(offset.x, offset.y, offset.z);
+
+        /// <summary>The settings the prefab saves for the block at an offset (a light's, a sign's), or null.</summary>
+        internal TileEntity Settings(Vector3i offset) => prefab.GetTileEntity(offset);
+
+        /// <summary>The base's layout, or null if its prefab can't be read or doesn't fit the placed copy.</summary>
+        internal static BaseLayout For(FactionBase b)
+        {
+            string key = b.Prefab + "@" + b.Rotation;
+            if (cache.TryGetValue(key, out BaseLayout layout))
+            {
+                return layout;
+            }
+
+            // A failure is cached too, so it's logged once rather than every pass.
+            cache[key] = null;
+            PathAbstractions.AbstractedLocation location = PathAbstractions.PrefabsSearchPaths.GetLocation(b.Prefab);
+            Prefab prefab = new Prefab();
+            if (location.Type == PathAbstractions.EAbstractedLocationType.None || !prefab.Load(location, _allowMissingBlocks: true))
+            {
+                Debug.LogWarning($"[ContestedGround] Couldn't load prefab {b.Prefab}, so base #{b.Id} can't be repaired from its supply chest.");
+                return null;
+            }
+
+            // The same turn world generation gives it (PrefabCache.GetPrefabRotated).
+            prefab.RotateY(true, b.Rotation);
+            if (prefab.size != b.Size)
+            {
+                Debug.LogWarning($"[ContestedGround] Prefab {b.Prefab} turned {b.Rotation} is {prefab.size}, but base #{b.Id} is {b.Size}; no repairs there.");
+                return null;
+            }
+
+            layout = new BaseLayout(prefab);
+            cache[key] = layout;
+            return layout;
+        }
+
+        internal static void Clear() => cache.Clear();
+    }
+
+    /// <summary>
+    /// Puts an owned base back the way it was built, using the materials in its supply chest:
+    /// heals damaged blocks, swaps blocks worn down to a lesser one back, and puts destroyed ones
+    /// back, with the prefab's rotation and paint. Costs what a repair hammer would. Never touches
+    /// a cell holding anything else, so players' own blocks stay. Server only.
+    /// </summary>
+    internal static class BaseRepair
+    {
+        internal const int BlocksPerPass = 5;
+
+        internal enum Fix
+        {
+            // Same block, more damage than the prefab has.
+            Heal,
+            // A block the prefab's block breaks down into (DowngradeBlock).
+            Replace,
+            // Air where the prefab has a block.
+            Restore,
+        }
+
+        /// <summary>A block that needs work, and how badly (1 = gone).</summary>
+        internal struct Job
+        {
+            internal BaseLayout.Cell Cell;
+            internal Vector3i Pos;
+            internal BlockValue Current;
+            internal Fix Fix;
+            // The damage the block is left with: the prefab's (its weathering), or none for a random pick.
+            internal int Target;
+            internal float Damage;
+            internal float DistanceSq;
+        }
+
+        /// <summary>What a look over a base found, for the status command.</summary>
+        internal struct Survey
+        {
+            internal int Intact;
+            // Cells holding something else: players' blocks, or a different random pick.
+            internal int Other;
+            internal int Unloaded;
+            // Intact blocks whose paint isn't the prefab's, when asked for.
+            internal int Repainted;
+            internal List<Job> Jobs;
+        }
+
+        /// <summary>
+        /// Compares the world with the base's layout: what needs work, worst first, then nearest
+        /// the chest. With <paramref name="paint"/>, also counts intact blocks painted differently.
+        /// </summary>
+        internal static Survey Look(FactionBase b, BaseLayout layout, Vector3i chest, bool paint = false)
+        {
+            World world = GameManager.Instance.World;
+            Survey survey = new Survey { Jobs = new List<Job>() };
+            Dictionary<long, bool> loaded = new Dictionary<long, bool>();
+            foreach (BaseLayout.Cell cell in layout.Cells)
+            {
+                Vector3i pos = b.Position + cell.Offset;
+                long chunk = WorldChunkCache.MakeChunkKey(World.toChunkXZ(pos.x), World.toChunkXZ(pos.z));
+                if (!loaded.TryGetValue(chunk, out bool isLoaded))
+                {
+                    isLoaded = loaded[chunk] = Loaded(world, pos);
+                }
+
+                if (!isLoaded)
+                {
+                    survey.Unloaded++;
+                    continue;
+                }
+
+                BlockValue current = world.GetBlock(pos);
+                Block block = cell.Block.Block;
+                Job job = new Job { Cell = cell, Pos = pos, Current = current, DistanceSq = (pos - chest).ToVector3().sqrMagnitude,
+                    Target = cell.Picks != null ? 0 : cell.Block.damage };
+                bool same = cell.Picks != null ? cell.Picks.Contains(current.type) : current.type == cell.Block.type;
+                if (same && !current.ischild)
+                {
+                    if (current.damage <= job.Target)
+                    {
+                        survey.Intact++;
+                        if (paint && !world.GetTextureFullArray(pos.x, pos.y, pos.z).Equals(cell.Paint))
+                        {
+                            survey.Repainted++;
+                        }
+
+                        continue;
+                    }
+
+                    job.Fix = Fix.Heal;
+                    job.Damage = (current.damage - job.Target) / (float)current.Block.MaxDamage;
+                }
+                else if (current.isair && cell.Restorable)
+                {
+                    job.Fix = Fix.Restore;
+                    job.Damage = 1f;
+                }
+                else if (!current.isair && !current.ischild && cell.Restorable && WornFrom(current, block))
+                {
+                    job.Fix = Fix.Replace;
+                    job.Damage = 1f;
+                }
+                else
+                {
+                    survey.Other++;
+                    continue;
+                }
+
+                survey.Jobs.Add(job);
+            }
+
+            survey.Jobs.Sort((a, c) => a.Damage != c.Damage ? c.Damage.CompareTo(a.Damage) : a.DistanceSq.CompareTo(c.DistanceSq));
+            return survey;
+        }
+
+        /// <summary>
+        /// Fixes up to <paramref name="max"/> blocks the chest can pay for, taking the materials
+        /// from it. Returns how many it fixed.
+        /// </summary>
+        internal static int Run(FactionBase b, BaseLayout layout, Vector3i chest, TEFeatureStorage storage, int max)
+        {
+            World world = GameManager.Instance.World;
+            List<BlockChangeInfo> changes = new List<BlockChangeInfo>();
+            List<Entity> entities = new List<Entity>();
+            List<Job> restored = new List<Job>();
+            foreach (Job job in Look(b, layout, chest).Jobs)
+            {
+                if (changes.Count >= max)
+                {
+                    break;
+                }
+
+                Block block = job.Fix == Fix.Heal ? job.Current.Block : job.Cell.Block.Block;
+                if (!SafeToPlace(world, job, entities))
+                {
+                    continue;
+                }
+
+                // Not a worn-down container someone has open: their window would write back to the old one.
+                if (job.Fix == Fix.Replace && world.GetTileEntity(job.Pos) is TileEntityComposite te
+                    && te.GetFeature<TEFeatureStorage>() is TEFeatureStorage open && LockManager.Instance.IsLockedServer(open))
+                {
+                    continue;
+                }
+
+                List<(ItemClass item, int count)> cost = Cost(job);
+                if (cost == null || cost.Any(c => storage.CountItem(c.item) < c.count))
+                {
+                    continue;
+                }
+
+                foreach ((ItemClass item, int count) in cost)
+                {
+                    storage.RemoveItems(new ItemValue(item.Id), count);
+                }
+
+                if (job.Fix == Fix.Heal)
+                {
+                    BlockValue healed = job.Current;
+                    healed.damage = job.Target;
+                    changes.Add(block.shape.IsTerrain() ? new BlockChangeInfo(job.Pos, healed, job.Cell.Density) : new BlockChangeInfo(job.Pos, healed, false));
+                }
+                else
+                {
+                    // As a player places it: terrain takes the prefab's density, other blocks air density,
+                    // and decorations keep the cell's.
+                    BlockChangeInfo change = new BlockChangeInfo(job.Pos, job.Cell.Block, block.shape.IsTerrain() ? job.Cell.Density : MarchingCubes.DensityAir, job.Cell.Paint);
+                    if (job.Fix == Fix.Restore)
+                    {
+                        restored.Add(job);
+                    }
+
+                    change.bChangeDensity = !block.IsTerrainDecoration;
+                    changes.Add(change);
+                }
+            }
+
+            if (changes.Count > 0)
+            {
+                // RemoveItems changes the stacks in place, which doesn't mark the chest for saving.
+                storage.SetModified();
+                GameManager.Instance.SetBlocksRPC(changes);
+                foreach (Job job in restored)
+                {
+                    // As world generation does (Prefab.CopyBlocksIntoChunkNoEntities). Only for a
+                    // block put back from nothing: a swapped one keeps its own, and its contents.
+                    // Lights only have one when the prefab gave them settings.
+                    if (!job.Cell.Block.Block.IsTileEntitySavedInPrefab() || !(layout.Settings(job.Cell.Offset) is TileEntity saved)
+                        || !(world.GetChunkSync(World.toChunkXZ(job.Pos.x), World.toChunkXZ(job.Pos.z)) is Chunk chunk))
+                    {
+                        continue;
+                    }
+
+                    TileEntity te = world.GetTileEntity(job.Pos);
+                    if (te == null)
+                    {
+                        te = saved.Clone();
+                        te.localChunkPos = World.toBlock(job.Pos);
+                        te.SetChunk(chunk);
+                        chunk.AddTileEntity(te);
+                    }
+
+                    te.CopyFrom(saved);
+                    te.localChunkPos = World.toBlock(job.Pos);
+                    te.SetModified();
+                }
+            }
+
+            return changes.Count;
+        }
+
+        /// <summary>
+        /// What the repair costs: what the claw hammer would charge. A heal is the hammer's swings
+        /// (see <see cref="Swings"/>). A worn-down block is mended and then upgraded step by step at
+        /// each step's upgrade cost, as the hammer does, when its upgrades lead back to the prefab's
+        /// block; otherwise, and for a block put back, it's the swings to repair the prefab's block
+        /// from nothing. Null if the block has no repair cost or an item is unknown.
+        /// </summary>
+        internal static List<(ItemClass item, int count)> Cost(Job job)
+        {
+            List<(ItemClass, int)> cost = new List<(ItemClass, int)>();
+            if (job.Fix == Fix.Heal)
+            {
+                return Swings(job.Current, job.Target, true, cost) ? cost : null;
+            }
+
+            if (job.Fix == Fix.Replace && Upgrades(job.Current, job.Cell.Block.type, cost))
+            {
+                return Swings(job.Current, 0, true, cost) ? cost : null;
+            }
+
+            cost.Clear();
+            BlockValue whole = job.Cell.Block;
+            whole.damage = Mathf.Max(whole.Block.MaxDamage, job.Target + 1);
+            return Swings(whole, job.Target, false, cost) ? cost : null;
+        }
+
+        // Adds the claw hammer's swings to repair a block down to the target damage, as
+        // ItemActionRepair.ExecuteAction charges them. A swing restores the hammer's repair amount
+        // and charges each repair item its share of that health, at least 1, carrying any
+        // overpayment to the next swing. While the block shows mesh damage, a swing restores 1 point
+        // for the mesh repair items instead.
+        private static bool Swings(BlockValue state, int target, bool mesh, List<(ItemClass, int)> cost)
+        {
+            Block block = state.Block;
+            if (state.damage <= target)
+            {
+                return true;
+            }
+
+            if (block.RepairItems == null || block.RepairItems.Count == 0)
+            {
+                return false;
+            }
+
+            List<Block.SItemNameCount> last = null;
+            float[] carried = null;
+            while (state.damage > target)
+            {
+                bool meshSwing = mesh && block.RepairItemsMeshDamage != null && block.shape.UseRepairDamageState(state);
+                List<Block.SItemNameCount> items = meshSwing ? block.RepairItemsMeshDamage : block.RepairItems;
+                int hit = meshSwing ? 1 : Mathf.Min(Swing(), state.damage - target);
+                float share = meshSwing ? 1f : hit / (float)block.MaxDamage;
+                if (items != last)
+                {
+                    last = items;
+                    carried = new float[items.Count];
+                }
+
+                for (int i = 0; i < items.Count; i++)
+                {
+                    float due = items[i].Count * share * block.ResourceScale;
+                    if (carried[i] <= 0f)
+                    {
+                        int paid = Mathf.Max((int)due, 1);
+                        carried[i] += paid;
+                        if (!Add(cost, items[i].ItemName, paid))
+                        {
+                            return false;
+                        }
+                    }
+
+                    carried[i] -= due;
+                }
+
+                state.damage -= hit;
+            }
+
+            return true;
+        }
+
+        // Adds the upgrade costs from a block up its UpgradeBlock chain to a block type, as the
+        // hammer charges them (ItemActionRepair.RemoveRequiredResource). False if the chain doesn't
+        // get there.
+        private static bool Upgrades(BlockValue from, int to, List<(ItemClass, int)> cost)
+        {
+            List<(string item, int count)> steps = new List<(string, int)>();
+            Block block = from.Block;
+            for (int i = 0; i < 10; i++)
+            {
+                BlockValue up = block.UpgradeBlock;
+                if (up.isair || !int.TryParse(block.Properties.GetString(Block.PropUpgradeBlockClass, "UpgradeHitCount"), out _))
+                {
+                    return false;
+                }
+
+                string item = block.Properties.GetString(Block.PropUpgradeBlockClass, "Item");
+                if (item == "r")
+                {
+                    item = block.RepairItems?.FirstOrDefault().ItemName;
+                }
+
+                if (!string.IsNullOrEmpty(item))
+                {
+                    if (!int.TryParse(block.Properties.GetString(Block.PropUpgradeBlockClass, Block.PropUpgradeBlockItemCount), out int count))
+                    {
+                        return false;
+                    }
+
+                    steps.Add((item, count));
+                }
+
+                if (up.type == to)
+                {
+                    return steps.All(step => Add(cost, step.item, step.count));
+                }
+
+                block = up.Block;
+            }
+
+            return false;
+        }
+
+        private static bool Add(List<(ItemClass, int)> cost, string itemName, int count)
+        {
+            ItemClass itemClass = ItemClass.GetItemClass(itemName);
+            if (itemClass == null)
+            {
+                return false;
+            }
+
+            int at = cost.FindIndex(c => c.Item1 == itemClass);
+            if (at >= 0)
+            {
+                cost[at] = (itemClass, cost[at].Item2 + count);
+            }
+            else
+            {
+                cost.Add((itemClass, count));
+            }
+
+            return true;
+        }
+
+        // The claw hammer's repair per swing (items.xml Repair_amount).
+        private static int swing;
+
+        private static int Swing()
+        {
+            if (swing <= 0)
+            {
+                ItemActionRepair repair = ItemClass.GetItemClass("meleeToolRepairT1ClawHammer")?.Actions?.OfType<ItemActionRepair>().FirstOrDefault();
+                swing = Mathf.Max(1, (int)(repair?.repairAmount ?? 400f));
+            }
+
+            return swing;
+        }
+
+        internal static bool Loaded(World world, Vector3i pos) => world.GetChunkSync(World.toChunkXZ(pos.x), World.toChunkXZ(pos.z)) != null;
+
+        // Somewhere down the block's chain of DowngradeBlocks, as damage leaves it.
+        private static bool WornFrom(BlockValue current, Block block)
+        {
+            BlockValue down = block.DowngradeBlock;
+            for (int i = 0; i < 10 && !down.isair; i++)
+            {
+                if (down.type == current.type)
+                {
+                    return true;
+                }
+
+                down = down.Block.DowngradeBlock;
+            }
+
+            return false;
+        }
+
+        // No repair may trap anyone: a heal can fill a dent in terrain or a breached door's opening.
+        // A block put back must also fit (a big block needs all its cells empty) and stand on a
+        // column of blocks reaching the ground. One hanging off a span (a roof, a ledge) could
+        // overload it and bring it down, so those are only healed, never put back.
+        private static bool SafeToPlace(World world, Job job, List<Entity> entities)
+        {
+            BlockValue bv = job.Fix == Fix.Heal ? job.Current : job.Cell.Block;
+            Block block = bv.Block;
+            // The whole cell but its top face, so feet resting on top of it don't count.
+            Vector3 size = new Vector3(1f, 0.98f, 1f);
+            Vector3 middle = new Vector3(0.5f, 0.49f, 0.5f);
+            Bounds bounds = new Bounds(job.Pos.ToVector3() + middle, size);
+            List<Vector3i> cells = new List<Vector3i> { job.Pos };
+            if (block.isMultiBlock)
+            {
+                for (int i = 0; i < block.multiBlockPos.Length; i++)
+                {
+                    // Empty, or part of the block being healed or swapped back.
+                    Vector3i cell = job.Pos + block.multiBlockPos.Get(i, bv.type, bv.rotation);
+                    BlockValue there = Loaded(world, cell) ? world.GetBlock(cell) : BlockValue.Air;
+                    bool ours = job.Fix != Fix.Restore && (cell == job.Pos || (there.ischild && there.Block.multiBlockPos.GetParentPos(cell, there) == job.Pos));
+                    if (!Loaded(world, cell) || !(there.isair || ours))
+                    {
+                        return false;
+                    }
+
+                    bounds.Encapsulate(new Bounds(cell.ToVector3() + middle, size));
+                    cells.Add(cell);
+                }
+            }
+
+            entities.Clear();
+            world.GetEntitiesInBounds(typeof(Entity), bounds, entities);
+            if (entities.Count > 0)
+            {
+                return false;
+            }
+
+            return job.Fix != Fix.Restore || cells.All(cell => cells.Contains(cell + Vector3i.down) || Grounded(world, cell + Vector3i.down));
+        }
+
+        // Solid blocks all the way down from here to the terrain.
+        private static bool Grounded(World world, Vector3i pos)
+        {
+            for (; pos.y > 0; pos.y--)
+            {
+                BlockValue below = Loaded(world, pos) ? world.GetBlock(pos) : BlockValue.Air;
+                if (below.isair)
+                {
+                    return false;
+                }
+
+                if (below.Block.shape.IsTerrain())
+                {
+                    return true;
+                }
+            }
+
+            return true;
+        }
+    }
+}

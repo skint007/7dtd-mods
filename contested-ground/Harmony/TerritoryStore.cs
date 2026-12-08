@@ -55,6 +55,7 @@ namespace ContestedGround
                         Rotation = e.HasAttribute("rotation") ? Int(e, "rotation") : 0,
                         GroundY = e.HasAttribute("ground") ? Int(e, "ground") : Int(e, "y"),
                         DefendedTonight = e.GetAttribute("defended") == "true",
+                        Chest = e.HasAttribute("chest") ? Vector3i.Parse(e.GetAttribute("chest")) : (Vector3i?)null,
                     });
                 }
 
@@ -94,6 +95,11 @@ namespace ContestedGround
                     e.SetAttribute("prefab", b.Prefab ?? "");
                     e.SetAttribute("rotation", b.Rotation.ToString(CultureInfo.InvariantCulture));
                     e.SetAttribute("ground", b.GroundY.ToString(CultureInfo.InvariantCulture));
+
+                    if (b.Chest is Vector3i chest)
+                    {
+                        e.SetAttribute("chest", $"{chest.x},{chest.y},{chest.z}");
+                    }
 
                     // A restart mid blood moon shouldn't forget who held a base tonight.
                     if (b.DefendedTonight)

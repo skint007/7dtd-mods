@@ -76,6 +76,9 @@ namespace ContestedGround
                 Check(prefab.Posts.Length > 0 && prefab.Posts.All(p => prefab.Route.Any(w => w.Tower && w.At == p)), $"base prefab {prefab.Name}: every post is a stop on its round");
             }
 
+            Check(Block.GetBlockByName(SupplyChest.BlockName) is BlockCgSupplyChest chest && chest.CompositeData.HasFeature<TEFeatureStorage>(), $"block {SupplyChest.BlockName} is a BlockCgSupplyChest with storage");
+            Check(LootContainer.GetLootContainer(SupplyChest.BlockName) != null, $"loot container {SupplyChest.BlockName}");
+
             Check(Dialog.DialogList.ContainsKey("cgQuartermaster"), "dialog cgQuartermaster");
             foreach (Faction faction in Factions.All)
             {
