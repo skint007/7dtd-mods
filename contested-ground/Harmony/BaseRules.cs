@@ -351,11 +351,12 @@ namespace ContestedGround
             }
         }
 
-        // A land claim's repair-all reaches farther than the claim, so it skips base blocks.
+        // A land claim's repair-all reaches farther than the claim, so it skips base blocks,
+        // including big blocks that only reach into a compound.
         [HarmonyPatch(typeof(TEFeatureAreaRepair), nameof(TEFeatureAreaRepair.repairBlock))]
         private static class ClaimRepair
         {
-            private static bool Prefix(Vector3i worldPos) => !InBase(worldPos.ToVector3CenterXZ(), 0f, out _);
+            private static bool Prefix(World _world, Vector3i worldPos) => !Touches(_world, worldPos);
         }
 
         // Land claims don't harden base blocks, so a claim from before these rules can't stop a raid.
