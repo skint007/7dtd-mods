@@ -127,7 +127,8 @@ namespace ContestedGround
                 Check(FactionManager.Instance.GetFactionByName(faction) != null, $"npc.xml faction {faction}");
             }
 
-            // Config/traders.xml took every trader's hours away, and TraderHours.cs keeps them talking.
+            // Config/traders.xml took every trader's hours away, and TraderHours.cs keeps them talking
+            // except on the blood moon night.
             foreach (TraderInfo trader in TraderInfo.traderInfoList)
             {
                 if (trader == null || trader.IsVendingMachine || trader.PlayerOwned || trader.Rentable)
@@ -136,7 +137,8 @@ namespace ContestedGround
                 }
 
                 Check(!trader.UseOpenHours, $"trader {trader.Id} has no opening hours");
-                if (GameManager.Instance.World != null && TraderInfo.TraderHoursPreset != TraderInfo.TraderHourPresets.OnlyClosedOnBM)
+                if (GameManager.Instance.World != null && TraderInfo.TraderHoursPreset != TraderInfo.TraderHourPresets.OnlyClosedOnBM
+                    && !TraderHours.ClosedForBloodMoon(GameManager.Instance.World.worldTime))
                 {
                     Check(trader.IsOpen && trader.IsTraderActivitiesOpen, $"trader {trader.Id} is open now");
                 }

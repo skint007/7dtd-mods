@@ -13,7 +13,7 @@ namespace ContestedGround
     {
         public void InitMod(Mod mod)
         {
-            Debug.Log("[ContestedGround] Loading 0.4.0");
+            Debug.Log("[ContestedGround] Loading 0.4.1");
             new Harmony("com.skint007.contestedground").PatchAll(Assembly.GetExecutingAssembly());
             NpcVoices.Load(mod.Path);
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);

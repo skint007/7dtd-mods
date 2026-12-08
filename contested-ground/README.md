@@ -281,14 +281,16 @@ everyone in the world; the game has no per-player setting for them.
 
 ## Traders
 
-Traders stay open around the clock: no closing time, no closing warning, and
-nobody gets sent out of the compound at night. The map shows "Traders: Open all
-day" instead of the next opening or closing time. This is part of the mod, not
-the preset, so it applies to every world and server.
+Traders stay open around the clock: no closing time, and nobody gets sent out
+of the compound at night. The map shows "Traders: Open all day, closed blood
+moon nights" instead of the next opening or closing time. This is part of the
+mod, not the preset, so it applies to every world and server.
 
-- The blood moon still clears players out of trader compounds, as in vanilla.
-- The **Trader Hours** sandbox option only matters on "Only Closed On Blood
-  Moon", which still closes traders for the blood moon night.
+- Traders close for the blood moon night, from ten minutes before dusk until
+  dawn. They warn first, send players out of the compound, and won't talk
+  until morning.
+- The **Trader Hours** sandbox option only matters on "Always Open", which
+  keeps traders open through the blood moon too.
 - Vending machines work as in vanilla.
 
 ## Blood moons
