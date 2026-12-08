@@ -659,12 +659,12 @@ namespace ContestedGround
 
         // The most of the candidates, up to the budget and what the chest holds, that go in together
         // without the game dropping anything. First one at a time in order, each kept if the whole
-        // set so far still holds. Then, if some were left out, all of them at once, leaving out those
-        // whose fall check fails until the rest hold, and then the last ones until the chest can pay:
-        // blocks that only hold with each other in, such as two that each add a hold for the other,
-        // go in that way. Whichever puts in more. Never one the game skips: its stability isn't
-        // worked out in a chunk that has it stopped (a POI being reset, ChunkCluster.SetBlock), and
-        // nothing is set at the bottom or top of the world.
+        // set so far still holds. Then, if some were left out, all of them at once, leaving out the
+        // least held one whose fall check fails until the rest hold, then the last ones until the
+        // chest can pay: blocks that only hold with each other in, such as two that each add a hold
+        // for the other, go in that way. Whichever puts in more. Never one the game skips: its
+        // stability isn't worked out in a chunk that has it stopped (a POI being reset,
+        // ChunkCluster.SetBlock), and nothing is set at the bottom or top of the world.
         private static List<Job> Together(World world, List<Job> candidates, int budget, TEFeatureStorage storage)
         {
             candidates = candidates.Where(job => job.Pos.y > 0 && job.Pos.y < 255
@@ -696,7 +696,8 @@ namespace ContestedGround
                 HashSet<Vector3i> failing = Failing(world, all);
                 if (failing.Count > 0)
                 {
-                    all.RemoveAll(job => failing.Contains(job.Pos));
+                    // The least held of them: the others may hold once it's out.
+                    all.RemoveAt(all.FindLastIndex(job => failing.Contains(job.Pos)));
                 }
                 else if (all.Count > budget || !Pays(storage, all))
                 {
