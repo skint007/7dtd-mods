@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Xml;
 using HarmonyLib;
 using UnityEngine;
@@ -20,8 +21,40 @@ namespace ContestedGround
         // A player from before the server kept this state: their cvars are imported once, the
         // first time the server sees them.
         internal bool Pending;
+        // What they put in supply chests that repairs haven't used yet (Donations.cs).
+        internal readonly List<Donation> Donations = new List<Donation>();
+        // What they took out of supply chests that others had given, or nobody had. Putting the
+        // item back repays these first, giving each donation back to its donor.
+        internal readonly List<Donation> Taken = new List<Donation>();
+        // Faction id -> what their used donations earned and how much of it was paid today.
+        internal readonly Dictionary<string, DonationCredit> Credit = new Dictionary<string, DonationCredit>();
 
         internal int StandingWith(Faction faction) => Standing.TryGetValue(faction.Id, out int value) ? value : faction.StartingStanding;
+    }
+
+    /// <summary>Some of one item a player put in a supply chest, not used by repairs yet.</summary>
+    internal sealed class Donation
+    {
+        internal Vector3i Chest;
+        // The faction that owned the base when it was given: only that faction pays for it.
+        internal string Faction;
+        internal string Item;
+        internal int Count;
+        // When it was given, across all players: repairs use the oldest first.
+        internal long Seq;
+        // In a list of what a player took out (PlayerRecord.Taken): the id of whose donation it
+        // was, or null for items nobody gave.
+        internal string Owner;
+    }
+
+    /// <summary>A player's credit with one faction for donations its repairs used.</summary>
+    internal sealed class DonationCredit
+    {
+        // Value of what was used and not yet paid as standing, kept to the fraction.
+        internal double Dukes;
+        // The game day Earned counts for.
+        internal int Day;
+        internal int Earned;
     }
 
     /// <summary>
@@ -43,6 +76,18 @@ namespace ContestedGround
         /// <summary>Changed since the last save.</summary>
         internal static bool Dirty;
 
+        /// <summary>The order number of the newest donation (<see cref="Donation.Seq"/>).</summary>
+        internal static long LastDonation;
+
+        /// <summary>The id a record is saved under, or null for one that isn't.</summary>
+        internal static string IdOf(PlayerRecord record) => records.FirstOrDefault(entry => entry.Value == record).Key;
+
+        /// <summary>The record saved under an id, or null.</summary>
+        internal static PlayerRecord ById(string id) => id != null && records.TryGetValue(id, out PlayerRecord record) ? record : null;
+
+        /// <summary>Every record, saved or not.</summary>
+        internal static IEnumerable<PlayerRecord> All => records.Values.Concat(unnamed.Values);
+
         /// <summary>
         /// Starts an empty store in which every player the save already knows imports their cvars
         /// once. Loading a save that has the players section replaces this.
@@ -51,6 +96,7 @@ namespace ContestedGround
         {
             records.Clear();
             unnamed.Clear();
+            LastDonation = 0;
             foreach (PlatformUserIdentifierAbs id in GameManager.Instance.persistentPlayers?.Players.Keys ?? (IEnumerable<PlatformUserIdentifierAbs>)new PlatformUserIdentifierAbs[0])
             {
                 records[id.CombinedString] = new PlayerRecord { Pending = true };
@@ -202,9 +248,29 @@ namespace ContestedGround
                 record.Contract = e.HasAttribute("contract") ? (ContractType)Int(e, "contract") : ContractType.None;
                 record.ContractBase = e.HasAttribute("contractBase") ? Int(e, "contractBase") : 0;
                 record.ContractGiver = Factions.Find(e.GetAttribute("contractGiver"));
+                foreach (XmlElement d in e.SelectNodes("Donation"))
+                {
+                    record.Donations.Add(new Donation { Chest = Vector3i.Parse(d.GetAttribute("chest")), Faction = d.GetAttribute("faction"),
+                        Item = d.GetAttribute("item"), Count = Int(d, "count"), Seq = long.Parse(d.GetAttribute("seq"), CultureInfo.InvariantCulture) });
+                }
+
+                foreach (XmlElement t in e.SelectNodes("Taken"))
+                {
+                    record.Taken.Add(new Donation { Chest = Vector3i.Parse(t.GetAttribute("chest")), Faction = NullIfEmpty(t.GetAttribute("faction")), Item = t.GetAttribute("item"),
+                        Count = Int(t, "count"), Seq = long.Parse(t.GetAttribute("seq"), CultureInfo.InvariantCulture), Owner = NullIfEmpty(t.GetAttribute("owner")) });
+                }
+
+                foreach (XmlElement c in e.SelectNodes("Credit"))
+                {
+                    record.Credit[c.GetAttribute("faction")] = new DonationCredit { Dukes = double.Parse(c.GetAttribute("dukes"), CultureInfo.InvariantCulture),
+                        Day = Int(c, "day"), Earned = Int(c, "earned") };
+                }
+
                 read[e.GetAttribute("id")] = record;
             }
 
+            // Taken out ones too, so a donation given back keeps a place no new one shares.
+            LastDonation = read.Values.SelectMany(r => r.Donations.Concat(r.Taken)).Select(d => d.Seq).Where(seq => seq != long.MaxValue).DefaultIfEmpty(0).Max();
             records.Clear();
             foreach (KeyValuePair<string, PlayerRecord> entry in read)
             {
@@ -245,11 +311,46 @@ namespace ContestedGround
                         e.SetAttribute("contractBase", record.ContractBase.ToString(CultureInfo.InvariantCulture));
                         e.SetAttribute("contractGiver", record.ContractGiver?.Id ?? "");
                     }
+
+                    foreach (Donation donation in record.Donations)
+                    {
+                        XmlElement d = doc.CreateElement("Donation");
+                        d.SetAttribute("chest", $"{donation.Chest.x},{donation.Chest.y},{donation.Chest.z}");
+                        d.SetAttribute("faction", donation.Faction);
+                        d.SetAttribute("item", donation.Item);
+                        d.SetAttribute("count", donation.Count.ToString(CultureInfo.InvariantCulture));
+                        d.SetAttribute("seq", donation.Seq.ToString(CultureInfo.InvariantCulture));
+                        e.AppendChild(d);
+                    }
+
+                    foreach (Donation taken in record.Taken)
+                    {
+                        XmlElement t = doc.CreateElement("Taken");
+                        t.SetAttribute("chest", $"{taken.Chest.x},{taken.Chest.y},{taken.Chest.z}");
+                        t.SetAttribute("item", taken.Item);
+                        t.SetAttribute("count", taken.Count.ToString(CultureInfo.InvariantCulture));
+                        t.SetAttribute("seq", taken.Seq.ToString(CultureInfo.InvariantCulture));
+                        t.SetAttribute("faction", taken.Faction ?? "");
+                        t.SetAttribute("owner", taken.Owner ?? "");
+                        e.AppendChild(t);
+                    }
+
+                    foreach (KeyValuePair<string, DonationCredit> credit in record.Credit)
+                    {
+                        XmlElement c = doc.CreateElement("Credit");
+                        c.SetAttribute("faction", credit.Key);
+                        c.SetAttribute("dukes", credit.Value.Dukes.ToString("R", CultureInfo.InvariantCulture));
+                        c.SetAttribute("day", credit.Value.Day.ToString(CultureInfo.InvariantCulture));
+                        c.SetAttribute("earned", credit.Value.Earned.ToString(CultureInfo.InvariantCulture));
+                        e.AppendChild(c);
+                    }
                 }
 
                 section.AppendChild(e);
             }
         }
+
+        private static string NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
 
         private static int Int(XmlElement e, string name) => int.Parse(e.GetAttribute(name), CultureInfo.InvariantCulture);
 

@@ -267,6 +267,7 @@ namespace ContestedGround
                 foreach ((ItemClass item, int count) in cost)
                 {
                     storage.RemoveItems(new ItemValue(item.Id), count);
+                    Donations.Used(b, chest, storage, item, count);
                 }
 
                 if (job.Fix == Fix.Heal)

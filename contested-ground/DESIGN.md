@@ -64,6 +64,29 @@ The plan for the whole mod and how it's built. README.md describes what players 
   grounded (a flotation block) is never put in. The chest's position is saved
   with the base. Only the player holding a chest open may change its contents,
   since vanilla accepts any client's tile entity update.
+- **Donations earn standing when used, per material.** Credit on deposit could be
+  farmed by taking items back out or breaking the chest and giving them again, so
+  donors are paid only when repairs consume their items (`Donations.cs`). What a
+  player puts in or takes out is measured as the change in the chest's item
+  counts across their open, each update the server accepts from them, and their
+  close. Each deposit is a lot on the player's record (chest, faction, item,
+  count, order). A repair that uses N of an item takes them from that item's lots,
+  oldest first, and credits trader value (`EconomicValue / EconomicBundleSize`)
+  with the base's owner; lots given to another faction than the one holding the
+  base when they're used are used without credit. Taking out comes off the player's own newest lots first, then
+  everyone's newest, so the lots never add up to more than the chest holds; a
+  repair trims them the same way before paying. What a player takes past their
+  own lots they owe back (`Taken`, keeping each lot's donor, faction and order):
+  their next deposits of that item, in any chest, repay it first, giving the lots
+  back to their donors in the chest the items went into, so moving someone else's
+  donation out and back in, here or at another base, neither makes it theirs nor
+  costs the donor. A broken chest drops its lots; what was taken from it earlier
+  is still owed. The cap is
+  on the direct award; allies and rivals move by their usual share.
+  Credit is kept in dukes, to the fraction, and paid as 1 standing per 250 up to
+  10 a game day per faction, through the usual standing change. The rest, and
+  what offline donors earn, waits on the record in `ContestedGround.xml` and is
+  paid on a later repair pass once allowed.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
 
@@ -109,6 +132,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Claiming fallen bases | Claims.cs | Server |
 | Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
 | Supply chests and base repairs | SupplyChest.cs, BaseRepair.cs, Config/blocks.xml, Config/loot.xml | Server; the chest refuses outsiders on their own game too |
+| Standing for supply chest donations | Donations.cs, SupplyChest.cs, PlayerStore.cs | Server |
 | Contracts | Contracts.cs | Server, markers on clients |
 | Contract window | ContractUi.cs, Config/XUi_* | Server sends offers, client picks, server re-checks the pick |
 | Base POIs, tiers, sentry posts and rounds | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
