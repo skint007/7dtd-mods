@@ -29,7 +29,7 @@ namespace ContestedGround
             bool block = item.IsBlock();
             float value = block ? Block.list[item.Id].EconomicValue : item.EconomicValue;
             int bundle = block ? Block.list[item.Id].EconomicBundleSize : item.EconomicBundleSize;
-            return Mathf.Max(0f, value) / Mathf.Max(1, bundle);
+            return Mathf.Max(0f, value) / (double)Mathf.Max(1, bundle);
         }
 
         /// <summary>How many of each item a chest holds, by item name.</summary>
@@ -49,10 +49,12 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Notes what a player put in or took out of a chest between two counts of it. Items put
-        /// in are theirs, given to the base's owner (none for a fallen base). Items taken out come
-        /// off their own newest donations first, then, if they took more than they gave, off
-        /// everyone's newest, so the tally never exceeds what's in the chest.
+        /// Notes what a player put in or took out of a chest between two counts of it. Items taken
+        /// out come off their own newest donations first. Past those they weren't theirs: they come
+        /// off everyone's newest, so the tally never exceeds what's in the chest, and the player
+        /// owes them back, so putting someone else's donation back in earns them nothing. Items put
+        /// in pay that back first; the rest are theirs, given to the base's owner (none for a
+        /// fallen base).
         /// </summary>
         internal static void Moved(EntityPlayer player, Vector3i chest, Faction owner, Dictionary<string, int> before, Dictionary<string, int> after)
         {
@@ -66,6 +68,15 @@ namespace ContestedGround
             {
                 int had = before.TryGetValue(item, out int b) ? b : 0;
                 int has = after.TryGetValue(item, out int a) ? a : 0;
+                (Vector3i, string) key = (chest, item);
+                int owed = record.Taken.TryGetValue(key, out int t) ? t : 0;
+                if (has > had && owed > 0)
+                {
+                    int repaid = Mathf.Min(owed, has - had);
+                    Owe(record, key, owed - repaid);
+                    had += repaid;
+                }
+
                 if (has > had && owner != null)
                 {
                     // Topping up their own newest lot, when nobody gave this item since, keeps the list short.
@@ -96,6 +107,7 @@ namespace ContestedGround
                         }
                     }
 
+                    Owe(record, key, owed + back);
                     Trim(Lots(chest, item), has);
                 }
             }
@@ -197,7 +209,8 @@ namespace ContestedGround
                 PlayerStore.Dirty = true;
             }
 
-            int standing = Mathf.Min((int)(credit.Dukes / DukesPerStanding), MaxPerDay - credit.Earned);
+            // A hair over, so dukes that add up to exactly 250 in floating point still count.
+            int standing = Mathf.Min((int)(credit.Dukes / DukesPerStanding + 1e-9), MaxPerDay - credit.Earned);
             if (standing <= 0)
             {
                 return;
@@ -208,7 +221,7 @@ namespace ContestedGround
             Standing.Change(player, faction, standing, reason);
         }
 
-        /// <summary>Drops every donation to a chest that's gone, with whatever it held.</summary>
+        /// <summary>Drops every donation to a chest that's gone, and what was owed back to it.</summary>
         internal static void Forget(Vector3i chest)
         {
             if (!PlayerStore.Active)
@@ -218,7 +231,9 @@ namespace ContestedGround
 
             foreach (PlayerRecord record in PlayerStore.All)
             {
-                if (record.Donations.RemoveAll(d => d.Chest == chest) > 0)
+                List<(Vector3i chest, string item)> taken = record.Taken.Keys.Where(k => k.chest == chest).ToList();
+                taken.ForEach(k => record.Taken.Remove(k));
+                if (record.Donations.RemoveAll(d => d.Chest == chest) > 0 || taken.Count > 0)
                 {
                     PlayerStore.Dirty = true;
                 }
@@ -230,6 +245,20 @@ namespace ContestedGround
         /// <summary>Items given to a chest and not used yet, by item name.</summary>
         internal static Dictionary<string, int> Waiting(Vector3i chest) => PlayerStore.All.SelectMany(r => r.Donations).Where(d => d.Chest == chest)
             .GroupBy(d => d.Item).ToDictionary(g => g.Key, g => g.Sum(d => d.Count));
+
+        private static void Owe(PlayerRecord record, (Vector3i, string) key, int count)
+        {
+            if (count > 0)
+            {
+                record.Taken[key] = count;
+            }
+            else
+            {
+                record.Taken.Remove(key);
+            }
+
+            PlayerStore.Dirty = true;
+        }
 
         private static DonationCredit CreditWith(PlayerRecord record, Faction faction)
         {

@@ -74,7 +74,11 @@ The plan for the whole mod and how it's built. README.md describes what players 
   with the base's owner; lots given while another faction owned the base are used
   without credit. Taking out comes off the player's own newest lots first, then
   everyone's newest, so the lots never add up to more than the chest holds; a
-  repair trims them the same way before paying. A broken chest drops its lots.
+  repair trims them the same way before paying. What a player takes past their
+  own lots they owe back (`Taken`): their next deposits of that item repay it
+  before making a lot, so moving someone else's donation out and back in doesn't
+  make it theirs. A broken chest drops its lots and what's owed to it. The cap is
+  on the direct award; allies and rivals move by their usual share.
   Credit is kept in dukes, to the fraction, and paid as 1 standing per 250 up to
   10 a game day per faction, through the usual standing change. The rest, and
   what offline donors earn, waits on the record in `ContestedGround.xml` and is

@@ -23,6 +23,9 @@ namespace ContestedGround
         internal bool Pending;
         // What they put in supply chests that repairs haven't used yet (Donations.cs).
         internal readonly List<Donation> Donations = new List<Donation>();
+        // (Chest, item) -> how many they took out of it that others had given. They put these
+        // back before anything they give counts as theirs.
+        internal readonly Dictionary<(Vector3i chest, string item), int> Taken = new Dictionary<(Vector3i, string), int>();
         // Faction id -> what their used donations earned and how much of it was paid today.
         internal readonly Dictionary<string, DonationCredit> Credit = new Dictionary<string, DonationCredit>();
 
@@ -242,6 +245,11 @@ namespace ContestedGround
                         Item = d.GetAttribute("item"), Count = Int(d, "count"), Seq = long.Parse(d.GetAttribute("seq"), CultureInfo.InvariantCulture) });
                 }
 
+                foreach (XmlElement t in e.SelectNodes("Taken"))
+                {
+                    record.Taken[(Vector3i.Parse(t.GetAttribute("chest")), t.GetAttribute("item"))] = Int(t, "count");
+                }
+
                 foreach (XmlElement c in e.SelectNodes("Credit"))
                 {
                     record.Credit[c.GetAttribute("faction")] = new DonationCredit { Dukes = double.Parse(c.GetAttribute("dukes"), CultureInfo.InvariantCulture),
@@ -302,6 +310,15 @@ namespace ContestedGround
                         d.SetAttribute("count", donation.Count.ToString(CultureInfo.InvariantCulture));
                         d.SetAttribute("seq", donation.Seq.ToString(CultureInfo.InvariantCulture));
                         e.AppendChild(d);
+                    }
+
+                    foreach (KeyValuePair<(Vector3i chest, string item), int> taken in record.Taken)
+                    {
+                        XmlElement t = doc.CreateElement("Taken");
+                        t.SetAttribute("chest", $"{taken.Key.chest.x},{taken.Key.chest.y},{taken.Key.chest.z}");
+                        t.SetAttribute("item", taken.Key.item);
+                        t.SetAttribute("count", taken.Value.ToString(CultureInfo.InvariantCulture));
+                        e.AppendChild(t);
                     }
 
                     foreach (KeyValuePair<string, DonationCredit> credit in record.Credit)

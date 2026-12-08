@@ -196,9 +196,11 @@ Each base has a strength from 0 to 100.
   used (at the trader's price) is 1 standing, up to 10 a game day per faction.
   Repairs use the oldest donations of each material first, so your wood earns
   nothing while it sits unused, whoever's concrete gets spent. Taking items back
-  out takes them off what you gave, and what was in a broken chest no longer
-  counts. Credit past the day's cap, or earned while you're offline, is paid
-  later: the next day, or when you're back.
+  out takes them off what you gave; taking out what others gave means you owe it
+  back before anything more you put in counts. What was in a broken chest no
+  longer counts, and nor does what you gave a base that has since changed hands.
+  Its allies and rivals shift by their usual share. Credit past the day's cap, or
+  earned while you're offline, is paid later: the next day, or when you're back.
 - Zombies don't spawn inside a base (biome spawns and wandering hordes), but they
   can walk in. Blood moon hordes spawn as usual.
 
