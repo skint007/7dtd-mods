@@ -138,9 +138,6 @@ namespace ContestedGround
     {
         internal const int BlocksPerPass = 5;
 
-        // Blocks that would hang off others checked with the game's stability check each pass, at most.
-        private const int ChecksPerPass = 10;
-
         internal enum Fix
         {
             // Same block, more damage than the prefab has.
@@ -258,12 +255,7 @@ namespace ContestedGround
             // Cells this pass puts a load-bearing block back in, so a wall can rise more than a block a pass.
             HashSet<Vector3i> filled = new HashSet<Vector3i>();
             List<(Job job, int stability)> hanging = new List<(Job, int)>();
-            // The game checks for falling blocks a few milliseconds a frame. Until it's done, a block put
-            // in could be caught up in what falls: even one put back where a block was just destroyed
-            // is checked as if it were still that one. So nothing is put in until it is.
-            StabilityCalculator falls = world.ChunkCache?.stabilityCalcMainThread;
-            bool settled = falls == null || !GameStats.GetBool(EnumGameStats.ChunkStabilityEnabled)
-                || (falls.queueStabilityEmpty.Count == 0 && falls.queueStabilityAvail.Count == 0);
+            bool settled = Settled(world, b);
 
             bool Affordable(List<(ItemClass item, int count)> cost) => cost != null && cost.All(c => storage.CountItem(c.item) >= c.count);
 
@@ -327,7 +319,7 @@ namespace ContestedGround
                 {
                     if (!cells.All(cell => cells.Contains(cell + Vector3i.down) || filled.Contains(cell + Vector3i.down) || Grounded(world, cell + Vector3i.down)))
                     {
-                        int stability = cells.Max(cell => StabilityIfPlaced(world, cell, job.Cell.Block.Block));
+                        int stability = StabilityIfPlaced(world, cells, job.Cell.Block.Block);
                         if (stability > 0)
                         {
                             hanging.Add((job, stability));
@@ -351,7 +343,7 @@ namespace ContestedGround
             // best held first, so a span is rebuilt outward from what holds it.
             if (changes.Count < max)
             {
-                foreach ((Job job, int _) in hanging.OrderByDescending(h => h.stability).Take(ChecksPerPass))
+                foreach ((Job job, int _) in hanging.OrderByDescending(h => h.stability))
                 {
                     List<(ItemClass item, int count)> cost = Cost(job);
                     if (Affordable(cost) && StabilityCalculator.GetBlockStabilityIfPlaced(job.Pos, job.Cell.Block) > 0f)
@@ -631,24 +623,66 @@ namespace ContestedGround
             return true;
         }
 
-        // The stability (0-15) the game gives a block put in a cell (ChannelCalculator.BlockPlacedAt):
-        // its best load-bearing neighbour's, one less unless that's the one below; at most 1 for a
-        // block that bears no load. 15 is standing on the ground; each block out along a span is one
-        // less, and a block left at 0 falls the next time a neighbour changes.
-        private static int StabilityIfPlaced(World world, Vector3i pos, Block block)
+        // How far the game's fall checks reach from where they start: they walk at most 25 blocks out.
+        private static readonly Vector3i Reach = new Vector3i(32, 32, 32);
+
+        // Whether the game is done settling around the base: nothing within reach of it waits for a
+        // fall check (StabilityCalculator's queues, worked through a few milliseconds a frame) or to
+        // fall (World.LetBlocksFall, a couple a frame). Until then a block put in could be caught up
+        // in what falls, or lean on blocks about to go; even one put back where a block was just
+        // destroyed is checked as if it were still that one.
+        private static bool Settled(World world, FactionBase b)
+        {
+            Vector3i min = b.Position - Reach, max = b.Position + b.Size + Reach;
+            bool Near(Vector3i p) => p.x >= min.x && p.x <= max.x && p.y >= min.y && p.y <= max.y && p.z >= min.z && p.z <= max.z;
+            StabilityCalculator checks = world.ChunkCache?.stabilityCalcMainThread;
+            return !world.fallingBlockSet.Any(Near)
+                && (checks == null || !GameStats.GetBool(EnumGameStats.ChunkStabilityEnabled)
+                    || (!checks.queueStabilityEmpty.Any(Near) && !checks.queueStabilityAvail.Any(Near)));
+        }
+
+        // The stability (0-15) the game gives a block put in these cells (ChannelCalculator.BlockPlacedAt):
+        // its best load-bearing neighbour's, one less unless that's one below; at most 1 for a block
+        // that bears no load. 15 is standing on the ground; each block out along a span is one less,
+        // and a block left at 0 falls the next time a neighbour changes. 0 too next to a load-bearing
+        // block at 0: placing would give it stability, so the game's fall check would count its
+        // weight, but the placement check leaves it out.
+        private static int StabilityIfPlaced(World world, List<Vector3i> cells, Block block)
         {
             int best = 0;
-            foreach (Vector3i dir in Vector3i.AllDirections)
+            bool fromBelow = false;
+            foreach (Vector3i cell in cells)
             {
-                Vector3i at = pos + dir;
-                int stability = Loaded(world, at) ? world.GetStability(at) : 0;
-                if (stability > best && world.GetBlock(at).Block.StabilitySupport)
+                foreach (Vector3i dir in Vector3i.AllDirections)
                 {
-                    best = stability;
+                    Vector3i at = cell + dir;
+                    if (cells.Contains(at) || !Loaded(world, at))
+                    {
+                        continue;
+                    }
+
+                    BlockValue there = world.GetBlock(at);
+                    Block other = there.Block;
+                    if (there.isair || !other.StabilitySupport || other.StabilityIgnore || other.blockMaterial.IsLiquid)
+                    {
+                        continue;
+                    }
+
+                    int stability = world.GetStability(at);
+                    if (stability == 0)
+                    {
+                        return 0;
+                    }
+
+                    if (stability > best || (stability == best && dir.y == -1))
+                    {
+                        best = stability;
+                        fromBelow = dir.y == -1;
+                    }
                 }
             }
 
-            int stab = best == world.GetStability(pos + Vector3i.down) ? best : best - 1;
+            int stab = fromBelow ? best : best - 1;
             return block.StabilitySupport ? stab : Mathf.Min(stab, 1);
         }
     }
