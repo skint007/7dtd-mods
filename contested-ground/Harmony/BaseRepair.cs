@@ -318,19 +318,28 @@ namespace ContestedGround
 
                 // A heal keeps the block, so the game doesn't check it. A block put in, though, may be
                 // too heavy for what holds it, and then it falls and can take others with it. One standing
-                // on blocks all the way down to the ground can't fall; the rest wait for the check below.
+                // on blocks all the way down to the ground can't fall itself; the rest wait for the check below.
                 if (job.Fix != Fix.Heal)
                 {
-                    if (!cells.All(cell => cells.Contains(cell + Vector3i.down) || filled.Contains(cell + Vector3i.down) || Grounded(world, cell + Vector3i.down)))
+                    // Only a block of one cell, put in for air or another one-cell block. For a bigger
+                    // one the game's placement check takes every cell as held, though placing can leave
+                    // some at 0, which the fall check then can't lean on; it leaves out the cells a
+                    // swapped-out big block takes with it; and an oversized block has a support check
+                    // of its own (MultiBlockManager).
+                    Block block = job.Cell.Block.Block, current = job.Current.Block;
+                    bool single = cells.Count == 1 && !block.isOversized && (job.Current.isair || (!current.isMultiBlock && !current.isOversized));
+                    bool grounded = cells.All(cell => cells.Contains(cell + Vector3i.down) || filled.Contains(cell + Vector3i.down) || Grounded(world, cell + Vector3i.down));
+
+                    // Even on the ground, the game's fall check for a block beside one that hangs (the
+                    // free end of a span) walks into the span, and past the first step counts the new
+                    // block's weight against it. A big one keeps going straight back, as it always has.
+                    if (!grounded || (single && TouchesHanging(world, job.Pos)))
                     {
-                        // Only a block of one cell, put in for air or another one-cell block. For a bigger
-                        // one the game's placement check takes every cell as held, though placing can leave
-                        // some at 0, which the fall check then can't lean on; it leaves out the cells a
-                        // swapped-out big block takes with it; and an oversized block has a support check
-                        // of its own (MultiBlockManager).
-                        Block block = job.Cell.Block.Block, current = job.Current.Block;
-                        bool single = cells.Count == 1 && !block.isOversized && (job.Current.isair || (!current.isMultiBlock && !current.isOversized));
-                        int stability = single ? StabilityIfPlaced(world, cells, block) : 0;
+                        // Not over a block the game holds at full stability without it standing on the
+                        // ground (one on a flotation block): the game then takes this block and those
+                        // above it as on the ground too, and its fall check stops at them, missing support
+                        // further on that the placement check counted.
+                        int stability = single && (grounded || world.GetStability(job.Pos + Vector3i.down) != 15) ? StabilityIfPlaced(world, job.Pos, block) : 0;
                         if (stability > 0)
                         {
                             hanging.Add((job, cells, stability));
@@ -348,8 +357,8 @@ namespace ContestedGround
                 Apply(job, cost);
             }
 
-            // Then one block that hangs off others (a roof, a ledge), if it and everything it hangs from
-            // will hold. The game checks each new block once the whole pass is in, so it goes in a pass
+            // Then one block that hangs off others (a roof, a ledge) or stands beside one, if it and
+            // everything it hangs from will hold. The game checks each new block once the whole pass is in, so it goes in a pass
             // of its own: two that hold alone could overload a span together, and a block put under
             // what it hangs from changes how the game's check counts the load. The best held first, so
             // a span is rebuilt outward from what holds it.
@@ -707,39 +716,42 @@ namespace ContestedGround
             }
         }
 
-        // The stability (0-15) the game gives a block put in these cells (ChannelCalculator.BlockPlacedAt):
-        // its best load-bearing neighbour's, one less unless that's one below; at most 1 for a block
-        // that bears no load. 15 is standing on the ground; each block out along a span is one less,
-        // and a block left at 0 falls the next time a neighbour changes.
-        private static int StabilityIfPlaced(World world, List<Vector3i> cells, Block block)
+        // A block the game's fall check walks through, or one at 0 that placing would lift so that it
+        // then does, next to this cell: one hanging off others (StabilityCalculator.CalcPhysicsStabilityToFall).
+        private static bool TouchesHanging(World world, Vector3i pos)
         {
-            int best = 0;
-            bool fromBelow = false;
-            foreach (Vector3i cell in cells)
+            foreach (Vector3i dir in Vector3i.AllDirections)
             {
-                foreach (Vector3i dir in Vector3i.AllDirections)
+                Vector3i at = pos + dir;
+                BlockValue there = Loaded(world, at) ? world.GetBlock(at) : BlockValue.Air;
+                int stability = there.isair ? 15 : world.GetStability(at);
+                if (stability < 15 && (stability > 1 || LoadBearing(there)))
                 {
-                    Vector3i at = cell + dir;
-                    if (cells.Contains(at) || !Loaded(world, at))
-                    {
-                        continue;
-                    }
-
-                    if (!LoadBearing(world.GetBlock(at)))
-                    {
-                        continue;
-                    }
-
-                    int stability = world.GetStability(at);
-                    if (stability > best || (stability == best && dir.y == -1))
-                    {
-                        best = stability;
-                        fromBelow = dir.y == -1;
-                    }
+                    return true;
                 }
             }
 
-            int stab = fromBelow ? best : best - 1;
+            return false;
+        }
+
+        // The stability (0-15) the game gives a block put in this cell (ChannelCalculator.BlockPlacedAt,
+        // getMaxStabilityAround): its best neighbour's that bears load, one less unless that equals the
+        // stability below, whatever is there; at most 1 for a block that bears no load. 15 is standing
+        // on the ground; each block out along a span is one less, and a block left at 0 falls the next
+        // time a neighbour changes.
+        private static int StabilityIfPlaced(World world, Vector3i pos, Block block)
+        {
+            int best = 0;
+            foreach (Vector3i dir in Vector3i.AllDirections)
+            {
+                Vector3i at = pos + dir;
+                if (Loaded(world, at) && world.GetBlock(at).Block.StabilitySupport)
+                {
+                    best = Mathf.Max(best, world.GetStability(at));
+                }
+            }
+
+            int stab = best == world.GetStability(pos + Vector3i.down) ? best : best - 1;
             return block.StabilitySupport ? stab : Mathf.Min(stab, 1);
         }
     }

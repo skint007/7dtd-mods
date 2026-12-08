@@ -56,7 +56,10 @@ The plan for the whole mod and how it's built. README.md describes what players 
   game's placement check (`StabilityCalculator.GetBlockStabilityIfPlaced`, the same
   walk the fall check runs after placing) says it holds and nothing at stability 0
   is in reach to be lifted, one single-cell block per pass, and only once the
-  game's pending fall checks near the base are done. The chest's position is saved
+  game's pending fall checks near the base are done. A one-cell block on the ground
+  beside a hanging one goes through the same check, since the game's fall check
+  counts its weight against the span; one over a block held at full stability that
+  isn't grounded (a flotation block) is never put in. The chest's position is saved
   with the base. Only the player holding a chest open may change its contents,
   since vanilla accepts any client's tile entity update.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
