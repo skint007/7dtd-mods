@@ -64,6 +64,6 @@ cg_base_crackabook,POI,POIName,,x,,Crack-a-Book HQ
 cgUiContracts,UI,XUI,,,,Contracts
 cgUiTake,UI,XUI,,,,Take
 cgUiNoOffers,UI,XUI,,,,"No work on offer right now. Ask the quartermaster again."
-cgMapTradersOpen,UI,XUI,,x,,Traders: [DECEA3]Open all day, closed blood moon nights[-]
+cgMapTradersOpen,UI,XUI,,x,,"Traders: [DECEA3]Open all day, closed blood moon nights[-]"
 cgSupplyChest,blocks,Block,,,,Supply Chest
 cgSupplyChestDesc,blocks,Block,,,,"The base's building supplies. Members and friends of its faction can stock it with wood, cobblestone, concrete mix, forged iron or steel, and the base uses them to repair itself."
