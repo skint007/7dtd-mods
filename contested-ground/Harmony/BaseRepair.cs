@@ -254,8 +254,11 @@ namespace ContestedGround
             List<Job> restored = new List<Job>();
             // Cells this pass puts a load-bearing block back in, so a wall can rise more than a block a pass.
             HashSet<Vector3i> filled = new HashSet<Vector3i>();
-            List<(Job job, int stability)> hanging = new List<(Job, int)>();
+            List<(Job job, List<Vector3i> cells, int stability)> hanging = new List<(Job, List<Vector3i>, int)>();
             bool settled = Settled(world, b);
+
+            // Whether this pass puts any block in, rather than only healing.
+            bool built = false;
 
             bool Affordable(List<(ItemClass item, int count)> cost) => cost != null && cost.All(c => storage.CountItem(c.item) >= c.count);
 
@@ -276,6 +279,7 @@ namespace ContestedGround
 
                 // As a player places it: terrain takes the prefab's density, other blocks air density,
                 // and decorations keep the cell's.
+                built = true;
                 Block block = job.Cell.Block.Block;
                 BlockChangeInfo change = new BlockChangeInfo(job.Pos, job.Cell.Block, block.shape.IsTerrain() ? job.Cell.Density : MarchingCubes.DensityAir, job.Cell.Paint);
                 if (job.Fix == Fix.Restore)
@@ -322,7 +326,7 @@ namespace ContestedGround
                         int stability = StabilityIfPlaced(world, cells, job.Cell.Block.Block);
                         if (stability > 0)
                         {
-                            hanging.Add((job, stability));
+                            hanging.Add((job, cells, stability));
                         }
 
                         continue;
@@ -337,16 +341,17 @@ namespace ContestedGround
                 Apply(job, cost);
             }
 
-            // Then one block that hangs off others (a roof, a ledge), if the game's own check says it,
-            // and everything it hangs from, will hold. Only one a pass: the game checks each new block
-            // once the whole pass is in, so two that hold alone could overload a span together. The
-            // best held first, so a span is rebuilt outward from what holds it.
-            if (changes.Count < max)
+            // Then one block that hangs off others (a roof, a ledge), if it and everything it hangs from
+            // will hold. The game checks each new block once the whole pass is in, so it goes in a pass
+            // of its own: two that hold alone could overload a span together, and a block put under
+            // what it hangs from changes how the game's check counts the load. The best held first, so
+            // a span is rebuilt outward from what holds it.
+            if (changes.Count < max && !built)
             {
-                foreach ((Job job, int _) in hanging.OrderByDescending(h => h.stability))
+                foreach ((Job job, List<Vector3i> cells, int _) in hanging.OrderByDescending(h => h.stability))
                 {
                     List<(ItemClass item, int count)> cost = Cost(job);
-                    if (Affordable(cost) && StabilityCalculator.GetBlockStabilityIfPlaced(job.Pos, job.Cell.Block) > 0f)
+                    if (Affordable(cost) && Holds(world, job, cells))
                     {
                         Apply(job, cost);
                         break;
@@ -609,7 +614,7 @@ namespace ContestedGround
             for (; pos.y > 0; pos.y--)
             {
                 BlockValue below = Loaded(world, pos) ? world.GetBlock(pos) : BlockValue.Air;
-                if (below.isair || !below.Block.StabilitySupport || below.Block.StabilityIgnore || below.Block.blockMaterial.IsLiquid)
+                if (!LoadBearing(below))
                 {
                     return false;
                 }
@@ -641,12 +646,61 @@ namespace ContestedGround
                     || (!checks.queueStabilityEmpty.Any(Near) && !checks.queueStabilityAvail.Any(Near)));
         }
 
+        // A block the game counts as holding others up (ChannelCalculator).
+        private static bool LoadBearing(BlockValue bv) => !bv.isair && bv.Block.StabilitySupport && !bv.Block.StabilityIgnore && !bv.Block.blockMaterial.IsLiquid;
+
+        // Whether a block that hangs off others holds once put in, with everything it hangs from: what
+        // the game's fall check (StabilityCalculator.CalcPhysicsStabilityToFall) will find. The game's
+        // placement check walks the same way, but over the stabilities as they are before placing, so
+        // it misses what placing changes. A load-bearing block at 0 that the new block lifts (lifts
+        // reach along load-bearing blocks below 15, as far as stability climbs) then counts as weight.
+        // And for a block that bears no load, it counts the cells over a grounded column as fully held,
+        // though the game gives them 1.
+        private static bool Holds(World world, Job job, List<Vector3i> cells)
+        {
+            if (!job.Cell.Block.Block.StabilitySupport && cells.Any(cell => !cells.Contains(cell + Vector3i.down) && Loaded(world, cell + Vector3i.down) && world.GetStability(cell + Vector3i.down) == 15))
+            {
+                return false;
+            }
+
+            HashSet<Vector3i> seen = new HashSet<Vector3i>(cells);
+            List<Vector3i> ring = new List<Vector3i>(cells);
+            for (int step = 0; step < 15 && ring.Count > 0; step++)
+            {
+                List<Vector3i> next = new List<Vector3i>();
+                foreach (Vector3i pos in ring)
+                {
+                    foreach (Vector3i dir in Vector3i.AllDirections)
+                    {
+                        Vector3i at = pos + dir;
+                        if (!seen.Add(at) || !Loaded(world, at) || !LoadBearing(world.GetBlock(at)))
+                        {
+                            continue;
+                        }
+
+                        int stability = world.GetStability(at);
+                        if (stability == 0)
+                        {
+                            return false;
+                        }
+
+                        if (stability < 15)
+                        {
+                            next.Add(at);
+                        }
+                    }
+                }
+
+                ring = next;
+            }
+
+            return StabilityCalculator.GetBlockStabilityIfPlaced(job.Pos, job.Cell.Block) > 0f;
+        }
+
         // The stability (0-15) the game gives a block put in these cells (ChannelCalculator.BlockPlacedAt):
         // its best load-bearing neighbour's, one less unless that's one below; at most 1 for a block
         // that bears no load. 15 is standing on the ground; each block out along a span is one less,
-        // and a block left at 0 falls the next time a neighbour changes. 0 too next to a load-bearing
-        // block at 0: placing would give it stability, so the game's fall check would count its
-        // weight, but the placement check leaves it out.
+        // and a block left at 0 falls the next time a neighbour changes.
         private static int StabilityIfPlaced(World world, List<Vector3i> cells, Block block)
         {
             int best = 0;
@@ -661,19 +715,12 @@ namespace ContestedGround
                         continue;
                     }
 
-                    BlockValue there = world.GetBlock(at);
-                    Block other = there.Block;
-                    if (there.isair || !other.StabilitySupport || other.StabilityIgnore || other.blockMaterial.IsLiquid)
+                    if (!LoadBearing(world.GetBlock(at)))
                     {
                         continue;
                     }
 
                     int stability = world.GetStability(at);
-                    if (stability == 0)
-                    {
-                        return 0;
-                    }
-
                     if (stability > best || (stability == best && dir.y == -1))
                     {
                         best = stability;
