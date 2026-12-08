@@ -435,7 +435,23 @@ namespace ContestedGround
 
                     if (why == null)
                     {
-                        batch[pos] = (change.bChangeBlockValue ? change.blockValue : current, DensityAfter(change, density));
+                        BlockValue next = change.bChangeBlockValue ? change.blockValue : current;
+                        if (next.type != current.type && current.Block?.isMultiBlock == true)
+                        {
+                            // Vanilla clears every cell of a big block when any of them changes type.
+                            Vector3i parent = current.ischild ? current.Block.multiBlockPos.GetParentPos(pos, current) : pos;
+                            BlockValue whole = batch.TryGetValue(parent, out var p) ? p.value : _world.GetBlock(parent);
+                            if (whole.type == current.type && !whole.ischild)
+                            {
+                                for (int i = 0; i < whole.Block.multiBlockPos.Length; i++)
+                                {
+                                    Vector3i at = parent + whole.Block.multiBlockPos.Get(i, whole.type, whole.rotation);
+                                    batch[at] = (BlockValue.Air, batch.TryGetValue(at, out var c) ? c.density : _world.GetDensity(at));
+                                }
+                            }
+                        }
+
+                        batch[pos] = (next, DensityAfter(change, density));
                         return false;
                     }
 
@@ -483,26 +499,32 @@ namespace ContestedGround
                 return MarchingCubes.DensityAir;
             }
 
-            return density >= 0 && change.blockValue.Block.shape.IsTerrain() ? MarchingCubes.DensityTerrain : density;
+            return density >= 0 && change.blockValue.Block?.shape.IsTerrain() == true ? MarchingCubes.DensityTerrain : density;
         }
 
         /// <summary>
         /// Whether a change makes the terrain in a compound cell more solid, such as filling in mined
-        /// ground. That's the density the change carries, or full terrain when it turns a cell with
-        /// air density into a terrain block, as vanilla applies it. A downgrade may carry the density
-        /// of the block it leaves.
+        /// ground. That's the density the change carries, or full terrain when a terrain block lands
+        /// in a cell with air density, as vanilla applies it. A downgrade may carry the density of the
+        /// block it leaves, and a repair on terrain the density vanilla's hammer gives it.
         /// </summary>
         private static bool Solidifies(BlockChangeInfo change, Vector3i pos, BlockValue current, sbyte density)
         {
-            BlockValue next = change.bChangeBlockValue ? change.blockValue : current;
-            bool newType = next.type != current.type;
-            // Vanilla also fills a hit terrain block's cell, so only a new block counts for that.
-            if (!change.bChangeDensity && !newType)
+            if (DensityAfter(change, density) >= density || !InBase(pos.ToVector3CenterXZ(), 0f, out _))
             {
                 return false;
             }
 
-            return DensityAfter(change, density) < density && !(newType && Downgrades(current, next)) && InBase(pos.ToVector3CenterXZ(), 0f, out _);
+            BlockValue next = change.bChangeBlockValue ? change.blockValue : current;
+            if (next.type != current.type)
+            {
+                return !Downgrades(current, next);
+            }
+
+            // Refusal decides who may repair.
+            Block block = next.Block;
+            bool repair = change.bChangeBlockValue && change.bChangeDensity && next.damage < current.damage && block != null && block.shape.IsTerrain();
+            return !repair || change.density < Mathf.Min(-1f, MarchingCubes.DensityTerrain * (1f - (float)next.damage / block.MaxDamage));
         }
 
         // Biome and wandering horde spawns skip spots near bedrolls, so a spot in a base counts as
