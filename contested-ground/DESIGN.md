@@ -54,7 +54,8 @@ The plan for the whole mod and how it's built. README.md describes what players 
   air, the prefab's block, or one it breaks down into, at hammer cost
   (`BaseRepair.cs`). A block that would hang off others is put in only when the
   game's placement check (`StabilityCalculator.GetBlockStabilityIfPlaced`, the same
-  walk the fall check runs after placing) says it holds, one per pass, and only
+  walk the fall check runs after placing) says it holds and nothing at stability 0
+  is in reach to be lifted, one single-cell block per pass, and only
   once the game's pending fall checks are done. The chest's position is saved with the base. Only the player
   holding a chest open may change its contents, since vanilla accepts any
   client's tile entity update.

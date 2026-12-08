@@ -323,7 +323,10 @@ namespace ContestedGround
                 {
                     if (!cells.All(cell => cells.Contains(cell + Vector3i.down) || filled.Contains(cell + Vector3i.down) || Grounded(world, cell + Vector3i.down)))
                     {
-                        int stability = StabilityIfPlaced(world, cells, job.Cell.Block.Block);
+                        // Only a block of one cell: for a bigger one the game's placement check takes
+                        // every cell as held, though placing can leave some at 0, which the fall check
+                        // then can't lean on.
+                        int stability = cells.Count == 1 ? StabilityIfPlaced(world, cells, job.Cell.Block.Block) : 0;
                         if (stability > 0)
                         {
                             hanging.Add((job, cells, stability));
@@ -652,17 +655,10 @@ namespace ContestedGround
         // Whether a block that hangs off others holds once put in, with everything it hangs from: what
         // the game's fall check (StabilityCalculator.CalcPhysicsStabilityToFall) will find. The game's
         // placement check walks the same way, but over the stabilities as they are before placing, so
-        // it misses what placing changes. A load-bearing block at 0 that the new block lifts (lifts
+        // it misses what placing changes: a load-bearing block at 0 that the new block lifts (lifts
         // reach along load-bearing blocks below 15, as far as stability climbs) then counts as weight.
-        // And for a block that bears no load, it counts the cells over a grounded column as fully held,
-        // though the game gives them 1.
         private static bool Holds(World world, Job job, List<Vector3i> cells)
         {
-            if (!job.Cell.Block.Block.StabilitySupport && cells.Any(cell => !cells.Contains(cell + Vector3i.down) && Loaded(world, cell + Vector3i.down) && world.GetStability(cell + Vector3i.down) == 15))
-            {
-                return false;
-            }
-
             HashSet<Vector3i> seen = new HashSet<Vector3i>(cells);
             List<Vector3i> ring = new List<Vector3i>(cells);
             for (int step = 0; step < 15 && ring.Count > 0; step++)

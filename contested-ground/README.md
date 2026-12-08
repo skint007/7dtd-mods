@@ -182,7 +182,8 @@ Each base has a strength from 0 to 100.
   others (a roof, a ceiling, a ledge) only when the game's own stability check says
   it, and the span it hangs from, will hold. Hanging blocks go back one per pass,
   the best supported first, so a span is rebuilt outward from what holds it; a span
-  already carrying all it can stays short. Terrain the
+  already carrying all it can stays short. A hanging block bigger than one cell,
+  such as a ceiling light, is only healed. Terrain the
   fort is built on, such as asphalt, is filled back in. The chest can be broken,
   which spills what's in it; the server puts a new, empty one back.
 - Zombies don't spawn inside a base (biome spawns and wandering hordes), but they
