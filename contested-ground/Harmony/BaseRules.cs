@@ -393,12 +393,14 @@ namespace ContestedGround
         }
 
         // Block changes a remote client sends: drops the ones it may not make before the server
-        // applies or forwards them, and puts the client's copy of those blocks back.
+        // applies or forwards them, and afterwards puts the client's copy of those blocks back.
+        // Vanilla applies a batch in order, so each change is checked against the ones before it.
         [HarmonyPatch(typeof(NetPackageSetBlock), nameof(NetPackageSetBlock.ProcessPackage))]
         private static class FromClient
         {
-            private static void Prefix(NetPackageSetBlock __instance, World _world)
+            private static void Prefix(NetPackageSetBlock __instance, World _world, out (ClientInfo sender, List<Vector3i> cells) __state)
             {
+                __state = default;
                 ClientInfo sender = __instance.Sender;
                 if (_world == null || sender == null || !FactionServer.Running)
                 {
@@ -406,8 +408,10 @@ namespace ContestedGround
                 }
 
                 EntityPlayer player = _world.GetEntity(sender.entityId) as EntityPlayer;
-                List<BlockChangeInfo> undo = null;
+                List<Vector3i> refused = null;
                 string refusal = null;
+                // What the earlier changes in the batch leave in each cell.
+                var batch = new Dictionary<Vector3i, (BlockValue value, sbyte density)>();
                 __instance.blockChanges?.RemoveAll(change =>
                 {
                     if (!change.blockValueRef.TryGetBlockPos(out Vector3i pos))
@@ -415,34 +419,70 @@ namespace ContestedGround
                         return false;
                     }
 
-                    BlockValue current = _world.GetBlock(pos);
+                    (BlockValue current, sbyte density) = batch.TryGetValue(pos, out var cell) ? cell : (_world.GetBlock(pos), _world.GetDensity(pos));
+                    if (change.bChangeDamage && current.type != change.blockValue.type)
+                    {
+                        // Vanilla skips a damage update for a block that's no longer there.
+                        return false;
+                    }
+
                     string why = change.bChangeBlockValue ? Refusal(player, pos, current, change.blockValue) : null;
-                    if (why == null && Solidifies(change, pos, current, _world.GetDensity(pos)))
+                    if (why == null && Solidifies(change, pos, current, density))
                     {
                         why = NoBuilding;
                     }
 
                     if (why == null)
                     {
+                        batch[pos] = (change.bChangeBlockValue ? change.blockValue : current, DensityAfter(change, density));
                         return false;
                     }
 
                     // A repair refusal can also be a stale damage update racing another hit, so only
                     // building refusals get a message.
                     refusal = why == NoBuilding ? why : refusal;
-                    (undo ??= new List<BlockChangeInfo>()).Add(new BlockChangeInfo(pos, current, _world.GetDensity(pos)));
+                    (refused ??= new List<Vector3i>()).Add(pos);
                     return true;
                 });
 
-                if (undo != null)
+                __state = (sender, refused);
+                if (player != null && refusal != null)
                 {
-                    sender.SendPackage(NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, undo, -1));
-                    if (player != null && refusal != null)
-                    {
-                        Standing.Notify(player, refusal);
-                    }
+                    Standing.Notify(player, refusal);
                 }
             }
+
+            private static void Postfix(World _world, (ClientInfo sender, List<Vector3i> cells) __state)
+            {
+                if (__state.cells == null)
+                {
+                    return;
+                }
+
+                var undo = new List<BlockChangeInfo>();
+                foreach (Vector3i pos in new HashSet<Vector3i>(__state.cells))
+                {
+                    undo.Add(new BlockChangeInfo(pos, _world.GetBlock(pos), _world.GetDensity(pos)));
+                }
+
+                __state.sender.SendPackage(NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, undo, -1));
+            }
+        }
+
+        // The density vanilla leaves in a cell after a change (GameManager.ChangeBlocks).
+        private static sbyte DensityAfter(BlockChangeInfo change, sbyte density)
+        {
+            if (change.bChangeDensity)
+            {
+                return change.density;
+            }
+
+            if (density < 0 && change.blockValue.isair)
+            {
+                return MarchingCubes.DensityAir;
+            }
+
+            return density >= 0 && change.blockValue.Block.shape.IsTerrain() ? MarchingCubes.DensityTerrain : density;
         }
 
         /// <summary>
@@ -455,10 +495,13 @@ namespace ContestedGround
         {
             BlockValue next = change.bChangeBlockValue ? change.blockValue : current;
             bool newType = next.type != current.type;
-            sbyte after = change.bChangeDensity ? change.density
-                : newType && density >= 0 && next.Block.shape.IsTerrain() ? MarchingCubes.DensityTerrain
-                : density;
-            return after < density && !(newType && Downgrades(current, next)) && InBase(pos.ToVector3CenterXZ(), 0f, out _);
+            // Vanilla also fills a hit terrain block's cell, so only a new block counts for that.
+            if (!change.bChangeDensity && !newType)
+            {
+                return false;
+            }
+
+            return DensityAfter(change, density) < density && !(newType && Downgrades(current, next)) && InBase(pos.ToVector3CenterXZ(), 0f, out _);
         }
 
         // Biome and wandering horde spawns skip spots near bedrolls, so a spot in a base counts as
