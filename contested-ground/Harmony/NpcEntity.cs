@@ -815,12 +815,20 @@ internal static class NpcPaths
 
     internal static void Ask(EntityAlive npc, Vector3 to) => AstarManager.Instance?.AddLocationLine(npc.position, to, Area);
 
-    // Where to path to on the way to a spot: the spot, or a point Reach m toward it.
+    // Where to path to on the way to a spot: the spot, or a point Reach m toward it at the
+    // spot's height, so the path heads for the spot's floor all the way.
     internal static Vector3 Aim(EntityAlive npc, Vector3 to)
     {
         Vector3 way = to - npc.position;
         way.y = 0f;
-        return way.sqrMagnitude <= Reach * Reach ? to : npc.position + way.normalized * Reach;
+        if (way.sqrMagnitude <= Reach * Reach)
+        {
+            return to;
+        }
+
+        Vector3 aim = npc.position + way.normalized * Reach;
+        aim.y = to.y;
+        return aim;
     }
 }
 
@@ -961,8 +969,9 @@ public class EAICgPatrol : EAIBase
         theEntity.moveHelper.ClearBlocked();
         bool run = returning && ((EntityCgNpc)theEntity).Rush;
         speed = run ? theEntity.GetMoveSpeedAggro() : theEntity.GetMoveSpeed();
-        // Walking covers about 2.4 m a second: a walk across a big base needs more than 30 seconds.
-        limit = Mathf.Max(30f, Mathf.Sqrt(Left()) * 0.6f);
+        // Walking covers about 2.4 m a second, less on a winding path: a walk across a big base
+        // needs more than 30 seconds.
+        limit = Mathf.Max(30f, Mathf.Sqrt(Left()) * 0.8f);
         Path();
         NpcDebug.Log(theEntity, $"{(run ? "runs" : "walks")} {Vector3.Distance(theEntity.position, destination):0} m to {destination.x:0} {destination.y:0} {destination.z:0}{(returning ? " (back to its post)" : "")}, move speed {speed:0.00}");
     }
