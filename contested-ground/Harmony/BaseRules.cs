@@ -333,6 +333,24 @@ namespace ContestedGround
             }
         }
 
+        // A player vending machine's take command, which gives the item and clears the block without
+        // the pickup checks. The server can't tell that from breaking the block, so this is client only.
+        [HarmonyPatch(typeof(BlockVendingMachine), nameof(BlockVendingMachine.OnBlockActivated), typeof(string), typeof(WorldBase), typeof(Vector3i), typeof(BlockValue), typeof(EntityPlayerLocal))]
+        private static class VendingTake
+        {
+            private static bool Prefix(string _commandName, WorldBase _world, Vector3i _blockPos, EntityPlayerLocal _player, ref bool __result)
+            {
+                if (_commandName != "take" || !Touches(_world, _blockPos))
+                {
+                    return true;
+                }
+
+                GameManager.ShowTooltip(_player, NoBuilding, string.Empty, "ui_denied");
+                __result = false;
+                return false;
+            }
+        }
+
         // A land claim's repair-all reaches farther than the claim, so it skips base blocks.
         [HarmonyPatch(typeof(TEFeatureAreaRepair), nameof(TEFeatureAreaRepair.repairBlock))]
         private static class ClaimRepair
