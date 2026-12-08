@@ -732,8 +732,8 @@ namespace ContestedGround
         // at them, and the first block that bears no load at 1; from those at full stability, each
         // block out is lifted to at least one less (ChangeStability), so one at 0 nearby may count as
         // weight. Ring by ring out to 20, the weight of the blocks it walks must not outgrow the hold
-        // of those at full stability plus this ring's hold on the next, unless a block rests on one
-        // below. Its "shuffled" directions are in a fixed order, the same as AllDirections, and the
+        // of those at full stability plus this ring's hold on the next (a block resting on one below
+        // makes it 100000 plus what follows). Its "shuffled" directions are in a fixed order, the same as AllDirections, and the
         // block that reaches a neighbour first sets that hold.
         private static bool HoldsOnGround(World world, Vector3i pos, BlockValue placed)
         {
@@ -779,7 +779,6 @@ namespace ContestedGround
             {
                 List<Vector3i> next = new List<Vector3i>();
                 int ringHeld = held;
-                bool rests = false;
                 foreach (Vector3i p in ring)
                 {
                     BlockValue bv = At(p);
@@ -806,14 +805,13 @@ namespace ContestedGround
                                 next.Add(at);
                             }
 
-                            // Resting on a block below counts as holding everything (100000).
-                            rests |= dir.y == -1;
-                            ringHeld += Glue(bv, other);
+                            // Resting on a block below sets the ring's hold to 100000, as if holding everything.
+                            ringHeld = dir.y == -1 ? 100000 : ringHeld + Glue(bv, other);
                         }
                     }
                 }
 
-                if (!rests && weight > ringHeld)
+                if (weight > ringHeld)
                 {
                     return false;
                 }
