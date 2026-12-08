@@ -40,10 +40,11 @@ namespace ContestedGround
         // How far from the quartermaster's spot to look for the chest.
         private const int Reach = 3;
 
-        // Player entity id -> the supply chest they have open, and when they let go of it (infinity
-        // while they hold it). Their changes still count for a short while after: vanilla lets go
-        // of a lock whose player's connection stalled, and their last changes may still arrive.
-        private static readonly Dictionary<int, (TEFeatureStorage chest, float closed)> opened = new Dictionary<int, (TEFeatureStorage, float)>();
+        // Player entity id -> the supply chest they have open, when they let go of it (infinity
+        // while they hold it), and what it held after their last change. Their changes still
+        // count for a short while after: vanilla lets go of a lock whose player's connection
+        // stalled, and their last changes may still arrive.
+        private static readonly Dictionary<int, (TEFeatureStorage chest, float closed, Dictionary<string, int> held)> opened = new Dictionary<int, (TEFeatureStorage, float, Dictionary<string, int>)>();
         private const float LateSeconds = 30f;
         // Chest position -> when someone last opened it. By position, since the game makes a new
         // storage object each time the chunk loads.
@@ -55,6 +56,7 @@ namespace ContestedGround
             opened.Clear();
             lastOpened.Clear();
             BaseLayout.Clear();
+            Donations.Clear();
         }
 
         internal static void Update()
@@ -72,6 +74,8 @@ namespace ContestedGround
                     Tend(b);
                 }
             }
+
+            Donations.PayOwed();
         }
 
         /// <summary>Why a base isn't being repaired right now, or null when it is.</summary>
@@ -114,6 +118,7 @@ namespace ContestedGround
             }
 
             int fixedCount = BaseRepair.Run(b, layout, pos, storage, BaseRepair.BlocksPerPass);
+            Donations.Pay(b, pos);
             if (fixedCount > 0)
             {
                 Debug.Log($"[ContestedGround] Base #{b.Id} fixed {fixedCount} blocks from its supply chest.");
@@ -144,7 +149,9 @@ namespace ContestedGround
                     return true;
                 }
 
-                // Destroyed: a new one goes beside the quartermaster.
+                // Destroyed: a new one goes beside the quartermaster. What was in it spilled, so
+                // nobody is owed for it any more, nor can they give it again for double.
+                Donations.Forget(pos);
                 b.Chest = null;
                 FactionServer.Changed();
             }
@@ -277,7 +284,24 @@ namespace ContestedGround
             }
         }
 
-        // The chest opened: remember who has it.
+        /// <summary>
+        /// Notes what the player who has a chest open put in or took out since the last look,
+        /// for donation standing (<see cref="Donations"/>). Only they can change it meanwhile.
+        /// </summary>
+        private static void Measure(int playerId)
+        {
+            if (!opened.TryGetValue(playerId, out var open) || !(GameManager.Instance.World.GetEntity(playerId) is EntityPlayer player))
+            {
+                return;
+            }
+
+            Dictionary<string, int> held = Donations.Count(open.chest);
+            Vector3i pos = open.chest.ToWorldPos();
+            Donations.Moved(player, pos, FactionServer.Territory.Bases.FirstOrDefault(b => b.Chest == pos)?.Owner, open.held, held);
+            opened[playerId] = (open.chest, open.closed, held);
+        }
+
+        // The chest opened: remember who has it, and what it held.
         [HarmonyPatch(typeof(TEFeatureStorage), nameof(TEFeatureStorage.OnLockResponseServer))]
         private static class Opened
         {
@@ -285,7 +309,7 @@ namespace ContestedGround
             {
                 if (FactionServer.Running && __instance.Parent?.TeData?.Block is BlockCgSupplyChest)
                 {
-                    opened[_lockingPlayerID] = (__instance, float.PositiveInfinity);
+                    opened[_lockingPlayerID] = (__instance, float.PositiveInfinity, Donations.Count(__instance));
                     lastOpened[__instance.ToWorldPos()] = Time.time;
                 }
             }
@@ -300,8 +324,10 @@ namespace ContestedGround
         [HarmonyPatch(typeof(NetPackageTileEntity), nameof(NetPackageTileEntity.ProcessPackage))]
         private static class FromClient
         {
-            private static bool Prefix(NetPackageTileEntity __instance, World _world)
+            // __state: whether this was a change to a supply chest the server took.
+            private static bool Prefix(NetPackageTileEntity __instance, World _world, out bool __state)
             {
+                __state = false;
                 ClientInfo sender = __instance.Sender;
                 if (sender == null || _world == null || !FactionServer.Running || !(_world.GetBlock(__instance.teWorldPos).Block is BlockCgSupplyChest))
                 {
@@ -309,10 +335,19 @@ namespace ContestedGround
                 }
 
                 // Late changes only while nobody else has opened it since; repairs leave it alone meanwhile.
-                return opened.TryGetValue(sender.entityId, out var open) && _world.GetTileEntity(__instance.teWorldPos) is TileEntityComposite te
+                __state = opened.TryGetValue(sender.entityId, out var open) && _world.GetTileEntity(__instance.teWorldPos) is TileEntityComposite te
                     && te.GetFeature<TEFeatureStorage>() == open.chest
                     && (float.IsPositiveInfinity(open.closed)
                         || (Time.time - open.closed < LateSeconds && !(lastOpened.TryGetValue(__instance.teWorldPos, out float since) && since >= open.closed)));
+                return __state;
+            }
+
+            private static void Postfix(NetPackageTileEntity __instance, bool __state)
+            {
+                if (__state)
+                {
+                    Measure(__instance.Sender.entityId);
+                }
             }
         }
 
@@ -324,7 +359,9 @@ namespace ContestedGround
             {
                 if (opened.TryGetValue(_unlockingPlayerId, out var open) && open.chest == __instance)
                 {
-                    opened[_unlockingPlayerId] = (__instance, Time.time);
+                    // A host's own changes don't come as packages.
+                    Measure(_unlockingPlayerId);
+                    opened[_unlockingPlayerId] = (__instance, Time.time, opened[_unlockingPlayerId].held);
                 }
             }
         }
@@ -425,6 +462,8 @@ namespace ContestedGround
                 }
 
                 CommandUtil.Out($"  Holds: {(items.Count == 0 ? "nothing" : string.Join(", ", items.Select(kv => $"{kv.Value} {kv.Key}")))}.");
+                Dictionary<string, int> waiting = Donations.Waiting(pos);
+                CommandUtil.Out($"  Donated, not used yet: {(waiting.Count == 0 ? "nothing" : string.Join(", ", waiting.Select(kv => $"{kv.Value} {kv.Key}")))}.");
             }
 
             BaseRepair.Survey survey = BaseRepair.Look(b, layout, found ? pos : b.Position, true);

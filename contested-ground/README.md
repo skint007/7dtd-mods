@@ -69,6 +69,8 @@ You gain standing by:
   killing special zombies near its bases.
 - Handing over mutant samples.
 - Claiming a fallen base for it.
+- Donating building materials to its bases' supply chests, once repairs use them:
+  1 standing per 250 dukes of materials used, at trader value, up to 10 a day.
 
 You lose standing by killing its NPCs, abandoning or failing its contracts, and
 leaving it.
@@ -189,6 +191,14 @@ Each base has a strength from 0 to 100.
   block, is only healed. Terrain the
   fort is built on, such as asphalt, is filled back in. The chest can be broken,
   which spills what's in it; the server puts a new, empty one back.
+- What you put in a supply chest earns standing with the base's faction when
+  repairs use it, not when you put it in. Each 250 dukes' worth of your materials
+  used (at the trader's price) is 1 standing, up to 10 a game day per faction.
+  Repairs use the oldest donations of each material first, so your wood earns
+  nothing while it sits unused, whoever's concrete gets spent. Taking items back
+  out takes them off what you gave, and what was in a broken chest no longer
+  counts. Credit past the day's cap, or earned while you're offline, is paid
+  later: the next day, or when you're back.
 - Zombies don't spawn inside a base (biome spawns and wandering hordes), but they
   can walk in. Blood moon hordes spawn as usual.
 
@@ -379,8 +389,8 @@ Run `help cg` for details. To see NPCs in action:
 - `cg hunt` sends a hunt squad after you.
 - `cg npc duke ranged` spawns a Duke gunner in front of you.
 - `cg npcs` lists every NPC with its health, target, and what its AI is doing.
-- `cg chest <base>` shows the base's supply chest and what the base needs, with
-  costs. `cg chest <base> add resourceConcreteMix 50` stocks it,
+- `cg chest <base>` shows the base's supply chest, what's in it that was
+  donated and not used yet, and what the base needs, with costs. `cg chest <base> add resourceConcreteMix 50` stocks it,
   `cg chest <base> wreck 6` breaks blocks beside it, and `cg chest <base> repair`
   runs a round of repairs now.
 
@@ -417,8 +427,8 @@ twice.
 
 Uses a Harmony DLL, so EAC must be off.
 
-Base ownership and strength, and each player's standing, membership, and
-contract, are saved in `ContestedGround.xml` in the save folder. The server keeps
+Base ownership and strength, and each player's standing, membership,
+contract, and supply chest donations, are saved in `ContestedGround.xml` in the save folder. The server keeps
 that player state itself, so a modified client can't change it, and it isn't lost
 when a player leaves before their game catches up. On the first load of a save from
 an older version, each player's standing, membership, and contract carry over the
