@@ -87,6 +87,12 @@
 
         <rect name="bases" pos="650,-232" width="590" height="470">
           <label depth="3" pos="0,0" width="580" height="30" font_size="28" upper_case="true" text="BASES" text_key="cgUiBases" color="[lightGrey]"/>
+          <!-- Paging (XUiC_CgFactionsWindow.TurnPage), shown when there are more bases than rows. -->
+          <rect pos="330,0" width="250" height="30" visible="{basepaging}">
+            <simplebutton name="btnPrevPage" depth="5" pos="0,0" width="40" height="30" font_size="24" caption="&lt;"/>
+            <label depth="4" pos="44,-2" width="162" height="28" font_size="22" justify="center" text="{basepage}" color="[lightGrey]"/>
+            <simplebutton name="btnNextPage" depth="5" pos="210,0" width="40" height="30" font_size="24" caption="&gt;"/>
+          </rect>
           <sprite depth="2" pos="0,-36" width="580" height="436" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
           <rect pos="8,-40" width="574" height="26" visible="{b0visible}">
             <sprite depth="3" pos="0,-3" width="6" height="20" sprite="menu_empty" color="{b0color}"/>
