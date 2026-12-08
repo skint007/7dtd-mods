@@ -138,6 +138,9 @@ namespace ContestedGround
     {
         internal const int BlocksPerPass = 5;
 
+        // Blocks that would hang off others checked with the game's stability check each pass, at most.
+        private const int ChecksPerPass = 10;
+
         internal enum Fix
         {
             // Same block, more damage than the prefab has.
@@ -174,8 +177,9 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Compares the world with the base's layout: what needs work, worst first, then nearest
-        /// the chest. With <paramref name="paint"/>, also counts intact blocks painted differently.
+        /// Compares the world with the base's layout: what needs work, worst first, then lowest (so
+        /// walls go back up from the ground), then nearest the chest. With <paramref name="paint"/>,
+        /// also counts intact blocks painted differently.
         /// </summary>
         internal static Survey Look(FactionBase b, BaseLayout layout, Vector3i chest, bool paint = false)
         {
@@ -237,7 +241,7 @@ namespace ContestedGround
                 survey.Jobs.Add(job);
             }
 
-            survey.Jobs.Sort((a, c) => a.Damage != c.Damage ? c.Damage.CompareTo(a.Damage) : a.DistanceSq.CompareTo(c.DistanceSq));
+            survey.Jobs.Sort((a, c) => a.Damage != c.Damage ? c.Damage.CompareTo(a.Damage) : a.Pos.y != c.Pos.y ? a.Pos.y.CompareTo(c.Pos.y) : a.DistanceSq.CompareTo(c.DistanceSq));
             return survey;
         }
 
@@ -251,6 +255,46 @@ namespace ContestedGround
             List<BlockChangeInfo> changes = new List<BlockChangeInfo>();
             List<Entity> entities = new List<Entity>();
             List<Job> restored = new List<Job>();
+            // Cells this pass puts a load-bearing block back in, so a wall can rise more than a block a pass.
+            HashSet<Vector3i> filled = new HashSet<Vector3i>();
+            List<(Job job, int stability)> hanging = new List<(Job, int)>();
+            // The game checks for falling blocks a few milliseconds a frame. Until it's done, a block put
+            // in could be caught up in what falls: even one put back where a block was just destroyed
+            // is checked as if it were still that one. So nothing is put in until it is.
+            StabilityCalculator falls = world.ChunkCache?.stabilityCalcMainThread;
+            bool settled = falls == null || !GameStats.GetBool(EnumGameStats.ChunkStabilityEnabled)
+                || (falls.queueStabilityEmpty.Count == 0 && falls.queueStabilityAvail.Count == 0);
+
+            bool Affordable(List<(ItemClass item, int count)> cost) => cost != null && cost.All(c => storage.CountItem(c.item) >= c.count);
+
+            void Apply(Job job, List<(ItemClass item, int count)> cost)
+            {
+                foreach ((ItemClass item, int count) in cost)
+                {
+                    storage.RemoveItems(new ItemValue(item.Id), count);
+                }
+
+                if (job.Fix == Fix.Heal)
+                {
+                    BlockValue healed = job.Current;
+                    healed.damage = job.Target;
+                    changes.Add(healed.Block.shape.IsTerrain() ? new BlockChangeInfo(job.Pos, healed, job.Cell.Density) : new BlockChangeInfo(job.Pos, healed, false));
+                    return;
+                }
+
+                // As a player places it: terrain takes the prefab's density, other blocks air density,
+                // and decorations keep the cell's.
+                Block block = job.Cell.Block.Block;
+                BlockChangeInfo change = new BlockChangeInfo(job.Pos, job.Cell.Block, block.shape.IsTerrain() ? job.Cell.Density : MarchingCubes.DensityAir, job.Cell.Paint);
+                if (job.Fix == Fix.Restore)
+                {
+                    restored.Add(job);
+                }
+
+                change.bChangeDensity = !block.IsTerrainDecoration;
+                changes.Add(change);
+            }
+
             foreach (Job job in Look(b, layout, chest).Jobs)
             {
                 if (changes.Count >= max)
@@ -258,8 +302,7 @@ namespace ContestedGround
                     break;
                 }
 
-                Block block = job.Fix == Fix.Heal ? job.Current.Block : job.Cell.Block.Block;
-                if (!SafeToPlace(world, job, entities))
+                if ((job.Fix != Fix.Heal && !settled) || !SafeToPlace(world, job, entities, out List<Vector3i> cells))
                 {
                     continue;
                 }
@@ -272,34 +315,50 @@ namespace ContestedGround
                 }
 
                 List<(ItemClass item, int count)> cost = Cost(job);
-                if (cost == null || cost.Any(c => storage.CountItem(c.item) < c.count))
+                if (!Affordable(cost))
                 {
                     continue;
                 }
 
-                foreach ((ItemClass item, int count) in cost)
+                // A heal keeps the block, so the game doesn't check it. A block put in, though, may be
+                // too heavy for what holds it, and then it falls and can take others with it. One standing
+                // on blocks all the way down to the ground can't fall; the rest wait for the check below.
+                if (job.Fix != Fix.Heal)
                 {
-                    storage.RemoveItems(new ItemValue(item.Id), count);
-                }
-
-                if (job.Fix == Fix.Heal)
-                {
-                    BlockValue healed = job.Current;
-                    healed.damage = job.Target;
-                    changes.Add(block.shape.IsTerrain() ? new BlockChangeInfo(job.Pos, healed, job.Cell.Density) : new BlockChangeInfo(job.Pos, healed, false));
-                }
-                else
-                {
-                    // As a player places it: terrain takes the prefab's density, other blocks air density,
-                    // and decorations keep the cell's.
-                    BlockChangeInfo change = new BlockChangeInfo(job.Pos, job.Cell.Block, block.shape.IsTerrain() ? job.Cell.Density : MarchingCubes.DensityAir, job.Cell.Paint);
-                    if (job.Fix == Fix.Restore)
+                    if (!cells.All(cell => cells.Contains(cell + Vector3i.down) || filled.Contains(cell + Vector3i.down) || Grounded(world, cell + Vector3i.down)))
                     {
-                        restored.Add(job);
+                        int stability = cells.Max(cell => StabilityIfPlaced(world, cell, job.Cell.Block.Block));
+                        if (stability > 0)
+                        {
+                            hanging.Add((job, stability));
+                        }
+
+                        continue;
                     }
 
-                    change.bChangeDensity = !block.IsTerrainDecoration;
-                    changes.Add(change);
+                    if (job.Cell.Block.Block.StabilitySupport)
+                    {
+                        filled.UnionWith(cells);
+                    }
+                }
+
+                Apply(job, cost);
+            }
+
+            // Then one block that hangs off others (a roof, a ledge), if the game's own check says it,
+            // and everything it hangs from, will hold. Only one a pass: the game checks each new block
+            // once the whole pass is in, so two that hold alone could overload a span together. The
+            // best held first, so a span is rebuilt outward from what holds it.
+            if (changes.Count < max)
+            {
+                foreach ((Job job, int _) in hanging.OrderByDescending(h => h.stability).Take(ChecksPerPass))
+                {
+                    List<(ItemClass item, int count)> cost = Cost(job);
+                    if (Affordable(cost) && StabilityCalculator.GetBlockStabilityIfPlaced(job.Pos, job.Cell.Block) > 0f)
+                    {
+                        Apply(job, cost);
+                        break;
+                    }
                 }
             }
 
@@ -514,10 +573,9 @@ namespace ContestedGround
         }
 
         // No repair may trap anyone: a heal can fill a dent in terrain or a breached door's opening.
-        // A block put back must also fit (a big block needs all its cells empty) and stand on a
-        // column of blocks reaching the ground. One hanging off a span (a roof, a ledge) could
-        // overload it and bring it down, so those are only healed, never put back.
-        private static bool SafeToPlace(World world, Job job, List<Entity> entities)
+        // A block put back must also fit: a big block needs all its cells empty. Gives the cells the
+        // block takes up.
+        private static bool SafeToPlace(World world, Job job, List<Entity> entities, out List<Vector3i> cells)
         {
             BlockValue bv = job.Fix == Fix.Heal ? job.Current : job.Cell.Block;
             Block block = bv.Block;
@@ -525,7 +583,7 @@ namespace ContestedGround
             Vector3 size = new Vector3(1f, 0.98f, 1f);
             Vector3 middle = new Vector3(0.5f, 0.49f, 0.5f);
             Bounds bounds = new Bounds(job.Pos.ToVector3() + middle, size);
-            List<Vector3i> cells = new List<Vector3i> { job.Pos };
+            cells = new List<Vector3i> { job.Pos };
             if (block.isMultiBlock)
             {
                 for (int i = 0; i < block.multiBlockPos.Length; i++)
@@ -540,27 +598,26 @@ namespace ContestedGround
                     }
 
                     bounds.Encapsulate(new Bounds(cell.ToVector3() + middle, size));
-                    cells.Add(cell);
+                    if (!cells.Contains(cell))
+                    {
+                        cells.Add(cell);
+                    }
                 }
             }
 
             entities.Clear();
             world.GetEntitiesInBounds(typeof(Entity), bounds, entities);
-            if (entities.Count > 0)
-            {
-                return false;
-            }
-
-            return job.Fix != Fix.Restore || cells.All(cell => cells.Contains(cell + Vector3i.down) || Grounded(world, cell + Vector3i.down));
+            return entities.Count == 0;
         }
 
-        // Solid blocks all the way down from here to the terrain.
+        // Load-bearing blocks all the way down from here to the terrain: what the game gives full
+        // stability (Chunk.ResetStability), so a block put on top can't fall.
         private static bool Grounded(World world, Vector3i pos)
         {
             for (; pos.y > 0; pos.y--)
             {
                 BlockValue below = Loaded(world, pos) ? world.GetBlock(pos) : BlockValue.Air;
-                if (below.isair)
+                if (below.isair || !below.Block.StabilitySupport || below.Block.StabilityIgnore || below.Block.blockMaterial.IsLiquid)
                 {
                     return false;
                 }
@@ -572,6 +629,27 @@ namespace ContestedGround
             }
 
             return true;
+        }
+
+        // The stability (0-15) the game gives a block put in a cell (ChannelCalculator.BlockPlacedAt):
+        // its best load-bearing neighbour's, one less unless that's the one below; at most 1 for a
+        // block that bears no load. 15 is standing on the ground; each block out along a span is one
+        // less, and a block left at 0 falls the next time a neighbour changes.
+        private static int StabilityIfPlaced(World world, Vector3i pos, Block block)
+        {
+            int best = 0;
+            foreach (Vector3i dir in Vector3i.AllDirections)
+            {
+                Vector3i at = pos + dir;
+                int stability = Loaded(world, at) ? world.GetStability(at) : 0;
+                if (stability > best && world.GetBlock(at).Block.StabilitySupport)
+                {
+                    best = stability;
+                }
+            }
+
+            int stab = best == world.GetStability(pos + Vector3i.down) ? best : best - 1;
+            return block.StabilitySupport ? stab : Mathf.Min(stab, 1);
         }
     }
 }
