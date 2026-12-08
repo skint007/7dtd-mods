@@ -632,7 +632,7 @@ namespace ContestedGround
         {
             for (; pos.y >= 0; pos.y--)
             {
-                if (!Loaded(world, pos) || !LoadBearing(world.GetBlock(pos)))
+                if (!LoadBearing(RealBlock(world, pos)))
                 {
                     return false;
                 }
@@ -667,10 +667,10 @@ namespace ContestedGround
         // the game's fall check (StabilityCalculator.CalcPhysicsStabilityToFall) will find. The game's
         // placement check walks the same way, but over the stabilities as they are before placing, and
         // reads them even in air, so this first walks what it will (blocks below 15 that hold others
-        // or are above 1, 25 rings out) and gives up on what it would get wrong: a load-bearing block
-        // at 0, which a new block placed at 2 or more lifts (ChangeStability) so that it then counts
-        // as weight, or air left with a stability (a big block swapped for a smaller one leaves its
-        // old value), which the fall check reads as 0.
+        // or are above 1, 25 rings out) and gives up on what it would get wrong: air left with a
+        // stability (a big block swapped for a smaller one leaves its old value), which the fall check
+        // reads as 0, or a load-bearing block at 0 that placing lifts (ChangeStability) so that it
+        // then counts as weight.
         private static bool Holds(World world, Job job, List<Vector3i> cells, int placed)
         {
             // One on the ground: the placement check takes it as a hanging block, not the full stability
@@ -697,7 +697,7 @@ namespace ContestedGround
 
                         BlockValue there = world.GetBlock(at);
                         int stability = world.GetStability(at);
-                        if ((there.isair && stability != 0) || (stability == 0 && LoadBearing(there) && placed > 1))
+                        if (there.isair && stability != 0)
                         {
                             return false;
                         }
@@ -710,6 +710,13 @@ namespace ContestedGround
                 }
 
                 ring = next;
+            }
+
+            Dictionary<Vector3i, int> after = new Dictionary<Vector3i, int> { [job.Pos] = placed };
+            Lift(world, after, job.Pos, job.Cell.Block);
+            if (after.Keys.Any(p => p != job.Pos && world.GetStability(p) == 0 && LoadBearing(RealBlock(world, p))))
+            {
+                return false;
             }
 
             try
@@ -733,8 +740,8 @@ namespace ContestedGround
         // block out is lifted to at least one less (ChangeStability), so one at 0 nearby may count as
         // weight. Ring by ring out to 20, the weight of the blocks it walks must not outgrow the hold
         // of those at full stability plus this ring's hold on the next (a block resting on one below
-        // makes it 100000 plus what follows). Its "shuffled" directions are in a fixed order, the same as AllDirections, and the
-        // block that reaches a neighbour first sets that hold.
+        // makes it 100000 plus what follows). Its "shuffled" directions are in a fixed order, the
+        // same as AllDirections, and the block that reaches a neighbour first sets that hold.
         private static bool HoldsOnGround(World world, Vector3i pos, BlockValue placed)
         {
             Dictionary<Vector3i, int> after = new Dictionary<Vector3i, int>();
@@ -753,25 +760,9 @@ namespace ContestedGround
                 }
             }
 
-            // As the fall check reads them: world.GetBlock gives a filler block for a POI's culled insides.
-            BlockValue At(Vector3i p) => p == pos ? placed
-                : world.GetChunkFromWorldPos(p) is Chunk c ? c.GetBlockNoDamage(World.toBlockXZ(p.x), p.y, World.toBlockXZ(p.z)) : BlockValue.Air;
+            Lift(world, after, pos, placed);
+            BlockValue At(Vector3i p) => p == pos ? placed : RealBlock(world, p);
             int Stability(Vector3i p) => At(p).isair ? 0 : after.TryGetValue(p, out int s) ? s : world.GetStability(p);
-            Queue<Vector3i> lift = new Queue<Vector3i>(after.Keys.Where(p => after[p] == 15));
-            while (lift.Count > 0)
-            {
-                Vector3i p = lift.Dequeue();
-                int stab = Stability(p) - 1;
-                foreach (Vector3i dir in Vector3i.AllDirections)
-                {
-                    BlockValue other = (p + dir).y is >= 0 and < 256 ? At(p + dir) : BlockValue.Air;
-                    if (stab > 0 && !other.isair && !other.Block.blockMaterial.IsLiquid && !other.Block.StabilityIgnore && Stability(p + dir) < stab)
-                    {
-                        after[p + dir] = other.Block.StabilitySupport ? stab : 1;
-                        lift.Enqueue(p + dir);
-                    }
-                }
-            }
 
             int Glue(BlockValue a, BlockValue b) => Mathf.Min(a.Block.blockMaterial.StabilityGlue, b.Block.blockMaterial.StabilityGlue);
             HashSet<Vector3i> seen = new HashSet<Vector3i> { pos };
@@ -822,6 +813,35 @@ namespace ContestedGround
             }
 
             return true;
+        }
+
+        // The block the game's stability code reads (Chunk.GetBlockNoDamage): World.GetBlock gives a
+        // filler block for a POI's culled insides.
+        private static BlockValue RealBlock(World world, Vector3i p) => p.y >= 0 && p.y < 256 && world.GetChunkFromWorldPos(p) is Chunk c
+            ? c.GetBlockNoDamage(World.toBlockXZ(p.x), p.y, World.toBlockXZ(p.z)) : BlockValue.Air;
+
+        // The stabilities placing leaves (ChannelCalculator.ChangeStability): from each block in
+        // after, every block out is raised to at least one less, one that bears no load to at most 1.
+        // Adds the raised blocks to after.
+        private static void Lift(World world, Dictionary<Vector3i, int> after, Vector3i pos, BlockValue placed)
+        {
+            Queue<Vector3i> lift = new Queue<Vector3i>(after.Keys);
+            while (lift.Count > 0)
+            {
+                Vector3i p = lift.Dequeue();
+                int stab = after[p] - 1;
+                foreach (Vector3i dir in Vector3i.AllDirections)
+                {
+                    Vector3i at = p + dir;
+                    BlockValue other = at == pos ? placed : RealBlock(world, at);
+                    if (stab > 0 && !other.isair && !other.Block.blockMaterial.IsLiquid && !other.Block.StabilityIgnore
+                        && (after.TryGetValue(at, out int s) ? s : world.GetStability(at)) < stab)
+                    {
+                        after[at] = other.Block.StabilitySupport ? stab : 1;
+                        lift.Enqueue(at);
+                    }
+                }
+            }
         }
 
         // A block the game's fall check walks through, or one at 0 that placing would lift so that it
