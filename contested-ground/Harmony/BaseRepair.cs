@@ -323,10 +323,14 @@ namespace ContestedGround
                 {
                     if (!cells.All(cell => cells.Contains(cell + Vector3i.down) || filled.Contains(cell + Vector3i.down) || Grounded(world, cell + Vector3i.down)))
                     {
-                        // Only a block of one cell: for a bigger one the game's placement check takes
-                        // every cell as held, though placing can leave some at 0, which the fall check
-                        // then can't lean on.
-                        int stability = cells.Count == 1 ? StabilityIfPlaced(world, cells, job.Cell.Block.Block) : 0;
+                        // Only a block of one cell, put in for air or another one-cell block. For a bigger
+                        // one the game's placement check takes every cell as held, though placing can leave
+                        // some at 0, which the fall check then can't lean on; it leaves out the cells a
+                        // swapped-out big block takes with it; and an oversized block has a support check
+                        // of its own (MultiBlockManager).
+                        Block block = job.Cell.Block.Block, current = job.Current.Block;
+                        bool single = cells.Count == 1 && !block.isOversized && (job.Current.isair || (!current.isMultiBlock && !current.isOversized));
+                        int stability = single ? StabilityIfPlaced(world, cells, block) : 0;
                         if (stability > 0)
                         {
                             hanging.Add((job, cells, stability));
@@ -690,7 +694,18 @@ namespace ContestedGround
                 ring = next;
             }
 
-            return StabilityCalculator.GetBlockStabilityIfPlaced(job.Pos, job.Cell.Block) > 0f;
+            try
+            {
+                return StabilityCalculator.GetBlockStabilityIfPlaced(job.Pos, job.Cell.Block) > 0f;
+            }
+            catch (System.Exception e)
+            {
+                // It reads past the top of the world for blocks near it. What it had marked as placed
+                // would stay and skew its next answer.
+                StabilityCalculator.posPlaced.Clear();
+                Debug.LogWarning($"[ContestedGround] Couldn't check whether a block at {job.Pos} would hold, so it isn't put back: {e.Message}");
+                return false;
+            }
         }
 
         // The stability (0-15) the game gives a block put in these cells (ChannelCalculator.BlockPlacedAt):
