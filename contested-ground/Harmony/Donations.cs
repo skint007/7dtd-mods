@@ -103,9 +103,9 @@ namespace ContestedGround
 
                 if (has > had && owner != null)
                 {
-                    // Topping up their own newest lot, when nobody gave this item since, keeps the list short.
-                    List<(PlayerRecord record, Donation lot)> lots = Lots(chest, item);
-                    Donation last = lots.Count > 0 && lots[lots.Count - 1].record == record && lots[lots.Count - 1].lot.Faction == owner.Id ? lots[lots.Count - 1].lot : null;
+                    // Topping up their lot when it's the newest donation of all keeps the list short;
+                    // one given since, even if taken out for now, keeps its place ahead of the rest.
+                    Donation last = record.Donations.FirstOrDefault(d => d.Seq == PlayerStore.LastDonation && d.Chest == chest && d.Item == item && d.Faction == owner.Id);
                     if (last != null)
                     {
                         last.Count += has - had;
