@@ -432,11 +432,12 @@ namespace ContestedGround
                             }
 
                             sbyte density = _world.GetDensity(pos);
-                            if (change.bChangeBlockValue && !change.bChangeDensity && density >= 0 && change.blockValue.type == current.type
-                                && change.blockValue.damage > current.damage && change.blockValue.Block.shape.IsTerrain() && InBase(pos.ToVector3CenterXZ(), 0f, out _))
+                            if (change.bChangeBlockValue && change.blockValue.type == current.type && change.blockValue.damage > current.damage
+                                && change.blockValue.Block.shape.IsTerrain() && DensityAfter(change, density) < density && InBase(pos.ToVector3CenterXZ(), 0f, out _))
                             {
-                                // Vanilla fills the cell of a hit terrain block with air density. Keep its
-                                // density, so hits can't fill a compound back in.
+                                // A hit on terrain whose cell has air density fills it in vanilla, and so can a
+                                // hit the client made before the server reset that. Keep the cell's density,
+                                // so hits can't fill a compound back in.
                                 change.bChangeDensity = true;
                                 change.density = density;
                                 resync.Add(pos);
