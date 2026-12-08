@@ -84,9 +84,10 @@ namespace ContestedGround
 
         /// <summary>
         /// Why a player may not change the block at a spot from one value to another, or null when
-        /// they may. Building is placing into air or over grass and other ground cover, turning a
-        /// block into one up its upgrade chain, a land claim or a bedroll, or turning a big block so
-        /// it covers new cells. Repairing is a drop in damage. No vanilla downgrade does any of these.
+        /// they may. Building is placing into air, turning grass or other ground cover into anything
+        /// but its own downgrade, turning a block into one up its upgrade chain, a land claim or a
+        /// bedroll, or turning a big block so it covers new cells. Repairing is a drop in damage. No
+        /// vanilla downgrade does any of these.
         /// </summary>
         internal static string Refusal(EntityPlayer player, Vector3i pos, BlockValue current, BlockValue next)
         {
@@ -107,7 +108,7 @@ namespace ContestedGround
 
             bool building = current.isair
                 || (newType && (claim || block is BlockSleepingBag || Upgrades(current, next)
-                    || (current.Block.CanBlocksReplaceOrGroundCover() && !block.CanBlocksReplaceOrGroundCover())))
+                    || (current.Block.CanBlocksReplaceOrGroundCover() && !(block.CanBlocksReplaceOrGroundCover() && Downgrades(current, next)))))
                 || (!newType && block.isMultiBlock && next.rotation != current.rotation);
             if (building)
             {
@@ -148,7 +149,52 @@ namespace ContestedGround
             return false;
         }
 
-        // Placing a building block or land claim, where it will actually go. Refusing here returns
+        /// <summary>
+        /// Whether a block is somewhere down another's downgrade chain, or is its lock pick
+        /// downgrade: what damage or a lock pick leaves. Vanilla swaps a placeholder in the chain for
+        /// one of its blocks.
+        /// </summary>
+        internal static bool Downgrades(BlockValue from, BlockValue to)
+        {
+            var step = new List<BlockValue> { from.Block.DowngradeBlock, from.Block.LockpickDowngradeBlock };
+            for (int i = 0; i < 10 && step.Count > 0; i++)
+            {
+                var after = new List<BlockValue>();
+                foreach (BlockValue down in step)
+                {
+                    if (down.isair)
+                    {
+                        continue;
+                    }
+
+                    if (down.type == to.type)
+                    {
+                        return true;
+                    }
+
+                    after.Add(down.Block.DowngradeBlock);
+                    if (BlockPlaceholderMap.Instance != null && BlockPlaceholderMap.Instance.placeholders.TryGetValue(down, out var targets))
+                    {
+                        foreach (var target in targets)
+                        {
+                            if (target.blockValue.type == to.type)
+                            {
+                                return true;
+                            }
+
+                            after.Add(target.blockValue.Block.DowngradeBlock);
+                        }
+                    }
+                }
+
+                step = after;
+            }
+
+            return false;
+        }
+
+        // Placing a building block or land claim, where it will actually go. Every placement counts
+        // as placing into air, so grass seed over forest grass is building too. Refusing here returns
         // before the item is used up.
         [HarmonyPatch(typeof(BlockToolSelection), nameof(BlockToolSelection.PlaceBlock))]
         private static class PlaceBlock
@@ -160,7 +206,7 @@ namespace ContestedGround
                     return true;
                 }
 
-                string refusal = Refusal(player, result.blockPos, data.world.GetBlock(result.blockPos), result.blockValue);
+                string refusal = Refusal(player, result.blockPos, BlockValue.Air, result.blockValue);
                 if (refusal == null)
                 {
                     return true;
