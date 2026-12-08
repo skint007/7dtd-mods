@@ -648,11 +648,12 @@ namespace ContestedGround
         // fall check (StabilityCalculator's queues, worked through a few milliseconds a frame) or to
         // fall (World.LetBlocksFall, a couple a frame). Until then a block put in could be caught up
         // in what falls, or lean on blocks about to go; even one put back where a block was just
-        // destroyed is checked as if it were still that one.
+        // destroyed is checked as if it were still that one. Up to the top of the world: a block put in
+        // on the ground lifts the blocks stacked on it to full stability, however high they go.
         private static bool Settled(World world, FactionBase b)
         {
             Vector3i min = b.Position - Reach, max = b.Position + b.Size + Reach;
-            bool Near(Vector3i p) => p.x >= min.x && p.x <= max.x && p.y >= min.y && p.y <= max.y && p.z >= min.z && p.z <= max.z;
+            bool Near(Vector3i p) => p.x >= min.x && p.x <= max.x && p.y >= min.y && p.z >= min.z && p.z <= max.z;
             StabilityCalculator checks = world.ChunkCache?.stabilityCalcMainThread;
             return !world.fallingBlockSet.Any(Near)
                 && (checks == null || !GameStats.GetBool(EnumGameStats.ChunkStabilityEnabled)
@@ -667,9 +668,9 @@ namespace ContestedGround
         // placement check walks the same way, but over the stabilities as they are before placing, and
         // reads them even in air, so this first walks what it will (blocks below 15 that hold others
         // or are above 1, 25 rings out) and gives up on what it would get wrong: a load-bearing block
-        // at 0, which the new block may lift so that it then counts as weight, or air left with a
-        // stability (a big block swapped for a smaller one leaves its old value), which the fall
-        // check reads as 0.
+        // at 0, which a new block that bears load may lift so that it then counts as weight, or air
+        // left with a stability (a big block swapped for a smaller one leaves its old value), which
+        // the fall check reads as 0.
         private static bool Holds(World world, Job job, List<Vector3i> cells)
         {
             HashSet<Vector3i> seen = new HashSet<Vector3i>(cells);
@@ -689,7 +690,7 @@ namespace ContestedGround
 
                         BlockValue there = world.GetBlock(at);
                         int stability = world.GetStability(at);
-                        if ((there.isair && stability != 0) || (stability == 0 && LoadBearing(there)))
+                        if ((there.isair && stability != 0) || (stability == 0 && LoadBearing(there) && job.Cell.Block.Block.StabilitySupport))
                         {
                             return false;
                         }
