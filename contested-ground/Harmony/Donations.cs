@@ -69,8 +69,9 @@ namespace ContestedGround
             {
                 int had = before.TryGetValue(item, out int b) ? b : 0;
                 int has = after.TryGetValue(item, out int a) ? a : 0;
-                // The oldest debts first; what nobody had given (Seq long.MaxValue) last.
-                foreach (Donation debt in record.Taken.Where(d => d.Chest == chest && d.Item == item).OrderBy(d => d.Seq).ToList())
+                // The oldest debts first; what nobody had given (Seq long.MaxValue) last. Taken from any
+                // chest: a donation moved to another base is still its donor's, there.
+                foreach (Donation debt in record.Taken.Where(d => d.Item == item).OrderBy(d => d.Seq).ToList())
                 {
                     if (has <= had)
                     {
@@ -251,7 +252,10 @@ namespace ContestedGround
             Standing.Change(player, faction, standing, reason);
         }
 
-        /// <summary>Drops every donation to a chest that's gone, and what was owed back to it.</summary>
+        /// <summary>
+        /// Drops every donation to a chest that's gone. What players took out of it earlier is
+        /// still owed: those items are in their hands, not spilled.
+        /// </summary>
         internal static void Forget(Vector3i chest)
         {
             if (!PlayerStore.Active)
@@ -261,7 +265,7 @@ namespace ContestedGround
 
             foreach (PlayerRecord record in PlayerStore.All)
             {
-                if (record.Donations.RemoveAll(d => d.Chest == chest) + record.Taken.RemoveAll(d => d.Chest == chest) > 0)
+                if (record.Donations.RemoveAll(d => d.Chest == chest) > 0)
                 {
                     PlayerStore.Dirty = true;
                 }

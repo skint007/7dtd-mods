@@ -197,10 +197,10 @@ Each base has a strength from 0 to 100.
   Repairs use the oldest donations of each material first, so your wood earns
   nothing while it sits unused, whoever's concrete gets spent. Taking items back
   out takes them off what you gave. Take out what others gave and you owe it
-  back: what you put in next goes back to them first, so moving someone's
-  donation out and in again doesn't make it yours. What was in a broken chest no
-  longer counts, and nor does what you gave a base that has since changed hands.
-  Its allies and rivals shift by their usual share. Credit past the day's cap, or
+  back: what you put in next, in any base's chest, goes back to them first, so
+  moving someone's donation out and in again doesn't make it yours. What was in a
+  broken chest no longer counts, and what you gave a base earns nothing while
+  another faction holds it. Its allies and rivals shift by their usual share. Credit past the day's cap, or
   earned while you're offline, is paid later: the next day, or when you're back.
 - Zombies don't spawn inside a base (biome spawns and wandering hordes), but they
   can walk in. Blood moon hordes spawn as usual.
