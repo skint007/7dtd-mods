@@ -702,6 +702,13 @@ namespace ContestedGround
                 ring = next;
             }
 
+            // One on the ground: the placement check takes it as a hanging block, not the full stability
+            // it and the blocks above it get.
+            if (Grounded(world, job.Pos + Vector3i.down))
+            {
+                return HoldsOnGround(world, job.Pos, job.Cell.Block);
+            }
+
             try
             {
                 return StabilityCalculator.GetBlockStabilityIfPlaced(job.Pos, job.Cell.Block) > 0f;
@@ -714,6 +721,81 @@ namespace ContestedGround
                 Debug.LogWarning($"[ContestedGround] Couldn't check whether a block at {job.Pos} would hold, so it isn't put back: {e.Message}");
                 return false;
             }
+        }
+
+        // The game's fall check (StabilityCalculator.CalcPhysicsStabilityToFall) from a block put in on
+        // the ground, run over what placing leaves (ChannelCalculator.BlockPlacedAt): the block and the
+        // load-bearing blocks stacked on it at full stability, so the check stops at them, and a block
+        // on top that bears no load at 1. Ring by ring out to 20, the weight of the blocks it walks
+        // must not outgrow the hold of those at full stability plus this ring's hold on the next,
+        // unless a block rests on one below. The game walks in a shuffled order, and the block that
+        // reaches a neighbour first sets that hold, so the weakest is taken.
+        private static bool HoldsOnGround(World world, Vector3i pos, BlockValue placed)
+        {
+            Dictionary<Vector3i, int> after = new Dictionary<Vector3i, int> { [pos] = 15 };
+            for (Vector3i up = pos + Vector3i.up; up.y < 256; up.y++)
+            {
+                BlockValue bv = world.GetBlock(up);
+                if (bv.isair || bv.Block.blockMaterial.IsLiquid || bv.Block.StabilityIgnore)
+                {
+                    break;
+                }
+
+                after[up] = bv.Block.StabilitySupport ? 15 : 1;
+                if (!bv.Block.StabilitySupport)
+                {
+                    break;
+                }
+            }
+
+            BlockValue At(Vector3i p) => p == pos ? placed : Loaded(world, p) ? world.GetBlock(p) : BlockValue.Air;
+            int Glue(BlockValue a, BlockValue b) => Mathf.Min(a.Block.blockMaterial.StabilityGlue, b.Block.blockMaterial.StabilityGlue);
+            HashSet<Vector3i> seen = new HashSet<Vector3i> { pos };
+            List<Vector3i> ring = new List<Vector3i> { pos };
+            int weight = 0, held = 0;
+            for (int step = 0; step < 20 && ring.Count > 0; step++)
+            {
+                // The next ring: for each block, the weakest hold on it from this ring, or null when one rests on it.
+                Dictionary<Vector3i, int?> next = new Dictionary<Vector3i, int?>();
+                bool rests = false;
+                foreach (Vector3i p in ring)
+                {
+                    BlockValue bv = At(p);
+                    weight += bv.Block.blockMaterial.Mass.Value;
+                    foreach (Vector3i dir in Vector3i.AllDirections)
+                    {
+                        Vector3i at = p + dir;
+                        if (at.y < 0 || at.y > 255)
+                        {
+                            continue;
+                        }
+
+                        BlockValue other = At(at);
+                        int stability = other.isair ? 0 : after.TryGetValue(at, out int s) ? s : world.GetStability(at);
+                        if (stability == 15)
+                        {
+                            held += Glue(bv, other);
+                            rests |= dir.y == -1;
+                        }
+                        else if (((stability > 0 && other.Block.StabilitySupport) || stability > 1) && !seen.Contains(at))
+                        {
+                            int? hold = dir.y == -1 ? (int?)null : Glue(bv, other);
+                            next[at] = !next.TryGetValue(at, out int? had) ? hold : had == null ? hold : hold == null ? had : Mathf.Min(had.Value, hold.Value);
+                        }
+                    }
+                }
+
+                // Resting on a block below counts as holding everything (100000).
+                if (!rests && !next.Values.Any(h => h == null) && weight > held + next.Values.Sum(h => h.Value))
+                {
+                    return false;
+                }
+
+                seen.UnionWith(next.Keys);
+                ring = next.Keys.ToList();
+            }
+
+            return true;
         }
 
         // A block the game's fall check walks through, or one at 0 that placing would lift so that it
