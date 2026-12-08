@@ -366,10 +366,10 @@ namespace ContestedGround
             // a span is rebuilt outward from what holds it.
             if (changes.Count < max && !built)
             {
-                foreach ((Job job, List<Vector3i> cells, int _) in hanging.OrderByDescending(h => h.stability))
+                foreach ((Job job, List<Vector3i> cells, int stability) in hanging.OrderByDescending(h => h.stability))
                 {
                     List<(ItemClass item, int count)> cost = Cost(job);
-                    if (Affordable(cost) && Holds(world, job, cells))
+                    if (Affordable(cost) && Holds(world, job, cells, stability))
                     {
                         Apply(job, cost);
                         break;
@@ -668,10 +668,10 @@ namespace ContestedGround
         // placement check walks the same way, but over the stabilities as they are before placing, and
         // reads them even in air, so this first walks what it will (blocks below 15 that hold others
         // or are above 1, 25 rings out) and gives up on what it would get wrong: a load-bearing block
-        // at 0, which a new block that bears load may lift so that it then counts as weight, or air
-        // left with a stability (a big block swapped for a smaller one leaves its old value), which
-        // the fall check reads as 0.
-        private static bool Holds(World world, Job job, List<Vector3i> cells)
+        // at 0, which a new block placed at 2 or more lifts (ChangeStability) so that it then counts
+        // as weight, or air left with a stability (a big block swapped for a smaller one leaves its
+        // old value), which the fall check reads as 0.
+        private static bool Holds(World world, Job job, List<Vector3i> cells, int placed)
         {
             // One on the ground: the placement check takes it as a hanging block, not the full stability
             // it and the blocks above it get.
@@ -697,7 +697,7 @@ namespace ContestedGround
 
                         BlockValue there = world.GetBlock(at);
                         int stability = world.GetStability(at);
-                        if ((there.isair && stability != 0) || (stability == 0 && LoadBearing(there) && job.Cell.Block.Block.StabilitySupport))
+                        if ((there.isair && stability != 0) || (stability == 0 && LoadBearing(there) && placed > 1))
                         {
                             return false;
                         }
@@ -753,7 +753,9 @@ namespace ContestedGround
                 }
             }
 
-            BlockValue At(Vector3i p) => p == pos ? placed : Loaded(world, p) ? world.GetBlock(p) : BlockValue.Air;
+            // As the fall check reads them: world.GetBlock gives a filler block for a POI's culled insides.
+            BlockValue At(Vector3i p) => p == pos ? placed
+                : world.GetChunkFromWorldPos(p) is Chunk c ? c.GetBlockNoDamage(World.toBlockXZ(p.x), p.y, World.toBlockXZ(p.z)) : BlockValue.Air;
             int Stability(Vector3i p) => At(p).isair ? 0 : after.TryGetValue(p, out int s) ? s : world.GetStability(p);
             Queue<Vector3i> lift = new Queue<Vector3i>(after.Keys.Where(p => after[p] == 15));
             while (lift.Count > 0)
