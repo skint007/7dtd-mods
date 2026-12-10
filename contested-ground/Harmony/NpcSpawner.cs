@@ -70,7 +70,7 @@ namespace ContestedGround
         private const float HuntEngageRange = 50f;
 
         // A broken faction's fighter counts as in a fight while it has a living target or
-        // attacker within FightReach, and for this long after (a called-off hunter too). Only once out of sight does it go, and never closer
+        // attacker within FightReach, and for this long after (a called-off hunter that had closed in too). Only once out of sight does it go, and never closer
         // than this to a player, even behind a wall.
         private const float DisengageSeconds = 20f;
         private const float StragglerSeenRange = 25f;

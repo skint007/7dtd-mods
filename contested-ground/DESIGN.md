@@ -46,7 +46,7 @@ The plan for the whole mod and how it's built. README.md describes what players 
 - **A faction with no bases is broken, not deleted.** It stays in `Factions.All` with
   its members and standing, sends no new NPCs, and its raids and hunts end
   (`NpcSpawner`). Its NPCs in a fight (a living attack or revenge target within 80 m;
-  a called-off hunter counts too) keep their side until 20 s after it ends, then despawn out of
+  a called-off hunter that had closed in on its quarry counts too) keep their side until 20 s after it ends, then despawn out of
   sight like the rest, so nobody switches sides in front of a player. Broken is
   worked out from the bases (`Territory.IsBroken`), so saves store nothing new;
   `FactionServer` announces the change both ways. It comes back by a member's claim
