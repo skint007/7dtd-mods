@@ -262,13 +262,19 @@ namespace ContestedGround
 
         /// <summary>
         /// Counts a player's open chest from what it holds now: their contract just changed, so
-        /// nothing taken out before counts for a robbery. Server only.
+        /// nothing taken out before counts for a robbery. A chest they already let go of doesn't
+        /// count at all until they open it again, so changes still arriving from it can't. Server
+        /// only.
         /// </summary>
         internal static void Rebase(int playerId)
         {
-            if (opened.TryGetValue(playerId, out var open) && heldAtOpen.ContainsKey(playerId))
+            if (opened.TryGetValue(playerId, out var open) && float.IsPositiveInfinity(open.closed))
             {
                 heldAtOpen[playerId] = Donations.Count(open.chest);
+            }
+            else
+            {
+                heldAtOpen.Remove(playerId);
             }
         }
 
@@ -339,7 +345,7 @@ namespace ContestedGround
 
             // Counted from when their robbery of this chest began: a job taken with the chest
             // already open, or the next one after it, can't be paid for what came out before.
-            if (!BanditJobs.Robbing(player, pos))
+            if (!BanditJobs.RobberOf(player, pos))
             {
                 heldAtOpen[playerId] = held;
             }

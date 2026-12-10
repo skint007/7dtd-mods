@@ -42,9 +42,13 @@ namespace ContestedGround
         /// Whether the player is on a job to rob the supply chest at this spot, and standing at
         /// it, so they may open it. Runs on the server and, for the refusal tooltip, on the client.
         /// </summary>
-        internal static bool Robbing(EntityPlayer player, Vector3i chest)
+        internal static bool Robbing(EntityPlayer player, Vector3i chest) =>
+            player != null && (player.position - chest.ToVector3Center()).sqrMagnitude <= RobReach * RobReach && RobberOf(player, chest);
+
+        /// <summary>Whether the player's contract is to rob the supply chest at this spot, wherever they are.</summary>
+        internal static bool RobberOf(EntityPlayer player, Vector3i chest)
         {
-            if (player == null || Contracts.TypeOf(player) != ContractType.Rob || (player.position - chest.ToVector3Center()).sqrMagnitude > RobReach * RobReach)
+            if (player == null || Contracts.TypeOf(player) != ContractType.Rob)
             {
                 return false;
             }
