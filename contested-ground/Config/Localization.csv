@@ -53,7 +53,7 @@ cgHuntsTooltip,UI,Menu,x,,,"How often a faction sends a squad after a player who
 xuicgFactions,UI,XUI,,,,Factions
 cgUiStandings,UI,XUI,,,,Standing
 cgUiContract,UI,XUI,,,,Contract
-cgUiNoContract,UI,XUI,,,,"No contract. Ask for work at the quartermaster of a base you're Neutral or better with."
+cgUiNoContract,UI,XUI,,,,"No contract. Ask for work at the quartermaster of a base you're Neutral or better with, or check the Bandit dead drop at a trader."
 cgUiAbandon,UI,XUI,,,,Abandon
 cgUiBases,UI,XUI,,,,Bases
 cg_base_prison,POI,POIName,,x,,Prison Fort
@@ -64,7 +64,15 @@ cg_base_crackabook,POI,POIName,,x,,Crack-a-Book HQ
 cg_library_01,POI,POIName,,x,,Public Library
 cgUiContracts,UI,XUI,,,,Contracts
 cgUiTake,UI,XUI,,,,Take
-cgUiNoOffers,UI,XUI,,,,"No work on offer right now. Ask the quartermaster again."
+cgUiNoOffers,UI,XUI,,,,"No work on offer right now. Ask again later."
 cgMapTradersOpen,UI,XUI,,x,,"Traders: [DECEA3]Open all day, closed blood moon nights[-]"
 cgSupplyChest,blocks,Block,,,,Supply Chest
+cgDeadDrop,blocks,Block,,,,Bandit Dead Drop
+cgDeadDropDesc,blocks,Block,,,,"Where the Bandits leave work for anyone who'll take it, whatever they think of you. Check it for a job against a rival base nearby."
+cgSabotageGenerator,blocks,Block,,,,Base Generator
+cgSabotageGeneratorDesc,blocks,Block,,,,"Keeps the base's lights and gear running. The Bandits want it wrecked."
+cgBanditNote,items,Item,,,,Bandit Job Note
+cgBanditNoteDesc,items,Item,,,,"A scrawled note from the Bandits. Read it to take on their job against a rival base near you: rob its supply chest, wreck its generator, or spring a Bandit prisoner. Each job done is 13 to 15 standing with the Bandits, and everyone else holds it against you (6 to 8 standing each). You can only have one contract at a time."
+cgStrongbox,items,Item,,,,Faction Strongbox
+cgStrongboxDesc,items,Item,,,,"A locked box of a faction's trade goods, taken from a base's supply chest. Traders buy it."
 cgSupplyChestDesc,blocks,Block,,,,"The base's building supplies. Members and friends of its faction can stock it with wood, cobblestone, concrete mix, forged iron or steel, and the base uses them to repair itself."

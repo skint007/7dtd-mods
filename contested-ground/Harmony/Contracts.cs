@@ -13,6 +13,10 @@ namespace ContestedGround
         Rescue,
         // Scout a rival base from close up. Weakens it a little.
         Intel,
+        // Bandit job: take something from a rival base's supply chest.
+        Rob,
+        // Bandit job: destroy the marked generator in a rival base. Weakens it a little.
+        Sabotage,
     }
 
     /// <summary>A contract a quartermaster has on offer: what to do, at which base, for whom.</summary>
@@ -26,6 +30,10 @@ namespace ContestedGround
     /// <summary>
     /// Faction contracts: jobs a quartermaster hands out against a rival base. Server only,
     /// except that clients read the contract cvars to show a map marker.
+    ///
+    /// Bandit jobs (robbing a supply chest, sabotage, springing a Bandit prisoner) also come
+    /// from the dead drops at traders and from job notes, at any Bandit rank, against rival
+    /// bases near the player (<see cref="BanditJobs"/>).
     ///
     /// The server keeps the contract in <see cref="PlayerStore"/> and copies it to player cvars
     /// for the client: cgContract (type), cgContractBase (target base id) and cgContractGiver
@@ -48,6 +56,24 @@ namespace ContestedGround
         private const float MaxTargetDistance = 4000f;
         // How many of the giver's nearest rival bases a quartermaster offers work against.
         private const int OfferBases = 2;
+        // Standing a robbery or sabotage pays the Bandits: 4 jobs take a player from Hostile
+        // (-60) to Neutral. And the strength a sabotage costs the base.
+        internal const int BanditJobStanding = 13;
+        internal const float SabotageStrength = 15f;
+
+        /// <summary>The standing a finished contract of a type pays its giver.</summary>
+        internal static int Pay(ContractType type) => type switch
+        {
+            ContractType.Assassinate => 20,
+            ContractType.Rescue => 15,
+            ContractType.Intel => 10,
+            _ => BanditJobStanding,
+        };
+
+        private static readonly ContractType[] QuartermasterTypes = { ContractType.Assassinate, ContractType.Rescue, ContractType.Intel };
+        // The Bandit jobs, offered by dead drops and the Bandit quartermaster, and started by notes.
+        internal static readonly ContractType[] BanditTypes = { ContractType.Rob, ContractType.Sabotage, ContractType.Rescue };
+        private static readonly ContractType[] BanditQuartermasterTypes = QuartermasterTypes.Union(BanditTypes).ToArray();
 
         // Player entity id -> spawned officer or captive entity id.
         private static readonly Dictionary<int, int> targets = new Dictionary<int, int>();
@@ -80,6 +106,8 @@ namespace ContestedGround
             targets.Clear();
             jailers.Clear();
             scouting.Clear();
+            BanditJobs.Clear();
+            DeadDrops.Clear();
         }
 
         internal static ContractType TypeOf(EntityPlayer player) => PlayerStore.Active
@@ -94,6 +122,37 @@ namespace ContestedGround
             ? PlayerStore.Of(player).ContractGiver
             : Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(GiverCVar)));
 
+        /// <summary>
+        /// The block a Bandit job points at (the supply chest to rob, the generator to wreck), once
+        /// the server has found or placed it, for the map marker. Null until then.
+        /// </summary>
+        internal static Vector3i? TargetOf(EntityPlayer player)
+        {
+            if (PlayerStore.Active)
+            {
+                return PlayerStore.Of(player).ContractTarget;
+            }
+
+            int y = Mathf.RoundToInt(player.Buffs.GetCustomVar(TargetYCVar));
+            return y == 0 ? (Vector3i?)null : new Vector3i(Mathf.RoundToInt(player.Buffs.GetCustomVar(TargetXCVar)), y - 1, Mathf.RoundToInt(player.Buffs.GetCustomVar(TargetZCVar)));
+        }
+
+        // The target's position for the client. Y is stored plus 1, so 0 means none.
+        internal const string TargetXCVar = "cgContractTX";
+        internal const string TargetYCVar = "cgContractTY";
+        internal const string TargetZCVar = "cgContractTZ";
+
+        /// <summary>Points the player's map marker at a Bandit job's target block, or back at the base. Server only.</summary>
+        internal static void SetTarget(EntityPlayer player, Vector3i? pos)
+        {
+            PlayerRecord record = PlayerStore.Of(player);
+            if (record.ContractTarget != pos)
+            {
+                record.ContractTarget = pos;
+                PlayerStore.Push(player);
+            }
+        }
+
         // Sets a player's contract, or clears it with ContractType.None. Server only.
         private static void SetContract(EntityPlayer player, ContractType type, int baseId, Faction giver)
         {
@@ -101,6 +160,7 @@ namespace ContestedGround
             record.Contract = type;
             record.ContractBase = baseId;
             record.ContractGiver = giver;
+            record.ContractTarget = null;
             PlayerStore.Changed(player);
         }
 
@@ -118,15 +178,19 @@ namespace ContestedGround
             {
                 ContractType.Assassinate => $"Kill the officer at {target.Label}",
                 ContractType.Rescue => $"Free the {GiverOf(player)?.Name} prisoner held at {target.Label}",
+                ContractType.Rob => $"Take something from the supply chest at {target.Label}",
+                ContractType.Sabotage => $"Destroy the marked generator at {target.Label}",
                 _ => $"Scout {target.Label} from within {IntelRange:0} meters for {IntelSeconds:0} seconds",
             };
             return $"{job}. It's {Mathf.RoundToInt(target.DistanceTo(player.position))} m away and marked on your map.";
         }
 
         /// <summary>
-        /// The contracts the quartermaster of the base the player is standing in would give right
-        /// now: every type against each of the giver's nearest rival bases. Empty, with the reason
-        /// in <paramref name="why"/>, when there's nothing on offer.
+        /// The contracts on offer where the player stands right now. At a Bandit dead drop: the
+        /// Bandit jobs against the rival bases nearest the player, at any rank. Otherwise the
+        /// quartermaster of the base the player is standing in: every type against each of the
+        /// giver's nearest rival bases, plus the Bandit jobs at a Bandit base. Empty, with the
+        /// reason in <paramref name="why"/>, when there's nothing on offer.
         /// </summary>
         internal static List<ContractOffer> Offers(EntityPlayer player, out string why)
         {
@@ -144,6 +208,13 @@ namespace ContestedGround
                 return none;
             }
 
+            if (DeadDrops.Near(player.position))
+            {
+                List<ContractOffer> jobs = BanditOffers(territory, player, player.position);
+                why = jobs.Count == 0 ? "The dead drop is empty: no rival base is close enough for a Bandit job." : null;
+                return jobs;
+            }
+
             FactionBase here = territory.At(player.position, 30f);
             Faction giver = here?.Owner;
             if (giver == null)
@@ -159,28 +230,62 @@ namespace ContestedGround
             }
 
             // Measured from the base, so where the player stands in it doesn't change the list.
-            List<ContractOffer> offers = OffersFrom(territory, giver, here.Center);
+            List<ContractOffer> offers = OffersFrom(territory, giver, here.Center, giver == BanditJobs.Bandits ? BanditQuartermasterTypes : QuartermasterTypes, null);
             why = offers.Count == 0 ? $"{giver.Name} has no rival bases close enough for a job right now." : null;
             return offers;
         }
 
-        // Every contract type against each of the giver's nearest rival bases.
-        private static List<ContractOffer> OffersFrom(Territory territory, Faction giver, Vector3 pos)
+        // The Bandit jobs against the rival bases nearest a spot, leaving out the player's own
+        // faction: the Bandits don't send anyone against their own people.
+        private static List<ContractOffer> BanditOffers(Territory territory, EntityPlayer player, Vector3 pos) =>
+            OffersFrom(territory, BanditJobs.Bandits, pos, BanditTypes, Standing.MemberOf(player));
+
+        // Each of the types against each of the giver's nearest rival bases.
+        private static List<ContractOffer> OffersFrom(Territory territory, Faction giver, Vector3 pos, ContractType[] types, Faction spare)
         {
             List<ContractOffer> offers = new List<ContractOffer>();
             IEnumerable<FactionBase> targets = territory.Bases
-                .Where(b => b.Owner != null && giver.IsRivalOf(b.Owner) && b.DistanceTo(pos) <= MaxTargetDistance)
+                .Where(b => b.Owner != null && giver.IsRivalOf(b.Owner) && b.Owner != spare && b.DistanceTo(pos) <= MaxTargetDistance)
                 .OrderBy(b => b.DistanceTo(pos))
                 .Take(OfferBases);
             foreach (FactionBase target in targets)
             {
-                foreach (ContractType type in new[] { ContractType.Assassinate, ContractType.Rescue, ContractType.Intel })
+                foreach (ContractType type in types)
                 {
                     offers.Add(new ContractOffer { Type = type, BaseId = target.Id, Giver = giver });
                 }
             }
 
             return offers;
+        }
+
+        /// <summary>
+        /// Starts a Bandit job from a job note the player read: one of the Bandit jobs against a
+        /// rival base near them, picked at random. The client already took the note; returns
+        /// false, with the reason, when no job started, and the caller gives it back.
+        /// </summary>
+        internal static bool StartFromNote(EntityPlayer player, out string reply)
+        {
+            Territory territory = FactionServer.Territory;
+            if (TypeOf(player) != ContractType.None)
+            {
+                reply = "Finish or abandon your current contract first. " + Describe(player);
+                return false;
+            }
+
+            List<ContractOffer> offers = territory != null ? BanditOffers(territory, player, player.position) : new List<ContractOffer>();
+            if (offers.Count == 0)
+            {
+                reply = "The note names a base too far from here. Read it somewhere else.";
+                return false;
+            }
+
+            ContractOffer pick = offers[Random.Range(0, offers.Count)];
+            SetContract(player, pick.Type, pick.BaseId, pick.Giver);
+            reply = "Bandit job: " + Describe(player);
+            // The contract window shows the job.
+            ContractPicker.SendTo(player, new List<ContractOffer>());
+            return true;
         }
 
         /// <summary>
@@ -235,6 +340,7 @@ namespace ContestedGround
         {
             SetContract(player, ContractType.None, 0, null);
             scouting.Remove(player.entityId);
+            BanditJobs.End(player);
             // The contract's officer or captive and the jailers go with it, so repeat contracts
             // don't pile NPCs up at a base that stays loaded.
             if (targets.TryGetValue(player.entityId, out int id))
@@ -272,7 +378,7 @@ namespace ContestedGround
             switch (type)
             {
                 case ContractType.Assassinate:
-                    Standing.Change(player, giver, 20, "Contract complete: the officer is dead.");
+                    Standing.Change(player, giver, Pay(type), "Contract complete: the officer is dead.");
                     if (target.Owner != null && giver.IsRivalOf(target.Owner))
                     {
                         FactionServer.AddStrength(target, -30f, giver);
@@ -280,13 +386,24 @@ namespace ContestedGround
 
                     break;
                 case ContractType.Rescue:
-                    Standing.Change(player, giver, 15, "Contract complete: the prisoner is free.");
+                    Standing.Change(player, giver, Pay(type), "Contract complete: the prisoner is free.");
                     break;
                 case ContractType.Intel:
-                    Standing.Change(player, giver, 10, "Contract complete: the intel is in.");
+                    Standing.Change(player, giver, Pay(type), "Contract complete: the intel is in.");
                     if (target.Owner != null && giver.IsRivalOf(target.Owner))
                     {
                         FactionServer.AddStrength(target, -15f, giver);
+                    }
+
+                    break;
+                case ContractType.Rob:
+                    Standing.Change(player, giver, Pay(type), "Job done: the supply chest is robbed.");
+                    break;
+                case ContractType.Sabotage:
+                    Standing.Change(player, giver, Pay(type), "Job done: the generator is wrecked.");
+                    if (target.Owner != null && giver.IsRivalOf(target.Owner))
+                    {
+                        FactionServer.AddStrength(target, -SabotageStrength, giver);
                     }
 
                     break;
@@ -422,6 +539,24 @@ namespace ContestedGround
                         }
 
                         break;
+                    case ContractType.Rob:
+                    case ContractType.Sabotage:
+                        // A fallen base has no supply chest to rob, nor anyone to hurt.
+                        if (target.Owner == null)
+                        {
+                            End(player);
+                            Standing.Notify(player, "Your job was called off: the target base fell.");
+                        }
+                        else if (type == ContractType.Rob)
+                        {
+                            BanditJobs.UpdateRob(player, target, distance <= SpawnRange);
+                        }
+                        else if (BanditJobs.UpdateSabotage(player, target, distance <= SpawnRange))
+                        {
+                            Complete(player, target, giver);
+                        }
+
+                        break;
                 }
             }
         }
@@ -515,6 +650,24 @@ namespace ContestedGround
 
             captive.ForceDespawn();
             Complete(player, target, giver);
+        }
+
+        /// <summary>
+        /// Completes a robbery when its holder took something out of the target base's supply
+        /// chest: <paramref name="before"/> is what it held when they opened it, and
+        /// <paramref name="after"/> what it holds now, by item.
+        /// </summary>
+        internal static void OnChestChanged(EntityPlayer player, Vector3i chest, Dictionary<string, int> before, Dictionary<string, int> after)
+        {
+            if (TypeOf(player) != ContractType.Rob || !(FactionServer.Territory.Find(BaseOf(player)) is FactionBase target) || target.Chest != chest)
+            {
+                return;
+            }
+
+            if (before.Any(kv => (after.TryGetValue(kv.Key, out int left) ? left : 0) < kv.Value) && GiverOf(player) is Faction giver)
+            {
+                Complete(player, target, giver);
+            }
         }
 
         /// <summary>

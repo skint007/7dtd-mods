@@ -18,11 +18,13 @@ namespace ContestedGround
         // Args: the picked offer's contract type plus its giver's index times 256, and its target
         // base id.
         TakeContract,
+        // The client took a Bandit job note out of the player's inventory to read it.
+        ReadNote,
     }
 
     /// <summary>
-    /// Things a player asks the server for, from the quartermaster dialog or the faction
-    /// console command. The server works out the result and tells the
+    /// Things a player asks the server for, from the quartermaster dialog, a Bandit dead drop, a
+    /// job note, or the faction console command. The server works out the result and tells the
     /// player. Inventory lives on the client, so turn-ins are taken on trust, the same as
     /// vanilla quest rewards.
     /// </summary>
@@ -91,6 +93,9 @@ namespace ContestedGround
                     break;
                 case RequestType.AbandonContract:
                     reply = Contracts.Abandon(player);
+                    break;
+                case RequestType.ReadNote:
+                    reply = BanditJobs.ReadNote(player);
                     break;
                 case RequestType.TurnIn:
                     // Only to a faction that would deal with the player.

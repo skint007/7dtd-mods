@@ -21,6 +21,7 @@
     <Reference Include="0Harmony" HintPath="$(HarmonyDir)/0Harmony.dll" Private="false" />
     <!-- The mod ships its own GearsAPI.dll so it loads without Gears installed. -->
     <Reference Include="GearsAPI" HintPath="$(MSBuildThisFileDirectory)../GearsAPI.dll" Private="false" />
+    <Reference Include="InControl" HintPath="$(GameManagedDir)/InControl.dll" Private="false" />
     <Reference Include="UnityEngine" HintPath="$(GameManagedDir)/UnityEngine.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="UnityEngine.AnimationModule" HintPath="$(GameManagedDir)/UnityEngine.AnimationModule.dll" Private="false" />

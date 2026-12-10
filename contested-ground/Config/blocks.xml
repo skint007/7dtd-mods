@@ -28,5 +28,49 @@
       </property>
       <property name="FilterTags" value="SC_decor"/>
     </block>
+
+    <!-- A Bandit dead drop (Harmony/BanditJobs.cs, DeadDrops). The server puts one in every
+         trader's yard. Checking it offers Bandit jobs at any standing with them. A dark mailbox,
+         inside the trader's protection, so players can't break it. -->
+    <block name="cgDeadDrop">
+      <property name="Class" value="ContestedGround.CgDeadDrop, ContestedGround"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="DescriptionKey" value="cgDeadDropDesc"/>
+      <property name="CustomIcon" value="cntMailBox01White"/>
+      <property name="CustomIconTint" value="3A2A2A"/>
+      <property name="TintColor" value="3A2A2A"/>
+      <property name="Material" value="Mmetal_thin"/>
+      <property name="Shape" value="ModelEntity"/>
+      <property name="Model" value="@:Entities/LootContainers/mailBox_01Prefab.prefab"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="WaterFlow" value="permitted"/>
+      <property name="Collide" value="movement,melee,bullet,arrow,rocket"/>
+      <property name="StabilitySupport" value="false"/>
+      <property name="AllowedRotations" value="Basic90"/>
+      <property name="MaxDamage" value="1000"/>
+      <property name="CanPickup" value="false"/>
+      <property name="FilterTags" value="SC_decor"/>
+    </block>
+
+    <!-- The target of a Bandit sabotage job (Harmony/BanditJobs.cs). The server puts one near a
+         rival base's quartermaster when a player on the job comes near; destroying it finishes
+         the job. -->
+    <block name="cgSabotageGenerator">
+      <property name="CreativeMode" value="None"/>
+      <property name="DescriptionKey" value="cgSabotageGeneratorDesc"/>
+      <property name="Material" value="Mmetal_medium"/>
+      <property name="Shape" value="ModelEntity"/>
+      <property name="Model" value="@:Entities/Electrical/smallGeneratorPrefab.prefab"/>
+      <property name="ImposterDontBlock" value="true"/>
+      <property name="WaterFlow" value="permitted"/>
+      <property name="AllowedRotations" value="Basic90"/>
+      <property name="Collide" value="movement,melee,bullet,arrow,rocket"/>
+      <property name="Path" value="solid"/>
+      <property name="StabilitySupport" value="false"/>
+      <property name="MaxDamage" value="600"/>
+      <property name="CanPickup" value="false"/>
+      <drop event="Destroy" name="resourceMechanicalParts" count="1,2"/>
+      <property name="FilterTags" value="SC_decor"/>
+    </block>
   </append>
 </configs>

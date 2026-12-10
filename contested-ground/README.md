@@ -23,7 +23,8 @@ has one per faction (see the base table below):
 
 Bases show on the map and compass in their faction's color. Fallen bases are
 grey. Traders are neutral and work as in vanilla, except that they stay open
-day and night (see [Traders](#traders)).
+day and night and each has a Bandit dead drop in its yard (see [Traders](#traders)
+and [Getting on with the Bandits](#getting-on-with-the-bandits)).
 
 Bases only come from world generation, so play a new generated (RWG) world with
 the mod installed. Navezgane and the pregenerated maps have no bases.
@@ -64,7 +65,7 @@ the other way.
 
 You gain standing by:
 
-- Finishing a faction's contracts.
+- Finishing a faction's contracts, and Bandit jobs for the Bandits (see below).
 - Killing zombies at one of its bases during a blood moon (up to 25 a night), and
   killing special zombies near its bases.
 - Handing over mutant samples.
@@ -75,6 +76,38 @@ You gain standing by:
 You lose standing by killing its NPCs, abandoning or failing its contracts, and
 leaving it.
 
+### Getting on with the Bandits
+
+Everyone starts Hostile with the Bandits (-60), and they're rivals of everyone, so
+their quartermaster won't talk to you and their NPCs shoot on sight. They still
+deal with anyone through Bandit jobs, at any standing, Hostile included:
+
+- **Dead drops.** Every trader's yard has a Bandit dead drop: a dark mailbox near
+  the trader's building. Press the interact key on it for the Bandit jobs on offer.
+- **Job notes.** Bandit job notes turn up in mailboxes, desks and file cabinets
+  (1 in 20), and every trader sells one or two. Read one (Read in the inventory,
+  or use it in hand) and it starts a Bandit job against a rival base near you,
+  picked at random, and is used up. If you already have a contract, it says so and
+  you keep the note.
+- **Their quartermaster.** From Neutral, the Bandit quartermaster offers these
+  jobs next to the usual contracts.
+
+Bandit jobs are contracts like any other: one at a time, marked on your map,
+shown on the faction screen, and abandoning or failing one costs standing with the
+Bandits as usual. They're against the two rival bases nearest you (within 4 km),
+never one of your own faction's:
+
+| Job | What to do | Reward |
+| --- | --- | --- |
+| Robbery | Take anything from the base's supply chest. You may open it for the job, and a strongbox (traders buy it) is waiting in it. The chest is marked on your compass. | 13 standing |
+| Sabotage | Destroy the generator the Bandits want gone, beside the quartermaster and marked on your compass. It only counts while you're at the base. | 13 standing, and the base loses 15 strength |
+| Rescue | Free a Bandit prisoner (the Rescue contract below). | 15 standing |
+
+The Bandits are everyone's rival, so whatever you gain with them, every other
+faction takes half of it off you: 6 (8 for a rescue). Four jobs take you from
+Hostile to Neutral. The faction
+screen shows this path until you're Friendly with the Bandits.
+
 ### The faction screen
 
 Open the inventory and click the **Factions** tab (the shield at the right end of the
@@ -83,6 +116,7 @@ top bar), or type `factions` in the console (F1). It shows:
 - Your standing with each faction, its allies and rivals, how many bases it holds,
   and what your rank means there (whether you can join, whether its NPCs shoot you).
   A faction with no bases left is marked broken.
+- How to get on with the Bandits, until you're Friendly with them.
 - Your contract: what to do, where, and the reward, with a button to abandon it.
 - Every base, nearest first, with its owner, tier, strength, distance, and direction,
   and whether it's under attack.
@@ -112,7 +146,10 @@ another takes their place once the fighting stops.
 ### Contracts
 
 Ask a quartermaster for work and a window lists what they have: each contract
-type against the two nearest bases of the giver's rivals (within 4 km). Every
+type against the two nearest bases of the giver's rivals (within 4 km). The Bandit
+quartermaster also offers robbery and sabotage (see
+[Getting on with the Bandits](#getting-on-with-the-bandits)), and a Bandit dead
+drop offers the three Bandit jobs. Every
 row shows the job, the target base and its owner, how far away it is and in
 which direction, and the reward. Click **Take** on the one you want. If the base
 changed hands or you walked off in the meantime, the quartermaster turns you
@@ -173,8 +210,8 @@ Each base has a strength from 0 to 100.
   skips them); nobody repairs a fallen base.
   Anyone can still damage and break blocks, so bases can be raided.
 - Each owned base has a supply chest beside its quartermaster. Members of the
-  base's faction, and players Friendly or better with it, can open it; others are
-  turned away. Stock it with building materials (wood, cobblestone, concrete mix,
+  base's faction, and players Friendly or better with it, can open it, and so can a
+  player on a Bandit job to rob it; others are turned away. Stock it with building materials (wood, cobblestone, concrete mix,
   forged iron, steel, and whatever else the base's blocks are made of) and, while a
   player is near, the base repairs itself from it: up to 5 blocks every 30 seconds,
   the most damaged first, then the lowest, then those nearest the chest. Damaged
@@ -229,6 +266,8 @@ saying what it means for them. While it's broken:
 - It has no quartermaster, so it gives no contracts. A contract it gave you still
   pays if you finish it, but the base it hurts can't go to the broken faction: at 0
   it falls. Dropping that contract, or failing it, costs you nothing.
+- The Bandits' dead drops and job notes don't need a base, so they keep giving
+  Bandit jobs while the Bandits are broken, on the same terms.
 - Its members can leave it at no standing cost, at any quartermaster or with
   `faction leave`.
 
@@ -341,6 +380,10 @@ mod, not the preset, so it applies to every world and server.
 - The **Trader Hours** sandbox option only matters on "Always Open", which
   keeps traders open through the blood moon too.
 - Vending machines work as in vanilla.
+- Each trader's yard has a Bandit dead drop, and every trader sells Bandit job
+  notes (see [Getting on with the Bandits](#getting-on-with-the-bandits)). The server
+  puts the dead drop there the first time a player comes near the compound, on any
+  world: generated, pregenerated, or Navezgane, new or already played.
 
 ## Blood moons
 
@@ -413,14 +456,14 @@ factions                 open the faction screen
 faction                  your standing with every faction
 faction join             join the faction whose base you're at
 faction leave            leave your faction
-faction contract         show your contract, or open the list of contracts here
+faction contract         show your contract, or open the list of contracts here (a base or a Bandit dead drop)
 faction contract abandon drop your contract
 ```
 
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg capture`, `cg strength`, `cg standing`, `cg member`, `cg npc`, `cg npcs`,
 `cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg chest`,
-`cg rebuild`, `cg say`, and `cg selftest`.
+`cg deaddrops`, `cg rebuild`, `cg say`, and `cg selftest`.
 Run `help cg` for details. To see NPCs in action:
 
 - `cg raid` sends a rival squad at the faction base you're nearest (you need to be
@@ -428,6 +471,8 @@ Run `help cg` for details. To see NPCs in action:
 - `cg hunt` sends a hunt squad after you.
 - `cg npc duke ranged` spawns a Duke gunner in front of you.
 - `cg npcs` lists every NPC with its health, target, and what its AI is doing.
+- `cg deaddrops` lists every trader compound with its Bandit dead drop, and places
+  any missing in the compounds that are loaded.
 - `cg chest <base>` shows the base's supply chest, what's in it that was
   donated and not used yet, and what the base needs, with costs. `cg chest <base> add resourceConcreteMix 50` stocks it,
   `cg chest <base> wreck 6` breaks blocks beside it, and `cg chest <base> repair`
@@ -546,6 +591,33 @@ Checked on a headless v3.4 dedicated server:
   back, a 2x2 ceiling light came back whole with its light settings, dented asphalt was filled back in, and the chest lost exactly the hammer cost. A block put in a
   gap was left alone, and nothing was built where an NPC stood. Repairs paused
   for a raid and a fallen base.
+
+Bandit jobs were checked with a v3.5 game client on a v3.5 dedicated server:
+
+- Dead drops: every trader compound got one, 12 on a generated world and 15 on
+  Pregen06k01, covering all five vanilla traders. They survive a restart, and
+  looking again adds none. Each stands near the trader's building, clear of its
+  doors and stairs. Pressing the interact key on one at -60 with the Bandits opened
+  the contract window with the three Bandit jobs.
+- Robbery: the target chest got a strongbox and a compass marker, the robber
+  (Neutral with its owner) could open it, and taking the strongbox finished the job
+  (Bandits up, everyone else down 6).
+- Job notes: Read in the inventory started a job, used up the note, and opened the
+  contract window. Reading another with a contract kept the note and said why. The
+  running server's trader stock and mailbox, desk and file cabinet loot carry them.
+- Sabotage: the generator went in beside the quartermaster with a compass marker;
+  once it was gone (removed by a networked block edit) with the player there, the
+  job paid and the base lost 15 strength.
+- Rescue: a Bandit prisoner with two jailers; refused while guards stood near,
+  paid once they were cleared.
+- The Bandit quartermaster at Neutral lists all ten jobs, and abandoning one costs
+  3. With the Bandits broken, a dead drop still gives jobs, the faction screen says
+  so, and dropping one costs nothing.
+- The faction screen shows how to get on with the Bandits.
+
+Not checked in-game: breaking the generator with a weapon, the job note in a
+trader's window, and picking the work option in the quartermaster's dialog (the
+same request was sent directly).
 
 A dedicated server with nobody connected never builds terrain collision, so NPCs
 can't move there and their AI doesn't run. Whether sentries actually manage the

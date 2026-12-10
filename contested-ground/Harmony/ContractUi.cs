@@ -14,7 +14,7 @@ namespace ContestedGround
     internal static class ContractPicker
     {
         internal const string WindowGroup = "cgContracts";
-        internal const int MaxOffers = 6;
+        internal const int MaxOffers = 10;
 
         /// <summary>The offers the server last sent, in its order.</summary>
         internal static readonly List<ContractOffer> Offers = new List<ContractOffer>();

@@ -126,5 +126,41 @@
       <property name="Group" value="Resources"/>
       <property name="DescriptionKey" value="cgMutantSampleDesc"/>
     </item>
+
+    <!-- A Bandit job note. Reading it (Read in the inventory, or use it in hand) starts a Bandit
+         job against a rival base near you and uses the note up (Harmony/BanditJobs.cs). Found in
+         mailboxes, desks and file cabinets, and every trader sells a couple (loot.xml,
+         traders.xml). -->
+    <item name="cgBanditNote">
+      <property name="Extends" value="blankNoteMaster"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="CustomIconTint" value="E07070"/>
+      <property name="Stacknumber" value="10"/>
+      <property name="EconomicValue" value="300"/>
+      <property name="SellableToTrader" value="false"/>
+      <property name="NoScrapping" value="true"/>
+      <property name="SoundPickup" value="map_grab"/>
+      <property name="SoundPlace" value="map_place"/>
+      <property name="DescriptionKey" value="cgBanditNoteDesc"/>
+      <property class="Action0">
+        <property name="Class" value="ContestedGround.CgBanditNote, ContestedGround"/>
+        <property name="Delay" value="1.0"/>
+      </property>
+    </item>
+
+    <!-- Put in a rival base's supply chest for a Bandit robbery to take (Harmony/BanditJobs.cs).
+         Traders buy it. -->
+    <item name="cgStrongbox">
+      <property name="CreativeMode" value="None"/>
+      <property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+      <property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+      <property name="Material" value="Mmetal"/>
+      <property name="CustomIcon" value="cntHardenedChestSecure"/>
+      <property name="Stacknumber" value="5"/>
+      <property name="EconomicValue" value="300"/>
+      <property name="Weight" value="5"/>
+      <property name="Group" value="Resources"/>
+      <property name="DescriptionKey" value="cgStrongboxDesc"/>
+    </item>
   </append>
 </configs>

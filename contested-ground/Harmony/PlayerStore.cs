@@ -18,6 +18,8 @@ namespace ContestedGround
         internal ContractType Contract;
         internal int ContractBase;
         internal Faction ContractGiver;
+        // The block a Bandit job points at, for the map marker. Not saved: the job finds it again.
+        internal Vector3i? ContractTarget;
         // A player from before the server kept this state: their cvars are imported once, the
         // first time the server sees them.
         internal bool Pending;
@@ -213,6 +215,10 @@ namespace ContestedGround
             Set(player, Contracts.TypeCVar, (int)record.Contract);
             Set(player, Contracts.BaseCVar, record.ContractBase);
             Set(player, Contracts.GiverCVar, record.ContractGiver?.Index ?? 0);
+            Vector3i target = record.ContractTarget ?? default;
+            Set(player, Contracts.TargetXCVar, target.x);
+            Set(player, Contracts.TargetYCVar, record.ContractTarget.HasValue ? target.y + 1 : 0);
+            Set(player, Contracts.TargetZCVar, target.z);
         }
 
         private static void Set(EntityPlayer player, string cvar, float value)
@@ -225,7 +231,8 @@ namespace ContestedGround
         {
             bool Is(string name) => string.Equals(cvar, name, StringComparison.OrdinalIgnoreCase);
             return cvar != null && (cvar.StartsWith("cgStanding_", StringComparison.OrdinalIgnoreCase) || Is(Factions.MemberCVar)
-                || Is(Contracts.TypeCVar) || Is(Contracts.BaseCVar) || Is(Contracts.GiverCVar) || Is(NpcSpawner.HuntedCVar));
+                || Is(Contracts.TypeCVar) || Is(Contracts.BaseCVar) || Is(Contracts.GiverCVar) || Is(NpcSpawner.HuntedCVar)
+                || Is(Contracts.TargetXCVar) || Is(Contracts.TargetYCVar) || Is(Contracts.TargetZCVar));
         }
 
         /// <summary>Reads the saved players section, replacing what <see cref="Start"/> set up.</summary>

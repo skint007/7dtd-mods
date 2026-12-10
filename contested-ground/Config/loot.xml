@@ -5,4 +5,16 @@
       <item name="cobweb" count="0"/>
     </lootcontainer>
   </append>
+
+  <!-- Bandit job notes (Harmony/BanditJobs.cs) turn up now and then in mailboxes, desks and file
+       cabinets: 1 in 20 of each. -->
+  <append xpath="/lootcontainers/lootgroup[@name='groupMailbox']">
+    <item name="cgBanditNote" loot_prob_template="veryLow" force_prob="true"/>
+  </append>
+  <append xpath="/lootcontainers/lootgroup[@name='groupDesks']">
+    <item name="cgBanditNote" loot_prob_template="veryLow" force_prob="true"/>
+  </append>
+  <append xpath="/lootcontainers/lootgroup[@name='groupFileCabinet']">
+    <item name="cgBanditNote" loot_prob_template="veryLow" force_prob="true"/>
+  </append>
 </configs>
