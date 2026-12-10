@@ -156,12 +156,12 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Forgets the targets of players who left. A generator destroyed while its holder was
-        /// away is put back when they return, not counted. Server only.
+        /// Forgets the targets of players who left or died. A generator destroyed while its
+        /// holder was away is put back when they return, not counted. Server only.
         /// </summary>
         internal static void ForgetAbsent(World world)
         {
-            foreach (int gone in generators.Keys.Concat(told).Distinct().Where(id => !(world.GetEntity(id) is EntityPlayer)).ToList())
+            foreach (int gone in generators.Keys.Concat(told).Distinct().Where(id => !(world.GetEntity(id) is EntityPlayer p && p.IsAlive())).ToList())
             {
                 generators.Remove(gone);
                 told.Remove(gone);
@@ -416,7 +416,7 @@ namespace ContestedGround
                     for (int dy = -2; dy <= Reach; dy++)
                     {
                         Vector3i cell = at + new Vector3i(dx, dy, dz);
-                        if (world.GetBlock(cell).Block is BlockCgDeadDrop && world.GetTraderAreaAt(cell) != null)
+                        if (world.GetBlock(cell).Block is BlockCgDeadDrop && world.GetTraderAreaAt(cell) is TraderArea area && area.IsWithinProtectArea(cell.ToVector3Center()))
                         {
                             return true;
                         }
