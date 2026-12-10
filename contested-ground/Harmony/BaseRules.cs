@@ -177,7 +177,7 @@ namespace ContestedGround
         /// </summary>
         internal static bool Downgrades(BlockValue from, BlockValue to)
         {
-            var step = new List<BlockValue> { from.Block.DowngradeBlock, from.Block.LockpickDowngradeBlock };
+            var step = new List<BlockValue> { from.Block.DowngradeBlock, LockPickDowngrade(from.Block) };
             for (int i = 0; i < 10 && step.Count > 0; i++)
             {
                 var after = new List<BlockValue>();
@@ -194,6 +194,7 @@ namespace ContestedGround
                     }
 
                     after.Add(down.Block.DowngradeBlock);
+                    after.Add(LockPickDowngrade(down.Block));
                     if (BlockPlaceholderMap.Instance != null && BlockPlaceholderMap.Instance.placeholders.TryGetValue(down, out var targets))
                     {
                         foreach (var target in targets)
@@ -204,6 +205,7 @@ namespace ContestedGround
                             }
 
                             after.Add(target.blockValue.Block.DowngradeBlock);
+                            after.Add(LockPickDowngrade(target.blockValue.Block));
                         }
                     }
                 }
@@ -212,6 +214,24 @@ namespace ContestedGround
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// What picking a block's lock turns it into, or air. The game reads it from the block's
+        /// lock pick feature (TEFeatureLockPickable), not <see cref="Block.LockpickDowngradeBlock"/>,
+        /// which nothing sets. Without its own block there, a lock pick leaves the block's downgrade.
+        /// </summary>
+        internal static BlockValue LockPickDowngrade(Block block)
+        {
+            if (block?.Properties != null && block.Properties.Classes.TryGetValue("CompositeFeatures", out DynamicProperties features)
+                && features.Classes.TryGetValue("TEFeatureLockPickable", out DynamicProperties lockPick)
+                && lockPick.Values.ContainsKey(TEFeatureLockPickable.PropLockpickDowngradeBlock))
+            {
+                string name = lockPick.Values[TEFeatureLockPickable.PropLockpickDowngradeBlock];
+                return string.IsNullOrEmpty(name) ? BlockValue.Air : Block.GetBlockValue(name);
+            }
+
+            return BlockValue.Air;
         }
 
         // Placing a building block or land claim, where it will actually go. Every placement counts
