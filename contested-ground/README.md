@@ -493,7 +493,7 @@ Checked on a headless v3.4 dedicated server:
   placement sent by a client is dropped and put back. A block swapped for one
   that isn't its downgrade (cobblestone to bedrock), a downgrade that turns a big
   block, and a change to one of a big block's other cells are refused, while all
-  1578 downgrades, lock pick downgrades and placeholder picks still go through.
+  1579 downgrades, lock pick downgrades and placeholder picks still go through.
   A reset that answers an older change than the client's latest to that cell is
   dropped, and the server answers that client's later changes there for 10
   seconds, so the last answer is for the latest change. Spawn points in a base, or
