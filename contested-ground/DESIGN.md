@@ -59,7 +59,11 @@ The plan for the whole mod and how it's built. README.md describes what players 
   Anyone can damage its blocks, so walls can be breached, but nobody can build,
   upgrade, pick up, or claim land there. Its faction and their friends can repair
   it (`BaseRules.cs`). The server checks the block changes clients send, since
-  vanilla trusts them.
+  vanilla trusts them. In a compound a block may only become air, its own
+  downgrade, or itself with a new state, because that's all a game client sends
+  there. A refused change is put back on the sender's screen with a reset that
+  names the change it answers, and the client drops a reset that's older than its
+  latest change to that cell, so lag can't leave a stale cell behind.
 - **Supply chests put forts back as built.** Each owned base gets a server-placed
   chest beside its quartermaster (`SupplyChest.cs`). Repairs read the base's
   prefab on the server, turned like the placement, and restore only cells holding
