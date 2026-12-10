@@ -82,9 +82,11 @@ namespace ContestedGround
             }
 
             Contracts.SetTarget(player, pos);
-            // Not while someone has it open: their copy would be written back over the strongbox.
+            // Not while someone has it open: their copy would be written back over it. Changes
+            // arriving late after they let go may still take it out again; the next pass puts
+            // it back, and it's worth nothing.
             ItemValue box = ItemClass.GetItem(StrongboxItem);
-            if (!box.IsEmpty() && !SupplyChest.Busy(storage) && Donations.Count(storage).Count == 0)
+            if (!box.IsEmpty() && !LockManager.Instance.IsLockedServer(storage) && Donations.Count(storage).Count == 0)
             {
                 storage.AddItem(new ItemStack(box, 1));
             }
