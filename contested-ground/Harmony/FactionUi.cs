@@ -126,24 +126,67 @@ namespace ContestedGround
         internal static void ContractText(ContractType type, Faction giver, BaseView b, Vector3 from, out string title, out string job, out string reward)
         {
             string where = $"{BaseName(b)}, {Where(from, b.Center)}";
+            int pay = Contracts.Pay(type);
             switch (type)
             {
                 case ContractType.Assassinate:
                     title = "Assassination";
                     job = $"Kill the officer at {where}.";
-                    reward = $"20 standing with {Name(giver)}, and the base loses 30 strength.";
+                    reward = $"{pay} standing with {Name(giver)}, and the base loses 30 strength.";
                     break;
                 case ContractType.Rescue:
                     title = "Rescue";
                     job = $"Free the {Name(giver)} prisoner held at {where}. Clear the guards near them first.";
-                    reward = $"15 standing with {Name(giver)}.";
+                    reward = $"{pay} standing with {Name(giver)}.";
+                    break;
+                case ContractType.Rob:
+                    title = "Robbery";
+                    job = $"Take anything from the supply chest at {where}. If it's empty, there's a strongbox in it.";
+                    reward = $"{pay} standing with {Name(giver)}.";
+                    break;
+                case ContractType.Sabotage:
+                    title = "Sabotage";
+                    job = $"Destroy the marked generator at {where}.";
+                    reward = $"{pay} standing with {Name(giver)}, and the base loses {Contracts.SabotageStrength:0} strength.";
                     break;
                 default:
                     title = "Intel";
                     job = $"Scout {where} from within 45 m for 20 seconds.";
-                    reward = $"10 standing with {Name(giver)}, and the base loses 15 strength.";
+                    reward = $"{pay} standing with {Name(giver)}, and the base loses 15 strength.";
                     break;
             }
+
+            // Work for the Bandits costs standing with everyone they fight, so say so.
+            if (giver == BanditJobs.Bandits)
+            {
+                reward += $" Everyone else drops {Mathf.RoundToInt(pay * Factions.RivalShare)}.";
+            }
+        }
+
+        /// <summary>
+        /// How to get on with the Bandits, for the faction screen: shown until the player is
+        /// Friendly with them or one of them.
+        /// </summary>
+        internal static string BanditPath(EntityPlayer player)
+        {
+            Faction bandits = BanditJobs.Bandits;
+            if (bandits == null || Standing.MemberOf(player) == bandits || Standing.RankWith(player, bandits) >= Rank.Friendly)
+            {
+                return "";
+            }
+
+            int low = Contracts.BanditJobStanding, high = Contracts.Pay(ContractType.Rescue);
+            string drop = $"{Colored("The Bandits", bandits.Color)} deal with anyone at their dead drops: the mailbox in every trader's yard. "
+                + $"Job notes from loot and traders work too. Each job pays {low} to {high} with them and costs {Mathf.RoundToInt(low * Factions.RivalShare)} to {Mathf.RoundToInt(high * Factions.RivalShare)} with everyone else.";
+            // A broken faction has no quartermaster to talk to.
+            if (Broken(bandits))
+            {
+                return drop;
+            }
+
+            return Standing.RankWith(player, bandits) < Rank.Neutral
+                ? drop + " From Neutral, their quartermaster gives you work too."
+                : drop + $" Their quartermaster gives you work too, and you can join at Friendly ({Factions.JoinStanding}).";
         }
 
         /// <summary>A short line about where the player is: the base they're in, or whose land it is.</summary>
@@ -192,7 +235,7 @@ namespace ContestedGround
     public class XUiC_CgFactionsWindow : XUiController
     {
         private const int BaseRows = 15;
-        private static readonly string[] OwnBindings = { "membership", "hascontract", "nocontract", "contracttitle", "contractjob", "contractreward", "here", "hunted", "basepaging", "basepage" };
+        private static readonly string[] OwnBindings = { "membership", "hascontract", "nocontract", "contracttitle", "contractjob", "contractreward", "here", "hunted", "banditpath", "basepaging", "basepage" };
         private float nextRefresh;
         private readonly List<BaseView> sortedBases = new List<BaseView>();
         private int basePage;
@@ -338,6 +381,9 @@ namespace ContestedGround
                     Faction hunter = Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(NpcSpawner.HuntedCVar)));
                     value = hunter != null ? FactionInfo.Colored($"{hunter.Name} hunters are tracking you.", "E04040") : "";
                     return true;
+                case "banditpath":
+                    value = FactionInfo.BanditPath(player);
+                    return true;
                 case "basepaging":
                     value = (BasePages > 1).ToString();
                     return true;
@@ -382,7 +428,11 @@ namespace ContestedGround
                     if (FactionInfo.Broken(faction))
                     {
                         string leave = Standing.MemberOf(player) == faction ? " You can leave at no cost." : "";
-                        return FactionInfo.Colored("No bases left: no fighters or contracts until it takes one back.", "E09040") + leave;
+                        // Dead drops and job notes don't need a base.
+                        string broken = faction == BanditJobs.Bandits
+                            ? "No bases left: no fighters until it takes one back. Its dead drops still have jobs."
+                            : "No bases left: no fighters or contracts until it takes one back.";
+                        return FactionInfo.Colored(broken, "E09040") + leave;
                     }
 
                     int bases = ClientTerritory.Bases.Count(b => b.Owner == faction);

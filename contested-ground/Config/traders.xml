@@ -6,4 +6,10 @@
        TraderHours.cs still closes them for the blood moon night. -->
   <removeattribute xpath="/traders/trader_info[@open_time]/@open_time" />
   <removeattribute xpath="/traders/trader_info[@close_time]/@close_time" />
+
+  <!-- Every trader stocks a Bandit job note or two (Harmony/BanditJobs.cs). traderAlways is the
+       group every trader always draws from. -->
+  <append xpath="/traders/trader_item_groups/trader_item_group[@name='traderAlways']">
+    <item name="cgBanditNote" count="1,2"/>
+  </append>
 </configs>

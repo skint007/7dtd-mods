@@ -79,6 +79,13 @@ namespace ContestedGround
             Check(Block.GetBlockByName(SupplyChest.BlockName) is BlockCgSupplyChest chest && chest.CompositeData.HasFeature<TEFeatureStorage>(), $"block {SupplyChest.BlockName} is a BlockCgSupplyChest with storage");
             Check(LootContainer.GetLootContainer(SupplyChest.BlockName) != null, $"loot container {SupplyChest.BlockName}");
 
+            // Bandit jobs: the dead drop, the sabotage target, the job note and the strongbox.
+            Check(Block.GetBlockByName(DeadDrops.BlockName) is BlockCgDeadDrop, $"block {DeadDrops.BlockName} is a BlockCgDeadDrop");
+            Check(Block.GetBlockByName(BanditJobs.GeneratorBlock) != null, $"block {BanditJobs.GeneratorBlock}");
+            Check(ItemClass.GetItemClass(BanditJobs.NoteItem)?.Actions[0] is ItemActionCgBanditNote, $"item {BanditJobs.NoteItem} reads as a Bandit job note");
+            Check(!ItemClass.GetItem(BanditJobs.StrongboxItem).IsEmpty(), $"item {BanditJobs.StrongboxItem}");
+            Check(BanditJobs.Bandits != null, "faction bandits");
+
             Check(Dialog.DialogList.ContainsKey("cgQuartermaster"), "dialog cgQuartermaster");
             foreach (Faction faction in Factions.All)
             {

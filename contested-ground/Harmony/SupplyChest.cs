@@ -49,12 +49,17 @@ namespace ContestedGround
         // Chest position -> when someone last opened it. By position, since the game makes a new
         // storage object each time the chunk loads.
         private static readonly Dictionary<Vector3i, float> lastOpened = new Dictionary<Vector3i, float>();
+        // Player entity id -> what the chest they have open held when they opened it or, later,
+        // when their robbery of it began, so a robbery counts what they took out, not something
+        // they put in and took back.
+        private static readonly Dictionary<int, Dictionary<string, int>> heldAtOpen = new Dictionary<int, Dictionary<string, int>>();
         private static float nextPass;
 
         internal static void Clear()
         {
             opened.Clear();
             lastOpened.Clear();
+            heldAtOpen.Clear();
             BaseLayout.Clear();
             Donations.Clear();
         }
@@ -194,17 +199,10 @@ namespace ContestedGround
                 return false;
             }
 
-            List<Entity> entities = new List<Entity>();
             foreach (Vector3i spot in spots)
             {
-                BlockValue floor = world.GetBlock(spot + Vector3i.down);
-                entities.Clear();
-                world.GetEntitiesInBounds(typeof(Entity), new Bounds(spot.ToVector3() + Vector3.one * 0.5f, Vector3.one), entities);
-                // Not the quartermaster's own spot, on solid floor, and only where the prefab has
-                // nothing, so repairs never want the cell back.
-                if (spot == deskPos || !world.GetBlock(spot).isair || !world.GetBlock(spot + Vector3i.up).isair
-                    || !floor.Block.IsMovementBlocked(world, spot + Vector3i.down, floor, BlockFace.Top)
-                    || !layout.At(spot - b.Position).isair || entities.Count > 0)
+                // Not the quartermaster's own spot.
+                if (spot == deskPos || !FreeFloor(world, b, layout, spot))
                 {
                     continue;
                 }
@@ -229,6 +227,26 @@ namespace ContestedGround
             return false;
         }
 
+        /// <summary>
+        /// Whether something can go on a cell of a base: empty with room above, on solid floor,
+        /// nobody standing there, and only where the prefab has nothing, so repairs never want the
+        /// cell back.
+        /// </summary>
+        internal static bool FreeFloor(World world, FactionBase b, BaseLayout layout, Vector3i spot)
+        {
+            BlockValue floor = world.GetBlock(spot + Vector3i.down);
+            if (!world.GetBlock(spot).isair || !world.GetBlock(spot + Vector3i.up).isair
+                || !floor.Block.IsMovementBlocked(world, spot + Vector3i.down, floor, BlockFace.Top)
+                || !layout.At(spot - b.Position).isair)
+            {
+                return false;
+            }
+
+            List<Entity> entities = new List<Entity>();
+            world.GetEntitiesInBounds(typeof(Entity), new Bounds(spot.ToVector3() + Vector3.one * 0.5f, Vector3.one), entities);
+            return entities.Count == 0;
+        }
+
         private static bool IsChest(World world, Vector3i pos, out TEFeatureStorage storage)
         {
             storage = world.GetBlock(pos).Block is BlockCgSupplyChest && world.GetTileEntity(pos) is TileEntityComposite te ? te.GetFeature<TEFeatureStorage>() : null;
@@ -242,10 +260,31 @@ namespace ContestedGround
         internal static bool Busy(TEFeatureStorage chest) =>
             LockManager.Instance.IsLockedServer(chest) || opened.Values.Any(o => o.chest == chest && Time.time - o.closed < LateSeconds);
 
-        /// <summary>Why a player can't use the supply chest at a spot, or null when they can.</summary>
+        /// <summary>
+        /// Counts a player's open chest from what it holds now: their contract just changed, so
+        /// nothing taken out before counts for a robbery. A chest they already let go of doesn't
+        /// count at all until they open it again, so changes still arriving from it can't. Server
+        /// only.
+        /// </summary>
+        internal static void Rebase(int playerId)
+        {
+            if (opened.TryGetValue(playerId, out var open) && float.IsPositiveInfinity(open.closed))
+            {
+                heldAtOpen[playerId] = Donations.Count(open.chest);
+            }
+            else
+            {
+                heldAtOpen.Remove(playerId);
+            }
+        }
+
+        /// <summary>
+        /// Why a player can't use the supply chest at a spot, or null when they can. A player on a
+        /// Bandit job to rob this base may.
+        /// </summary>
         internal static string Refusal(EntityPlayer player, Vector3i pos)
         {
-            if (!BaseRules.InBase(pos.ToVector3CenterXZ(), 0f, out Faction owner) || BaseRules.Trusted(player, owner))
+            if (!BaseRules.InBase(pos.ToVector3CenterXZ(), 0f, out Faction owner) || BaseRules.Trusted(player, owner) || BanditJobs.Robbing(player, pos))
             {
                 return null;
             }
@@ -299,6 +338,17 @@ namespace ContestedGround
             Vector3i pos = open.chest.ToWorldPos();
             Donations.Moved(player, pos, FactionServer.Territory.Bases.FirstOrDefault(b => b.Chest == pos)?.Owner, open.held, held);
             opened[playerId] = (open.chest, open.closed, held);
+            if (heldAtOpen.TryGetValue(playerId, out Dictionary<string, int> atOpen))
+            {
+                Contracts.OnChestChanged(player, pos, atOpen, held);
+            }
+
+            // Counted from when their robbery of this chest began: a job taken with the chest
+            // already open, or the next one after it, can't be paid for what came out before.
+            if (!BanditJobs.RobberOf(player, pos))
+            {
+                heldAtOpen[playerId] = held;
+            }
         }
 
         // The chest opened: remember who has it, and what it held.
@@ -310,6 +360,7 @@ namespace ContestedGround
                 if (FactionServer.Running && __instance.Parent?.TeData?.Block is BlockCgSupplyChest)
                 {
                     opened[_lockingPlayerID] = (__instance, float.PositiveInfinity, Donations.Count(__instance));
+                    heldAtOpen[_lockingPlayerID] = opened[_lockingPlayerID].held;
                     lastOpened[__instance.ToWorldPos()] = Time.time;
                 }
             }

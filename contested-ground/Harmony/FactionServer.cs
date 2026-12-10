@@ -149,6 +149,7 @@ namespace ContestedGround
             NpcSpawner.Update();
             SpecialZombies.Update();
             Contracts.Update();
+            DeadDrops.Update();
             NpcDebug.Update();
             SupplyChest.Update();
 

@@ -43,6 +43,34 @@ The plan for the whole mod and how it's built. README.md describes what players 
   which would let a client grant itself anything. Contracts run on the server, keep
   their state there, and spawn their officer or prisoner only when the
   player gets close.
+- **Bandit jobs are the way back from Hostile with the Bandits.** Players start at -60
+  with them, and every other standing source is closed at Hostile. Bandit dead drops
+  at traders and job notes hand out Bandit jobs at any rank (`BanditJobs.cs`): rob a
+  rival base's supply chest, wreck a generator the server places near its
+  quartermaster, or spring a Bandit prisoner (the Rescue contract with the Bandits as
+  giver). Targets are the two rival bases nearest the player, leaving out the
+  player's own faction's. They're ordinary contracts in every other way: one at a
+  time, the same window, markers, abandon and fail costs, and `Standing.Change`
+  spreading the gain to everyone they fight as a loss. The Bandit quartermaster
+  offers them as well, from Neutral like any contract. A robbery puts a worthless
+  strongbox in the target chest whenever it's empty, since nobody may have stocked
+  it, and lets the robber open that one chest while standing at it; it counts what
+  they take out against what the chest held when the job and their open both began. A sabotage job only counts the generator going while its holder is near
+  the base; one wrecked meanwhile is put back. Dead drops and notes need no base, so
+  they keep working while the Bandits are broken, and as with any broken giver,
+  dropping or failing the job then costs nothing.
+- **Dead drops are placed by the server, not built into the trader prefabs.**
+  Editing the vanilla trader POIs would mean shipping copies of them, which clash
+  with other mods and miss every compound generated before the mod (pregenerated
+  maps and Navezgane included), and `rwgmixer.xml` places POIs, not a block beside
+  another POI. Every world has `TraderAreas` (the trader prefabs' bounds), so when a
+  player comes within 150 m of a loaded compound, `DeadDrops` looks for a dead drop in
+  it and places one if there's none: on open ground (terrain or a full block, nothing
+  above it) at the yard's level, with a clear cell all round and no door or stairs
+  within 3 blocks, as close to the middle of the compound as that allows, which is
+  next to the trader's building. The world save keeps it, and the trader's
+  protection keeps players from breaking it; a compound is looked at again every 10
+  minutes in case one was lost. Checked on all five vanilla traders.
 - **A faction with no bases is broken, not deleted.** It stays in `Factions.All` with
   its members and standing, sends no new NPCs, and its raids and hunts end
   (`NpcSpawner`). Its NPCs in a fight (a living attack or revenge target within 80 m;
@@ -150,6 +178,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Supply chests and base repairs | SupplyChest.cs, BaseRepair.cs, Config/blocks.xml, Config/loot.xml | Server; the chest refuses outsiders on their own game too |
 | Standing for supply chest donations | Donations.cs, SupplyChest.cs, PlayerStore.cs | Server |
 | Contracts | Contracts.cs | Server, markers on clients |
+| Bandit jobs: dead drops, job notes, robbery and sabotage targets | BanditJobs.cs, Config/blocks.xml, Config/items.xml, Config/loot.xml, Config/traders.xml | Server; the dead drop and the note's Read option on the player's game |
 | Contract window | ContractUi.cs, Config/XUi_* | Server sends offers, client picks, server re-checks the pick |
 | Base POIs, tiers, sentry posts and rounds | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
 | Quartermaster dialog | Quartermaster.cs, Requests.cs, Config/dialogs.xml, Config/npc.xml | Client, asks server |
@@ -174,7 +203,8 @@ server with `cg posts`, which prints what's under, at and above every point.
   take. Headshots still hit hard.
 - **Trust in clients.** Standing, membership, and contracts are kept on the server,
   and clients can't change them. Sample turn-ins are still reported by the client,
-  like vanilla quest rewards. On the first load of an older save, each player's
+  like vanilla quest rewards, and so is reading a Bandit job note, which only starts a
+  job any dead drop hands out. On the first load of an older save, each player's
   state comes from their cvars, which vanilla saves from what the client sends, so
   anything a modified client set before the upgrade carries over once. If
   `ContestedGround.xml` can't be read, it's moved aside and everyone imports from

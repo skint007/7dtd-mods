@@ -50,7 +50,7 @@ namespace ContestedGround
             "faction                 - your standing with every faction\n" +
             "faction join            - join the faction whose base you're at (needs Friendly)\n" +
             "faction leave           - leave your faction (costs standing, unless it has no bases left)\n" +
-            "faction contract        - show your contract, or open the list of contracts at the base you're at\n" +
+            "faction contract        - show your contract, or open the list of contracts at the base or Bandit dead drop you're at\n" +
             "faction contract abandon - drop your contract (costs a little standing)";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
@@ -102,6 +102,7 @@ namespace ContestedGround
             "cg observe <base>                  - keep a base loaded and live without a player (testing); again to stop\n" +
             "cg posts <base>                    - check the base's sentry posts, sentry round, and quartermaster spot (needs it loaded)\n" +
             "cg chest <base> [add <item> <count>|wreck [count]|repair] - the supply chest and what the base needs; testing: stock it, break blocks, repair now\n" +
+            "cg deaddrops                       - every trader compound and its Bandit dead drop; places missing ones in loaded compounds\n" +
             "cg selftest                        - check the mod's XML loaded";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
@@ -350,6 +351,9 @@ namespace ContestedGround
                     SupplyChest.Command(b, Arg(2)?.ToLowerInvariant(), Arg(3), Arg(4));
                     break;
                 }
+                case "deaddrops":
+                    DeadDrops.Command(CommandUtil.Caller(sender));
+                    break;
                 case "rebuild":
                     FactionServer.Rebuild();
                     Status(sender);

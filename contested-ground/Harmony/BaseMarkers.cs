@@ -12,6 +12,8 @@ namespace ContestedGround
         private static readonly List<NavObject> markers = new List<NavObject>();
         private static NavObject contractMarker;
         private static int contractBase;
+        // The Bandit job target the marker points at, or null for the base's middle.
+        private static Vector3i? contractTarget;
         private static float nextContractCheck;
 
         internal static void Refresh()
@@ -36,8 +38,9 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Marks the local player's contract target on the map. The contract is in the player's
-        /// cvars, which the server keeps up to date, so this just watches them.
+        /// Marks the local player's contract target on the map: the base, or the block a Bandit
+        /// job points at once the server has found it. The contract is in the player's cvars,
+        /// which the server keeps up to date, so this just watches them.
         /// </summary>
         internal static void UpdateContract()
         {
@@ -56,7 +59,8 @@ namespace ContestedGround
             }
 
             int baseId = Contracts.TypeOf(player) != ContractType.None ? Contracts.BaseOf(player) : 0;
-            if (baseId == contractBase && (baseId == 0 || contractMarker != null))
+            Vector3i? spot = baseId != 0 ? Contracts.TargetOf(player) : null;
+            if (baseId == contractBase && spot == contractTarget && (baseId == 0 || contractMarker != null))
             {
                 return;
             }
@@ -65,7 +69,7 @@ namespace ContestedGround
             BaseView? target = ClientTerritory.Bases.Find(b => b.Id == baseId);
             if (baseId != 0 && target?.Id == baseId)
             {
-                contractMarker = manager.RegisterNavObject("cg_contract", target.Value.Center);
+                contractMarker = manager.RegisterNavObject("cg_contract", spot.HasValue ? spot.Value.ToVector3CenterXZ() + UnityEngine.Vector3.up * 0.5f : target.Value.Center);
                 if (contractMarker != null)
                 {
                     contractMarker.name = "Contract: " + target.Value.Label;
@@ -73,6 +77,7 @@ namespace ContestedGround
             }
 
             contractBase = baseId;
+            contractTarget = spot;
         }
 
         private static void ClearContract()
@@ -84,6 +89,7 @@ namespace ContestedGround
             }
 
             contractBase = 0;
+            contractTarget = null;
         }
 
         internal static void Clear()
