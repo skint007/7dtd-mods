@@ -505,7 +505,14 @@ namespace ContestedGround
 
                         if (block.Block is BlockCgDeadDrop)
                         {
-                            return block.ischild ? pos + Vector3i.down : pos;
+                            // Only one Near would accept: its foot in the protected area.
+                            Vector3i foot = block.ischild ? pos + Vector3i.down : pos;
+                            if (area.IsWithinProtectArea(foot.ToVector3Center()))
+                            {
+                                return foot;
+                            }
+
+                            break;
                         }
 
                         // Real ground or a full block: not a sign, cone or prop it would sit on top of.
