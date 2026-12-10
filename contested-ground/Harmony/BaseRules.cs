@@ -1,6 +1,9 @@
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using HarmonyLib;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 namespace ContestedGround
 {
@@ -87,7 +90,9 @@ namespace ContestedGround
         /// they may. Building is placing into air, turning grass or other ground cover into anything
         /// but its own downgrade, turning a block into one up its upgrade chain, a land claim or a
         /// bedroll, or turning a big block so it covers new cells. Repairing is a drop in damage. No
-        /// vanilla downgrade does any of these.
+        /// vanilla downgrade does any of these. Any other change to a different block must be a
+        /// downgrade, and a big block must keep its cells, since the game never sends anything else
+        /// there.
         /// </summary>
         internal static string Refusal(EntityPlayer player, Vector3i pos, BlockValue current, BlockValue next)
         {
@@ -116,6 +121,15 @@ namespace ContestedGround
                 return NoBuilding;
             }
 
+            // A game client only swaps a block for another by damage or a lock pick, always at a big
+            // block's parent, keeping its turn. Anything else, such as cobblestone to bedrock, or a
+            // child cell pointed at another parent so hits go elsewhere, comes from a modified client
+            // or a stale change, so it gets no message.
+            if ((newType && (current.ischild || !Downgrades(current, next))) || !SameCells(current, next))
+            {
+                return string.Empty;
+            }
+
             if (!newType && next.damage < current.damage && !Trusted(player, owner))
             {
                 return owner == null
@@ -132,6 +146,17 @@ namespace ContestedGround
         /// </summary>
         internal static bool Trusted(EntityPlayer player, Faction owner) =>
             owner != null && player != null && (Standing.MemberOf(player) == owner || Standing.RankWith(player, owner) >= Rank.Friendly);
+
+        // Whether a change leaves a block on the same cells: a cell stays the parent or a child of the
+        // same parent, only a big block has children, and a big block keeps its turn. A child mark on
+        // any other block would make every hit on it fail.
+        private static bool SameCells(BlockValue current, BlockValue next)
+        {
+            bool big = next.Block.isMultiBlock || current.Block.isMultiBlock;
+            return next.ischild == current.ischild
+                && (!next.ischild || (next.Block.isMultiBlock && next.parent == current.parent))
+                && (!big || next.rotation == current.rotation);
+        }
 
         // Whether a block is somewhere up another's upgrade chain, so skipping a tier counts too.
         private static bool Upgrades(BlockValue from, BlockValue to)
@@ -157,7 +182,7 @@ namespace ContestedGround
         /// </summary>
         internal static bool Downgrades(BlockValue from, BlockValue to)
         {
-            var step = new List<BlockValue> { from.Block.DowngradeBlock, from.Block.LockpickDowngradeBlock };
+            var step = new List<BlockValue> { from.Block.DowngradeBlock, LockPickDowngrade(from.Block) };
             for (int i = 0; i < 10 && step.Count > 0; i++)
             {
                 var after = new List<BlockValue>();
@@ -174,6 +199,7 @@ namespace ContestedGround
                     }
 
                     after.Add(down.Block.DowngradeBlock);
+                    after.Add(LockPickDowngrade(down.Block));
                     if (BlockPlaceholderMap.Instance != null && BlockPlaceholderMap.Instance.placeholders.TryGetValue(down, out var targets))
                     {
                         foreach (var target in targets)
@@ -184,6 +210,7 @@ namespace ContestedGround
                             }
 
                             after.Add(target.blockValue.Block.DowngradeBlock);
+                            after.Add(LockPickDowngrade(target.blockValue.Block));
                         }
                     }
                 }
@@ -192,6 +219,24 @@ namespace ContestedGround
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// What picking a block's lock turns it into, or air. The game reads it from the block's
+        /// lock pick feature (TEFeatureLockPickable), not <see cref="Block.LockpickDowngradeBlock"/>,
+        /// which nothing sets. Without its own block there, a lock pick leaves the block's downgrade.
+        /// </summary>
+        internal static BlockValue LockPickDowngrade(Block block)
+        {
+            if (block?.Properties != null && block.Properties.Classes.TryGetValue("CompositeFeatures", out DynamicProperties features)
+                && features.Classes.TryGetValue("TEFeatureLockPickable", out DynamicProperties lockPick)
+                && lockPick.Values.ContainsKey(TEFeatureLockPickable.PropLockpickDowngradeBlock))
+            {
+                string name = lockPick.Values[TEFeatureLockPickable.PropLockpickDowngradeBlock];
+                return string.IsNullOrEmpty(name) ? BlockValue.Air : Block.GetBlockValue(name);
+            }
+
+            return BlockValue.Air;
         }
 
         // Placing a building block or land claim, where it will actually go. Every placement counts
@@ -393,10 +438,53 @@ namespace ContestedGround
             }
         }
 
+        // How long after a reset the sender's next changes to that cell are answered too. A change
+        // they made before the reset reached them can still be on its way: it spans their round trip.
+        private const float EchoSeconds = 10f;
+
+        // How long a client remembers the changes it sent, for telling a reset that answers an older
+        // change from one that answers its latest.
+        private const float SentSeconds = 60f;
+
+        // Server: cells each client was sent a reset for, until when their changes there are answered.
+        private static readonly Dictionary<(ClientInfo, Vector3i), float> answering = new Dictionary<(ClientInfo, Vector3i), float>();
+
+        // Client: the last change this game sent to the server for each cell, and when.
+        private static readonly Dictionary<Vector3i, (int print, float time)> sent = new Dictionary<Vector3i, (int, float)>();
+
+        /// <summary>
+        /// A short summary of a block change as it travels from client to server, so both sides can
+        /// tell which change a reset answers.
+        /// </summary>
+        internal static int Fingerprint(BlockChangeInfo change)
+        {
+            unchecked
+            {
+                int print = (change.bChangeBlockValue ? 1 : 0) | (change.bChangeDamage ? 2 : 0) | (change.bChangeDensity ? 4 : 0) | (change.bForceDensity ? 8 : 0);
+                if (change.bChangeBlockValue)
+                {
+                    print = print * 31 + (int)change.blockValue.rawData;
+                    print = print * 31 + (change.blockValue.damage & 0xFFFF);
+                }
+
+                return change.bChangeDensity ? print * 31 + change.density : print;
+            }
+        }
+
+        // Whether a reset for a cell answers an older change than the last one this game sent there.
+        // The newer change will get its own answer, or none when the server takes it as it is.
+        internal static bool Stale(Vector3i pos, int print) =>
+            sent.TryGetValue(pos, out var last) && Time.time - last.time < SentSeconds && last.print != print;
+
         // Block changes a remote client sends. Vanilla applies a batch in order, and a change can
         // clear or fill other cells (the rest of a big block), so this forwards and applies the
         // changes one at a time, each checked against the world as the ones before it left it, and
         // puts the client's copy of the others back.
+        //
+        // The client may have changed a cell again before a reset for it arrives. So each reset
+        // says which change it answers, the client drops one that answers an older change, and the
+        // server answers the client's changes to that cell for a while after, even ones it takes.
+        // The last answer the client gets is then always for its latest change.
         [HarmonyPatch(typeof(NetPackageSetBlock), nameof(NetPackageSetBlock.ProcessPackage))]
         private static class FromClient
         {
@@ -414,8 +502,10 @@ namespace ContestedGround
                 }
 
                 EntityPlayer player = _world.GetEntity(sender.entityId) as EntityPlayer;
-                // Cells whose copy on the sender's machine differs from the server's after this.
+                // Cells whose copy on the sender's machine may differ from the server's after this,
+                // and the sender's last change to each.
                 var resync = new HashSet<Vector3i>();
+                var last = new Dictionary<Vector3i, int>();
                 string refusal = null;
                 try
                 {
@@ -424,6 +514,13 @@ namespace ContestedGround
                         string why = null;
                         if (change.blockValueRef.TryGetBlockPos(out Vector3i pos))
                         {
+                            // Before anything below edits the change.
+                            last[pos] = Fingerprint(change);
+                            if (answering.TryGetValue((sender, pos), out float until) && Time.time < until)
+                            {
+                                resync.Add(pos);
+                            }
+
                             BlockValue current = _world.GetBlock(pos);
                             if ((change.bChangeBlockValue && change.blockValue.Block == null) || (change.bChangeDamage && current.type != change.blockValue.type))
                             {
@@ -473,13 +570,18 @@ namespace ContestedGround
                 {
                     if (resync.Count > 0)
                     {
-                        var undo = new List<BlockChangeInfo>();
+                        var cells = new List<BlockChangeInfo>();
+                        var prints = new List<int>();
+                        float until = Time.time + EchoSeconds;
                         foreach (Vector3i pos in resync)
                         {
-                            undo.Add(new BlockChangeInfo(pos, _world.GetBlock(pos), _world.GetDensity(pos)));
+                            cells.Add(new BlockChangeInfo(pos, _world.GetBlock(pos), _world.GetDensity(pos)));
+                            prints.Add(last[pos]);
+                            answering[(sender, pos)] = until;
                         }
 
-                        sender.SendPackage(NetPackageManager.GetPackage<NetPackageSetBlock>().Setup(null, undo, -1));
+                        ForgetAnswered();
+                        sender.SendPackage(NetPackageManager.GetPackage<NetPackageCgBlockReset>().Setup(cells, prints));
                     }
 
                     if (player != null && refusal != null)
@@ -489,6 +591,48 @@ namespace ContestedGround
                 }
 
                 return false;
+            }
+        }
+
+        // Drops the cells whose answering time is over, once there are enough to bother.
+        private static void ForgetAnswered()
+        {
+            if (answering.Count > 256)
+            {
+                foreach (var key in answering.Where(e => e.Value <= Time.time).Select(e => e.Key).ToList())
+                {
+                    answering.Remove(key);
+                }
+            }
+        }
+
+        // What this game sends the server, so a reset that answers an older change can be dropped.
+        // Every client change to the world goes through here.
+        [HarmonyPatch(typeof(GameManager), nameof(GameManager.SetBlocksRPC))]
+        private static class Sent
+        {
+            private static void Postfix(List<BlockChangeInfo> _changes)
+            {
+                if (_changes == null || SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+                {
+                    return;
+                }
+
+                foreach (BlockChangeInfo change in _changes)
+                {
+                    if (change.blockValueRef.TryGetBlockPos(out Vector3i pos))
+                    {
+                        sent[pos] = (Fingerprint(change), Time.time);
+                    }
+                }
+
+                if (sent.Count > 1024)
+                {
+                    foreach (var key in sent.Where(e => Time.time - e.Value.time >= SentSeconds).Select(e => e.Key).ToList())
+                    {
+                        sent.Remove(key);
+                    }
+                }
             }
         }
 
@@ -541,6 +685,77 @@ namespace ContestedGround
         {
             private static void Postfix(Vector3 _position, ref bool __result) =>
                 __result = __result || (FactionServer.Running && InBase(_position, SpawnMargin, out _));
+        }
+    }
+
+    /// <summary>
+    /// Server to client: cells as the server has them, after the client sent changes there that
+    /// were refused or that may have crossed an earlier reset. Each carries the fingerprint of the
+    /// client's change it answers, and the client drops the ones it has changed again since.
+    /// </summary>
+    [Preserve]
+    public class NetPackageCgBlockReset : NetPackage
+    {
+        private readonly List<BlockChangeInfo> cells = new List<BlockChangeInfo>();
+        private readonly List<int> prints = new List<int>();
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
+
+        internal NetPackageCgBlockReset Setup(List<BlockChangeInfo> _cells, List<int> _prints)
+        {
+            cells.Clear();
+            cells.AddRange(_cells);
+            prints.Clear();
+            prints.AddRange(_prints);
+            return this;
+        }
+
+        public override void read(PooledBinaryReader _reader)
+        {
+            cells.Clear();
+            prints.Clear();
+            int count = _reader.ReadInt16();
+            for (int i = 0; i < count; i++)
+            {
+                var cell = new BlockChangeInfo();
+                cell.Read(_reader);
+                cells.Add(cell);
+                prints.Add(_reader.ReadInt32());
+            }
+        }
+
+        public override void write(PooledBinaryWriter _writer)
+        {
+            base.write(_writer);
+            BinaryWriter writer = _writer;
+            writer.Write((short)cells.Count);
+            for (int i = 0; i < cells.Count; i++)
+            {
+                cells[i].Write(_writer);
+                writer.Write(prints[i]);
+            }
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            if (_world?.ChunkCache == null || SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+            {
+                return;
+            }
+
+            var apply = new List<BlockChangeInfo>();
+            for (int i = 0; i < cells.Count; i++)
+            {
+                if (!cells[i].blockValueRef.TryGetBlockPos(out Vector3i pos) || !BaseRules.Stale(pos, prints[i]))
+                {
+                    apply.Add(cells[i]);
+                }
+            }
+
+            if (apply.Count > 0)
+            {
+                _callbacks.ChangeBlocks(null, apply);
+            }
         }
     }
 }
