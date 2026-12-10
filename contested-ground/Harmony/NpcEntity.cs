@@ -236,6 +236,21 @@ public class EntityCgNpc : EntitySurvivor
         }
     }
 
+    // No talk prompt over a dead quartermaster. Vanilla's AllowActivationCommand takes a
+    // ReadOnlySpan, which a net48 build can't name, so this is a postfix on EntityAlive's
+    // version (ours inherits it) instead of an override. Talking is the NPCs' only command.
+    [HarmonyLib.HarmonyPatch(typeof(EntityAlive), "AllowActivationCommand")]
+    private static class NoTalkWhenDead
+    {
+        private static void Postfix(EntityAlive __instance, ref bool __result)
+        {
+            if (__instance is EntityCgNpc && !__instance.IsAlive())
+            {
+                __result = false;
+            }
+        }
+    }
+
     public override void OnEntityActivated(EntityActivationCommand _command, EntityPlayerLocal _playerFocusing)
     {
         if (_command.commandId == "talk")
