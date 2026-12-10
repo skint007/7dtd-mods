@@ -261,6 +261,18 @@ namespace ContestedGround
             LockManager.Instance.IsLockedServer(chest) || opened.Values.Any(o => o.chest == chest && Time.time - o.closed < LateSeconds);
 
         /// <summary>
+        /// Counts a player's open chest from what it holds now: their contract just changed, so
+        /// nothing taken out before counts for a robbery. Server only.
+        /// </summary>
+        internal static void Rebase(int playerId)
+        {
+            if (opened.TryGetValue(playerId, out var open) && heldAtOpen.ContainsKey(playerId))
+            {
+                heldAtOpen[playerId] = Donations.Count(open.chest);
+            }
+        }
+
+        /// <summary>
         /// Why a player can't use the supply chest at a spot, or null when they can. A player on a
         /// Bandit job to rob this base may.
         /// </summary>

@@ -99,7 +99,7 @@ never one of your own faction's:
 
 | Job | What to do | Reward |
 | --- | --- | --- |
-| Robbery | Take anything from the base's supply chest. You may open it for the job (standing at it), and if it's empty a strongbox (traders buy it) is put in it, once per job. The chest is marked on your compass. | 13 standing |
+| Robbery | Take anything from the base's supply chest. You may open it for the job (standing at it), and whenever it's empty there's a strongbox (worth nothing) in it to take. The chest is marked on your compass. | 13 standing |
 | Sabotage | Destroy the generator the Bandits want gone, beside the quartermaster and marked on your compass. It only counts while you're at the base. | 13 standing, and the base loses 15 strength |
 | Rescue | Free a Bandit prisoner (the Rescue contract below). | 15 standing |
 

@@ -74,5 +74,5 @@ cgSabotageGeneratorDesc,blocks,Block,,,,"Keeps the base's lights and gear runnin
 cgBanditNote,items,Item,,,,Bandit Job Note
 cgBanditNoteDesc,items,Item,,,,"A scrawled note from the Bandits. Read it to take on their job against a rival base near you: rob its supply chest, wreck its generator, or spring a Bandit prisoner. Each job done is 13 to 15 standing with the Bandits, and everyone else holds it against you (6 to 8 standing each). You can only have one contract at a time."
 cgStrongbox,items,Item,,,,Faction Strongbox
-cgStrongboxDesc,items,Item,,,,"A locked box of a faction's trade goods, taken from a base's supply chest. Traders buy it."
+cgStrongboxDesc,items,Item,,,,"A faction's strongbox, taken from a base's supply chest for the Bandits. Empty: the faction never kept anything in it worth taking."
 cgSupplyChestDesc,blocks,Block,,,,"The base's building supplies. Members and friends of its faction can stock it with wood, cobblestone, concrete mix, forged iron or steel, and the base uses them to repair itself."

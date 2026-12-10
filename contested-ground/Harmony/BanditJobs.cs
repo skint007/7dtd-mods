@@ -29,15 +29,13 @@ namespace ContestedGround
 
         // Player entity id -> the generator their sabotage job wants destroyed, while they're near it.
         private static readonly Dictionary<int, Vector3i> generators = new Dictionary<int, Vector3i>();
-        // Players told where their robbery's chest is, and those whose job put a strongbox in it.
+        // Players told where their robbery's chest is.
         private static readonly HashSet<int> told = new HashSet<int>();
-        private static readonly HashSet<int> stocked = new HashSet<int>();
 
         internal static void Clear()
         {
             generators.Clear();
             told.Clear();
-            stocked.Clear();
         }
 
         /// <summary>
@@ -71,10 +69,10 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// A robbery near its target: marks the base's supply chest and, if it's empty, puts a
-        /// strongbox in it, since nobody may have stocked it or another robber took the last thing
-        /// in it. At most one per job, so emptying the chest over and over doesn't mint them.
-        /// Server only.
+        /// A robbery near its target: marks the base's supply chest and, whenever it's empty, puts
+        /// a strongbox in it, since nobody may have stocked it or another robber took the last
+        /// thing in it. The strongbox is worth nothing, so refilling it can't be farmed. Server
+        /// only.
         /// </summary>
         internal static void UpdateRob(EntityPlayer player, FactionBase target, bool near)
         {
@@ -86,9 +84,9 @@ namespace ContestedGround
             Contracts.SetTarget(player, pos);
             // Not while someone has it open: their copy would be written back over the strongbox.
             ItemValue box = ItemClass.GetItem(StrongboxItem);
-            if (!box.IsEmpty() && !stocked.Contains(player.entityId) && !SupplyChest.Busy(storage) && Donations.Count(storage).Count == 0 && storage.AddItem(new ItemStack(box, 1)))
+            if (!box.IsEmpty() && !SupplyChest.Busy(storage) && Donations.Count(storage).Count == 0)
             {
-                stocked.Add(player.entityId);
+                storage.AddItem(new ItemStack(box, 1));
             }
 
             if (told.Add(player.entityId))
@@ -138,7 +136,6 @@ namespace ContestedGround
         internal static void End(EntityPlayer player)
         {
             told.Remove(player.entityId);
-            stocked.Remove(player.entityId);
             if (!generators.TryGetValue(player.entityId, out Vector3i pos))
             {
                 return;
@@ -149,6 +146,19 @@ namespace ContestedGround
             if (!generators.ContainsValue(pos) && BaseRepair.Loaded(world, pos) && IsGenerator(world, pos))
             {
                 GameManager.Instance.SetBlocksRPC(new List<BlockChangeInfo> { new BlockChangeInfo(pos, BlockValue.Air, MarchingCubes.DensityAir) });
+            }
+        }
+
+        /// <summary>
+        /// Forgets the targets of players who left. A generator destroyed while its holder was
+        /// away is put back when they return, not counted. Server only.
+        /// </summary>
+        internal static void ForgetAbsent(World world)
+        {
+            foreach (int gone in generators.Keys.Concat(told).Distinct().Where(id => !(world.GetEntity(id) is EntityPlayer)).ToList())
+            {
+                generators.Remove(gone);
+                told.Remove(gone);
             }
         }
 
@@ -224,7 +234,12 @@ namespace ContestedGround
         internal static bool CanReadNote(EntityPlayerLocal player)
         {
             string why = null;
-            if (Contracts.TypeOf(player) != ContractType.None)
+            // The job from a note just read may not have reached this game yet.
+            if (Time.time - lastNoteRead < NoteReplySeconds)
+            {
+                why = "You're already reading a note.";
+            }
+            else if (Contracts.TypeOf(player) != ContractType.None)
             {
                 why = "You already have a contract. Finish or abandon it before reading this note.";
             }
@@ -240,8 +255,13 @@ namespace ContestedGround
                 return false;
             }
 
+            lastNoteRead = Time.time;
             return true;
         }
+
+        // When the local player last read a note, and how long to wait for its job.
+        private static float lastNoteRead = float.NegativeInfinity;
+        private const float NoteReplySeconds = 3f;
 
         /// <summary>
         /// The server side of reading a job note: starts a Bandit job, or says why not. The client

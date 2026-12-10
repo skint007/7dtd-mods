@@ -162,6 +162,8 @@ namespace ContestedGround
             record.ContractGiver = giver;
             record.ContractTarget = null;
             PlayerStore.Changed(player);
+            // A robbery counts only what's taken from here on, even from a chest already open.
+            SupplyChest.Rebase(player.entityId);
         }
 
         /// <summary>Describes a player's contract, or says they have none.</summary>
@@ -456,6 +458,8 @@ namespace ContestedGround
                     ids.ForEach(Despawn);
                 }
             }
+
+            BanditJobs.ForgetAbsent(world);
 
             // Jailers whose faction lost its last base leave like its other stragglers. The job
             // goes on: the prisoner is just less guarded.
