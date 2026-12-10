@@ -94,8 +94,8 @@ your contract, and a warning when a hunt squad is after you.
 Every base with an owner has a quartermaster standing near its middle, marked on
 the compass and map with a speech bubble. Walk up to them (within about 3.5 m)
 and press the interact key to talk to them. If they won't talk, a tooltip says
-why (you're Hostile with their faction, or another window is open). Talk to
-them to:
+why (you're Hostile with their faction, or another window is open). Picking an
+option closes the dialog and shows their answer. Talk to them to:
 
 - Open the faction screen.
 - Pick a contract from the work they have on offer.

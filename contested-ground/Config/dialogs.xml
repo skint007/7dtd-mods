@@ -20,16 +20,18 @@
       <response id="cg_contract" text="cgDialogContract">
         <action type="ContestedGround.Cg, ContestedGround" id="contract"/>
       </response>
-      <response id="cg_turnin" text="cgDialogTurnIn" nextstatementid="start">
+      <!-- No next statement for the rest either: the game hides tooltips while a dialog is
+           open, so the dialog closes and the reply (or the reason it was refused) shows. -->
+      <response id="cg_turnin" text="cgDialogTurnIn">
         <action type="ContestedGround.Cg, ContestedGround" id="turnin"/>
       </response>
-      <response id="cg_join" text="cgDialogJoin" nextstatementid="start">
+      <response id="cg_join" text="cgDialogJoin">
         <action type="ContestedGround.Cg, ContestedGround" id="join"/>
       </response>
-      <response id="cg_leave" text="cgDialogLeave" nextstatementid="start">
+      <response id="cg_leave" text="cgDialogLeave">
         <action type="ContestedGround.Cg, ContestedGround" id="leave"/>
       </response>
-      <response id="cg_abandon" text="cgDialogAbandon" nextstatementid="start">
+      <response id="cg_abandon" text="cgDialogAbandon">
         <action type="ContestedGround.Cg, ContestedGround" id="abandon"/>
       </response>
       <response id="done" text="dialog_trader_response_nevermind"/>
