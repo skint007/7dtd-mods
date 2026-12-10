@@ -218,6 +218,11 @@ namespace ContestedGround
             }
 
             End(player);
+            if (FactionServer.IsBroken(giver))
+            {
+                return $"Contract dropped. {giver.Name} has no bases left, so it costs you nothing.";
+            }
+
             if (giver != null)
             {
                 Standing.Change(player, giver, -3, "You abandoned a contract.");
@@ -258,6 +263,8 @@ namespace ContestedGround
             }
         }
 
+        // A giver that lost every base still pays for the job. The damage can't hand it the target
+        // base, though (Territory.AddStrength): at 0 the base goes to its raiders or falls.
         private static void Complete(EntityPlayer player, FactionBase target, Faction giver)
         {
             ContractType type = TypeOf(player);
@@ -290,7 +297,11 @@ namespace ContestedGround
         {
             Faction giver = GiverOf(player);
             End(player);
-            if (giver != null)
+            if (FactionServer.IsBroken(giver))
+            {
+                Standing.Notify(player, $"Contract over: {why} {giver.Name} has no bases left, so it costs you nothing.");
+            }
+            else if (giver != null)
             {
                 Standing.Change(player, giver, -5, $"Contract failed: {why}");
             }
@@ -326,6 +337,22 @@ namespace ContestedGround
                     jailers.Remove(gone);
                     ids.ForEach(Despawn);
                 }
+            }
+
+            // Jailers whose faction lost its last base leave like its other stragglers. The job
+            // goes on: the prisoner is just less guarded.
+            foreach (List<int> ids in jailers.Values)
+            {
+                ids.RemoveAll(id =>
+                {
+                    if (!(world.GetEntity(id) is EntityCgNpc jailer) || !FactionServer.IsBroken(jailer.Faction) || !NpcSpawner.Withdraws(jailer, now))
+                    {
+                        return false;
+                    }
+
+                    jailer.ForceDespawn();
+                    return true;
+                });
             }
 
             foreach (EntityPlayer player in world.Players.list.ToList())

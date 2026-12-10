@@ -43,11 +43,27 @@ The plan for the whole mod and how it's built. README.md describes what players 
   which would let a client grant itself anything. Contracts run on the server, keep
   their state there, and spawn their officer or prisoner only when the
   player gets close.
+- **A faction with no bases is broken, not deleted.** It stays in `Factions.All` with
+  its members and standing, sends no new NPCs, and its raids and hunts end
+  (`NpcSpawner`). Its NPCs in a fight (a living attack or revenge target within 80 m;
+  a called-off hunter that had closed in on its quarry counts too) keep their side until 20 s after it ends, then despawn out of
+  sight like the rest, so nobody switches sides in front of a player. Broken is
+  worked out from the bases (`Territory.IsBroken`), so saves store nothing new;
+  `FactionServer` announces the change both ways. It comes back by a member's claim
+  or a war tick retaking a fallen, unwatched base (chance `RaidChance * RegroupShare`).
+  It never takes a base through `Territory.AddStrength` (stragglers' or members'
+  kills, contracts), and only factions broken before a war tick regroup in it, so
+  losing the last base is always announced first. Leaving it is free, and its
+  contracts still pay.
 - **Base damage is strength, not blocks.** Fights at a base change its strength.
   Anyone can damage its blocks, so walls can be breached, but nobody can build,
   upgrade, pick up, or claim land there. Its faction and their friends can repair
   it (`BaseRules.cs`). The server checks the block changes clients send, since
-  vanilla trusts them.
+  vanilla trusts them. In a compound a block may only become air, its own
+  downgrade, or itself with a new state, because that's all a game client sends
+  there. A refused change is put back on the sender's screen with a reset that
+  names the change it answers, and the client drops a reset that's older than its
+  latest change to that cell, so lag can't leave a stale cell behind.
 - **Supply chests put forts back as built.** Each owned base gets a server-placed
   chest beside its quartermaster (`SupplyChest.cs`). Repairs read the base's
   prefab on the server, turned like the placement, and restore only cells holding

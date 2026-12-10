@@ -82,6 +82,7 @@ top bar), or type `factions` in the console (F1). It shows:
 
 - Your standing with each faction, its allies and rivals, how many bases it holds,
   and what your rank means there (whether you can join, whether its NPCs shoot you).
+  A faction with no bases left is marked broken.
 - Your contract: what to do, where, and the reward, with a button to abandon it.
 - Every base, nearest first, with its owner, tier, strength, distance, and direction,
   and whether it's under attack.
@@ -101,7 +102,8 @@ option closes the dialog and shows their answer. Talk to them to:
 - Pick a contract from the work they have on offer.
 - Hand over mutant samples (3 standing each, up to 10 at a time; the rest stay
   in your pack).
-- Join the faction (needs Friendly), or leave yours (costs 20 standing).
+- Join the faction (needs Friendly), or leave yours (costs 20 standing, or nothing
+  if your faction has no bases left).
 - Drop your contract.
 
 A fallen base has no quartermaster until a faction claims it. If one is killed,
@@ -121,7 +123,7 @@ abandon it.
 
 Your contract's target is marked on your map. If the target base falls you can
 still finish the job, and if the giver's side takes it first, the contract pays
-out.
+out. If the giver loses every base, see [A faction with no bases](#a-faction-with-no-bases).
 
 | Contract | What to do | Reward |
 | --- | --- | --- |
@@ -164,7 +166,8 @@ Each base has a strength from 0 to 100.
   65 m, so they pick off what comes at the walls from outside. Once they spot
   something they stop where they are and shoot.
 - Bases have no trader protection, but inside a base's compound nobody can place
-  blocks, pick them up, or upgrade them. Land claims can't go in a base or close
+  blocks, pick them up, upgrade them, or swap them for anything but what breaking
+  them or picking their lock leaves. Land claims can't go in a base or close
   enough to cover any of it, and don't harden base blocks. Members of the base's faction, and players Friendly
   or better with it, can repair damaged blocks by hand (a land claim's Repair All
   skips them); nobody repairs a fallen base.
@@ -208,6 +211,30 @@ Each base has a strength from 0 to 100.
   earned while you're offline, is paid later: the next day, or when you're back.
 - Zombies don't spawn inside a base (biome spawns and wandering hordes), but they
   can walk in. Blood moon hordes spawn as usual.
+
+### A faction with no bases
+
+A faction that loses its last base is broken, not gone. Everyone is told in chat
+("The Duke has lost their last base."), and its members get a message of their own
+saying what it means for them. While it's broken:
+
+- It keeps its members and everyone's standing with it, and still shows on the
+  faction screen, marked **(broken)**.
+- It sends no new fighters: no guards, patrols, raids, or hunts. Its hunt squads
+  call off the hunt. Its fighters still out (contract jailers included) finish the
+  fight they're in, then leave once no player can see them (20 seconds after their
+  last target or attacker, and never closer than 25 m to a player). Those not
+  fighting leave as soon as no player can see them. A base its stragglers or members bring down falls rather than going
+  to it.
+- It has no quartermaster, so it gives no contracts. A contract it gave you still
+  pays if you finish it, but the base it hurts can't go to the broken faction: at 0
+  it falls. Dropping that contract, or failing it, costs you nothing.
+- Its members can leave it at no standing cost, at any quartermaster or with
+  `faction leave`.
+
+It comes back when it holds a base again: a member holds a fallen base for 30
+seconds to claim it, or, now and then in the distant war (about 1 war round in 10),
+it retakes a fallen base nobody is near. Everyone is told when it's back.
 
 ### NPCs
 
@@ -492,7 +519,13 @@ Checked on a headless v3.4 dedicated server:
   pickups, and repairs by outsiders or at a fallen base, and allow damage,
   breaking, downgrades and doors. None of the game's 1533 downgrades counts as
   building. A
-  placement sent by a client is dropped and put back. Spawn points in a base, or
+  placement sent by a client is dropped and put back. A block swapped for one
+  that isn't its downgrade (cobblestone to bedrock), a downgrade that turns a big
+  block, and a change to one of a big block's other cells are refused, while all
+  1579 downgrades, lock pick downgrades and placeholder picks still go through.
+  A reset that answers an older change than the client's latest to that cell is
+  dropped, and the server answers that client's later changes there for 10
+  seconds, so the last answer is for the latest change. Spawn points in a base, or
   within 4 blocks of it, are rejected.
 - The UI patches' XPaths all match the vanilla XUi files.
 - Player faction state saves and loads across a restart, a player from an older
