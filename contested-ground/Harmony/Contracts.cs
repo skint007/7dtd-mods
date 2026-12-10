@@ -263,12 +263,11 @@ namespace ContestedGround
             }
         }
 
-        // A giver that lost every base still pays for the job, but the damage done to the target
-        // can't hand it a base it has nobody to hold with: at 0 the base goes to its raiders or falls.
+        // A giver that lost every base still pays for the job. The damage can't hand it the target
+        // base, though (Territory.AddStrength): at 0 the base goes to its raiders or falls.
         private static void Complete(EntityPlayer player, FactionBase target, Faction giver)
         {
             ContractType type = TypeOf(player);
-            Faction taker = FactionServer.IsBroken(giver) ? null : giver;
             End(player);
             switch (type)
             {
@@ -276,7 +275,7 @@ namespace ContestedGround
                     Standing.Change(player, giver, 20, "Contract complete: the officer is dead.");
                     if (target.Owner != null && giver.IsRivalOf(target.Owner))
                     {
-                        FactionServer.AddStrength(target, -30f, taker);
+                        FactionServer.AddStrength(target, -30f, giver);
                     }
 
                     break;
@@ -287,7 +286,7 @@ namespace ContestedGround
                     Standing.Change(player, giver, 10, "Contract complete: the intel is in.");
                     if (target.Owner != null && giver.IsRivalOf(target.Owner))
                     {
-                        FactionServer.AddStrength(target, -15f, taker);
+                        FactionServer.AddStrength(target, -15f, giver);
                     }
 
                     break;

@@ -625,6 +625,12 @@ namespace ContestedGround
                     {
                         if (world.GetEntity(id) is EntityCgNpc hunter)
                         {
+                            // Still closing in counts as fighting, for the usual grace after.
+                            if (hunter.HuntTarget != null)
+                            {
+                                lastEngaged[id] = now;
+                            }
+
                             hunter.HuntTarget = null;
                         }
                     }
@@ -654,7 +660,9 @@ namespace ContestedGround
 
                 // Patrols (left-over raiders and hunters among them) that have been around a while
                 // go once nobody is close, so they don't pile up around a player who stays put.
-                float range = Time.time - group.Started > PatrolSeconds ? StalePatrolRange : DespawnRange;
+                // A broken faction's people near players are DisbandBroken's: they finish their fight.
+                bool stale = Time.time - group.Started > PatrolSeconds && !FactionServer.IsBroken(group.Faction);
+                float range = stale ? StalePatrolRange : DespawnRange;
                 foreach (int id in group.Members.ToList())
                 {
                     if (world.GetEntity(id) is EntityAlive npc && !players.Any(p => (p.position - npc.position).sqrMagnitude < range * range))

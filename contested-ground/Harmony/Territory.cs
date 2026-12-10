@@ -235,6 +235,9 @@ namespace ContestedGround
         /// </summary>
         internal List<BaseEvent> Tick(IList<Faction> factions)
         {
+            // Only factions already broken coming in regroup, so one that loses its last base
+            // this round is broken for a while, and told so, before it can come back.
+            List<Faction> broken = factions.Where(IsBroken).ToList();
             List<BaseEvent> events = new List<BaseEvent>();
             foreach (FactionBase b in Bases.Where(b => b.Owner != null && !b.Live))
             {
@@ -280,7 +283,7 @@ namespace ContestedGround
             }
 
             // With no base to raid from, a broken faction's only way back is a base nobody holds.
-            foreach (Faction faction in factions.Where(IsBroken).OrderBy(_ => random.Next()).ToList())
+            foreach (Faction faction in broken.OrderBy(_ => random.Next()).ToList())
             {
                 if (random.NextDouble() >= RaidChance * RegroupShare)
                 {
@@ -319,6 +322,8 @@ namespace ContestedGround
         /// <summary>
         /// Changes a base's strength. When an owned base hits 0 it goes to the attacking faction:
         /// <paramref name="attacker"/> if given, else the faction raiding it. With neither, it falls.
+        /// A broken faction takes nothing this way: its stragglers, its members, and contracts it
+        /// gave can bring a base down, but it only comes back by a claim or the war tick.
         /// </summary>
         internal BaseEvent? AddStrength(FactionBase b, float amount, Faction attacker = null)
         {
@@ -334,8 +339,8 @@ namespace ContestedGround
             }
 
             // A raid still on the books against a base an ally of the raiders took since doesn't count.
-            Faction raider = b.RaidingFaction != null && !b.RaidingFaction.IsAllyOf(b.Owner) ? b.RaidingFaction : null;
-            Faction taker = attacker != null && attacker != b.Owner ? attacker : raider;
+            Faction raider = b.RaidingFaction != null && !b.RaidingFaction.IsAllyOf(b.Owner) && !IsBroken(b.RaidingFaction) ? b.RaidingFaction : null;
+            Faction taker = attacker != null && attacker != b.Owner && !IsBroken(attacker) ? attacker : raider;
             return taker != null && taker != b.Owner ? Capture(b, taker) : Fall(b);
         }
 
