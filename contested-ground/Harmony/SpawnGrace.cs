@@ -82,6 +82,27 @@ namespace ContestedGround
             }
         }
 
+        /// <summary>
+        /// Grace keeps NPCs from picking the player as a target, but a shot at a zombie beside them
+        /// can still land on them. Damage from faction NPCs doesn't count while it lasts. The
+        /// server runs every NPC's attacks, so this is where they land, local player or remote.
+        /// </summary>
+        [HarmonyPatch(typeof(EntityPlayer), nameof(EntityPlayer.DamageEntity))]
+        private static class NoStrayHits
+        {
+            private static bool Prefix(EntityPlayer __instance, DamageSource _damageSource, ref int __result)
+            {
+                if (until.Count == 0 || !Has(__instance)
+                    || !(GameManager.Instance.World?.GetEntity(_damageSource.getEntityId()) is EntityCgNpc))
+                {
+                    return true;
+                }
+
+                __result = 0;
+                return false;
+            }
+        }
+
         /// <summary>Notes whether a remote player reporting a death respawn was dead here, before vanilla revives them.</summary>
         [HarmonyPatch(typeof(GameManager), nameof(GameManager.PlayerSpawnedInWorld))]
         private static class NoteRevived

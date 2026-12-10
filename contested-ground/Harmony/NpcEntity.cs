@@ -757,7 +757,11 @@ public class EAICgShoot : EAIBase
         }
 
         float now = Time.time;
-        if (now < stepUntil && SafeGround(Ahead(1f)))
+        Vector3 to = target.position - theEntity.position;
+        float distance = new Vector2(to.x, to.z).magnitude;
+        // A step toward a target that has since come within 4 m ends here, so the next one backs off.
+        bool intoTarget = distance < 4f && Mathf.Abs(Mathf.DeltaAngle(stepYaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg)) < 90f;
+        if (now < stepUntil && SafeGround(Ahead(1f)) && !intoTarget)
         {
             theEntity.SetMoveForwardWithModifiers(theEntity.GetMoveSpeed() * 0.7f, 1f, Mathf.DeltaAngle(theEntity.rotation.y, stepYaw), false);
             return;
@@ -765,8 +769,6 @@ public class EAICgShoot : EAIBase
 
         stepUntil = 0f;
         theEntity.SetMoveForward(0f);
-        Vector3 to = target.position - theEntity.position;
-        float distance = new Vector2(to.x, to.z).magnitude;
         // Within 4 m of the target, back off now rather than after the rest.
         if (now < restUntil && distance >= 4f)
         {
