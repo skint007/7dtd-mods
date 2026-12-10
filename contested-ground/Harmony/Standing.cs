@@ -122,7 +122,10 @@ namespace ContestedGround
             return null;
         }
 
-        /// <summary>Leaves the player's faction, which costs standing with it. Server only.</summary>
+        /// <summary>
+        /// Leaves the player's faction, which costs standing with it unless it has no bases left.
+        /// Server only.
+        /// </summary>
         internal static string Leave(EntityPlayer player)
         {
             Faction current = MemberOf(player);
@@ -132,6 +135,12 @@ namespace ContestedGround
             }
 
             SetMember(player, null);
+            // A faction with no bases left has nothing to hold it against anyone.
+            if (FactionServer.IsBroken(current))
+            {
+                return $"You left {current.Name}. They have no bases left, so it costs you no standing.";
+            }
+
             Change(player, current, -20, $"You left {current.Name}.");
             return null;
         }
@@ -177,6 +186,12 @@ namespace ContestedGround
         internal static void Notify(EntityPlayer player, string text)
         {
             GameManager.ShowTooltipMP(player, text);
+        }
+
+        /// <summary>Sends a chat line to one player, for news that needs more words than a tooltip.</summary>
+        internal static void Tell(EntityPlayer player, string text)
+        {
+            GameManager.Instance.ChatMessageServer(null, EChatType.Whisper, -1, $"[ffcc66][Contested Ground][-] {text}", new List<int> { player.entityId }, EMessageSender.Server);
         }
 
         /// <summary>Sends a chat line to every player, for base captures and falls.</summary>

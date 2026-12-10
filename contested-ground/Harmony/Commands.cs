@@ -49,7 +49,7 @@ namespace ContestedGround
         public override string getHelp() =>
             "faction                 - your standing with every faction\n" +
             "faction join            - join the faction whose base you're at (needs Friendly)\n" +
-            "faction leave           - leave your faction (costs standing)\n" +
+            "faction leave           - leave your faction (costs standing, unless it has no bases left)\n" +
             "faction contract        - show your contract, or open the list of contracts at the base you're at\n" +
             "faction contract abandon - drop your contract (costs a little standing)";
 
