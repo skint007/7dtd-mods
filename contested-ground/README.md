@@ -87,8 +87,8 @@ deal with anyone through Bandit jobs, at any standing, Hostile included:
 - **Job notes.** Bandit job notes turn up in mailboxes, desks and file cabinets
   (1 in 20), and every trader sells one or two. Read one (Read in the inventory,
   or use it in hand) and it starts a Bandit job against a rival base near you,
-  picked at random, and is used up. If you already have a contract, it says so and
-  you keep the note.
+  picked at random, and is used up. If you already have a contract, or no rival base
+  is within 4 km, it says so and you keep the note.
 - **Their quartermaster.** From Neutral, the Bandit quartermaster offers these
   jobs next to the usual contracts.
 
@@ -99,7 +99,7 @@ never one of your own faction's:
 
 | Job | What to do | Reward |
 | --- | --- | --- |
-| Robbery | Take anything from the base's supply chest. You may open it for the job, and a strongbox (traders buy it) is waiting in it. The chest is marked on your compass. | 13 standing |
+| Robbery | Take anything from the base's supply chest. You may open it for the job (standing at it), and if it's empty a strongbox (traders buy it) is put in it, once per job. The chest is marked on your compass. | 13 standing |
 | Sabotage | Destroy the generator the Bandits want gone, beside the quartermaster and marked on your compass. It only counts while you're at the base. | 13 standing, and the base loses 15 strength |
 | Rescue | Free a Bandit prisoner (the Rescue contract below). | 15 standing |
 

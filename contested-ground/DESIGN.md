@@ -53,8 +53,9 @@ The plan for the whole mod and how it's built. README.md describes what players 
   time, the same window, markers, abandon and fail costs, and `Standing.Change`
   spreading the gain to everyone they fight as a loss. The Bandit quartermaster
   offers them as well, from Neutral like any contract. A robbery puts a strongbox in
-  the target chest, since nobody may have stocked it, and lets the robber open that
-  one chest. A sabotage job only counts the generator going while its holder is near
+  the target chest if it's empty (once per job), since nobody may have stocked it,
+  and lets the robber open that one chest while standing at it; it counts what they
+  take out against what the chest held when the job and their open both began. A sabotage job only counts the generator going while its holder is near
   the base; one wrecked meanwhile is put back. Dead drops and notes need no base, so
   they keep working while the Bandits are broken, and as with any broken giver,
   dropping or failing the job then costs nothing.

@@ -49,8 +49,9 @@ namespace ContestedGround
         // Chest position -> when someone last opened it. By position, since the game makes a new
         // storage object each time the chunk loads.
         private static readonly Dictionary<Vector3i, float> lastOpened = new Dictionary<Vector3i, float>();
-        // Player entity id -> what the chest they have open held when they opened it, so a robbery
-        // counts what they took out, not something they put in and took back.
+        // Player entity id -> what the chest they have open held when they opened it or, later,
+        // when their robbery of it began, so a robbery counts what they took out, not something
+        // they put in and took back.
         private static readonly Dictionary<int, Dictionary<string, int>> heldAtOpen = new Dictionary<int, Dictionary<string, int>>();
         private static float nextPass;
 
@@ -322,6 +323,13 @@ namespace ContestedGround
             if (heldAtOpen.TryGetValue(playerId, out Dictionary<string, int> atOpen))
             {
                 Contracts.OnChestChanged(player, pos, atOpen, held);
+            }
+
+            // Counted from when their robbery of this chest began: a job taken with the chest
+            // already open, or the next one after it, can't be paid for what came out before.
+            if (!BanditJobs.Robbing(player, pos))
+            {
+                heldAtOpen[playerId] = held;
             }
         }
 

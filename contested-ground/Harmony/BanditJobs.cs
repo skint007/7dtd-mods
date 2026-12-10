@@ -19,6 +19,8 @@ namespace ContestedGround
         internal const string NoteItem = "cgBanditNote";
         internal const string StrongboxItem = "cgStrongbox";
         internal const string GeneratorBlock = "cgSabotageGenerator";
+        // How close a robber must be to open the target chest: vanilla checks no distance.
+        private const float RobReach = 8f;
         // How far from the quartermaster's spot the generator goes, and how close at least.
         private const int GeneratorReach = 6;
         private const float GeneratorMinDistance = 3f;
@@ -27,22 +29,24 @@ namespace ContestedGround
 
         // Player entity id -> the generator their sabotage job wants destroyed, while they're near it.
         private static readonly Dictionary<int, Vector3i> generators = new Dictionary<int, Vector3i>();
-        // Players whose robbery has had its strongbox put in the chest.
+        // Players told where their robbery's chest is, and those whose job put a strongbox in it.
+        private static readonly HashSet<int> told = new HashSet<int>();
         private static readonly HashSet<int> stocked = new HashSet<int>();
 
         internal static void Clear()
         {
             generators.Clear();
+            told.Clear();
             stocked.Clear();
         }
 
         /// <summary>
-        /// Whether the player is on a job to rob the supply chest at this spot, so they may open
-        /// it. Runs on the server and, for the refusal tooltip, on the client.
+        /// Whether the player is on a job to rob the supply chest at this spot, and standing at
+        /// it, so they may open it. Runs on the server and, for the refusal tooltip, on the client.
         /// </summary>
         internal static bool Robbing(EntityPlayer player, Vector3i chest)
         {
-            if (player == null || Contracts.TypeOf(player) != ContractType.Rob)
+            if (player == null || Contracts.TypeOf(player) != ContractType.Rob || (player.position - chest.ToVector3Center()).sqrMagnitude > RobReach * RobReach)
             {
                 return false;
             }
@@ -67,8 +71,10 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// A robbery near its target: marks the base's supply chest and, once per job, puts a
-        /// strongbox in it, since nobody may have stocked the chest. Server only.
+        /// A robbery near its target: marks the base's supply chest and, if it's empty, puts a
+        /// strongbox in it, since nobody may have stocked it or another robber took the last thing
+        /// in it. At most one per job, so emptying the chest over and over doesn't mint them.
+        /// Server only.
         /// </summary>
         internal static void UpdateRob(EntityPlayer player, FactionBase target, bool near)
         {
@@ -79,19 +85,16 @@ namespace ContestedGround
 
             Contracts.SetTarget(player, pos);
             // Not while someone has it open: their copy would be written back over the strongbox.
-            if (stocked.Contains(player.entityId) || SupplyChest.Busy(storage))
-            {
-                return;
-            }
-
-            stocked.Add(player.entityId);
             ItemValue box = ItemClass.GetItem(StrongboxItem);
-            if (!box.IsEmpty() && !Donations.Count(storage).ContainsKey(StrongboxItem))
+            if (!box.IsEmpty() && !stocked.Contains(player.entityId) && !SupplyChest.Busy(storage) && Donations.Count(storage).Count == 0 && storage.AddItem(new ItemStack(box, 1)))
             {
-                storage.AddItem(new ItemStack(box, 1));
+                stocked.Add(player.entityId);
             }
 
-            Standing.Notify(player, "The supply chest beside the quartermaster is marked on your compass. A strongbox is waiting in it.");
+            if (told.Add(player.entityId))
+            {
+                Standing.Notify(player, "The supply chest beside the quartermaster is marked on your compass.");
+            }
         }
 
         /// <summary>
@@ -134,6 +137,7 @@ namespace ContestedGround
         /// <summary>A player's Bandit job ended: forgets its target, and takes away a generator nobody else is after.</summary>
         internal static void End(EntityPlayer player)
         {
+            told.Remove(player.entityId);
             stocked.Remove(player.entityId);
             if (!generators.TryGetValue(player.entityId, out Vector3i pos))
             {
@@ -193,7 +197,8 @@ namespace ContestedGround
             spots.Sort((p, q) => (p - deskPos).ToVector3().sqrMagnitude.CompareTo((q - deskPos).ToVector3().sqrMagnitude));
             foreach (Vector3i spot in spots)
             {
-                if (spot == b.Chest || !BaseRepair.Loaded(world, spot) || !SupplyChest.FreeFloor(world, b, layout, spot))
+                // Not where another player's generator just went, so its loss still counts for them.
+                if (spot == b.Chest || generators.ContainsValue(spot) || !BaseRepair.Loaded(world, spot) || !SupplyChest.FreeFloor(world, b, layout, spot))
                 {
                     continue;
                 }
@@ -218,9 +223,20 @@ namespace ContestedGround
         /// </summary>
         internal static bool CanReadNote(EntityPlayerLocal player)
         {
+            string why = null;
             if (Contracts.TypeOf(player) != ContractType.None)
             {
-                GameManager.ShowTooltip(player, "You already have a contract. Finish or abandon it before reading this note.", string.Empty, "ui_denied");
+                why = "You already have a contract. Finish or abandon it before reading this note.";
+            }
+            else if (!ClientTerritory.Bases.Any(b => b.Owner != null && Bandits.IsRivalOf(b.Owner) && b.Owner != Standing.MemberOf(player)
+                && new Vector2(b.Center.x - player.position.x, b.Center.z - player.position.z).magnitude <= Contracts.MaxTargetDistance))
+            {
+                why = "The note names a base too far from here. Read it somewhere else.";
+            }
+
+            if (why != null)
+            {
+                GameManager.ShowTooltip(player, why, string.Empty, "ui_denied");
                 return false;
             }
 
@@ -228,18 +244,15 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// The server side of reading a job note: starts a Bandit job, or gives the note back at
-        /// the player's feet and says why not. The client already took it out of their inventory.
+        /// The server side of reading a job note: starts a Bandit job, or says why not. The client
+        /// already took the note, having checked the same things (<see cref="CanReadNote"/>), so a
+        /// refusal only comes from a change in the moment between. The note isn't given back:
+        /// the server can't tell a real note from a modified client asking over and over.
         /// </summary>
         internal static string ReadNote(EntityPlayer player)
         {
-            if (Contracts.StartFromNote(player, out string reply))
-            {
-                return reply;
-            }
-
-            GameManager.Instance.ItemDropServer(new ItemStack(ItemClass.GetItem(NoteItem), 1), player.GetPosition() + Vector3.up, Vector3.zero, _lifetime: 300f);
-            return reply + " The note is at your feet.";
+            Contracts.StartFromNote(player, out string reply);
+            return reply;
         }
     }
 

@@ -53,7 +53,7 @@ namespace ContestedGround
         private const float RescueRange = 3f;
         private const float RescueClearRange = 15f;
         private const float UpdateSeconds = 2f;
-        private const float MaxTargetDistance = 4000f;
+        internal const float MaxTargetDistance = 4000f;
         // How many of the giver's nearest rival bases a quartermaster offers work against.
         private const int OfferBases = 2;
         // Standing a robbery or sabotage pays the Bandits: 4 jobs take a player from Hostile
@@ -230,17 +230,18 @@ namespace ContestedGround
             }
 
             // Measured from the base, so where the player stands in it doesn't change the list.
-            List<ContractOffer> offers = OffersFrom(territory, giver, here.Center, giver == BanditJobs.Bandits ? BanditQuartermasterTypes : QuartermasterTypes, null);
+            List<ContractOffer> offers = OffersFrom(territory, giver, here.Center, giver == BanditJobs.Bandits ? BanditQuartermasterTypes : QuartermasterTypes, Standing.MemberOf(player));
             why = offers.Count == 0 ? $"{giver.Name} has no rival bases close enough for a job right now." : null;
             return offers;
         }
 
-        // The Bandit jobs against the rival bases nearest a spot, leaving out the player's own
-        // faction: the Bandits don't send anyone against their own people.
+        // The Bandit jobs against the rival bases nearest a spot. Like every offer, they leave out
+        // the player's own faction: nobody is sent against their own people.
         private static List<ContractOffer> BanditOffers(Territory territory, EntityPlayer player, Vector3 pos) =>
             OffersFrom(territory, BanditJobs.Bandits, pos, BanditTypes, Standing.MemberOf(player));
 
-        // Each of the types against each of the giver's nearest rival bases.
+        // Each of the types against each of the giver's nearest rival bases, except those of
+        // the player's own faction (spare).
         private static List<ContractOffer> OffersFrom(Territory territory, Faction giver, Vector3 pos, ContractType[] types, Faction spare)
         {
             List<ContractOffer> offers = new List<ContractOffer>();

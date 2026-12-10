@@ -141,7 +141,7 @@ namespace ContestedGround
                     break;
                 case ContractType.Rob:
                     title = "Robbery";
-                    job = $"Take anything from the supply chest at {where}. A strongbox is waiting in it.";
+                    job = $"Take anything from the supply chest at {where}. If it's empty, a strongbox is put in it.";
                     reward = $"{pay} standing with {Name(giver)}.";
                     break;
                 case ContractType.Sabotage:
