@@ -57,9 +57,10 @@ namespace ContestedGround
             Vector3 pos = chest.ToVector3CenterXZ();
             if (FactionServer.Running)
             {
-                // The base's own chest, not any other one standing in the compound.
+                // The base's own chest, not any other one standing in the compound, and only
+                // while a rival of the giver holds it.
                 FactionBase b = FactionServer.Territory.Find(id);
-                return b != null && b.Owner != null && b.Chest == chest;
+                return b != null && b.Chest == chest && b.Owner != null && (Contracts.GiverOf(player)?.IsRivalOf(b.Owner) ?? false);
             }
 
             foreach (BaseView v in ClientTerritory.Bases)
@@ -417,7 +418,10 @@ namespace ContestedGround
                     for (int dy = -2; dy <= Reach; dy++)
                     {
                         Vector3i cell = at + new Vector3i(dx, dy, dz);
-                        if (world.GetBlock(cell).Block is BlockCgDeadDrop && world.GetTraderAreaAt(cell) is TraderArea area && area.IsWithinProtectArea(cell.ToVector3Center()))
+                        BlockValue block = world.GetBlock(cell);
+                        // Judged by its foot: the mailbox's upper cell is a child right above it.
+                        Vector3i foot = block.ischild ? cell + Vector3i.down : cell;
+                        if (block.Block is BlockCgDeadDrop && world.GetTraderAreaAt(foot) is TraderArea area && area.IsWithinProtectArea(foot.ToVector3Center()))
                         {
                             return true;
                         }
