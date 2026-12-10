@@ -349,7 +349,7 @@ namespace ContestedGround
             int patrolNpcs = groups.Where(g => g.Kind == Kind.Patrol).Sum(g => g.Members.Count);
             foreach (EntityPlayer player in world.Players.list.ToList())
             {
-                if (patrolNpcs >= MaxPatrolNpcs * Settings.Patrols || !player.IsAlive() || Random.value >= PatrolChance * Settings.Patrols)
+                if (patrolNpcs >= MaxPatrolNpcs * Settings.Patrols || !player.IsAlive() || SpawnGrace.Has(player) || Random.value >= PatrolChance * Settings.Patrols)
                 {
                     continue;
                 }
@@ -473,7 +473,7 @@ namespace ContestedGround
             foreach (EntityPlayer player in GameManager.Instance.World.Players.list.ToList())
             {
                 // Not while a hunt is on, nor while survivors of the last one are still around.
-                if (!player.IsAlive() || player.IsIgnoredByAI() || groups.Any(g => g.Target == player.entityId && g.Members.Count > 0))
+                if (!player.IsAlive() || player.IsIgnoredByAI() || SpawnGrace.Has(player) || groups.Any(g => g.Target == player.entityId && g.Members.Count > 0))
                 {
                     continue;
                 }

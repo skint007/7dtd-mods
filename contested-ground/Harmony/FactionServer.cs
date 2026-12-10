@@ -108,6 +108,7 @@ namespace ContestedGround
             dirty = false;
             broadcastPending = false;
             NpcSpawner.Clear();
+            SpawnGrace.Clear();
             SpecialZombies.Clear();
             BloodMoon.Reset();
             Contracts.Clear();

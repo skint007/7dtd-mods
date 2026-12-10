@@ -13,7 +13,7 @@ namespace ContestedGround
     {
         public void InitMod(Mod mod)
         {
-            Debug.Log("[ContestedGround] Loading 0.6.0");
+            Debug.Log("[ContestedGround] Loading 0.7.0");
             new Harmony("com.skint007.contestedground").PatchAll(Assembly.GetExecutingAssembly());
             NpcVoices.Load(mod.Path);
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
@@ -73,6 +73,8 @@ namespace ContestedGround
             {
                 return;
             }
+
+            SpawnGrace.OnSpawned(player, data.RespawnType);
 
             // The client's copy of its faction state comes from its own save, which may be stale
             // or edited, so the server's goes out again.

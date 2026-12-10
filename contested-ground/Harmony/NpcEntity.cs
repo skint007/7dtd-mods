@@ -155,6 +155,15 @@ public class EntityCgNpc : EntitySurvivor
         if (!isEntityRemote)
         {
             AimingGun = IsAlive() && GetAttackTarget() != null && !Reloading && inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged;
+            if (AimingGun)
+            {
+                // The aim pose tilts the gun by the body's pitch (positive is up), so point it
+                // along the line shots take: from the eyes to the chest or head. Set after the AI
+                // tick, which lets the pitch drift a degree toward level every frame.
+                Vector3 look = GetLookVector();
+                rotation.x = Mathf.Atan2(look.y, new Vector2(look.x, look.z).magnitude) * Mathf.Rad2Deg;
+            }
+
             NpcVoices.Update(this);
         }
 
@@ -181,9 +190,16 @@ public class EntityCgNpc : EntitySurvivor
     // No friendly fire: a gunner's misses hit whoever stands in the way.
     public override int DamageEntity(DamageSource _damageSource, int _strength, bool _criticalHit, float impulseScale = 1f)
     {
-        if (IsFriend(world.GetEntity(_damageSource.getEntityId())))
+        Entity source = world.GetEntity(_damageSource.getEntityId());
+        if (IsFriend(source))
         {
             return 0;
+        }
+
+        // Starting a fight ends a player's spawn grace with every faction.
+        if (source is EntityPlayer player && !isEntityRemote)
+        {
+            SpawnGrace.End(player);
         }
 
         return base.DamageEntity(_damageSource, _strength, _criticalHit, impulseScale);
@@ -517,6 +533,8 @@ public class EAICgShoot : EAIBase
     private float stepYaw;
     private float stepUntil;
     private float restUntil;
+    private EntityAlive lastTarget;
+    private float lastAimedAt = float.MinValue;
 
     private EntityCgNpc Npc => (EntityCgNpc)theEntity;
 
@@ -585,10 +603,15 @@ public class EAICgShoot : EAIBase
             Magazine = MagazineSize;
         }
 
+        // The full reaction time only for a new target. Back on one it just lost a clear shot at,
+        // the NPC already has it in mind; waiting it out again left rookies who kept losing and
+        // regaining the shot hardly firing at all.
+        float reaction = target == lastTarget && Time.time - lastAimedAt < 5f ? 0.3f : skill.Reaction;
+        lastTarget = target;
         firing = false;
-        nextPull = Time.time + skill.Reaction;
+        nextPull = Time.time + reaction;
         stepUntil = 0f;
-        restUntil = Time.time + skill.Reaction;
+        restUntil = Time.time + reaction;
         theEntity.navigator?.clearPath();
         theEntity.moveHelper?.Stop();
     }
@@ -597,7 +620,10 @@ public class EAICgShoot : EAIBase
     {
         Vector3 aim = Npc.AimAtHead ? target.getHeadPosition() : target.getChestPosition();
         theEntity.SetLookPosition(aim);
-        theEntity.RotateTo(aim.x, aim.y, aim.z, 30f, 30f);
+        // Turn only. Vanilla's pitch here is measured from the feet, which tilted the gun 10 to 30
+        // degrees above the target; EntityCgNpc sets the pitch from the eyes.
+        theEntity.RotateTo(aim.x, aim.y, aim.z, 30f, 0f);
+        lastAimedAt = Time.time;
         bool friendInTheWay = FriendInLine(aim);
         if (friendInTheWay)
         {
@@ -728,13 +754,14 @@ public class EAICgShoot : EAIBase
 
         stepUntil = 0f;
         theEntity.SetMoveForward(0f);
-        if (now < restUntil)
+        Vector3 to = target.position - theEntity.position;
+        float distance = new Vector2(to.x, to.z).magnitude;
+        // Within 4 m of the target, back off now rather than after the rest.
+        if (now < restUntil && distance >= 4f)
         {
             return;
         }
 
-        Vector3 to = target.position - theEntity.position;
-        float distance = new Vector2(to.x, to.z).magnitude;
         float off = distance > 20f ? UnityEngine.Random.Range(-40f, 40f)
             : distance < 8f ? 180f + UnityEngine.Random.Range(-40f, 40f)
             : (UnityEngine.Random.value < 0.5f ? -90f : 90f) + UnityEngine.Random.Range(-25f, 25f);
@@ -753,9 +780,12 @@ public class EAICgShoot : EAIBase
     private Vector3 Ahead(float meters) => theEntity.position + Quaternion.Euler(0f, stepYaw, 0f) * Vector3.forward * meters;
 
     // Room to stand, and a floor no more than one block down, so steps never go off a wall.
+    // Feet on terrain often sit a hair below the top of the ground block (y 60.99 on ground
+    // whose top is 61), so the feet cell is taken half a meter up; otherwise the ground itself
+    // counted as blocking and NPCs never stepped at all.
     private bool SafeGround(Vector3 pos)
     {
-        Vector3i feet = World.worldToBlockPos(pos);
+        Vector3i feet = World.worldToBlockPos(pos + Vector3.up * 0.5f);
         return !Blocked(feet) && !Blocked(feet + new Vector3i(0, 1, 0)) && (Blocked(feet + new Vector3i(0, -1, 0)) || Blocked(feet + new Vector3i(0, -2, 0)));
     }
 
@@ -857,13 +887,20 @@ internal static class NpcPaths
 /// it until EAICgShoot has a clear shot again. Vanilla's approach task is made for melee and
 /// counts anyone within the gun's range as already reached, so gunners stood waiting behind
 /// walls.
+///
+/// A target within a few meters that the NPC can see is close enough: it holds there, facing
+/// it, rather than run into it. Playtest logs showed the clear-shot check failing now and then
+/// up close, and the chase that followed ran NPCs right into their target.
 /// </summary>
 [Preserve]
 public class EAICgChase : EAIBase
 {
+    private const float StandOff = 5f;
+
     private EntityAlive target;
     private int repathTicks;
     private float nextAsk;
+    private bool holding;
 
     public override void Init(EntityAlive _theEntity)
     {
@@ -883,6 +920,7 @@ public class EAICgChase : EAIBase
     public override void Start()
     {
         repathTicks = 0;
+        holding = false;
         NpcDebug.Log(theEntity, $"chases {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away");
     }
 
@@ -890,6 +928,29 @@ public class EAICgChase : EAIBase
     // pathing area asked for on the way, for a target away from players (see NpcPaths).
     public override void Update()
     {
+        if (CloseAndSeen())
+        {
+            if (!holding)
+            {
+                holding = true;
+                GamePath.PathFinderThread.Instance.RemovePathsFor(theEntity.entityId);
+                theEntity.navigator.clearPath();
+                theEntity.moveHelper.Stop();
+            }
+
+            Vector3 at = target.getChestPosition();
+            theEntity.SetLookPosition(at);
+            theEntity.RotateTo(at.x, at.y, at.z, 30f, 0f);
+            return;
+        }
+
+        if (holding)
+        {
+            // Off again: path at once.
+            holding = false;
+            repathTicks = 0;
+        }
+
         if (theEntity.navigator.noPathAndNotPlanningOne())
         {
             repathTicks = Mathf.Min(repathTicks, 5);
@@ -911,6 +972,16 @@ public class EAICgChase : EAIBase
     public override void Reset()
     {
         theEntity.moveHelper.Stop();
+        theEntity.SetLookPosition(Vector3.zero);
+    }
+
+    // Within a few meters on about the same floor, and in view. The AI's sight cache can call a
+    // target right beside the NPC unseen, so a clear eye-to-eye line counts too.
+    private bool CloseAndSeen()
+    {
+        Vector3 to = target.position - theEntity.position;
+        return to.x * to.x + to.z * to.z <= StandOff * StandOff && Mathf.Abs(to.y) < 2f
+            && (theEntity.CanSee(target) || theEntity.CanEntityBeSeen(target, false));
     }
 }
 
