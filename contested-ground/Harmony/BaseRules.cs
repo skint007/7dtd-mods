@@ -125,8 +125,7 @@ namespace ContestedGround
             // block's parent, keeping its turn. Anything else, such as cobblestone to bedrock, or a
             // child cell pointed at another parent so hits go elsewhere, comes from a modified client
             // or a stale change, so it gets no message.
-            bool big = block.isMultiBlock || current.Block.isMultiBlock;
-            if ((newType && (current.ischild || !Downgrades(current, next))) || (big && !SameCells(current, next)))
+            if ((newType && (current.ischild || !Downgrades(current, next))) || !SameCells(current, next))
             {
                 return string.Empty;
             }
@@ -148,10 +147,16 @@ namespace ContestedGround
         internal static bool Trusted(EntityPlayer player, Faction owner) =>
             owner != null && player != null && (Standing.MemberOf(player) == owner || Standing.RankWith(player, owner) >= Rank.Friendly);
 
-        // Whether a change leaves a big block on the same cells: the same turn, and a cell stays the
-        // parent or a child of the same parent.
-        private static bool SameCells(BlockValue current, BlockValue next) =>
-            next.rotation == current.rotation && next.ischild == current.ischild && (!next.ischild || next.parent == current.parent);
+        // Whether a change leaves a block on the same cells: a cell stays the parent or a child of the
+        // same parent, only a big block has children, and a big block keeps its turn. A child mark on
+        // any other block would make every hit on it fail.
+        private static bool SameCells(BlockValue current, BlockValue next)
+        {
+            bool big = next.Block.isMultiBlock || current.Block.isMultiBlock;
+            return next.ischild == current.ischild
+                && (!next.ischild || (next.Block.isMultiBlock && next.parent == current.parent))
+                && (!big || next.rotation == current.rotation);
+        }
 
         // Whether a block is somewhere up another's upgrade chain, so skipping a tier counts too.
         private static bool Upgrades(BlockValue from, BlockValue to)
