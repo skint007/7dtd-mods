@@ -190,19 +190,24 @@ public class EntityCgNpc : EntitySurvivor
     // No friendly fire: a gunner's misses hit whoever stands in the way.
     public override int DamageEntity(DamageSource _damageSource, int _strength, bool _criticalHit, float impulseScale = 1f)
     {
-        Entity source = world.GetEntity(_damageSource.getEntityId());
-        if (IsFriend(source))
+        if (IsFriend(world.GetEntity(_damageSource.getEntityId())))
         {
             return 0;
         }
 
-        // Starting a fight ends a player's spawn grace with every faction.
-        if (source is EntityPlayer player && !isEntityRemote)
+        return base.DamageEntity(_damageSource, _strength, _criticalHit, impulseScale);
+    }
+
+    // Starting a fight ends a player's spawn grace with every faction. Hits land here both from
+    // DamageEntity and from a client's hit sent to the server, which skips DamageEntity.
+    public override void ProcessDamageResponseLocal(DamageResponse _dmResponse)
+    {
+        if (!isEntityRemote && _dmResponse.Source != null && world.GetEntity(_dmResponse.Source.getEntityId()) is EntityPlayer player)
         {
             SpawnGrace.End(player);
         }
 
-        return base.DamageEntity(_damageSource, _strength, _criticalHit, impulseScale);
+        base.ProcessDamageResponseLocal(_dmResponse);
     }
 
     // The player animator wants speeds in meters per second, which is what a remote player
@@ -612,9 +617,15 @@ public class EAICgShoot : EAIBase
         nextPull = Time.time + reaction;
         stepUntil = 0f;
         restUntil = Time.time + reaction;
+        // A chase path still being worked out would otherwise be put in once it's done, and walk
+        // the gunner into the target it's shooting at.
+        GamePath.PathFinderThread.Instance?.RemovePathsFor(theEntity.entityId);
         theEntity.navigator?.clearPath();
         theEntity.moveHelper?.Stop();
     }
+
+    // No paths while shooting; stepping aside moves the NPC directly.
+    public override bool IsPathUsageBlocked(GamePath.PathEntity _path) => true;
 
     public override void Update()
     {
@@ -890,17 +901,23 @@ internal static class NpcPaths
 ///
 /// A target within a few meters that the NPC can see is close enough: it holds there, facing
 /// it, rather than run into it. Playtest logs showed the clear-shot check failing now and then
-/// up close, and the chase that followed ran NPCs right into their target.
+/// up close, and the chase that followed ran NPCs right into their target. A hold that goes on
+/// with no shot means something sight passes and bullets don't, such as bulletproof glass, is
+/// in the way, so after a few seconds the NPC goes around for a while instead.
 /// </summary>
 [Preserve]
 public class EAICgChase : EAIBase
 {
     private const float StandOff = 5f;
+    private const float MaxHold = 3f;
+    private const float GoAround = 6f;
 
     private EntityAlive target;
     private int repathTicks;
     private float nextAsk;
     private bool holding;
+    private float holdUntil;
+    private float noHoldUntil;
 
     public override void Init(EntityAlive _theEntity)
     {
@@ -921,6 +938,7 @@ public class EAICgChase : EAIBase
     {
         repathTicks = 0;
         holding = false;
+        noHoldUntil = 0f;
         NpcDebug.Log(theEntity, $"chases {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away");
     }
 
@@ -928,20 +946,27 @@ public class EAICgChase : EAIBase
     // pathing area asked for on the way, for a target away from players (see NpcPaths).
     public override void Update()
     {
-        if (CloseAndSeen())
+        if (Time.time >= noHoldUntil && CloseAndSeen())
         {
             if (!holding)
             {
                 holding = true;
+                holdUntil = Time.time + MaxHold;
                 GamePath.PathFinderThread.Instance.RemovePathsFor(theEntity.entityId);
                 theEntity.navigator.clearPath();
                 theEntity.moveHelper.Stop();
             }
 
-            Vector3 at = target.getChestPosition();
-            theEntity.SetLookPosition(at);
-            theEntity.RotateTo(at.x, at.y, at.z, 30f, 0f);
-            return;
+            if (Time.time < holdUntil)
+            {
+                Vector3 at = target.getChestPosition();
+                theEntity.SetLookPosition(at);
+                theEntity.RotateTo(at.x, at.y, at.z, 30f, 0f);
+                return;
+            }
+
+            NpcDebug.Log(theEntity, $"held {MaxHold:0} s with no shot at {NpcDebug.Name(target)}: going around");
+            noHoldUntil = Time.time + GoAround;
         }
 
         if (holding)
