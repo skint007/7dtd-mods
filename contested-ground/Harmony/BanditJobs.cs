@@ -57,8 +57,9 @@ namespace ContestedGround
             Vector3 pos = chest.ToVector3CenterXZ();
             if (FactionServer.Running)
             {
-                FactionBase b = FactionServer.Territory.Bases.Find(x => x.InCompound(pos));
-                return b != null && b.Id == id && b.Owner != null;
+                // The base's own chest, not any other one standing in the compound.
+                FactionBase b = FactionServer.Territory.Find(id);
+                return b != null && b.Owner != null && b.Chest == chest;
             }
 
             foreach (BaseView v in ClientTerritory.Bases)
@@ -481,7 +482,8 @@ namespace ContestedGround
         {
             World world = GameManager.Instance.World;
             Vector3 center = Center(area);
-            int top = area.Position.y + area.PrefabSize.y;
+            // The top of the protected area: a dead drop above it wouldn't count (Near).
+            int top = area.Position.y + area.PrefabSize.y - 1;
             // Open ground: the first thing under the sky in each column, if it's solid floor.
             List<Vector3i> ground = new List<Vector3i>();
             for (int x = area.Position.x + Inset; x < area.Position.x + area.PrefabSize.x - Inset; x++)

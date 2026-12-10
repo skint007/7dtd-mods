@@ -664,7 +664,9 @@ namespace ContestedGround
         /// </summary>
         internal static void OnChestChanged(EntityPlayer player, Vector3i chest, Dictionary<string, int> before, Dictionary<string, int> after)
         {
-            if (TypeOf(player) != ContractType.Rob || !(FactionServer.Territory.Find(BaseOf(player)) is FactionBase target) || target.Chest != chest)
+            // Not once the base fell or changed hands: the next update calls the job off or pays it.
+            if (TypeOf(player) != ContractType.Rob || !(FactionServer.Territory.Find(BaseOf(player)) is FactionBase target) || target.Chest != chest
+                || target.Owner == null || !(GiverOf(player)?.IsRivalOf(target.Owner) ?? false))
             {
                 return;
             }
