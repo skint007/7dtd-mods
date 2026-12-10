@@ -71,6 +71,13 @@ public class EModelCgNpc : EModelSDCS
         }
 
         SDCSUtils.CreateVizTP(archetype, ref baseRig, ref boneCatalog, entity as EntityAlive, false);
+
+        // The player rig comes on the local player's layer (24), which the crosshair ray skips
+        // so you can't focus yourself. Every sight check and shot hides the body on layer 2 and
+        // then puts it back on the root's layer, which moved the hit colliders to 24 as well:
+        // nobody could focus an NPC, so quartermasters couldn't be talked to. Use the default
+        // layer, like every other NPC.
+        Utils.SetLayerRecursively(baseRig, 0);
         ClothSimInit();
         FixEyes();
         playerModelTransform = baseRig.transform;

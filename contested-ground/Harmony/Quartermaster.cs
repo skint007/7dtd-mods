@@ -11,23 +11,57 @@ namespace ContestedGround
     /// </summary>
     internal static class Quartermaster
     {
+        /// <summary>Opens the quartermaster's dialog, or says in a tooltip why not.</summary>
         internal static void Talk(EntityCgNpc npc, EntityPlayerLocal player)
         {
             LocalPlayerUI ui = player?.PlayerUI;
-            if (ui == null || !npc.IsAlive() || npc.NPCInfo == null || (ui.windowManager.IsModalWindowOpen() && ui.windowManager.GetModalWindow().Id != "radial"))
+            if (ui == null)
             {
+                Debug.LogWarning($"[ContestedGround] Can't talk to quartermaster {npc.entityId}: the player has no UI.");
                 return;
             }
 
-            if (npc.Faction != null && Standing.RankWith(player, npc.Faction) == Rank.Hostile)
+            string refusal = Refusal(npc, player, ui);
+            if (refusal != null)
             {
-                GameManager.ShowTooltip(player, $"{npc.Faction.Name} won't talk to you.", string.Empty, "ui_denied");
+                GameManager.ShowTooltip(player, refusal, string.Empty, "ui_denied");
                 return;
             }
 
             ui.xui.Dialog.Respondent = npc;
             ui.xui.Dialog.KeepZoomOnClose = false;
             XUiC_DialogWindowGroup.Open(ui.xui);
+        }
+
+        // Why the quartermaster won't talk right now, or null if they will.
+        private static string Refusal(EntityCgNpc npc, EntityPlayerLocal player, LocalPlayerUI ui)
+        {
+            string name = npc.LocalizedEntityName;
+            if (!npc.IsAlive())
+            {
+                return $"{name} is dead.";
+            }
+
+            // Missing data only happens if the mod's config didn't load; say so in the log too.
+            // Not npc.NPCInfo: it throws for an id that isn't in npc.xml.
+            NPCInfo info = !string.IsNullOrEmpty(npc.npcID) && NPCInfo.npcInfoList != null && NPCInfo.npcInfoList.TryGetValue(npc.npcID, out NPCInfo found) ? found : null;
+            if (info == null || !Dialog.DialogList.ContainsKey(info.DialogID ?? string.Empty))
+            {
+                Debug.LogWarning($"[ContestedGround] Quartermaster {npc.entityId} ({EntityClass.list[npc.entityClass].entityClassName}) has no dialog: NPCID '{npc.npcID}', dialog '{info?.DialogID}'.");
+                return $"{name} has nothing to say (Contested Ground's dialog data didn't load).";
+            }
+
+            if (ui.windowManager.IsModalWindowOpen() && ui.windowManager.GetModalWindow().Id != "radial")
+            {
+                return "Close the open window first.";
+            }
+
+            if (npc.Faction != null && Standing.RankWith(player, npc.Faction) == Rank.Hostile)
+            {
+                return $"{npc.Faction.Name} won't talk to you.";
+            }
+
+            return null;
         }
     }
 
@@ -80,6 +114,7 @@ namespace ContestedGround
 
             if (ClientTerritory.At(local.position, 30f)?.Owner == null)
             {
+                GameManager.ShowTooltip(local, "Turn samples in at a faction base.", string.Empty, "ui_denied");
                 return;
             }
 
