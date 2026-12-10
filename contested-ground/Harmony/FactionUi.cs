@@ -168,6 +168,12 @@ namespace ContestedGround
             return "";
         }
 
+        /// <summary>
+        /// Whether a faction holds no base, from the bases the server sent: it sends no fighters
+        /// and gives no contracts until it holds one again.
+        /// </summary>
+        internal static bool Broken(Faction faction) => ClientTerritory.Bases.Count > 0 && !ClientTerritory.Bases.Any(b => b.Owner == faction);
+
         internal static string RankText(EntityPlayer player, Faction faction)
         {
             int standing = Standing.Get(player, faction);
@@ -358,7 +364,8 @@ namespace ContestedGround
                 case "visible":
                     return "true";
                 case "name":
-                    return Standing.MemberOf(player) == faction ? $"{faction.Name}  [FFD040](member)[-]" : faction.Name;
+                    string tag = FactionInfo.Broken(faction) ? "  [E09040](broken)[-]" : "";
+                    return Standing.MemberOf(player) == faction ? $"{faction.Name}  [FFD040](member)[-]{tag}" : faction.Name + tag;
                 case "color":
                     return FactionInfo.XuiColor(faction.Color);
                 case "rank":
@@ -372,6 +379,12 @@ namespace ContestedGround
                     string rivals = string.Join(", ", faction.Rivals.Select(id => FactionInfo.Name(Factions.Find(id))));
                     return $"Allies: {allies}.  Rivals: {rivals}.";
                 case "info":
+                    if (FactionInfo.Broken(faction))
+                    {
+                        string leave = Standing.MemberOf(player) == faction ? " You can leave at no cost." : "";
+                        return FactionInfo.Colored("No bases left: no fighters or contracts until it takes one back.", "E09040") + leave;
+                    }
+
                     int bases = ClientTerritory.Bases.Count(b => b.Owner == faction);
                     return $"{bases} base{(bases == 1 ? "" : "s")}.  {Status(player, faction, rank)}";
                 default:

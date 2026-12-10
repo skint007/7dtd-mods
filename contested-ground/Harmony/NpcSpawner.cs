@@ -14,6 +14,8 @@ namespace ContestedGround
     ///   faction territory.
     /// - Raid squads attack a live base when the war picks it as a target.
     /// - Hunt squads go after players who are Hostile with a faction that has a base nearby.
+    /// - A faction that lost its last base sends nobody, and its people still out leave: those
+    ///   in a fight finish it, the rest despawn where no player can see them.
     ///
     /// NPCs are never saved. Everything here despawns once no player is near.
     /// </summary>
@@ -67,6 +69,14 @@ namespace ContestedGround
         private const float HuntLoseRange = 300f;
         private const float HuntEngageRange = 50f;
 
+        // A broken faction's fighter counts as in a fight while it has a living target or
+        // attacker, and for this long after. Only once out of sight does it go, and never closer
+        // than this to a player, even behind a wall.
+        private const float DisengageSeconds = 20f;
+        private const float StragglerSeenRange = 25f;
+        // A target further off than this isn't a fight any more, whatever the AI still holds on to.
+        private const float FightReach = 80f;
+
         /// <summary>
         /// Player cvar: 1-based index of the faction hunting the player, or 0. Shown on the HUD.
         /// Cleared when the player spawns, so a hunt cut short by a restart doesn't linger.
@@ -76,6 +86,8 @@ namespace ContestedGround
         private static readonly List<Group> groups = new List<Group>();
         // (player entity id, faction index) -> time the faction may hunt that player again.
         private static readonly Dictionary<(int, int), float> huntCooldowns = new Dictionary<(int, int), float>();
+        // Broken faction fighter entity id -> when it was last in a fight.
+        private static readonly Dictionary<int, float> lastEngaged = new Dictionary<int, float>();
         private static float nextUpdate;
         private static float nextPatrolCheck;
         private static float nextHuntCheck;
@@ -84,6 +96,7 @@ namespace ContestedGround
         {
             groups.Clear();
             huntCooldowns.Clear();
+            lastEngaged.Clear();
         }
 
         /// <summary>Despawns every NPC the spawner placed, and forgets them.</summary>
@@ -146,6 +159,7 @@ namespace ContestedGround
             }
 
             DespawnFarAway();
+            DisbandBroken(now);
             groups.RemoveAll(g => g.Members.Count == 0 && g.Kind != Kind.Guard);
         }
 
@@ -409,6 +423,11 @@ namespace ContestedGround
                 return $"{target.RaidingFaction.Name} is already raiding base #{target.Id}.";
             }
 
+            if (FactionServer.IsBroken(attacker))
+            {
+                return $"{attacker.Name} has no bases left, so nobody to send.";
+            }
+
             if (!Npcs.FindGround(target.Center, target.Radius + 35f, target.Radius + 55f, out Vector3 pos))
             {
                 return "No loaded ground near the base to spawn the raiders on.";
@@ -440,9 +459,11 @@ namespace ContestedGround
         {
             foreach (Group group in groups.Where(g => g.Kind == Kind.Raid).ToList())
             {
-                // Over once nobody the raiders could take it from holds it.
+                // Over once nobody the raiders could take it from holds it, or their own side has
+                // no base left to take it for.
                 Faction owner = group.Base.Owner;
-                bool over = group.Members.Count == 0 || now - group.Started > RaidSeconds || owner == null || owner == group.Faction || group.Faction.IsAllyOf(owner) || !group.Base.Live;
+                bool over = group.Members.Count == 0 || now - group.Started > RaidSeconds || owner == null || owner == group.Faction || group.Faction.IsAllyOf(owner) || !group.Base.Live
+                    || FactionServer.IsBroken(group.Faction);
                 if (!over)
                 {
                     continue;
@@ -454,7 +475,7 @@ namespace ContestedGround
                     FactionServer.Changed();
                     if (group.Members.Count == 0 && group.Base.Owner != group.Faction)
                     {
-                        Standing.Announce($"The {group.Faction.Name} attack on {group.Base.Label} was beaten back.");
+                        Standing.Announce($"The attack by {group.Faction.Name} on {group.Base.Label} was beaten back.");
                     }
                 }
 
@@ -513,6 +534,11 @@ namespace ContestedGround
         /// </summary>
         internal static string StartHunt(EntityPlayer player, Faction faction, FactionBase from)
         {
+            if (FactionServer.IsBroken(faction))
+            {
+                return $"{faction.Name} has no bases left, so nobody to send.";
+            }
+
             Vector3 toward = from.Center - player.position;
             toward.y = 0f;
             if (toward.sqrMagnitude < 1f)
@@ -555,8 +581,9 @@ namespace ContestedGround
             {
                 EntityPlayer player = world.GetEntity(group.Target) as EntityPlayer;
                 bool lost = player != null && group.Members.All(id => !(world.GetEntity(id) is Entity npc) || (npc.position - player.position).sqrMagnitude > HuntLoseRange * HuntLoseRange);
+                bool broken = FactionServer.IsBroken(group.Faction);
                 bool over = group.Members.Count == 0 || player == null || !player.IsAlive() || lost
-                    || now - group.Started > HuntSeconds || Standing.RankWith(player, group.Faction) != Rank.Hostile;
+                    || now - group.Started > HuntSeconds || Standing.RankWith(player, group.Faction) != Rank.Hostile || broken;
                 if (!over)
                 {
                     // Keep them searching toward the player. Close in, they know where the player
@@ -582,7 +609,24 @@ namespace ContestedGround
 
                     if (group.Members.Count == 0 && player.IsAlive())
                     {
-                        Standing.Notify(player, $"You fought off the {group.Faction.Name} hunters.");
+                        Standing.Notify(player, $"You fought off the hunters {group.Faction.Name} sent.");
+                    }
+                    else if (broken && player.IsAlive())
+                    {
+                        Standing.Notify(player, $"The hunters {group.Faction.Name} sent are breaking off: {group.Faction.Name} lost their last base.");
+                    }
+                }
+
+                // Called off: they stop closing in on the player they knew was near, and fight
+                // only what's already on them.
+                if (broken)
+                {
+                    foreach (int id in group.Members)
+                    {
+                        if (world.GetEntity(id) is EntityCgNpc hunter)
+                        {
+                            hunter.HuntTarget = null;
+                        }
                     }
                 }
 
@@ -620,6 +664,64 @@ namespace ContestedGround
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// A faction with no base left pulls its people out. Its guards became patrols when their
+        /// base fell, and its raids and hunts end, so they're all patrols here. Anyone fighting
+        /// keeps their side and finishes the fight; the rest, and the fighters once they've
+        /// disengaged, despawn where no player can see them.
+        /// </summary>
+        private static void DisbandBroken(float now)
+        {
+            World world = GameManager.Instance.World;
+            foreach (Group group in groups.Where(g => g.Faction != null && FactionServer.IsBroken(g.Faction)))
+            {
+                int left = 0;
+                foreach (int id in group.Members.ToList())
+                {
+                    if (!(world.GetEntity(id) is EntityAlive npc))
+                    {
+                        continue;
+                    }
+
+                    if (InFight(npc))
+                    {
+                        lastEngaged[id] = now;
+                        continue;
+                    }
+
+                    if ((lastEngaged.TryGetValue(id, out float last) && now - last < DisengageSeconds) || Seen(npc.position, StragglerSeenRange))
+                    {
+                        continue;
+                    }
+
+                    npc.ForceDespawn();
+                    group.Members.Remove(id);
+                    lastEngaged.Remove(id);
+                    left++;
+                }
+
+                if (left > 0)
+                {
+                    Debug.Log($"[ContestedGround] {left} {group.Faction.Name} fighters left unseen ({group.Members.Count} still fighting): no bases left");
+                }
+            }
+
+            if (lastEngaged.Count > 0)
+            {
+                foreach (int id in lastEngaged.Keys.Where(id => !(world.GetEntity(id) is EntityAlive alive) || alive.IsDead()).ToList())
+                {
+                    lastEngaged.Remove(id);
+                }
+            }
+        }
+
+        // Has a living target or attacker within reach, or is a hunter still closing in on a player.
+        private static bool InFight(EntityAlive npc)
+        {
+            bool Near(EntityAlive other) => other != null && other.IsAlive() && (other.position - npc.position).sqrMagnitude < FightReach * FightReach;
+            return Near(npc.GetAttackTarget()) || Near(npc.GetRevengeTarget()) || (npc as EntityCgNpc)?.HuntTarget != null;
         }
 
         private static void Add(Group group, EntityAlive npc)

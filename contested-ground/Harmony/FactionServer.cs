@@ -29,6 +29,9 @@ namespace ContestedGround
         private static bool dirty;
         private static bool broadcastPending;
         private static float nextBroadcast;
+        // Factions that had no base at the last check, so losing the last one or getting one
+        // back is announced once.
+        private static readonly HashSet<Faction> broken = new HashSet<Faction>();
 
         internal static bool Running => Territory != null;
 
@@ -50,6 +53,7 @@ namespace ContestedGround
             }
 
             nextWarTick = world.worldTime + WarInterval;
+            CheckBroken(announce: false);
             Debug.Log($"[ContestedGround] {Territory.Bases.Count} faction bases: " +
                 string.Join(", ", Factions.All.Select(f => $"{f.Name} {Territory.Bases.Count(b => b.Owner == f)}")));
             Broadcast();
@@ -92,6 +96,7 @@ namespace ContestedGround
             NpcSpawner.DespawnAll();
             ClearObservers();
             Build();
+            CheckBroken(announce: false);
             Broadcast();
         }
 
@@ -105,6 +110,7 @@ namespace ContestedGround
             ClearObservers();
             PlayerStore.Stop();
             Territory = null;
+            broken.Clear();
             dirty = false;
             broadcastPending = false;
             NpcSpawner.Clear();
@@ -153,7 +159,8 @@ namespace ContestedGround
                 if (Settings.WarPace > 0f)
                 {
                     Territory.RaidChance = BaseRaidChance * Settings.WarPace;
-                    Report(Territory.Tick());
+                    Report(Territory.Tick(Factions.All));
+                    CheckBroken(announce: true);
                     dirty = true;
                     Broadcast();
                 }
@@ -212,7 +219,9 @@ namespace ContestedGround
                 return false;
             }
 
-            observers[b.Id] = GameManager.Instance.AddChunkObserver(b.Center, true, 7, -1);
+            // No visual meshes on a dedicated server: building them throws there (VoxelMesh.CopyToMesh),
+            // which leaves the base's chunks without colliders and its NPCs falling through.
+            observers[b.Id] = GameManager.Instance.AddChunkObserver(b.Center, !GameManager.IsDedicatedServer, 7, -1);
             return true;
         }
 
@@ -237,7 +246,7 @@ namespace ContestedGround
         internal static List<BaseEvent> ForceWarTick()
         {
             Territory.RaidChance = BaseRaidChance * Mathf.Max(Settings.WarPace, 1f);
-            List<BaseEvent> events = Territory.Tick();
+            List<BaseEvent> events = Territory.Tick(Factions.All);
             Report(events);
             Changed();
             return events;
@@ -282,6 +291,68 @@ namespace ContestedGround
         {
             dirty = true;
             broadcastPending = true;
+            CheckBroken(announce: true);
+        }
+
+        /// <summary>Whether a faction holds no base right now. See <see cref="Territory.IsBroken"/>.</summary>
+        internal static bool IsBroken(Faction faction) => Territory != null && Territory.IsBroken(faction);
+
+        // Announces factions that just lost their last base or just got one back.
+        private static void CheckBroken(bool announce)
+        {
+            if (Territory == null)
+            {
+                return;
+            }
+
+            foreach (Faction faction in Factions.All)
+            {
+                bool now = Territory.IsBroken(faction);
+                if (now ? !broken.Add(faction) : !broken.Remove(faction))
+                {
+                    continue;
+                }
+
+                if (!announce)
+                {
+                    continue;
+                }
+
+                if (now)
+                {
+                    Debug.Log($"[ContestedGround] {faction.Name} has no bases left");
+                    Standing.Announce($"[{faction.Color}]{faction.Name}[-] has lost their last base. Their fighters are pulling out until they take one back.");
+                    TellMembers(faction, $"{faction.Name} has lost their last base. See chat.", $"{faction.Name} has no bases left. They send no fighters and give no contracts until they hold one again. " +
+                        $"Hold a fallen base for {Claims.ClaimSeconds:0} seconds to claim it for them, or leave them now at no standing cost (faction leave, or at any quartermaster).");
+                    foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
+                    {
+                        if (Contracts.TypeOf(player) != ContractType.None && Contracts.GiverOf(player) == faction)
+                        {
+                            Standing.Tell(player, $"{faction.Name}, who gave you your contract, lost their last base. Finish the job and they still pay; dropping it costs nothing now.");
+                        }
+                    }
+                }
+                else
+                {
+                    Debug.Log($"[ContestedGround] {faction.Name} holds a base again");
+                    Standing.Announce($"[{faction.Color}]{faction.Name}[-] holds a base again and is back in the war.");
+                    string back = $"{faction.Name} holds a base again: their fighters and contracts are back.";
+                    TellMembers(faction, back, back);
+                }
+            }
+        }
+
+        // A short line on screen, and the whole of it in chat.
+        private static void TellMembers(Faction faction, string tip, string chat)
+        {
+            foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
+            {
+                if (Standing.MemberOf(player) == faction)
+                {
+                    Standing.Notify(player, tip);
+                    Standing.Tell(player, chat);
+                }
+            }
         }
 
         private static void Report(List<BaseEvent> events)

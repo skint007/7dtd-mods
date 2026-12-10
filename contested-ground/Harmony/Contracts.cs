@@ -218,6 +218,11 @@ namespace ContestedGround
             }
 
             End(player);
+            if (FactionServer.IsBroken(giver))
+            {
+                return $"Contract dropped. {giver.Name} has no bases left, so it costs you nothing.";
+            }
+
             if (giver != null)
             {
                 Standing.Change(player, giver, -3, "You abandoned a contract.");
@@ -258,9 +263,12 @@ namespace ContestedGround
             }
         }
 
+        // A giver that lost every base still pays for the job, but the damage done to the target
+        // can't hand it a base it has nobody to hold with: at 0 the base goes to its raiders or falls.
         private static void Complete(EntityPlayer player, FactionBase target, Faction giver)
         {
             ContractType type = TypeOf(player);
+            Faction taker = FactionServer.IsBroken(giver) ? null : giver;
             End(player);
             switch (type)
             {
@@ -268,7 +276,7 @@ namespace ContestedGround
                     Standing.Change(player, giver, 20, "Contract complete: the officer is dead.");
                     if (target.Owner != null && giver.IsRivalOf(target.Owner))
                     {
-                        FactionServer.AddStrength(target, -30f, giver);
+                        FactionServer.AddStrength(target, -30f, taker);
                     }
 
                     break;
@@ -279,7 +287,7 @@ namespace ContestedGround
                     Standing.Change(player, giver, 10, "Contract complete: the intel is in.");
                     if (target.Owner != null && giver.IsRivalOf(target.Owner))
                     {
-                        FactionServer.AddStrength(target, -15f, giver);
+                        FactionServer.AddStrength(target, -15f, taker);
                     }
 
                     break;
@@ -290,7 +298,11 @@ namespace ContestedGround
         {
             Faction giver = GiverOf(player);
             End(player);
-            if (giver != null)
+            if (FactionServer.IsBroken(giver))
+            {
+                Standing.Notify(player, $"Contract over: {why} {giver.Name} has no bases left, so it costs you nothing.");
+            }
+            else if (giver != null)
             {
                 Standing.Change(player, giver, -5, $"Contract failed: {why}");
             }

@@ -116,6 +116,8 @@ namespace ContestedGround
         internal float RaidRange = 2500f;
         // Chance per tick that a base raids its nearest target.
         internal float RaidChance = 0.25f;
+        // A broken faction's chance per tick to retake a fallen base, as a share of RaidChance.
+        internal float RegroupShare = 0.4f;
 
         internal readonly List<FactionBase> Bases = new List<FactionBase>();
 
@@ -148,6 +150,13 @@ namespace ContestedGround
 
             return best;
         }
+
+        /// <summary>
+        /// Whether a faction has lost every base it held: it's "broken". It keeps its members and
+        /// standing, sends no fighters and gives no contracts, and comes back when it holds a base
+        /// again. A world with no bases at all breaks nobody.
+        /// </summary>
+        internal bool IsBroken(Faction faction) => faction != null && Bases.Count > 0 && !Bases.Any(b => b.Owner == faction);
 
         /// <summary>The nearest base to a position, or null when there are none.</summary>
         internal FactionBase Nearest(Vector3 pos) => Bases.OrderBy(b => b.DistanceTo(pos)).FirstOrDefault();
@@ -220,9 +229,11 @@ namespace ContestedGround
         /// One round of the distant war. Owned bases regain some strength, then each may raid the
         /// nearest base held by a rival or left fallen. A raid on a live base is returned as a
         /// LiveRaid event for the server to play out with NPCs. Live bases don't regain strength
-        /// or raid here. Returns captures and live raids; losses that don't capture aren't reported.
+        /// or raid here. Then each broken faction may gather its scattered people and retake a
+        /// fallen base nobody is near. Returns captures and live raids; losses that don't capture
+        /// aren't reported.
         /// </summary>
-        internal List<BaseEvent> Tick()
+        internal List<BaseEvent> Tick(IList<Faction> factions)
         {
             List<BaseEvent> events = new List<BaseEvent>();
             foreach (FactionBase b in Bases.Where(b => b.Owner != null && !b.Live))
@@ -265,6 +276,21 @@ namespace ContestedGround
                     target.Owner = attacker.Owner;
                     target.Strength = CapturedStrength;
                     events.Add(new BaseEvent(target, attacker.Owner, previous, captured: true, fell: false));
+                }
+            }
+
+            // With no base to raid from, a broken faction's only way back is a base nobody holds.
+            foreach (Faction faction in factions.Where(IsBroken).OrderBy(_ => random.Next()).ToList())
+            {
+                if (random.NextDouble() >= RaidChance * RegroupShare)
+                {
+                    continue;
+                }
+
+                FactionBase target = Bases.Where(t => t.Owner == null && !t.Live).OrderBy(_ => random.Next()).FirstOrDefault();
+                if (target != null)
+                {
+                    events.Add(Capture(target, faction));
                 }
             }
 
