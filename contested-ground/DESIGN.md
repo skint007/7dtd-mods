@@ -45,13 +45,16 @@ The plan for the whole mod and how it's built. README.md describes what players 
   player gets close.
 - **A faction with no bases is broken, not deleted.** It stays in `Factions.All` with
   its members and standing, sends no new NPCs, and its raids and hunts end
-  (`NpcSpawner`). Its NPCs in a fight (a living attack or revenge target within 80 m,
-  or a hunt target) keep their side until 20 s after it ends, then despawn out of
+  (`NpcSpawner`). Its NPCs in a fight (a living attack or revenge target within 80 m;
+  a called-off hunter counts too) keep their side until 20 s after it ends, then despawn out of
   sight like the rest, so nobody switches sides in front of a player. Broken is
   worked out from the bases (`Territory.IsBroken`), so saves store nothing new;
   `FactionServer` announces the change both ways. It comes back by a member's claim
   or a war tick retaking a fallen, unwatched base (chance `RaidChance * RegroupShare`).
-  Leaving it is free, and its contracts pay but don't hand it a base.
+  It never takes a base through `Territory.AddStrength` (stragglers' or members'
+  kills, contracts), and only factions broken before a war tick regroup in it, so
+  losing the last base is always announced first. Leaving it is free, and its
+  contracts still pay.
 - **Base damage is strength, not blocks.** Fights at a base change its strength.
   Anyone can damage its blocks, so walls can be breached, but nobody can build,
   upgrade, pick up, or claim land there. Its faction and their friends can repair

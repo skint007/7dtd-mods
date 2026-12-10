@@ -339,6 +339,22 @@ namespace ContestedGround
                 }
             }
 
+            // Jailers whose faction lost its last base leave like its other stragglers. The job
+            // goes on: the prisoner is just less guarded.
+            foreach (List<int> ids in jailers.Values)
+            {
+                ids.RemoveAll(id =>
+                {
+                    if (!(world.GetEntity(id) is EntityCgNpc jailer) || !FactionServer.IsBroken(jailer.Faction) || !NpcSpawner.Withdraws(jailer, now))
+                    {
+                        return false;
+                    }
+
+                    jailer.ForceDespawn();
+                    return true;
+                });
+            }
+
             foreach (EntityPlayer player in world.Players.list.ToList())
             {
                 ContractType type = TypeOf(player);

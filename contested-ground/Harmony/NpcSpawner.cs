@@ -70,7 +70,7 @@ namespace ContestedGround
         private const float HuntEngageRange = 50f;
 
         // A broken faction's fighter counts as in a fight while it has a living target or
-        // attacker, and for this long after. Only once out of sight does it go, and never closer
+        // attacker within FightReach, and for this long after (a called-off hunter too). Only once out of sight does it go, and never closer
         // than this to a player, even behind a wall.
         private const float DisengageSeconds = 20f;
         private const float StragglerSeenRange = 25f;
@@ -625,7 +625,7 @@ namespace ContestedGround
                     {
                         if (world.GetEntity(id) is EntityCgNpc hunter)
                         {
-                            // Still closing in counts as fighting, for the usual grace after.
+                            // Still closing in gets the same grace as a fight that just ended.
                             if (hunter.HuntTarget != null)
                             {
                                 lastEngaged[id] = now;
@@ -688,18 +688,7 @@ namespace ContestedGround
                 int left = 0;
                 foreach (int id in group.Members.ToList())
                 {
-                    if (!(world.GetEntity(id) is EntityAlive npc))
-                    {
-                        continue;
-                    }
-
-                    if (InFight(npc))
-                    {
-                        lastEngaged[id] = now;
-                        continue;
-                    }
-
-                    if ((lastEngaged.TryGetValue(id, out float last) && now - last < DisengageSeconds) || Seen(npc.position, StragglerSeenRange))
+                    if (!(world.GetEntity(id) is EntityAlive npc) || !Withdraws(npc, now))
                     {
                         continue;
                     }
@@ -725,11 +714,21 @@ namespace ContestedGround
             }
         }
 
-        // Has a living target or attacker within reach, or is a hunter still closing in on a player.
-        private static bool InFight(EntityAlive npc)
+        /// <summary>
+        /// Whether a broken faction's NPC should go now: not in a fight (a living target or
+        /// attacker within reach) nor out of one for less than <see cref="DisengageSeconds"/>,
+        /// and where no player can see it. The caller despawns it.
+        /// </summary>
+        internal static bool Withdraws(EntityAlive npc, float now)
         {
             bool Near(EntityAlive other) => other != null && other.IsAlive() && (other.position - npc.position).sqrMagnitude < FightReach * FightReach;
-            return Near(npc.GetAttackTarget()) || Near(npc.GetRevengeTarget()) || (npc as EntityCgNpc)?.HuntTarget != null;
+            if (Near(npc.GetAttackTarget()) || Near(npc.GetRevengeTarget()))
+            {
+                lastEngaged[npc.entityId] = now;
+                return false;
+            }
+
+            return !(lastEngaged.TryGetValue(npc.entityId, out float last) && now - last < DisengageSeconds) && !Seen(npc.position, StragglerSeenRange);
         }
 
         private static void Add(Group group, EntityAlive npc)

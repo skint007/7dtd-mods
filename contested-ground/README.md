@@ -217,10 +217,11 @@ saying what it means for them. While it's broken:
 - It keeps its members and everyone's standing with it, and still shows on the
   faction screen, marked **(broken)**.
 - It sends no new fighters: no guards, patrols, raids, or hunts. Its hunt squads
-  call off the hunt. Its fighters still out finish the fight they're in, then leave
-  once no player can see them (20 seconds after their last target or attacker, and
-  never closer than 25 m to a player). Those not fighting leave as soon as no player
-  can see them.
+  call off the hunt. Its fighters still out (contract jailers included) finish the
+  fight they're in, then leave once no player can see them (20 seconds after their
+  last target or attacker, and never closer than 25 m to a player). Those not
+  fighting leave as soon as no player can see them. A base its stragglers or members bring down falls rather than going
+  to it.
 - It has no quartermaster, so it gives no contracts. A contract it gave you still
   pays if you finish it, but the base it hurts can't go to the broken faction: at 0
   it falls. Dropping that contract, or failing it, costs you nothing.
