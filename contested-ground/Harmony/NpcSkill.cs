@@ -7,8 +7,8 @@ namespace ContestedGround
     /// </summary>
     internal sealed class NpcSkill
     {
-        internal static readonly NpcSkill Rookie = new NpcSkill("rookie", 1.1f, 1.6f, 1.5f);
-        internal static readonly NpcSkill Regular = new NpcSkill("regular", 0.8f, 1.2f, 1f);
+        internal static readonly NpcSkill Rookie = new NpcSkill("rookie", 0.8f, 1.6f, 1.5f);
+        internal static readonly NpcSkill Regular = new NpcSkill("regular", 0.65f, 1.2f, 1f);
         internal static readonly NpcSkill Veteran = new NpcSkill("veteran", 0.55f, 1f, 0.6f);
 
         internal readonly string Name;

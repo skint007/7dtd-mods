@@ -223,14 +223,18 @@ Officers always wear a helmet. Prisoners wear rags. The armor protects them, so 
 for the head.
 
 Faction NPCs fight zombies, their faction's rivals, and players who are Hostile
-with them or belong to a rival faction and aren't Friendly with them. Anyone who attacks one gets fought back,
+with them or belong to a rival faction and aren't Friendly with them. A new player
+gets 5 minutes before NPCs treat them that way, and a player respawning after death
+gets 1 minute, in case the spawn point is next to a hostile base; no patrols or hunt
+squads come for them meanwhile. Attacking a faction NPC ends it. Anyone who attacks one gets fought back,
 seen or not, and its friends nearby join in. Guards walk around their base,
 raiders run to their target, and hunters search their way toward you. NPCs walk
 and run slower than a player, and open unlocked doors. Gunners shoot at targets
 they can see within their gun's range, including players on walls and roofs, and
 stop once you're behind cover. Only your head showing over a wall? They aim for it.
-Out of sight or out of range, they run after you until they have a shot again. While shooting they step closer, sideways, or back,
-except sentries and quartermasters, who hold their spot. They don't shoot through their friends
+Out of sight or out of range, they run after you until they have a shot again, but stop
+a few meters short rather than run into you. While shooting they step closer, sideways, or back
+(right away if you're within 4 m), except sentries and quartermasters, who hold their spot. They don't shoot through their friends
 and can't hurt them.
 
 Gunners carry real guns, with the gun's magazine and fire rate. They have no
@@ -243,11 +247,12 @@ rifle (bandits a pipe rifle). Shotguns only open up within about 20 m, rifles fr
 up to 60 m.
 
 Each NPC is a rookie (40%), regular (40%) or veteran (20%). At 12 m a
-rookie's shots land up to 1.1 m from your chest, a regular's up to 0.8 m and a
+rookie's shots land up to 0.8 m from your chest, a regular's up to 0.65 m and a
 veteran's up to 0.55 m, so even veterans miss often. Closer in they get better,
 down to 40% of that at point-blank range. Farther out, every miss gets wider. Moving makes it worse: either the NPC walking or you running. Rookies also
 pause longer between shots, reload slower and take 1.5 seconds to open fire;
-veterans take 0.6 seconds.
+veterans take 0.6 seconds. Back on a target they just lost a clear shot at, any of
+them fires again within 0.3 seconds.
 Officers are always veterans. Zombies go after NPCs the way they go after bandits.
 
 ### NPC voices
