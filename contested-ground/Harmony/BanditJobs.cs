@@ -400,7 +400,11 @@ namespace ContestedGround
 
         internal static void Clear() => looked.Clear();
 
-        /// <summary>Whether a dead drop is within reach of a position. Server only.</summary>
+        /// <summary>
+        /// Whether a dead drop is within reach of a position. Only one in a trader compound, where
+        /// the server puts them, counts: a modified client could place the block anywhere else.
+        /// Server only.
+        /// </summary>
         internal static bool Near(Vector3 pos)
         {
             World world = GameManager.Instance.World;
@@ -411,7 +415,8 @@ namespace ContestedGround
                 {
                     for (int dy = -2; dy <= Reach; dy++)
                     {
-                        if (world.GetBlock(at + new Vector3i(dx, dy, dz)).Block is BlockCgDeadDrop)
+                        Vector3i cell = at + new Vector3i(dx, dy, dz);
+                        if (world.GetBlock(cell).Block is BlockCgDeadDrop && world.GetTraderAreaAt(cell) != null)
                         {
                             return true;
                         }

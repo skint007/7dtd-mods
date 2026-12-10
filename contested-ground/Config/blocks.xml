@@ -69,7 +69,7 @@
       <property name="StabilitySupport" value="false"/>
       <property name="MaxDamage" value="600"/>
       <property name="CanPickup" value="false"/>
-      <drop event="Destroy" name="resourceMechanicalParts" count="1,2"/>
+      <drop event="Destroy" count="0"/>
       <property name="FilterTags" value="SC_decor"/>
     </block>
   </append>
