@@ -154,7 +154,8 @@
       <property name="CreativeMode" value="None"/>
       <property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
       <property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
-      <property name="Material" value="Mmetal"/>
+      <!-- Organic has no forge category, so it can't be smelted down either. -->
+      <property name="Material" value="Morganic"/>
       <property name="CustomIcon" value="cntHardenedChestSecure"/>
       <property name="Stacknumber" value="5"/>
       <property name="EconomicValue" value="1"/>
