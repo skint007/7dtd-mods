@@ -161,7 +161,8 @@ Each base has a strength from 0 to 100.
   65 m, so they pick off what comes at the walls from outside. Once they spot
   something they stop where they are and shoot.
 - Bases have no trader protection, but inside a base's compound nobody can place
-  blocks, pick them up, or upgrade them. Land claims can't go in a base or close
+  blocks, pick them up, upgrade them, or swap them for anything but what breaking
+  them or picking their lock leaves. Land claims can't go in a base or close
   enough to cover any of it, and don't harden base blocks. Members of the base's faction, and players Friendly
   or better with it, can repair damaged blocks by hand (a land claim's Repair All
   skips them); nobody repairs a fallen base.
@@ -489,7 +490,13 @@ Checked on a headless v3.4 dedicated server:
   pickups, and repairs by outsiders or at a fallen base, and allow damage,
   breaking, downgrades and doors. None of the game's 1533 downgrades counts as
   building. A
-  placement sent by a client is dropped and put back. Spawn points in a base, or
+  placement sent by a client is dropped and put back. A block swapped for one
+  that isn't its downgrade (cobblestone to bedrock), a downgrade that turns a big
+  block, and a change to one of a big block's other cells are refused, while all
+  1578 downgrades, lock pick downgrades and placeholder picks still go through.
+  A reset that answers an older change than the client's latest to that cell is
+  dropped, and the server answers that client's later changes there for 10
+  seconds, so the last answer is for the latest change. Spawn points in a base, or
   within 4 blocks of it, are rejected.
 - The UI patches' XPaths all match the vanilla XUi files.
 - Player faction state saves and loads across a restart, a player from an older
