@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Pack the baked machines into the mod's asset bundle (Resources/CgArcade.unity3d).
+#   bundle.sh <work_dir>
+# <work_dir> is the folder build_all.sh baked into. The Unity project in unity/ is copied to
+# <work_dir>/unity so its Library cache stays out of the mod folder.
+#
+# Needs Unity 2022.3.62f2 (the game's version) with Windows Build Support. UNITY=<command> sets how
+# the editor is started; by default it is ~/Unity/Hub/Editor/2022.3.62f2/Editor/Unity, run inside
+# the Unity Hub Flatpak when that is installed (the editor then uses the Hub's sign-in and licence).
+set -euo pipefail
+here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+work="$(realpath "$1")"
+out="$(realpath "$here/../..")/Resources/CgArcade.unity3d"
+project="$work/unity"
+
+editor="$HOME/Unity/Hub/Editor/2022.3.62f2/Editor/Unity"
+if [[ -n "${UNITY:-}" ]]; then
+  read -r -a unity <<<"$UNITY"
+elif flatpak info com.unity.UnityHub >/dev/null 2>&1; then
+  unity=(flatpak run "--command=$editor" com.unity.UnityHub)
+else
+  unity=("$editor")
+fi
+
+mkdir -p "$project"
+for part in Assets/Editor Assets/Game Assets/Shaders ProjectSettings/ProjectVersion.txt ProjectSettings/TagManager.asset Packages/manifest.json; do
+  mkdir -p "$(dirname "$project/$part")"
+  rsync -a --delete --exclude '*.meta' "$here/unity/$part" "$(dirname "$project/$part")/"
+done
+
+log="$work/unity-build.log"
+rm -f "$log"
+"${unity[@]}" -batchmode -nographics -quit -projectPath "$project" -buildTarget Win64 \
+  -executeMethod ArcadeBundle.Build -cgSource "$work" -cgOut "$out" -logFile "$log" &
+pid=$!
+# The editor leaves a compiler server behind that keeps the Flatpak sandbox open for ten minutes,
+# so stop waiting once the log says the editor itself is done.
+while kill -0 "$pid" 2>/dev/null; do
+  if grep -q -E 'Exiting batchmode|Aborting batchmode|^ARCADE_BUILD_FAILED' "$log" 2>/dev/null; then
+    sleep 3
+    kill "$pid" 2>/dev/null || true
+    break
+  fi
+  sleep 2
+done
+wait "$pid" 2>/dev/null || true
+
+if ! grep -q '^ARCADE_BUILD_OK' "$log"; then
+  echo "FAILED (see $log)"
+  grep -E 'ARCADE_BUILD_FAILED|error CS|Shader error|No valid Unity Editor license' "$log" | head -20
+  exit 1
+fi
+grep '^ARCADE_BUILD_OK' "$log"

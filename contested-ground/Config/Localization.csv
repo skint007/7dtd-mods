@@ -76,3 +76,19 @@ cgBanditNoteDesc,items,Item,,,,"A scrawled note from the Bandits. Read it to tak
 cgStrongbox,items,Item,,,,Faction Strongbox
 cgStrongboxDesc,items,Item,,,,"A faction's strongbox, taken from a base's supply chest for the Bandits. Empty: the faction never kept anything in it worth taking."
 cgSupplyChestDesc,blocks,Block,,,,"The base's building supplies. Members and friends of its faction can stock it with wood, cobblestone, concrete mix, forged iron or steel, and the base uses them to repair itself."
+cgArcadeDesc,blocks,Block,,,,"An arcade machine. The power went out a long time ago, but a wrench will still get parts out of it."
+cgArcadeUprightSpace,blocks,Block,,,,Arcade Cabinet (Void Lancer)
+cgArcadeUprightGator,blocks,Block,,,,Arcade Cabinet (Gator Gulch)
+cgArcadeUprightLunar,blocks,Block,,,,Arcade Cabinet (Lunar Freight)
+cgArcadeFighter,blocks,Block,,,,Arcade Cabinet (Knuckle Kings)
+cgArcadeGunShooter,blocks,Block,,,,Light Gun Cabinet (Graveyard Shift)
+cgArcadeRacer,blocks,Block,,,,Racing Cabinet (Dust Devil Rally)
+cgArcadeCocktail,blocks,Block,,,,Cocktail Arcade Table (Crumb Chasers)
+cgArcadePinballMine,blocks,Block,,,,Pinball Machine (Mother Lode)
+cgArcadePinballHowl,blocks,Block,,,,Pinball Machine (Night Howler)
+cgArcadeAlleyRoller,blocks,Block,,,,Alley Roller
+cgArcadeAirHockey,blocks,Block,,,,Air Hockey Table (Polar Puck)
+cgArcadeClaw,blocks,Block,,,,Claw Machine (Lucky Grab)
+cgArcadeHoops,blocks,Block,,,,Basketball Game (Buzzer Beater)
+cgArcadeWhack,blocks,Block,,,,Whack-a-Gopher (Gopher Gulch)
+cgArcadeTokens,blocks,Block,,,,Token Machine

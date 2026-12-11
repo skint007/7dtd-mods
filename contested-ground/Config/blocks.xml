@@ -72,5 +72,160 @@
       <drop event="Destroy" count="0"/>
       <property name="FilterTags" value="SC_decor"/>
     </block>
+
+    <!-- Arcade machines for POIs. Their models are prefabs in Resources/CgArcade.unity3d, which
+         Harmony/ArcadeGen builds. Long dead: no power, no loot. A wrench gets parts out of them. -->
+    <block name="cgArcadeMaster">
+      <property name="CreativeMode" value="None"/>
+      <property name="DescriptionKey" value="cgArcadeDesc"/>
+      <property name="DisplayType" value="blockMulti"/>
+      <property name="Material" value="Mwood_regular"/>
+      <property name="Shape" value="ModelEntity"/>
+      <!-- a ModelEntity block must name a model, even one nobody can place -->
+      <property name="Model" value="@:Entities/Misc/block_missingPrefab.prefab"/>
+      <property name="ImposterDontBlock" value="true"/>
+      <property name="ModelOffset" value="0,0,0"/>
+      <property name="Place" value="TowardsPlacerInverted"/>
+      <property name="OnlySimpleRotations" value="true"/>
+      <property name="Path" value="solid"/>
+      <property name="StabilitySupport" value="false"/>
+      <property name="WaterFlow" value="permitted"/>
+      <property name="EconomicValue" value="300"/>
+      <property name="Group" value="Decor/Miscellaneous"/>
+      <property name="FilterTags" value="MC_building,SC_decor,SC_commercial"/>
+      <property name="SortOrder1" value="B460"/>
+      <property class="RepairItems">
+        <property name="resourceWood" value="10"/>
+        <property name="resourceScrapIron" value="10"/>
+      </property>
+      <drop event="Harvest" name="terrStone" count="0" tool_category="Disassemble"/>
+      <drop event="Harvest" name="resourceElectricParts" count="1,3" tag="salvageHarvest"/>
+      <drop event="Harvest" name="resourceScrapPolymers" count="2,5" tag="allHarvest,perkJunkMiner"/>
+      <drop event="Harvest" name="resourceWood" count="4,10" tag="allHarvest"/>
+      <drop event="Destroy" name="resourceScrapIron" count="1,6"/>
+      <drop event="Fall" name="scrapMetalPile" count="1" prob="0.75" stick_chance="1"/>
+    </block>
+    <block name="cgArcadeUprightSpace">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeUprightSpace"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeUprightSpace"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="SortOrder2" value="0000"/>
+    </block>
+    <block name="cgArcadeUprightGator">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeUprightGator"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeUprightGator"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="SortOrder2" value="0001"/>
+    </block>
+    <block name="cgArcadeUprightLunar">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeUprightLunar"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeUprightLunar"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="SortOrder2" value="0002"/>
+    </block>
+    <block name="cgArcadeFighter">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeFighter"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeFighter"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="SortOrder2" value="0003"/>
+    </block>
+    <block name="cgArcadeGunShooter">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeGunShooter"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeGunShooter"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="SortOrder2" value="0004"/>
+    </block>
+    <block name="cgArcadeRacer">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeRacer"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeRacer"/>
+      <property name="MultiBlockDim" value="1,2,2"/>
+      <property name="SortOrder2" value="0005"/>
+    </block>
+    <block name="cgArcadeCocktail">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeCocktail"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeCocktail"/>
+      <property name="MultiBlockDim" value="1,1,1"/>
+      <property name="SortOrder2" value="0006"/>
+    </block>
+    <block name="cgArcadePinballMine">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadePinballMine"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadePinballMine"/>
+      <property name="MultiBlockDim" value="1,2,2"/>
+      <property name="SortOrder2" value="0007"/>
+    </block>
+    <block name="cgArcadePinballHowl">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadePinballHowl"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadePinballHowl"/>
+      <property name="MultiBlockDim" value="1,2,2"/>
+      <property name="SortOrder2" value="0008"/>
+    </block>
+    <block name="cgArcadeAlleyRoller">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeAlleyRoller"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeAlleyRoller"/>
+      <property name="MultiBlockDim" value="1,2,3"/>
+      <property name="SortOrder2" value="0009"/>
+    </block>
+    <block name="cgArcadeAirHockey">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeAirHockey"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeAirHockey"/>
+      <property name="MultiBlockDim" value="1,2,2"/>
+      <property name="SortOrder2" value="0010"/>
+    </block>
+    <block name="cgArcadeClaw">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeClaw"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeClaw"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="Material" value="Mmetal_weak"/>
+      <property name="SortOrder2" value="0011"/>
+    </block>
+    <block name="cgArcadeHoops">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeHoops"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeHoops"/>
+      <property name="MultiBlockDim" value="1,3,2"/>
+      <property name="SortOrder2" value="0012"/>
+    </block>
+    <block name="cgArcadeWhack">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeWhack"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeWhack"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="SortOrder2" value="0013"/>
+    </block>
+    <block name="cgArcadeTokens">
+      <property name="Extends" value="cgArcadeMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgArcadeTokens"/>
+      <property name="Model" value="#@modfolder:Resources/CgArcade.unity3d?arcadeTokens"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="Material" value="Mmetal_medium"/>
+      <property name="SortOrder2" value="0014"/>
+    </block>
   </append>
 </configs>

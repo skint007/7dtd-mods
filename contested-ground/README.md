@@ -414,6 +414,37 @@ primitive armor (all four pieces, already worn), a pipe pistol, and 40 rounds of
 world, not when you respawn or rejoin. With the Permadeath death penalty, dying
 wipes your character and you get the kit again, like vanilla's starting items.
 
+## Arcade machines
+
+Fifteen arcade machines for building POIs, in the creative menu under Decor
+(search "arcade"). None of them are placed in the world yet. They are long
+dead: no power, no loot, and a wrench gets electrical parts, polymers and wood
+out of them.
+
+| Block | Machine | Size (w x h x d) |
+| --- | --- | --- |
+| `cgArcadeUprightSpace` | Void Lancer, a classic black upright | 1 x 2 x 1 |
+| `cgArcadeUprightGator` | Gator Gulch, a yellow cartoon upright | 1 x 2 x 1 |
+| `cgArcadeUprightLunar` | Lunar Freight, a 70s woodgrain upright | 1 x 2 x 1 |
+| `cgArcadeFighter` | Knuckle Kings, a wide two-player cabinet | 1 x 2 x 1 |
+| `cgArcadeGunShooter` | Graveyard Shift, a light-gun cabinet | 1 x 2 x 1 |
+| `cgArcadeRacer` | Dust Devil Rally, a sit-down racer | 1 x 2 x 2 |
+| `cgArcadeCocktail` | Crumb Chasers, a cocktail table | 1 x 1 x 1 |
+| `cgArcadePinballMine` | Mother Lode pinball | 1 x 2 x 2 |
+| `cgArcadePinballHowl` | Night Howler pinball | 1 x 2 x 2 |
+| `cgArcadeAlleyRoller` | Alley Roller (roll balls up a lane into rings) | 1 x 2 x 3 |
+| `cgArcadeAirHockey` | Polar Puck air hockey | 1 x 2 x 2 |
+| `cgArcadeClaw` | Lucky Grab claw machine | 1 x 2 x 1 |
+| `cgArcadeHoops` | Buzzer Beater basketball | 1 x 3 x 2 |
+| `cgArcadeWhack` | Gopher Gulch whack-a-gopher | 1 x 2 x 1 |
+| `cgArcadeTokens` | Token machine | 1 x 2 x 1 |
+
+The games and their artwork are made up for the mod. A machine's front faces
+whoever places it.
+
+The models are prefabs in the asset bundle `Resources/CgArcade.unity3d`, so both
+the server and every player need the mod.
+
 ## Headshots and body shots
 
 When a player hits a living target:
@@ -536,6 +567,10 @@ The NPC voice lines are in `Harmony/VoiceGen/lines.md`.
 writes `Config/sounds.xml` to match. `--dry-run` shows what it would record and
 how many characters that costs, and `--placeholder` writes short tones instead,
 for testing.
+
+The arcade machines are built by the Blender scripts in `Harmony/ArcadeGen` and
+packed into `Resources/CgArcade.unity3d` by the Unity project there (see its
+README).
 
 ## Verification
 
