@@ -182,12 +182,13 @@ namespace ContestedGround
                 }
             }
 
-            // Not a player faction the server hasn't founded: cvars outlive a lost save.
+            // Never a player faction: saves from before them can't hold one, so only an edited cvar
+            // or one that outlived a lost save could, and joining one takes its quartermaster.
             Faction member = Factions.ByIndex(Mathf.RoundToInt(Read(Factions.MemberCVar)));
-            record.Member = member != null && member.Active ? member : null;
+            record.Member = member != null && !member.PlayerMade ? member : null;
             // Likewise a contract from one.
             Faction giver = Factions.ByIndex(Mathf.RoundToInt(Read(Contracts.GiverCVar)));
-            bool contract = giver == null || giver.Active;
+            bool contract = giver == null || !giver.PlayerMade;
             record.Contract = contract ? (ContractType)Mathf.RoundToInt(Read(Contracts.TypeCVar)) : ContractType.None;
             record.ContractBase = contract ? Mathf.RoundToInt(Read(Contracts.BaseCVar)) : 0;
             record.ContractGiver = contract ? giver : null;
