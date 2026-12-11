@@ -226,7 +226,8 @@ public static class ArcadeBundle
             mesh.RecalculateBounds();
 
             // A single box goes on the root, where the game also reads it as the block's bounds.
-            // Several boxes (an L-shaped machine) each get a child of their own.
+            // Several boxes (an L-shaped machine) each get a child of their own, which points back
+            // at the root.
             for (int i = 0; i < boxCount; i++)
             {
                 var center = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
@@ -236,6 +237,8 @@ public static class ArcadeBundle
                 {
                     owner = new GameObject("collider" + i) { layer = BlockLayer, tag = BlockTag };
                     owner.transform.SetParent(go.transform, false);
+                    // The game finds the block behind a hit collider through this reference.
+                    owner.AddComponent<RootTransformRefParent>().RootTransform = go.transform;
                 }
 
                 BoxCollider box = owner.AddComponent<BoxCollider>();

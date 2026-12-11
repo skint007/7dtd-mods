@@ -22,6 +22,21 @@ else
   unity=("$editor")
 fi
 
+# A bundle without one of the models blocks.xml asks for would ship blocks with no model.
+missing=()
+while read -r model; do
+  [[ -f "$work/$model/$model.cgm" ]] || missing+=("$model")
+done < <(grep -o 'CgArcade\.unity3d?[A-Za-z0-9_]*' "$here/../../Config/blocks.xml" | cut -d'?' -f2 | sort -u)
+if (( ${#missing[@]} )); then
+  echo "FAILED: no bake in $work for: ${missing[*]}"
+  exit 1
+fi
+
+# The sync below deletes what unity/ does not have, so only ever point it at a project it made.
+if [[ -e "$project" && ! -f "$project/Assets/Editor/ArcadeBundle.cs" ]]; then
+  echo "FAILED: $project exists and is not this script's Unity project"
+  exit 1
+fi
 mkdir -p "$project"
 for part in Assets/Editor Assets/Game Assets/Shaders ProjectSettings/ProjectVersion.txt ProjectSettings/TagManager.asset Packages/manifest.json; do
   mkdir -p "$(dirname "$project/$part")"

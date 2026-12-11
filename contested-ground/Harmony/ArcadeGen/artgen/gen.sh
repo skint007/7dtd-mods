@@ -13,10 +13,11 @@ one() {
     [[ -s "$out/$name.png" ]] && { echo "ok $name"; return 0; }
   done
   echo "FAILED $name"
+  return 1
 }
 export -f one
 while IFS=$'\t' read -r name aspect desc; do
   [[ -z "$name" ]] && continue
   printf '%s\0%s\0%s\0%s\0' "$name" "$aspect" "$desc" "$out"
-done <"$jobs" | xargs -0 -n4 -P"$par" bash -c 'one "$@"' _
+done <"$jobs" | xargs -0 -n4 -P"$par" bash -c 'one "$@"' _ || { echo "some images failed (see $out/logs)"; exit 1; }
 echo ALLDONE

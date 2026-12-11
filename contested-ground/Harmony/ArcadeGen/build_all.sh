@@ -6,6 +6,7 @@
 # and the bundle is left alone: run bundle.sh when they look right.
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+mkdir -p "$1"
 work="$(realpath "$1")"; shift
 art="$(realpath "${ART:-$here/art}")"
 # machine[:variant] and the size of its colour map
@@ -13,6 +14,12 @@ all=(upright:space=2048 upright:gator=2048 upright:lunar=2048 upright:knuckle=20
      cocktail=1024 pinball:motherlode=2048 pinball:nighthowler=2048 alley=2048 airhockey=2048 claw=2048
      racer=2048 hoops=2048 whack=2048 tokens=1024)
 want=("$@")
+for w in "${want[@]}"; do
+  if [[ ! " ${all[*]%=*} " == *" $w "* ]]; then
+    echo "unknown machine: $w (known: ${all[*]%=*})"
+    exit 2
+  fi
+done
 failed=0
 cd "$here"
 for entry in "${all[@]}"; do
