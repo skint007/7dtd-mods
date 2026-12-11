@@ -92,7 +92,7 @@ namespace ContestedGround
             "cg standing <faction> <value> [player] - set standing\n" +
             "cg member <faction|none> [player]  - set membership\n" +
             "cg found <player1|player2|player3> <name> - found a player faction for yourself, free and anywhere (testing)\n" +
-            "cg disband <faction>               - disband a player faction: its bases fall and its slot is free\n" +
+            "cg disband <id or whole name>      - disband a player faction: its bases fall and its slot is free\n" +
             "cg npc <faction|neutral> <melee|ranged|officer|captive> [base] - spawn an NPC near you, or guarding a base\n" +
             "cg npcs                            - list NPCs with health, target and AI tasks\n" +
             "cg say <npc id> <pool>             - make an NPC say a line: idle, war_<faction>, friend, search, found, fight, fight_reload, fight_got, special_<kind>\n" +
@@ -223,10 +223,12 @@ namespace ContestedGround
                 }
                 case "disband":
                 {
-                    Faction f = FactionArg(1);
-                    if (f == null || !f.PlayerMade)
+                    // Can't be undone, so only an exact id or whole name, never a prefix.
+                    string which = string.Join(" ", args.Skip(1));
+                    Faction f = Factions.Active.FirstOrDefault(x => x.PlayerMade && (x.Id == which || string.Equals(x.Name, which, System.StringComparison.OrdinalIgnoreCase)));
+                    if (f == null)
                     {
-                        CommandUtil.Out("Usage: cg disband <faction>, for a player faction");
+                        CommandUtil.Out("Usage: cg disband <id or whole name of a player faction>");
                         break;
                     }
 

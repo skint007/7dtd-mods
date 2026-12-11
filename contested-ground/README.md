@@ -540,7 +540,7 @@ Run `help cg` for details. To see NPCs in action:
 - `cg npc duke ranged` spawns a Duke gunner in front of you.
 - `cg npcs` lists every NPC with its health, target, and what its AI is doing.
 - `cg found player1 Rust Saints` founds a player faction for you, free and
-  anywhere; `cg disband <faction>` ends one.
+  anywhere; `cg disband <id or whole name>` ends one.
 - `cg deaddrops` lists every trader compound with its Bandit dead drop, and places
   any missing in the compounds that are loaded.
 - `cg chest <base>` shows the base's supply chest, what's in it that was
