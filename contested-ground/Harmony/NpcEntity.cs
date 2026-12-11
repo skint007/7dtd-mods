@@ -222,8 +222,10 @@ public class EntityCgNpc : EntitySurvivor
         ReplicateSpeeds();
     }
 
+    // The dialog heading and other vanilla UI read EntityName.
+    public override string EntityName => Faction?.PlayerMade == true ? LocalizedEntityName : base.EntityName;
+
     // A player faction's NPCs go by the name its founder gave it, which localization can't know.
-    // Once it has disbanded, by their role alone.
     public override string LocalizedEntityName
     {
         get
@@ -241,7 +243,7 @@ public class EntityCgNpc : EntitySurvivor
                 NpcRole.Captive => "Prisoner",
                 _ => Role.ToString(),
             };
-            return faction.Active ? $"{faction.Name} {role}" : role;
+            return $"{faction.Name} {role}";
         }
     }
 

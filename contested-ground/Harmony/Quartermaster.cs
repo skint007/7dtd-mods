@@ -62,7 +62,7 @@ namespace ContestedGround
             if (npc.Faction != null && here.HasValue && here.Value.Owner != npc.Faction)
             {
                 // A disbanded player faction's slot name isn't theirs.
-                return npc.Faction.Active ? $"{npc.Faction.Name} no longer holds this base. {name} is packing up." : $"{name}'s faction has disbanded. They're packing up.";
+                return npc.Faction.Active ? $"{npc.Faction.Name} no longer holds this base. {name} is packing up." : $"{npc.Faction.Name} has disbanded. {name} is packing up.";
             }
 
             if (npc.Faction != null && Standing.RankWith(player, npc.Faction) == Rank.Hostile)

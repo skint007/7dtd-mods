@@ -31,6 +31,8 @@ namespace ContestedGround
         internal const int FounderStanding = 60;
         internal const int MaxNameLength = 24;
         internal const string DukesItem = "casinoCoin";
+        // cg member none, neutral NPCs, fallen bases.
+        private static readonly string[] Reserved = { "none", "neutral", "fallen", "nobody" };
 
         /// <summary>Player cvar: dukes paid toward a founding the server refused. Server-owned.</summary>
         internal const string CreditCVar = "cgFoundCredit";
@@ -53,9 +55,9 @@ namespace ContestedGround
                 return "Use letters, numbers, spaces and ' - . & only.";
             }
 
-            // Nor a faction id or a free banner's name, which commands would find first.
+            // Nor a faction id, a free banner's name, or a word commands give a meaning of its own.
             bool Same(string other) => string.Equals(other, name, StringComparison.OrdinalIgnoreCase);
-            if (Factions.All.Any(f => Same(f.Id) || (f.PlayerMade && Same(f.SlotName)) || (f.Active && Same(f.Name))))
+            if (Reserved.Any(Same) || Factions.All.Any(f => Same(f.Id) || (f.PlayerMade && Same(f.SlotName)) || (f.Active && Same(f.Name))))
             {
                 return "There's already a faction by that name.";
             }
@@ -206,8 +208,9 @@ namespace ContestedGround
                 }
             }
 
+            // It keeps its name until the slot is founded again, so hunters, quartermasters and
+            // windows still about name it rather than the free banner.
             slot.Active = false;
-            slot.Name = slot.SlotName;
             PlayerStore.Dirty = true;
             foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
             {
@@ -382,7 +385,7 @@ namespace ContestedGround
                 if (slot != null && slot.PlayerMade)
                 {
                     slot.Active = active;
-                    slot.Name = active ? name : slot.SlotName;
+                    slot.Name = name;
                 }
             }
         }

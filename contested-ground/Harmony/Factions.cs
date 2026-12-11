@@ -25,7 +25,8 @@ namespace ContestedGround
     {
         internal readonly int Index;
         internal readonly string Id;
-        // A player faction's name is the one its founder picked, or the slot's own while it's free.
+        // A player faction's name is the one its founder picked. A disbanded one keeps it until the
+        // slot is founded again; a slot never founded goes by its own.
         internal string Name;
         internal readonly string NpcFaction;
         internal readonly int StartingStanding;
