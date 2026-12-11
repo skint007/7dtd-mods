@@ -9,15 +9,16 @@ using UnityEngine.Rendering;
 /// Turns the baked machines into block-model prefabs and packs them into one asset bundle.
 ///
 ///   Unity -batchmode -quit -projectPath . -buildTarget Win64 -executeMethod ArcadeBundle.Build
-///         -cgSource &lt;bakes&gt; -cgOut &lt;bundle file&gt;
+///         -cgSource &lt;bakes&gt; -cgOut &lt;bundle file&gt; [-cgBundle &lt;name&gt;] [-cgModels &lt;a,b,...&gt;]
 ///
-/// &lt;bakes&gt; has one folder per machine, as make.py writes them: &lt;name&gt;.cgm (mesh and collider
+/// -cgBundle is the bundle's own name (default cgarcade.unity3d); two bundles the game loads at
+/// once must have different names. -cgModels packs only those machines; without it every bake in
+/// &lt;bakes&gt; goes in. &lt;bakes&gt; has one folder per machine, as make.py writes them: &lt;name&gt;.cgm (mesh and collider
 /// boxes, already in Unity space) and &lt;name&gt;_color/_normal/_rough/_metal/_ao.png.
 /// </summary>
 public static class ArcadeBundle
 {
     private const string Root = "Assets/Arcade";
-    private const string BundleName = "cgarcade.unity3d";
     private const string ShaderName = "ContestedGround/Prop";
     private const int BlockLayer = 16; // TerrainCollision, what the game's own prop prefabs sit on
     private const string BlockTag = "T_Block";
@@ -39,6 +40,9 @@ public static class ArcadeBundle
     {
         string source = Path.GetFullPath(Arg("-cgSource"));
         string outFile = Path.GetFullPath(Arg("-cgOut"));
+        string bundleName = OptArg("-cgBundle") ?? "cgarcade.unity3d";
+        string only = OptArg("-cgModels");
+        var wanted = only == null ? null : new HashSet<string>(only.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
         Settings();
 
         if (AssetDatabase.IsValidFolder(Root))
@@ -52,6 +56,11 @@ public static class ArcadeBundle
         foreach (string dir in Directory.GetDirectories(source))
         {
             string name = Path.GetFileName(dir);
+            if (wanted != null && !wanted.Contains(name))
+            {
+                continue;
+            }
+
             if (File.Exists(Path.Combine(dir, name + ".cgm")))
             {
                 names.Add(name);
@@ -62,6 +71,12 @@ public static class ArcadeBundle
         if (names.Count == 0)
         {
             throw new InvalidOperationException("no machines found in " + source);
+        }
+
+        if (wanted != null && names.Count != wanted.Count)
+        {
+            wanted.ExceptWith(names);
+            throw new InvalidOperationException("no bake in " + source + " for: " + string.Join(", ", wanted));
         }
 
         // Textures first, in one import pass (ArcadeTextures below sets how each is compressed).
@@ -93,7 +108,7 @@ public static class ArcadeBundle
 
         string stage = Path.GetFullPath("Bundles");
         Directory.CreateDirectory(stage);
-        var build = new AssetBundleBuild { assetBundleName = BundleName, assetNames = prefabs.ToArray() };
+        var build = new AssetBundleBuild { assetBundleName = bundleName, assetNames = prefabs.ToArray() };
         AssetBundleManifest manifest = BuildPipeline.BuildAssetBundles(
             stage,
             new[] { build },
@@ -105,7 +120,7 @@ public static class ArcadeBundle
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(outFile));
-        File.Copy(Path.Combine(stage, BundleName), outFile, true);
+        File.Copy(Path.Combine(stage, bundleName), outFile, true);
         Debug.Log("ARCADE_BUILD_OK " + names.Count + " prefabs, " + new FileInfo(outFile).Length + " bytes -> " + outFile);
     }
 
@@ -127,6 +142,13 @@ public static class ArcadeBundle
         graphics.FindProperty("m_FogKeepExp2").boolValue = true;
         graphics.ApplyModifiedPropertiesWithoutUndo();
         AssetDatabase.SaveAssets();
+    }
+
+    private static string OptArg(string key)
+    {
+        string[] args = Environment.GetCommandLineArgs();
+        int at = Array.IndexOf(args, key);
+        return at < 0 || at + 1 >= args.Length ? null : args[at + 1];
     }
 
     private static string Arg(string key)

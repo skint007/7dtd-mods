@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bake the arcade machines, then pack them into the mod's asset bundle.
+# Bake the arcade machines and casino games, then pack them into the mod's asset bundles.
 #   build_all.sh <work_dir> [machine ...]
 # <work_dir> gets the bakes and previews. The panel artwork comes from art/ (ART=<dir> for
 # another folder). Needs Blender 4.2+ (Cycles, CPU). With machines named, only those are baked
@@ -12,7 +12,10 @@ art="$(realpath "${ART:-$here/art}")"
 # machine[:variant] and the size of its colour map
 all=(upright:space=2048 upright:gator=2048 upright:lunar=2048 upright:knuckle=2048 upright:graveyard=2048
      cocktail=1024 pinball:motherlode=2048 pinball:nighthowler=2048 alley=2048 airhockey=2048 claw=2048
-     racer=2048 hoops=2048 whack=2048 tokens=1024)
+     racer=2048 hoops=2048 whack=2048 tokens=1024
+     slots:tumbleweed=2048 slots:atomic=2048 slots:paydirt=2048 slots:doubloons=2048 slots:cosmic=2048 slots:poker=2048
+     tables:roulette=2048 tables:poker=2048 tables:blackjack=2048 tables:craps=2048 props:wheel=2048 props:stool=1024
+     props:jackpot=1024)
 want=("$@")
 for w in "${want[@]}"; do
   if [[ ! " ${all[*]%=*} " == *" $w "* ]]; then
@@ -31,5 +34,8 @@ for entry in "${all[@]}"; do
   if [[ -z "$name" ]]; then echo "FAILED $m (see $log)"; failed=1; else echo "baked $name"; fi
 done
 if (( failed )); then exit 1; fi
-if (( ${#want[@]} == 0 )); then "$here/bundle.sh" "$work"; fi
+if (( ${#want[@]} == 0 )); then
+  "$here/bundle.sh" "$work" CgArcade
+  "$here/bundle.sh" "$work" CgCasino
+fi
 echo ALLDONE

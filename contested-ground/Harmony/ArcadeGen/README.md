@@ -1,13 +1,15 @@
 # ArcadeGen
 
-Builds the arcade machine props: geometry, worn textures, the asset bundle the mod ships, and
-block icons. Everything is scripted, so a machine can be changed and rebuilt without opening
+Builds the arcade machine and casino props: geometry, worn textures, the asset bundles the mod
+ships, and block icons. Everything is scripted, so a machine can be changed and rebuilt without opening
 Blender or Unity by hand.
 
 ## What the mod loads
 
-`../../Resources/CgArcade.unity3d`, a Unity asset bundle with one prefab per machine. A block
-uses one with `Model="#@modfolder:Resources/CgArcade.unity3d?<name>"`.
+Two Unity asset bundles with one prefab per machine: `../../Resources/CgArcade.unity3d` (the
+arcade machines) and `../../Resources/CgCasino.unity3d` (the casino games). A block uses one with
+`Model="#@modfolder:Resources/<bundle>.unity3d?<name>"`. Keeping them apart means a change to one
+set doesn't rebuild, and re-commit, the other.
 
 Each prefab is laid out like the game's own props: on the `TerrainCollision` layer with the
 `T_Block` tag, box colliders, one level of detail, and the game's `UpdateLightOnAllMaterials`
@@ -30,16 +32,17 @@ also draws on a native Linux client. There are no Metal variants for macOS.
 
 ```sh
 ./build_all.sh <work_dir> [machine ...]   # Blender: bake the machines into <work_dir>
-./bundle.sh <work_dir>                    # Unity: pack every bake in <work_dir> into the bundle
+./bundle.sh <work_dir> [CgArcade|CgCasino] # Unity: pack the bakes that bundle needs
 ```
 
 `build_all.sh` needs Blender 4.2 or newer. A machine takes three to five minutes on eight
 cores. Baking runs on the CPU: Cycles' HIP backend crashed on the bevel and occlusion nodes.
 `<work_dir>/<name>/` ends up with the five baked PNGs, the mesh (`<name>.cgm`, already in Unity
 space, see `cgarcade/bake.py: export_mesh`), and two preview renders that use only the baked
-maps. With no machine named it runs `bundle.sh` at the end.
+maps. With no machine named it runs `bundle.sh` for both bundles at the end.
 
-`bundle.sh` needs Unity 2022.3.62f2, the version the game is built with, with Windows Build
+`bundle.sh` packs exactly the models `Config/blocks.xml` asks that bundle for, and fails if one
+of them has no bake in `<work_dir>`. It needs Unity 2022.3.62f2, the version the game is built with, with Windows Build
 Support (Mono), and a signed-in Unity account with a licence (Personal is enough). It copies
 `unity/` to `<work_dir>/unity`, so Unity's cache stays out of the mod folder, and runs
 `ArcadeBundle.Build` there in batch mode, which takes about twenty seconds. When Unity Hub is
@@ -68,9 +71,17 @@ at it before using it, because one early fighter came back looking like an exist
 The two PNGs (ring numbers, score display) have to line up with geometry, so
 `artgen/extras.py` draws them with Pillow.
 
+The casino artwork works the same way: `artgen/casino_jobs.tsv` has the prompts, and
+`artgen/casino_extras.py` draws what has to be exact (the roulette layout and wheel, the money
+wheel, the playing cards, the jackpot counter). A reel slot's glass art has a black band where
+the reels show through; `machines/slots.py` keeps that band's position, measured from the image,
+in the machine's `window`, so measure it again if you regenerate a glass.
+
 ## Layout
 
-- `machines/` has one module per machine. `build()` returns a `Builder` with the geometry,
+- `machines/` has one module per machine, or per family: `slots.py` (reel slots, video slots,
+  video poker), `tables.py` (roulette, poker, blackjack, craps) and `props.py` (money wheel,
+  stool, jackpot sign). `build()` returns a `Builder` with the geometry,
   the material for each part, the collider boxes and the block's size.
 - `cgarcade/build.py` is the geometry builder (boxes, extruded outlines, lathes, tubes).
 - `cgarcade/mats.py` makes every material from the same stack: base, scratches, chips down to
@@ -86,5 +97,5 @@ The two PNGs (ring numbers, score display) have to line up with geometry, so
 1. Write `machines/<name>.py` with a `build()`. Front faces -Y, +Z is up, the origin is the
    centre of the block footprint on the floor, sizes are metres (one block is one metre).
 2. Try it small: `blender -b --factory-startup --python-exit-code 1 -P make.py -- <name> --out <work_dir> --size 1024 --samples 8`.
-3. Add it to `build_all.sh`, run `bundle.sh`, then add a block in `Config/blocks.xml` and a
-   name in `Config/Localization.csv`.
+3. Add it to `build_all.sh`, add a block in `Config/blocks.xml` that names the bundle it goes in,
+   and a name in `Config/Localization.csv`, then run `bundle.sh` for that bundle.
