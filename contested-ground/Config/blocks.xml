@@ -298,7 +298,7 @@
       <drop event="Harvest" name="resourceCloth" count="2,6" tag="salvageHarvest"/>
       <drop event="Harvest" name="resourceScrapPolymers" count="1,4" tag="allHarvest,perkJunkMiner"/>
       <drop event="Destroy" name="resourceWood" count="2,6"/>
-      <drop event="Fall" name="resourceWood" count="2,6" prob="0.75" stick_chance="1"/>
+      <drop event="Fall" name="terrDestroyedWoodDebris" count="1" prob="0.75" stick_chance="1"/>
     </block>
     <block name="cgCasinoSlotTumbleweed">
       <property name="Extends" value="cgCasinoSlotMaster"/>
