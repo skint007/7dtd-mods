@@ -69,7 +69,7 @@ def build(variant="motherlode"):
         # inner walls above the playfield, top edges and rails
         b.quad((-w, 0.02, pz), (-w, LEN - 0.02, pz), (-w, LEN - 0.02, DEPTH), (-w, 0.02, DEPTH), "inside", texel=0.6)
         b.quad((w, LEN - 0.02, pz), (w, 0.02, pz), (w, 0.02, DEPTH), (w, LEN - 0.02, DEPTH), "inside", texel=0.6)
-        b.quad((w, LEN - 0.02, pz), (-w, LEN - 0.02, pz), (-w, LEN - 0.02, DEPTH), (w, LEN - 0.02, DEPTH), "inside", texel=0.6)
+        b.quad((-w, LEN - 0.02, pz), (w, LEN - 0.02, pz), (w, LEN - 0.02, DEPTH), (-w, LEN - 0.02, DEPTH), "inside", texel=0.6)
         b.box((-HW, 0.05, DEPTH), (-w, LEN, DEPTH + 0.008), "steel", skip="D")
         b.box((w, 0.05, DEPTH), (HW, LEN, DEPTH + 0.008), "steel", skip="D")
         b.box((-w, LEN - 0.02, DEPTH), (w, LEN, DEPTH + 0.008), "steel", skip="DLR")
@@ -96,7 +96,7 @@ def build(variant="motherlode"):
                         b.box((0.0, -0.0125, 0.006), (0.074, 0.0125, 0.014), "cap_a", skip="LRDT")
                 # slingshots
                 tri = [(sx * 0.2 - 0.025, 0.36), (sx * 0.2 - 0.025, 0.5), (sx * 0.125 - 0.025, 0.36)]
-                if sx > 0:
+                if sx < 0:  # counter-clockwise seen from above
                     tri.reverse()
                 b.face([(x, y, 0.03) for x, y in tri], "cap_b")
                 for x, y in tri:
@@ -149,8 +149,8 @@ def build(variant="motherlode"):
     with b.surface((by0, bz0), (by0, bz1)) as h:
         parts.frame(b, (-bw, 0), (bw, h), (-bw + f, f), (bw - f, h - f), "metal_black")
         b.quad((-bw + f, f, -0.006), (bw - f, f, -0.006), (bw - f, h - f, -0.006), (-bw + f, h - f, -0.006), "backglass", art=True, texel=1.6)
-        for q in (((-bw + f, f, 0), (-bw + f, h - f, 0), (-bw + f, h - f, -0.006), (-bw + f, f, -0.006)),
-                  ((bw - f, h - f, 0), (bw - f, f, 0), (bw - f, f, -0.006), (bw - f, h - f, -0.006))):
+        for q in (((-bw + f, h - f, 0), (-bw + f, f, 0), (-bw + f, f, -0.006), (-bw + f, h - f, -0.006)),
+                  ((bw - f, f, 0), (bw - f, h - f, 0), (bw - f, h - f, -0.006), (bw - f, f, -0.006))):
             b.quad(*q, "metal_black", texel=0.5)
     with b.surface((by1, bz1), (by1, bz0)) as h:
         parts.slats(b, -0.2, h * 0.7, 0.2, h * 0.85, 4, "metal_black")

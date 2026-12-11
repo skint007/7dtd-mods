@@ -1,6 +1,6 @@
 """Build one arcade machine: geometry, worn materials, baked textures, mesh, preview.
 
-    blender -b --factory-startup -P make.py -- <machine> --out <dir> [--art <dir>] [--size 2048] [--samples 24]
+    blender -b --factory-startup --python-exit-code 1 -P make.py -- <machine> --out <dir> [--art <dir>] [--size 2048] [--samples 24]
 
 <machine> is a module in machines/ with a build() that returns a cgarcade.build.Builder, or
 module:variant for a module that builds several (upright:gator).

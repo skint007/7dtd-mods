@@ -26,7 +26,7 @@ for entry in "${all[@]}"; do
   m="${entry%=*}"; size="${entry#*=}"
   if (( ${#want[@]} )) && [[ ! " ${want[*]} " == *" $m "* ]]; then continue; fi
   log="$work/$(echo "$m" | tr ':' '_').log"
-  blender -b --factory-startup -P make.py -- "$m" --art "$art" --out "$work" --size "$size" --samples 16 >"$log" 2>&1 || true
+  blender -b --factory-startup --python-exit-code 1 -P make.py -- "$m" --art "$art" --out "$work" --size "$size" --samples 16 >"$log" 2>&1 || true
   name="$(grep -o '^DONE [A-Za-z]*' "$log" | cut -d' ' -f2 || true)"
   if [[ -z "$name" ]]; then echo "FAILED $m (see $log)"; failed=1; else echo "baked $name"; fi
 done

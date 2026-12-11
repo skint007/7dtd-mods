@@ -85,6 +85,6 @@ The two PNGs (ring numbers, score display) have to line up with geometry, so
 
 1. Write `machines/<name>.py` with a `build()`. Front faces -Y, +Z is up, the origin is the
    centre of the block footprint on the floor, sizes are metres (one block is one metre).
-2. Try it small: `blender -b --factory-startup -P make.py -- <name> --out <work_dir> --size 1024 --samples 8`.
+2. Try it small: `blender -b --factory-startup --python-exit-code 1 -P make.py -- <name> --out <work_dir> --size 1024 --samples 8`.
 3. Add it to `build_all.sh`, run `bundle.sh`, then add a block in `Config/blocks.xml` and a
    name in `Config/Localization.csv`.

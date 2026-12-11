@@ -1,7 +1,7 @@
 """Render a block icon from a baked machine: the .cgm mesh that goes into the bundle plus its
 baked maps. Reading the mesh back from the .cgm also proves that file is whole.
 
-    blender -b --factory-startup -P icon.py -- <work_dir>/<name> <out.png> [--az -35] [--el 18] [--res 480]
+    blender -b --factory-startup --python-exit-code 1 -P icon.py -- <work_dir>/<name> <out.png> [--az -35] [--el 18] [--res 480]
 
 Writes a square transparent PNG; scale it to 160 x 160 for UIAtlases/ItemIconAtlas.
 """

@@ -73,7 +73,7 @@ def build():
         b.extrude(hood, x0, x1, "hood", skip_edges={0}, texel=0.8)
     b.box((-HX + 0.02, Y1 - 0.02, 0.62), (HX - 0.02, Y1, 1.98), "hood", skip="DLR", texel=0.7)
     b.box((-HX + 0.02, 1.0, 1.96), (HX - 0.02, Y1 - 0.02, 1.98), "hood", skip="LRB", texel=0.6)
-    b.box((-HX + 0.02, 0.985, 1.70), (HX - 0.02, 1.03, 1.96), "hood", skip="LRT", mats={"F": "header"}, art={"F": True},
+    b.box((-HX + 0.02, 0.985, 1.70), (HX - 0.02, 1.03, 1.96), "hood", skip="LR", mats={"F": "header"}, art={"F": True},
           texels={"F": 1.6})
     b.box((-0.17, 0.99, 1.58), (0.17, 1.03, 1.70), "metal_black", skip="T", mats={"F": "display"}, art={"F": True})
 
