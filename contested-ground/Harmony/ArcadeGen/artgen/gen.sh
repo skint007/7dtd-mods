@@ -2,8 +2,9 @@
 # Generate flat panel artwork with Codex's image tool, one image per job line.
 # usage: gen.sh jobs.tsv out_dir [parallel]
 set -uo pipefail
-jobs="$(realpath "$1")"; out="$(realpath "$2")"; par="${3:-4}"
-mkdir -p "$out/logs"
+mkdir -p "$2/logs" || exit 1
+jobs="$(realpath "$1")" && out="$(realpath "$2")" || exit 1
+par="${3:-4}"
 one() {
   local name="$1" aspect="$2" desc="$3" out="$4"
   [[ -s "$out/$name.png" ]] && { echo "skip $name"; return 0; }
@@ -16,7 +17,7 @@ one() {
   return 1
 }
 export -f one
-while IFS=$'\t' read -r name aspect desc; do
+while IFS=$'\t' read -r name aspect desc || [[ -n "$name" ]]; do
   [[ -z "$name" ]] && continue
   printf '%s\0%s\0%s\0%s\0' "$name" "$aspect" "$desc" "$out"
 done <"$jobs" | xargs -0 -n4 -P"$par" bash -c 'one "$@"' _ || { echo "some images failed (see $out/logs)"; exit 1; }

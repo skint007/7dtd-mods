@@ -281,12 +281,17 @@ def preview(obj, paths, out_png, views=((-38, 9), (142, 14)), res=900, samples=6
 
 def process(builder, out_dir, art_dir, size=2048, samples=24, wear=1.0, gpu=False, do_preview=True, views=None):
     os.makedirs(out_dir, exist_ok=True)
+    # The mesh is written last and marks a finished bake (bundle.sh looks for it), so a bake that
+    # stops half way never leaves an old mesh beside new maps.
+    mesh_path = os.path.join(out_dir, f"{builder.name}.cgm")
+    if os.path.exists(mesh_path):
+        os.remove(mesh_path)
     setup_cycles(gpu)
     obj = builder.finish()
     made = assign_materials(obj, builder, wear, art_dir)
     unwrap(obj)
     paths = bake(obj, made, out_dir, size=size, samples=samples)
-    nv, nt = export_mesh(obj, builder, os.path.join(out_dir, f"{builder.name}.cgm"))
+    nv, nt = export_mesh(obj, builder, mesh_path)
     lo = [min(c[i] for c in obj.bound_box) for i in range(3)]
     hi = [max(c[i] for c in obj.bound_box) for i in range(3)]
     info = dict(name=builder.name, verts=nv, tris=nt, size=[round(h - l, 3) for l, h in zip(lo, hi)],
