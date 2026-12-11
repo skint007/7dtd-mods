@@ -307,6 +307,7 @@ namespace ContestedGround
             }
 
             Changed();
+            SaveNow();
         }
 
         /// <summary>A player faction disbanded: its bases fell and its slot is free.</summary>
@@ -314,6 +315,19 @@ namespace ContestedGround
         {
             broken.Remove(faction);
             Changed();
+            SaveNow();
+        }
+
+        /// <summary>
+        /// Saves now rather than at the next save time, for changes a crash mustn't lose: the
+        /// player's game already took their dukes for a founding.
+        /// </summary>
+        internal static void SaveNow()
+        {
+            if (Territory != null)
+            {
+                dirty = !TerritoryStore.Save(Territory);
+            }
         }
 
         /// <summary>Whether a faction holds no base right now. See <see cref="Territory.IsBroken"/>.</summary>

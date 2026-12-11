@@ -707,7 +707,7 @@ namespace ContestedGround
                     lastEngaged.Remove(id);
                     groups.ForEach(g => g.Members.Remove(id));
                 }
-                else if ((npc.Post - entry.Value.from.Center).sqrMagnitude < entry.Value.from.Radius * entry.Value.from.Radius)
+                else if (entry.Value.from.InCompound(npc.Post, 2f))
                 {
                     // No ground outside the base was found (or loaded) yet: try again.
                     SendAway(npc, entry.Value.from);
@@ -718,9 +718,14 @@ namespace ContestedGround
         // Posts a leaving quartermaster on open ground outside their old base.
         private static void SendAway(EntityCgNpc keeper, FactionBase b)
         {
-            if (Npcs.FindGround(b.Center, b.Radius + 15f, b.Radius + 30f, out Vector3 away))
+            // The search is a ring, the compound a rectangle: its corners reach into the ring.
+            for (int tries = 0; tries < 6; tries++)
             {
-                keeper.SetPost(away, 3f, false);
+                if (Npcs.FindGround(b.Center, b.Radius + 15f, b.Radius + 30f, out Vector3 away) && !b.InCompound(away, 5f))
+                {
+                    keeper.SetPost(away, 3f, false);
+                    return;
+                }
             }
         }
 

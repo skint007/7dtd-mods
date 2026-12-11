@@ -263,7 +263,16 @@ namespace ContestedGround
                 record.Member = member != null && member.Active ? member : null;
                 record.Contract = e.HasAttribute("contract") ? (ContractType)Int(e, "contract") : ContractType.None;
                 record.ContractBase = e.HasAttribute("contractBase") ? Int(e, "contractBase") : 0;
-                record.ContractGiver = Factions.ById(e.GetAttribute("contractGiver"));
+                // A contract from a player faction the save doesn't have founded is dropped.
+                Faction giver = Factions.ById(e.GetAttribute("contractGiver"));
+                if (giver != null && !giver.Active)
+                {
+                    record.Contract = ContractType.None;
+                    record.ContractBase = 0;
+                    giver = null;
+                }
+
+                record.ContractGiver = giver;
                 record.FoundCredit = e.HasAttribute("foundCredit") ? Int(e, "foundCredit") : 0;
                 foreach (XmlElement d in e.SelectNodes("Donation"))
                 {

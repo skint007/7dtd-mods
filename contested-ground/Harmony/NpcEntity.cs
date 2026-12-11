@@ -222,6 +222,29 @@ public class EntityCgNpc : EntitySurvivor
         ReplicateSpeeds();
     }
 
+    // A player faction's NPCs go by the name its founder gave it, which localization can't know.
+    // Once it has disbanded, by their role alone.
+    public override string LocalizedEntityName
+    {
+        get
+        {
+            CgFaction faction = Faction;
+            if (faction == null || !faction.PlayerMade)
+            {
+                return base.LocalizedEntityName;
+            }
+
+            string role = Role switch
+            {
+                NpcRole.Melee => "Fighter",
+                NpcRole.Ranged => "Gunner",
+                NpcRole.Captive => "Prisoner",
+                _ => Role.ToString(),
+            };
+            return faction.Active ? $"{faction.Name} {role}" : role;
+        }
+    }
+
     // NpcSpawner decides when our NPCs go away. Vanilla would despawn them whenever no player
     // is online, which on a server includes the moment a raid starts after everyone logs off.
     public override bool canDespawn() => false;

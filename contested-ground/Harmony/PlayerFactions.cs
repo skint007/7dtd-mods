@@ -130,6 +130,7 @@ namespace ContestedGround
                 {
                     record.FoundCredit = credit;
                     PlayerStore.Changed(player);
+                    FactionServer.SaveNow();
                 }
 
                 return credit > 0 ? $"{why} The {credit:N0} dukes you paid count toward your next try." : why;
