@@ -174,7 +174,8 @@ namespace ContestedGround
         internal static void Import(PlayerRecord record, IDictionary<string, float> cvars)
         {
             float Read(string name) => cvars.TryGetValue(name, out float value) ? value : 0f;
-            foreach (Faction faction in Factions.All)
+            // Not player factions: saves from before them can't hold standing with one.
+            foreach (Faction faction in Factions.All.Where(f => !f.PlayerMade))
             {
                 if (cvars.ContainsKey(faction.StandingCVar))
                 {

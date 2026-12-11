@@ -19,6 +19,7 @@ namespace ContestedGround
         private const ulong WarInterval = 4000;
         private const float LiveCheckSeconds = 2f;
         private const float SaveSeconds = 300f;
+        private const float SoonSaveSeconds = 5f;
         private const float BaseRaidChance = 0.25f;
 
         internal static Territory Territory { get; private set; }
@@ -307,7 +308,7 @@ namespace ContestedGround
             }
 
             Changed();
-            SaveNow();
+            SaveSoon();
         }
 
         /// <summary>A player faction disbanded: its bases fell and its slot is free.</summary>
@@ -315,19 +316,19 @@ namespace ContestedGround
         {
             broken.Remove(faction);
             Changed();
-            SaveNow();
+            SaveSoon();
         }
 
         /// <summary>
-        /// Saves now rather than at the next save time, for changes a crash mustn't lose: the
-        /// player's game already took their dukes for a founding.
+        /// Saves within a few seconds rather than at the next save time, for changes a crash
+        /// mustn't lose: the player's game already took their dukes for a founding. Several in a
+        /// row make one save, so a client sending request after request can't make the server
+        /// write the file each time.
         /// </summary>
-        internal static void SaveNow()
+        internal static void SaveSoon()
         {
-            if (Territory != null)
-            {
-                dirty = !TerritoryStore.Save(Territory);
-            }
+            dirty = true;
+            nextSave = Mathf.Min(nextSave, Time.time + SoonSaveSeconds);
         }
 
         /// <summary>Whether a faction holds no base right now. See <see cref="Territory.IsBroken"/>.</summary>

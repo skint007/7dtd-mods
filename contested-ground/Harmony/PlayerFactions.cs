@@ -132,7 +132,7 @@ namespace ContestedGround
                 {
                     record.FoundCredit = credit;
                     PlayerStore.Changed(player);
-                    FactionServer.SaveNow();
+                    FactionServer.SaveSoon();
                 }
 
                 return credit > 0 ? $"{why} The {credit:N0} dukes you paid count toward your next try." : why;
@@ -281,6 +281,14 @@ namespace ContestedGround
             }
             else
             {
+                // The player's stats (level included) first: vanilla doesn't send them after
+                // every level-up, and the server checks the level it has.
+                EntityPlayer local = GameManager.Instance.World.GetPrimaryPlayer();
+                if (local != null)
+                {
+                    connections.SendToServer(NetPackageManager.GetPackage<NetPackagePlayerStats>().Setup(local));
+                }
+
                 connections.SendToServer(NetPackageManager.GetPackage<NetPackageCgFound>().Setup(slot.Index, name, paid));
             }
         }
