@@ -112,3 +112,19 @@ cgArcadeClaw,blocks,Block,,,,Claw Machine (Lucky Grab)
 cgArcadeHoops,blocks,Block,,,,Basketball Game (Buzzer Beater)
 cgArcadeWhack,blocks,Block,,,,Whack-a-Gopher (Gopher Gulch)
 cgArcadeTokens,blocks,Block,,,,Token Machine
+cgCasinoSlotDesc,blocks,Block,,,,"A slot machine. It went dark with the rest of the power grid, but a wrench still gets parts out of it, and sometimes a few Dukes nobody collected."
+cgCasinoMachineDesc,blocks,Block,,,,"Casino equipment, long without power. A wrench still gets parts out of it."
+cgCasinoTableDesc,blocks,Block,,,,"Casino furniture, left where the last game stopped. A wrench gets wood and cloth out of it."
+cgCasinoSlotTumbleweed,blocks,Block,,,,Casino Slot Machine (Lucky Tumbleweed)
+cgCasinoSlotAtomic,blocks,Block,,,,Casino Slot Machine (Atomic Sevens)
+cgCasinoSlotPaydirt,blocks,Block,,,,Casino Slot Machine (Paydirt)
+cgCasinoVideoDoubloons,blocks,Block,,,,Casino Video Slot (Deep Sea Doubloons)
+cgCasinoVideoCosmic,blocks,Block,,,,Casino Video Slot (Cosmic Cash)
+cgCasinoVideoPoker,blocks,Block,,,,Casino Video Poker (Aces High)
+cgCasinoSlotStool,blocks,Block,,,,Casino Slot Stool
+cgCasinoJackpotSign,blocks,Block,,,,Casino Jackpot Sign
+cgCasinoTableRoulette,blocks,Block,,,,Casino Roulette Table
+cgCasinoTablePoker,blocks,Block,,,,Casino Poker Table
+cgCasinoTableBlackjack,blocks,Block,,,,Casino Blackjack Table
+cgCasinoTableCraps,blocks,Block,,,,Casino Craps Table
+cgCasinoMoneyWheel,blocks,Block,,,,Casino Money Wheel

@@ -227,5 +227,182 @@
       <property name="Material" value="Mmetal_medium"/>
       <property name="SortOrder2" value="0014"/>
     </block>
+
+    <!-- Casino games for POIs. Their models are prefabs in Resources/CgCasino.unity3d, which
+         Harmony/ArcadeGen builds. Long dead: no power, no loot. A wrench takes them apart. -->
+    <block name="cgCasinoMaster">
+      <property name="CreativeMode" value="None"/>
+      <property name="DisplayType" value="blockMulti"/>
+      <property name="Material" value="Mmetal_weak"/>
+      <property name="Shape" value="ModelEntity"/>
+      <!-- a ModelEntity block must name a model, even one nobody can place -->
+      <property name="Model" value="@:Entities/Misc/block_missingPrefab.prefab"/>
+      <property name="ImposterDontBlock" value="true"/>
+      <property name="ModelOffset" value="0,0,0"/>
+      <property name="Place" value="TowardsPlacerInverted"/>
+      <property name="OnlySimpleRotations" value="true"/>
+      <property name="Path" value="solid"/>
+      <property name="StabilitySupport" value="false"/>
+      <property name="WaterFlow" value="permitted"/>
+      <property name="EconomicValue" value="300"/>
+      <property name="Group" value="Decor/Miscellaneous"/>
+      <property name="FilterTags" value="MC_building,SC_decor,SC_commercial"/>
+      <property name="SortOrder1" value="B461"/>
+    </block>
+    <!-- Drops: a child block keeps its master's drops, so each master lists its own in full. -->
+    <block name="cgCasinoSlotMaster">
+      <property name="Extends" value="cgCasinoMaster"/>
+      <!-- Extends never passes CreativeMode down -->
+      <property name="CreativeMode" value="None"/>
+      <!-- holds the jackpot sign on a free-standing bank of slots -->
+      <property name="StabilitySupport" value="true"/>
+      <property name="DescriptionKey" value="cgCasinoSlotDesc"/>
+      <property class="RepairItems">
+        <property name="resourceScrapIron" value="15"/>
+        <property name="resourceScrapPolymers" value="4"/>
+      </property>
+      <drop event="Harvest" name="terrStone" count="0" tool_category="Disassemble"/>
+      <drop event="Harvest" name="resourceElectricParts" count="1,3" tag="salvageHarvest"/>
+      <drop event="Harvest" name="resourceScrapIron" count="4,10" tag="salvageHarvest"/>
+      <drop event="Harvest" name="resourceScrapPolymers" count="2,5" tag="allHarvest,perkJunkMiner"/>
+      <drop event="Harvest" name="casinoCoin" count="2,15" prob="0.5" tag="salvageHarvest"/>
+      <drop event="Destroy" name="resourceScrapIron" count="1,6"/>
+      <drop event="Fall" name="scrapMetalPile" count="1" prob="0.75" stick_chance="1"/>
+    </block>
+    <block name="cgCasinoMachineMaster">
+      <property name="Extends" value="cgCasinoMaster"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="DescriptionKey" value="cgCasinoMachineDesc"/>
+      <property class="RepairItems">
+        <property name="resourceScrapIron" value="15"/>
+        <property name="resourceScrapPolymers" value="4"/>
+      </property>
+      <drop event="Harvest" name="terrStone" count="0" tool_category="Disassemble"/>
+      <drop event="Harvest" name="resourceElectricParts" count="1,3" tag="salvageHarvest"/>
+      <drop event="Harvest" name="resourceScrapIron" count="4,10" tag="salvageHarvest"/>
+      <drop event="Harvest" name="resourceScrapPolymers" count="2,5" tag="allHarvest,perkJunkMiner"/>
+      <drop event="Destroy" name="resourceScrapIron" count="1,6"/>
+      <drop event="Fall" name="scrapMetalPile" count="1" prob="0.75" stick_chance="1"/>
+    </block>
+    <block name="cgCasinoTableMaster">
+      <property name="Extends" value="cgCasinoMaster"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="DescriptionKey" value="cgCasinoTableDesc"/>
+      <property name="Material" value="Mwood_regular"/>
+      <property class="RepairItems">
+        <property name="resourceWood" value="15"/>
+        <property name="resourceCloth" value="4"/>
+      </property>
+      <drop event="Harvest" name="terrStone" count="0" tool_category="Disassemble"/>
+      <drop event="Harvest" name="resourceWood" count="6,14" tag="allHarvest"/>
+      <drop event="Harvest" name="resourceCloth" count="2,6" tag="salvageHarvest"/>
+      <drop event="Harvest" name="resourceScrapPolymers" count="1,4" tag="allHarvest,perkJunkMiner"/>
+      <drop event="Destroy" name="resourceWood" count="2,6"/>
+      <drop event="Fall" name="terrDestroyedWoodDebris" count="1" prob="0.75" stick_chance="1"/>
+    </block>
+    <block name="cgCasinoSlotTumbleweed">
+      <property name="Extends" value="cgCasinoSlotMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoSlotTumbleweed"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoSlotTumbleweed"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="SortOrder2" value="0000"/>
+    </block>
+    <block name="cgCasinoSlotAtomic">
+      <property name="Extends" value="cgCasinoSlotMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoSlotAtomic"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoSlotAtomic"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="SortOrder2" value="0001"/>
+    </block>
+    <block name="cgCasinoSlotPaydirt">
+      <property name="Extends" value="cgCasinoSlotMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoSlotPaydirt"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoSlotPaydirt"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="SortOrder2" value="0002"/>
+    </block>
+    <block name="cgCasinoVideoDoubloons">
+      <property name="Extends" value="cgCasinoSlotMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoVideoDoubloons"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoVideoDoubloons"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="SortOrder2" value="0003"/>
+    </block>
+    <block name="cgCasinoVideoCosmic">
+      <property name="Extends" value="cgCasinoSlotMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoVideoCosmic"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoVideoCosmic"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="SortOrder2" value="0004"/>
+    </block>
+    <block name="cgCasinoVideoPoker">
+      <property name="Extends" value="cgCasinoSlotMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoVideoPoker"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoVideoPoker"/>
+      <property name="MultiBlockDim" value="1,2,1"/>
+      <property name="SortOrder2" value="0005"/>
+    </block>
+    <block name="cgCasinoSlotStool">
+      <property name="Extends" value="cgCasinoTableMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoSlotStool"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoSlotStool"/>
+      <property name="Material" value="Mmetal_weak"/>
+      <property name="SortOrder2" value="0006"/>
+    </block>
+    <block name="cgCasinoJackpotSign">
+      <property name="Extends" value="cgCasinoMachineMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoJackpotSign"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoJackpotSign"/>
+      <property name="MultiBlockDim" value="2,1,1"/>
+      <property name="SortOrder2" value="0007"/>
+    </block>
+    <block name="cgCasinoTableRoulette">
+      <property name="Extends" value="cgCasinoTableMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoTableRoulette"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoTableRoulette"/>
+      <property name="MultiBlockDim" value="2,1,1"/>
+      <property name="SortOrder2" value="0008"/>
+    </block>
+    <block name="cgCasinoTablePoker">
+      <property name="Extends" value="cgCasinoTableMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoTablePoker"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoTablePoker"/>
+      <property name="MultiBlockDim" value="2,1,1"/>
+      <property name="SortOrder2" value="0009"/>
+    </block>
+    <block name="cgCasinoTableBlackjack">
+      <property name="Extends" value="cgCasinoTableMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoTableBlackjack"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoTableBlackjack"/>
+      <property name="MultiBlockDim" value="2,1,1"/>
+      <property name="SortOrder2" value="0010"/>
+    </block>
+    <block name="cgCasinoTableCraps">
+      <property name="Extends" value="cgCasinoTableMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoTableCraps"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoTableCraps"/>
+      <property name="MultiBlockDim" value="3,1,1"/>
+      <property name="SortOrder2" value="0011"/>
+    </block>
+    <block name="cgCasinoMoneyWheel">
+      <property name="Extends" value="cgCasinoTableMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="cgCasinoMoneyWheel"/>
+      <property name="Model" value="#@modfolder:Resources/CgCasino.unity3d?casinoMoneyWheel"/>
+      <property name="MultiBlockDim" value="2,3,1"/>
+      <property name="SortOrder2" value="0012"/>
+    </block>
   </append>
 </configs>

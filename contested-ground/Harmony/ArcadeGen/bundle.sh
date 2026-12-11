@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Pack the baked machines into the mod's asset bundle (Resources/CgArcade.unity3d).
-#   bundle.sh <work_dir>
-# <work_dir> is the folder build_all.sh baked into (not under /tmp when Unity runs in the Flatpak).
+# Pack baked machines into one of the mod's asset bundles (Resources/<bundle>.unity3d).
+#   bundle.sh <work_dir> [bundle]
+# bundle is CgArcade (the default) or CgCasino; it gets exactly the models Config/blocks.xml asks
+# that bundle for. <work_dir> is the folder build_all.sh baked into (not under /tmp when Unity runs
+# in the Flatpak).
 # The Unity project in unity/ is copied to <work_dir>/unity so its Library cache stays out of the
 # mod folder.
 #
@@ -11,7 +13,12 @@
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 work="$(realpath "$1")"
-out="$(realpath "$here/../..")/Resources/CgArcade.unity3d"
+bundle="${2:-CgArcade}"
+if [[ ! "$bundle" =~ ^[A-Za-z0-9]+$ ]]; then
+  echo "FAILED: bad bundle name: $bundle"
+  exit 1
+fi
+out="$(realpath "$here/../..")/Resources/$bundle.unity3d"
 project="$work/unity"
 
 editor="$HOME/Unity/Hub/Editor/2022.3.62f2/Editor/Unity"
@@ -31,9 +38,9 @@ else
 fi
 
 # A bundle without one of the models blocks.xml asks for would ship blocks with no model.
-models="$(grep -o 'CgArcade\.unity3d?[A-Za-z0-9_]*' "$here/../../Config/blocks.xml" | cut -d'?' -f2 | sort -u)"
+models="$(grep -o "$bundle\\.unity3d?[^\"]*" "$here/../../Config/blocks.xml" | cut -d'?' -f2 | sort -u || true)"
 if [[ -z "$models" ]]; then
-  echo "FAILED: found no arcade models in Config/blocks.xml"
+  echo "FAILED: found no $bundle models in Config/blocks.xml"
   exit 1
 fi
 missing=()
@@ -56,10 +63,11 @@ for part in Assets/Editor Assets/Game Assets/Shaders ProjectSettings/ProjectVers
   rsync -a --delete --exclude '*.meta' "$here/unity/$part" "$(dirname "$project/$part")/"
 done
 
-log="$work/unity-build.log"
+log="$work/unity-build-$bundle.log"
 rm -f "$log"
 "${unity[@]}" -batchmode -nographics -quit -projectPath "$project" -buildTarget Win64 \
-  -executeMethod ArcadeBundle.Build -cgSource "$work" -cgOut "$out" -logFile "$log" &
+  -executeMethod ArcadeBundle.Build -cgSource "$work" -cgOut "$out" -cgBundle "$(echo "$bundle" | tr 'A-Z' 'a-z').unity3d" \
+  -cgModels "$(echo "$models" | paste -sd,)" -logFile "$log" &
 pid=$!
 # Stopping this script stops the editor too, so it cannot finish later and replace the bundle.
 trap 'kill "$pid" 2>/dev/null || true' INT TERM EXIT

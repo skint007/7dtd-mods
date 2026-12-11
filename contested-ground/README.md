@@ -482,6 +482,36 @@ whoever places it.
 The models are prefabs in the asset bundle `Resources/CgArcade.unity3d`, so both
 the server and every player need the mod.
 
+## Casino games
+
+Thirteen casino pieces for building POIs, in the creative menu under Decor
+(search "casino"). None of them are placed in the world yet. They are long
+dead like the arcade machines: a wrench gets electrical parts, scrap iron and
+polymers out of the machines, and wood and cloth out of the tables. A slot
+machine sometimes still holds a few Duke's Casino Tokens.
+
+| Block | Piece | Size (w x h x d) |
+| --- | --- | --- |
+| `cgCasinoSlotTumbleweed` | Lucky Tumbleweed, a western reel slot with a pull handle | 1 x 2 x 1 |
+| `cgCasinoSlotAtomic` | Atomic Sevens, a 50s reel slot with a pull handle | 1 x 2 x 1 |
+| `cgCasinoSlotPaydirt` | Paydirt, a gold-rush reel slot with a pull handle | 1 x 2 x 1 |
+| `cgCasinoVideoDoubloons` | Deep Sea Doubloons, an upright video slot | 1 x 2 x 1 |
+| `cgCasinoVideoCosmic` | Cosmic Cash, an upright video slot | 1 x 2 x 1 |
+| `cgCasinoVideoPoker` | Aces High, a slant-top video poker machine | 1 x 2 x 1 |
+| `cgCasinoSlotStool` | A swivel stool for the slots | 1 x 1 x 1 |
+| `cgCasinoJackpotSign` | Progressive jackpot sign; set it on top of two slots | 2 x 1 x 1 |
+| `cgCasinoTableRoulette` | Roulette table (double zero) with its wheel | 2 x 1 x 1 |
+| `cgCasinoTablePoker` | Oval poker table, a hand left on the felt | 2 x 1 x 1 |
+| `cgCasinoTableBlackjack` | Blackjack table with a card shoe and chip rack | 2 x 1 x 1 |
+| `cgCasinoTableCraps` | Craps table with dice and a stick | 3 x 1 x 1 |
+| `cgCasinoMoneyWheel` | Big-six money wheel on its counter | 2 x 3 x 1 |
+
+The games, artwork and the Lucky Buzzard Casino on the felt are made up for the
+mod. A piece's front faces whoever places it; at the tables that is the players'
+side, with the dealer's side away from you.
+
+The models are prefabs in a second asset bundle, `Resources/CgCasino.unity3d`.
+
 ## Headshots and body shots
 
 When a player hits a living target:
