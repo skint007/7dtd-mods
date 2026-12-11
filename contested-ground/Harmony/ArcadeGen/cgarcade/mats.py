@@ -203,7 +203,7 @@ def make(key, spec, machine, wear=1.0, art_dir=None):
     """Build the material for one slot. Returns the bpy material."""
     p = dict(color=(0.5, 0.5, 0.5), rough=0.5, metal=0.0, under=None, chips=0.0, scratch=0.0, scratch_color=None,
              dust=0.5, grime=0.5, rust=0.0, fade=0.0, streaks=0.6, bump="none", bevel=0.003, base="color",
-             edge_width=0.03, wear=1.0)
+             edge_width=0.03, wear=1.0, wrap=False)
     p.update(PRESETS[spec.get("kind", "laminate")])
     p.update(spec)
     w = wear * p["wear"]
@@ -246,7 +246,8 @@ def make(key, spec, machine, wear=1.0, art_dir=None):
     metal = p["metal"]
     if "image" in p:
         uv = g.new("ShaderNodeUVMap", uv_map="art")
-        img = g.new("ShaderNodeTexImage", extension="EXTEND")
+        # wrap: the art tiles past its edges (a reel strip goes round); otherwise its edge rows extend
+        img = g.new("ShaderNodeTexImage", extension="REPEAT" if p["wrap"] else "EXTEND")
         img.image = _image(p["image"], art_dir)
         g.put(img.inputs["Vector"], uv.outputs[0])
         color = img.outputs["Color"]

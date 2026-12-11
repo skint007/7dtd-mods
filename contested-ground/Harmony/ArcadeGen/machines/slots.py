@@ -67,7 +67,7 @@ def materials(b, c):
     b.material("belly", kind="plexi", image=f"{art}_belly.png")
     if c["kind"] == "classic":
         b.material("glass", kind="plexi", image=f"{art}_glass.png")
-        b.material("reel", kind="print", image=f"{art}_reel.png", under=None, chips=0.0, rough=0.35, dust=0.3, grime=0.5, peel=0.0, fade=0.6)
+        b.material("reel", kind="print", image=f"{art}_reel.png", wrap=True, under=None, chips=0.0, rough=0.35, dust=0.3, grime=0.5, peel=0.0, fade=0.6)
         b.material("knob", kind="plastic", color=c["knob"], rough=0.2)
     else:
         b.material("screen", kind="screen", burn=f"{art}_screen.png")

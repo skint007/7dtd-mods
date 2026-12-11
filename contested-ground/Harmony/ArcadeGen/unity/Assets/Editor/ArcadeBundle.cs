@@ -148,7 +148,15 @@ public static class ArcadeBundle
     {
         string[] args = Environment.GetCommandLineArgs();
         int at = Array.IndexOf(args, key);
-        return at < 0 || at + 1 >= args.Length ? null : args[at + 1];
+        if (at < 0)
+        {
+            return null;
+        }
+        if (at + 1 >= args.Length || args[at + 1].StartsWith("-"))
+        {
+            throw new ArgumentException(key + " needs a value");
+        }
+        return args[at + 1];
     }
 
     private static string Arg(string key)

@@ -38,7 +38,7 @@ else
 fi
 
 # A bundle without one of the models blocks.xml asks for would ship blocks with no model.
-models="$(grep -o "$bundle\\.unity3d?[A-Za-z0-9_]*" "$here/../../Config/blocks.xml" | cut -d'?' -f2 | sort -u || true)"
+models="$(grep -o "$bundle\\.unity3d?[^\"]*" "$here/../../Config/blocks.xml" | cut -d'?' -f2 | sort -u || true)"
 if [[ -z "$models" ]]; then
   echo "FAILED: found no $bundle models in Config/blocks.xml"
   exit 1

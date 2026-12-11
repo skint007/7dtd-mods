@@ -112,8 +112,14 @@ def jackpot():
     b.material("bulb_dead", kind="plastic", color=(0.12, 0.1, 0.08), rough=0.2, dust=0.9)
 
     hx, y0, y1, z0, z1 = 0.96, -0.09, 0.11, 0.04, 0.74
-    for x in (-0.7, 0.7):
-        b.box((x - 0.08, y0 + 0.02, 0.0), (x + 0.08, y1 - 0.02, z0), "metal_black", skip="D", texel=0.5)
+    # The sign stands on the two slots below it, whose cabinets end 0.14-0.42 m under this block.
+    # A post over the middle of each cabinet comes down behind it (cabinet backs are at y <= 0.26)
+    # to 0.45 m below the block, with an arm forward to the sign's back.
+    py0, py1, pz0 = 0.27, 0.31, -0.45
+    for x in (-0.5, 0.5):
+        b.box((x - 0.02, py0, pz0), (x + 0.02, py1, z1 - 0.1), "metal_black", texel=0.5)
+        for az in (0.1, z1 - 0.2):
+            b.box((x - 0.015, y1, az), (x + 0.015, py0, az + 0.03), "metal_black", skip="FB", texel=0.5)
     b.box((-hx, y0, z0), (hx, y1, z1), "body", skip="F", texels={"B": 0.5, "T": 0.6, "D": 0.3})
     with b.surface((y0, z0), (y0, z1)) as h:
         b.quad((-hx, 0, 0), (hx, 0, 0), (hx, h, 0), (-hx, h, 0), "body", texel=0.6)
