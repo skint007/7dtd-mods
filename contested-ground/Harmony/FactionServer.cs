@@ -39,6 +39,7 @@ namespace ContestedGround
         {
             World world = GameManager.Instance.World;
             Territory = new Territory(GamePrefs.GetString(EnumGamePrefs.GameName).GetHashCode());
+            Factions.ResetSlots();
             PlayerStore.Start();
             // Saves from before the base POIs held trader compounds, which have no prefab.
             if (!TerritoryStore.Load(Territory) || Territory.Bases.Count == 0 || Territory.Bases.Any(b => BasePrefab.Find(b.Prefab) == null))
@@ -55,7 +56,7 @@ namespace ContestedGround
             nextWarTick = world.worldTime + WarInterval;
             CheckBroken(announce: false);
             Debug.Log($"[ContestedGround] {Territory.Bases.Count} faction bases: " +
-                string.Join(", ", Factions.All.Select(f => $"{f.Name} {Territory.Bases.Count(b => b.Owner == f)}")));
+                string.Join(", ", Factions.Active.Select(f => $"{f.Name} {Territory.Bases.Count(b => b.Owner == f)}")));
             Broadcast();
         }
 
@@ -85,7 +86,8 @@ namespace ContestedGround
                 Debug.LogWarning("[ContestedGround] This world has no faction base POIs, so there are no bases. Bases come from world generation: start a new generated world with the mod installed.");
             }
 
-            Territory.Assign(Factions.All);
+            // Player factions start with no base.
+            Territory.Assign(Factions.All.Where(f => !f.PlayerMade).ToList());
             dirty = !TerritoryStore.Save(Territory);
         }
 
@@ -160,7 +162,7 @@ namespace ContestedGround
                 if (Settings.WarPace > 0f)
                 {
                     Territory.RaidChance = BaseRaidChance * Settings.WarPace;
-                    Report(Territory.Tick(Factions.All));
+                    Report(Territory.Tick(Factions.Active.ToList()));
                     CheckBroken(announce: true);
                     dirty = true;
                     Broadcast();
@@ -247,7 +249,7 @@ namespace ContestedGround
         internal static List<BaseEvent> ForceWarTick()
         {
             Territory.RaidChance = BaseRaidChance * Mathf.Max(Settings.WarPace, 1f);
-            List<BaseEvent> events = Territory.Tick(Factions.All);
+            List<BaseEvent> events = Territory.Tick(Factions.Active.ToList());
             Report(events);
             Changed();
             return events;
@@ -295,6 +297,25 @@ namespace ContestedGround
             CheckBroken(announce: true);
         }
 
+        /// <summary>A player faction was founded. It holds no base, which is no news.</summary>
+        internal static void Founded(Faction faction)
+        {
+            // A world without bases has no broken factions at all.
+            if (IsBroken(faction))
+            {
+                broken.Add(faction);
+            }
+
+            Changed();
+        }
+
+        /// <summary>A player faction disbanded: its bases fell and its slot is free.</summary>
+        internal static void Disbanded(Faction faction)
+        {
+            broken.Remove(faction);
+            Changed();
+        }
+
         /// <summary>Whether a faction holds no base right now. See <see cref="Territory.IsBroken"/>.</summary>
         internal static bool IsBroken(Faction faction) => Territory != null && Territory.IsBroken(faction);
 
@@ -306,7 +327,7 @@ namespace ContestedGround
                 return;
             }
 
-            foreach (Faction faction in Factions.All)
+            foreach (Faction faction in Factions.Active)
             {
                 bool now = Territory.IsBroken(faction);
                 if (now ? !broken.Add(faction) : !broken.Remove(faction))
@@ -405,9 +426,11 @@ namespace ContestedGround
                 ClientTerritory.Set(views);
             }
 
+            // The player factions first, so the bases' owners have their names.
             ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
             if (!connections.IsSinglePlayer)
             {
+                connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgFactions>().Setup(), _onlyClientsAttachedToAnEntity: true);
                 connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgBases>().Setup(views), _onlyClientsAttachedToAnEntity: true);
             }
         }
@@ -417,6 +440,7 @@ namespace ContestedGround
         {
             if (Territory != null && client != null)
             {
+                client.SendPackage(NetPackageManager.GetPackage<NetPackageCgFactions>().Setup());
                 client.SendPackage(NetPackageManager.GetPackage<NetPackageCgBases>().Setup(Views()));
             }
         }

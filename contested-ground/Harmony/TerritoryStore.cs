@@ -40,6 +40,7 @@ namespace ContestedGround
                     PlayerStore.Read(players);
                 }
 
+                PlayerFactions.Read(doc.DocumentElement);
                 territory.Bases.Clear();
                 territory.NextId = doc.DocumentElement.HasAttribute("nextId") ? Int(doc.DocumentElement, "nextId") : 1;
                 foreach (XmlElement e in doc.DocumentElement.SelectNodes("Base"))
@@ -110,6 +111,7 @@ namespace ContestedGround
                     root.AppendChild(e);
                 }
 
+                PlayerFactions.Write(doc, root);
                 PlayerStore.Write(doc, root);
 
                 // Write next to the old file, then swap it in one step, so a crash at any point

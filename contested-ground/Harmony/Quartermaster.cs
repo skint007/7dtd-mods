@@ -56,6 +56,14 @@ namespace ContestedGround
                 return "Close the open window first.";
             }
 
+            // One whose base changed hands is on their way out (NpcSpawner), and the base's
+            // business is the new owner's.
+            BaseView? here = ClientTerritory.At(npc.position, 5f);
+            if (npc.Faction != null && here.HasValue && here.Value.Owner != npc.Faction)
+            {
+                return $"{npc.Faction.Name} no longer holds this base. {name} is packing up.";
+            }
+
             if (npc.Faction != null && Standing.RankWith(player, npc.Faction) == Rank.Hostile)
             {
                 return $"{npc.Faction.Name} won't talk to you.";
@@ -68,8 +76,8 @@ namespace ContestedGround
     /// <summary>
     /// The quartermaster's faction options in their dialog (Config/dialogs.xml), as
     /// type="ContestedGround.Cg, ContestedGround" with id = standing, join, leave, contract,
-    /// abandon or turnin. Runs on the client: standing opens the faction screen, the rest ask
-    /// the server.
+    /// abandon or turnin, plus found in the trader's dialog. Runs on the client: standing opens
+    /// the faction screen, found the founding window, and the rest ask the server.
     /// </summary>
     [Preserve]
     public class DialogActionCg : BaseDialogAction
@@ -98,6 +106,10 @@ namespace ContestedGround
                     break;
                 case "turnin":
                     TurnIn();
+                    break;
+                case "found":
+                    // From the trader's dialog, which closes on this option.
+                    FoundWindow.OpenSoon();
                     break;
             }
         }

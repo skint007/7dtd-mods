@@ -83,6 +83,21 @@ The plan for the whole mod and how it's built. README.md describes what players 
   kills, contracts), and only factions broken before a war tick regroup in it, so
   losing the last base is always announced first. Leaving it is free, and its
   contracts still pay.
+- **Player factions are spare slots.** The faction table has three player faction
+  slots (`player1` to `player3`) beside the four NPC factions, each shipped with its
+  NPC classes, quartermaster info, map marker, uniform (Biker, Ranger, Nomad) and
+  color. A slot is inactive until a player founds it at a trader (`PlayerFactions.cs`),
+  and inactive slots are left out of everything: lists, the war, and relations
+  (`IsRivalOf` and `IsAllyOf` need both sides active). The table never changes size,
+  so faction indexes stay good in cvars and packets. The server saves founded slots
+  (id and name) in `ContestedGround.xml` and sends them to clients before the bases.
+  A new faction starts broken, gets its first base by a member's claim and never by
+  a war tick regroup, and fights the Bandits. It disbands when no player record,
+  online or not, names it as their faction: its bases fall, its contracts end, and
+  standing, credit, and donation lots for it are forgotten so a later faction in the
+  slot inherits nothing. The dukes come out of the player's inventory on their own
+  game; a founding the server refuses keeps the payment as credit for the next try
+  (`cgFoundCredit`), since handing dukes back would let a modified client make them.
 - **Base damage is strength, not blocks.** Fights at a base change its strength.
   Anyone can damage its blocks, so walls can be breached, but nobody can build,
   upgrade, pick up, or claim land there. Its faction and their friends can repair
@@ -142,6 +157,7 @@ The plan for the whole mod and how it's built. README.md describes what players 
 | The Duke | duke | Enforcer | | Whiteriver, Free Traders, Bandits |
 | Free Traders | trader | Lumberjack | Whiteriver | Duke, Bandits |
 | Bandits | bandits | Raider | | everyone |
+| Player factions (3 slots) | none | Biker, Ranger, Nomad | | Bandits |
 | (neutral wanderers) | none | Preacher, Miner, Athletic (mixed) | | |
 
 Prisoners wear Primitive rags. Officers always wear the helmet; others half the time.
@@ -174,6 +190,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | NPC voices | NpcVoices.cs, Config/sounds.xml and Voices/ (both from Harmony/VoiceGen) | Server picks the line, clients play it |
 | Kills to standing and strength | KillRewards.cs | Server |
 | Claiming fallen bases | Claims.cs | Server |
+| Founding and disbanding player factions | PlayerFactions.cs, Factions.cs, Config/dialogs.xml, Config/XUi_* | Server; the founding window on the client |
 | Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
 | Supply chests and base repairs | SupplyChest.cs, BaseRepair.cs, Config/blocks.xml, Config/loot.xml | Server; the chest refuses outsiders on their own game too |
 | Standing for supply chest donations | Donations.cs, SupplyChest.cs, PlayerStore.cs | Server |

@@ -37,4 +37,15 @@
       <response id="done" text="dialog_trader_response_nevermind"/>
     </dialog>
   </append>
+
+  <!-- Founding a faction, at any trader. The dialog closes and the founding window opens
+       (Harmony/PlayerFactions.cs). -->
+  <insertBefore xpath="/dialogs/dialog[@id='trader']/statement[@id='start']/response_entry[@id='done']">
+    <response_entry id="cg_found"/>
+  </insertBefore>
+  <append xpath="/dialogs/dialog[@id='trader']">
+    <response id="cg_found" text="cgDialogFound">
+      <action type="ContestedGround.Cg, ContestedGround" id="found"/>
+    </response>
+  </append>
 </configs>

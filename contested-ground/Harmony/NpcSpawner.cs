@@ -88,6 +88,9 @@ namespace ContestedGround
         private static readonly Dictionary<(int, int), float> huntCooldowns = new Dictionary<(int, int), float>();
         // Broken faction fighter entity id -> when it was last in a fight.
         private static readonly Dictionary<int, float> lastEngaged = new Dictionary<int, float>();
+        // Entity ids of quartermasters whose base changed hands. They're in a patrol group now and
+        // go once out of any fight and where no player can see them.
+        private static readonly HashSet<int> leaving = new HashSet<int>();
         private static float nextUpdate;
         private static float nextPatrolCheck;
         private static float nextHuntCheck;
@@ -97,6 +100,7 @@ namespace ContestedGround
             groups.Clear();
             huntCooldowns.Clear();
             lastEngaged.Clear();
+            leaving.Clear();
         }
 
         /// <summary>Despawns every NPC the spawner placed, and forgets them.</summary>
@@ -159,6 +163,7 @@ namespace ContestedGround
             }
 
             DespawnFarAway();
+            SendOffLeaving(now);
             DisbandBroken(now);
             groups.RemoveAll(g => g.Members.Count == 0 && g.Kind != Kind.Guard);
         }
@@ -189,11 +194,16 @@ namespace ContestedGround
                 if (group != null && group.Faction != b.Owner)
                 {
                     // The base changed hands. The old guards stay to fight it out; new ones come for
-                    // the new owner. The old quartermaster leaves.
-                    foreach (int id in group.Members.Where(id => (world.GetEntity(id) as EntityCgNpc)?.Role == NpcRole.Quartermaster).ToList())
+                    // the new owner. The old quartermaster walks out of the base, freeing the desk
+                    // for the new one, and goes once out of the fight and out of sight
+                    // (SendOffLeaving), never in front of a player.
+                    foreach (EntityCgNpc keeper in group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n?.Role == NpcRole.Quartermaster))
                     {
-                        (world.GetEntity(id) as EntityAlive)?.ForceDespawn();
-                        group.Members.Remove(id);
+                        leaving.Add(keeper.entityId);
+                        if (Npcs.FindGround(b.Center, b.Radius + 15f, b.Radius + 30f, out Vector3 away))
+                        {
+                            keeper.SetPost(away, 3f, false);
+                        }
                     }
 
                     group.Kind = Kind.Patrol;
@@ -255,8 +265,9 @@ namespace ContestedGround
 
                 // A sentry starts on its tower and walks the round from there; its post marks the
                 // tower as taken. Dead sentries and quartermasters are only replaced once the
-                // fighting is over, and sentries not while a contract is being worked here.
-                if (!quartermaster && now - group.LastFight >= FightMemorySeconds && QuartermasterSpot(b, out Vector3 desk))
+                // fighting is over, and sentries not while a contract is being worked here. A new
+                // owner's quartermaster waits for the old one to leave the desk.
+                if (!quartermaster && now - group.LastFight >= FightMemorySeconds && QuartermasterSpot(b, out Vector3 desk) && !LeavingNear(desk))
                 {
                     EntityCgNpc keeper = Npcs.Spawn(b.Owner, NpcRole.Quartermaster, desk);
                     keeper?.SetPost(desk, 1f, false);
@@ -661,17 +672,48 @@ namespace ContestedGround
                 // Patrols (left-over raiders and hunters among them) that have been around a while
                 // go once nobody is close, so they don't pile up around a player who stays put.
                 // A broken faction's people near players are DisbandBroken's: they finish their fight.
+                // Leaving quartermasters are SendOffLeaving's.
                 bool stale = Time.time - group.Started > PatrolSeconds && !FactionServer.IsBroken(group.Faction);
                 float range = stale ? StalePatrolRange : DespawnRange;
                 foreach (int id in group.Members.ToList())
                 {
-                    if (world.GetEntity(id) is EntityAlive npc && !players.Any(p => (p.position - npc.position).sqrMagnitude < range * range))
+                    if (!leaving.Contains(id) && world.GetEntity(id) is EntityAlive npc && !players.Any(p => (p.position - npc.position).sqrMagnitude < range * range))
                     {
                         npc.ForceDespawn();
                         group.Members.Remove(id);
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Quartermasters of a base that changed hands go once they're out of any fight and no
+        /// player can see them, like a broken faction's stragglers.
+        /// </summary>
+        private static void SendOffLeaving(float now)
+        {
+            World world = GameManager.Instance.World;
+            foreach (int id in leaving.ToList())
+            {
+                if (!(world.GetEntity(id) is EntityAlive npc) || npc.IsDead())
+                {
+                    leaving.Remove(id);
+                }
+                else if (Withdraws(npc, now))
+                {
+                    npc.ForceDespawn();
+                    leaving.Remove(id);
+                    lastEngaged.Remove(id);
+                    groups.ForEach(g => g.Members.Remove(id));
+                }
+            }
+        }
+
+        // Whether an old quartermaster who hasn't left yet still stands at this desk.
+        private static bool LeavingNear(Vector3 desk)
+        {
+            World world = GameManager.Instance.World;
+            return leaving.Any(id => world.GetEntity(id) is EntityAlive npc && (npc.position - desk).sqrMagnitude < 9f);
         }
 
         /// <summary>

@@ -127,7 +127,7 @@ namespace ContestedGround
         {
             Faction member = Standing.MemberOf(player);
             System.Text.StringBuilder text = new System.Text.StringBuilder(member != null ? $"Member of {member.Name}." : "No faction.");
-            foreach (Faction faction in Factions.All)
+            foreach (Faction faction in Factions.Active)
             {
                 int standing = Standing.Get(player, faction);
                 text.Append($" {faction.Name}: {Factions.RankOf(standing)} ({standing}).");

@@ -17,6 +17,51 @@
         <property name="icon_clamped" value="false" />
       </compass_settings>
     </nav_object_class>
+    <nav_object_class name="cg_base_player1">
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="208,86,156,255" />
+      </map_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="1000" />
+        <property name="color" value="208,86,156,255" />
+        <property name="icon_clamped" value="false" />
+      </compass_settings>
+    </nav_object_class>
+    <nav_object_class name="cg_base_player2">
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="138,92,208,255" />
+      </map_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="1000" />
+        <property name="color" value="138,92,208,255" />
+        <property name="icon_clamped" value="false" />
+      </compass_settings>
+    </nav_object_class>
+    <nav_object_class name="cg_base_player3">
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="47,181,168,255" />
+      </map_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_defense" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="1000" />
+        <property name="color" value="47,181,168,255" />
+        <property name="icon_clamped" value="false" />
+      </compass_settings>
+    </nav_object_class>
     <nav_object_class name="cg_base_duke">
       <map_settings>
         <property name="sprite_name" value="ui_game_symbol_defense" />

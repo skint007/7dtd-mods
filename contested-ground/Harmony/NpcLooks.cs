@@ -41,11 +41,18 @@ namespace ContestedGround
             ["duke"] = new[] { "Enforcer" },
             ["traders"] = new[] { "Lumberjack" },
             ["bandits"] = new[] { "Raider" },
+            // Player faction slots (Factions.cs).
+            ["player1"] = new[] { "Biker" },
+            ["player2"] = new[] { "Ranger" },
+            ["player3"] = new[] { "Nomad" },
             [Npcs.NeutralId] = new[] { "Preacher", "Miner", "Athletic" },
         };
 
         private const string CaptiveSet = "Primitive";
         private static readonly string[] Pieces = { "Helmet", "Outfit", "Gloves", "Boots" };
+
+        /// <summary>A faction's uniform, like "Biker", for the founding window. Null for none.</summary>
+        internal static string Uniform(Faction faction) => faction != null && Sets.TryGetValue(faction.Id, out string[] sets) ? sets[0] : null;
 
         /// <summary>Item names of every armor piece an NPC can wear, for the self test.</summary>
         internal static IEnumerable<string> AllPieces()

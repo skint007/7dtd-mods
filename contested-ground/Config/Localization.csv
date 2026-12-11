@@ -11,6 +11,7 @@ cgDialogTurnIn,Dialogs,Dialog,,,,"I brought you mutant samples."
 cgDialogJoin,Dialogs,Dialog,,,,"I want to join you."
 cgDialogLeave,Dialogs,Dialog,,,,"I'm leaving my faction."
 cgDialogAbandon,Dialogs,Dialog,,,,"I'm dropping my contract."
+cgDialogFound,Dialogs,Dialog,,,,"I want to start a faction of my own."
 cgMutantSample,items,Item,,,,Mutant Sample
 cgMutantSampleDesc,items,Item,,,,"Tissue from a special zombie. Every faction wants these. Traders pay well, and handing them to a quartermaster earns standing."
 cgBuffSnatchedName,buffs,Buff,,,,Snatched
@@ -65,6 +66,10 @@ cg_library_01,POI,POIName,,x,,Public Library
 cgUiContracts,UI,XUI,,,,Contracts
 cgUiTake,UI,XUI,,,,Take
 cgUiNoOffers,UI,XUI,,,,"No work on offer right now. Ask again later."
+cgUiFound,UI,XUI,,,,Found a faction
+cgUiFoundName,UI,XUI,,,,Name
+cgUiPick,UI,XUI,,,,Pick
+cgUiFoundButton,UI,XUI,,,,Found it
 cgMapTradersOpen,UI,XUI,,x,,"Traders: [DECEA3]Open all day, closed blood moon nights[-]"
 cgSupplyChest,blocks,Block,,,,Supply Chest
 cgDeadDrop,blocks,Block,,,,Bandit Dead Drop

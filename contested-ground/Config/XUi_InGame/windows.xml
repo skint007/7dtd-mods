@@ -23,6 +23,12 @@
 
         <rect name="standings" pos="10,0" width="630">
           <label depth="3" pos="0,-8" width="630" height="30" font_size="28" upper_case="true" text="STANDING" text_key="cgUiStandings" color="[lightGrey]"/>
+          <!-- Paging (XUiC_CgFactionsWindow.TurnFactionPage), shown when player factions make more than four. -->
+          <rect pos="380,-8" width="250" height="30" visible="{factionpaging}">
+            <simplebutton name="btnPrevFactions" depth="5" pos="0,0" width="40" height="30" font_size="24" caption="&lt;"/>
+            <label depth="4" pos="44,-2" width="162" height="28" font_size="22" justify="center" text="{factionpage}" color="[lightGrey]"/>
+            <simplebutton name="btnNextFactions" depth="5" pos="210,0" width="40" height="30" font_size="24" caption="&gt;"/>
+          </rect>
         <rect pos="0,-44" width="630" height="118" visible="{f0visible}">
           <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
           <sprite depth="3" pos="0,0" width="8" height="118" sprite="menu_empty" color="{f0color}"/>
@@ -293,6 +299,50 @@
         </rect>
         <label depth="4" pos="20,-18" width="720" height="60" font_size="22" text_key="cgUiNoOffers" color="[lightGrey]" visible="{nooffers}"/>
         <simplebutton name="btnClose" depth="5" pos="610,-636" width="140" height="34" font_size="24" caption_key="xuiClose"/>
+      </rect>
+    </window>
+
+    <!-- Founding a faction (Harmony/PlayerFactions.cs, XUiC_CgFoundWindow), from the trader's
+         dialog: a name, one of the free player faction slots, and the price. -->
+    <window name="cgFoundWindow" width="760" height="540" pos="-380,270" anchor="Center" depth="20" cursor_area="true" controller="ContestedGround.CgFoundWindow, ContestedGround">
+      <rect name="header" height="43" depth="1">
+        <headerbg/>
+        <sprite depth="2" name="windowIcon" style="icon32px" pos="4,-5" sprite="ui_game_symbol_defense"/>
+        <label style="header.name" text="FOUND A FACTION" text_key="cgUiFound"/>
+      </rect>
+      <rect name="content" pos="0,-46" height="494" depth="1">
+        <sprite depth="8" name="backgroundMain" sprite="menu_empty3px" color="[black]" type="sliced" fillcenter="false"/>
+        <sprite depth="1" color="[darkGrey]" type="sliced"/>
+        <label depth="4" pos="10,-8" width="740" height="84" font_size="20" text="{intro}" color="[lightGrey]" overflow="shrinkcontent"/>
+        <label depth="4" pos="10,-104" width="100" height="30" font_size="24" text="Name" text_key="cgUiFoundName"/>
+        <rect depth="4" pos="110,-100" width="420" height="38">
+          <sprite depth="1" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <textfield name="txtName" depth="5" pos="4,-4" width="412" height="30" font_size="24" character_limit="24" focus_on_open="true" close_group_on_tab="true"/>
+        </rect>
+        <rect pos="10,-150" width="740" height="58" visible="{s0visible}">
+          <sprite depth="2" sprite="menu_empty" color="{s0back}" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="58" sprite="menu_empty" color="{s0color}"/>
+          <label depth="4" pos="18,-4" width="560" height="26" font_size="24" text="{s0name}"/>
+          <label depth="4" pos="18,-32" width="560" height="22" font_size="20" text="{s0state}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <simplebutton name="btnSlot0" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiPick"/>
+        </rect>
+        <rect pos="10,-216" width="740" height="58" visible="{s1visible}">
+          <sprite depth="2" sprite="menu_empty" color="{s1back}" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="58" sprite="menu_empty" color="{s1color}"/>
+          <label depth="4" pos="18,-4" width="560" height="26" font_size="24" text="{s1name}"/>
+          <label depth="4" pos="18,-32" width="560" height="22" font_size="20" text="{s1state}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <simplebutton name="btnSlot1" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiPick"/>
+        </rect>
+        <rect pos="10,-282" width="740" height="58" visible="{s2visible}">
+          <sprite depth="2" sprite="menu_empty" color="{s2back}" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="58" sprite="menu_empty" color="{s2color}"/>
+          <label depth="4" pos="18,-4" width="560" height="26" font_size="24" text="{s2name}"/>
+          <label depth="4" pos="18,-32" width="560" height="22" font_size="20" text="{s2state}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <simplebutton name="btnSlot2" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiPick"/>
+        </rect>
+        <label depth="4" pos="10,-352" width="740" height="60" font_size="22" text="{problem}" color="224,144,64,255" overflow="shrinkcontent"/>
+        <simplebutton name="btnFound" depth="5" pos="420,-448" width="180" height="34" font_size="24" caption_key="cgUiFoundButton"/>
+        <simplebutton name="btnClose" depth="5" pos="610,-448" width="140" height="34" font_size="24" caption_key="xuiClose"/>
       </rect>
     </window>
 

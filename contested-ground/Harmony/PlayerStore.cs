@@ -30,6 +30,8 @@ namespace ContestedGround
         internal readonly List<Donation> Taken = new List<Donation>();
         // Faction id -> what their used donations earned and how much of it was paid today.
         internal readonly Dictionary<string, DonationCredit> Credit = new Dictionary<string, DonationCredit>();
+        // Dukes paid toward founding a faction that the server refused, kept for the next try.
+        internal int FoundCredit;
 
         internal int StandingWith(Faction faction) => Standing.TryGetValue(faction.Id, out int value) ? value : faction.StartingStanding;
     }
@@ -215,6 +217,7 @@ namespace ContestedGround
             Set(player, Contracts.TypeCVar, (int)record.Contract);
             Set(player, Contracts.BaseCVar, record.ContractBase);
             Set(player, Contracts.GiverCVar, record.ContractGiver?.Index ?? 0);
+            Set(player, PlayerFactions.CreditCVar, record.FoundCredit);
             Vector3i target = record.ContractTarget ?? default;
             Set(player, Contracts.TargetXCVar, target.x);
             Set(player, Contracts.TargetYCVar, record.ContractTarget.HasValue ? target.y + 1 : 0);
@@ -232,7 +235,7 @@ namespace ContestedGround
             bool Is(string name) => string.Equals(cvar, name, StringComparison.OrdinalIgnoreCase);
             return cvar != null && (cvar.StartsWith("cgStanding_", StringComparison.OrdinalIgnoreCase) || Is(Factions.MemberCVar)
                 || Is(Contracts.TypeCVar) || Is(Contracts.BaseCVar) || Is(Contracts.GiverCVar) || Is(NpcSpawner.HuntedCVar)
-                || Is(Contracts.TargetXCVar) || Is(Contracts.TargetYCVar) || Is(Contracts.TargetZCVar));
+                || Is(Contracts.TargetXCVar) || Is(Contracts.TargetYCVar) || Is(Contracts.TargetZCVar) || Is(PlayerFactions.CreditCVar));
         }
 
         /// <summary>Reads the saved players section, replacing what <see cref="Start"/> set up.</summary>
@@ -255,6 +258,7 @@ namespace ContestedGround
                 record.Contract = e.HasAttribute("contract") ? (ContractType)Int(e, "contract") : ContractType.None;
                 record.ContractBase = e.HasAttribute("contractBase") ? Int(e, "contractBase") : 0;
                 record.ContractGiver = Factions.Find(e.GetAttribute("contractGiver"));
+                record.FoundCredit = e.HasAttribute("foundCredit") ? Int(e, "foundCredit") : 0;
                 foreach (XmlElement d in e.SelectNodes("Donation"))
                 {
                     record.Donations.Add(new Donation { Chest = Vector3i.Parse(d.GetAttribute("chest")), Faction = d.GetAttribute("faction"),
@@ -317,6 +321,11 @@ namespace ContestedGround
                         e.SetAttribute("contract", ((int)record.Contract).ToString(CultureInfo.InvariantCulture));
                         e.SetAttribute("contractBase", record.ContractBase.ToString(CultureInfo.InvariantCulture));
                         e.SetAttribute("contractGiver", record.ContractGiver?.Id ?? "");
+                    }
+
+                    if (record.FoundCredit > 0)
+                    {
+                        e.SetAttribute("foundCredit", record.FoundCredit.ToString(CultureInfo.InvariantCulture));
                     }
 
                     foreach (Donation donation in record.Donations)

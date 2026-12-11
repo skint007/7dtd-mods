@@ -339,6 +339,30 @@ namespace ContestedGround
             return "Contract abandoned.";
         }
 
+        /// <summary>
+        /// Ends every contract a faction gave, online players' and offline ones', at no cost: for
+        /// a player faction that disbanded. Server only.
+        /// </summary>
+        internal static void DropGiver(Faction giver)
+        {
+            foreach (EntityPlayer player in GameManager.Instance.World.Players.list.ToList())
+            {
+                if (TypeOf(player) != ContractType.None && GiverOf(player) == giver)
+                {
+                    End(player);
+                    Standing.Notify(player, $"{giver.Name} disbanded, so your contract with them is over.");
+                }
+            }
+
+            foreach (PlayerRecord record in PlayerStore.All.Where(r => r.ContractGiver == giver))
+            {
+                record.Contract = ContractType.None;
+                record.ContractBase = 0;
+                record.ContractGiver = null;
+                record.ContractTarget = null;
+            }
+        }
+
         private static void End(EntityPlayer player)
         {
             SetContract(player, ContractType.None, 0, null);
