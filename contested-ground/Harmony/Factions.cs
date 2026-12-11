@@ -160,8 +160,10 @@ namespace ContestedGround
                 return exact;
             }
 
+            // A whole name beats another faction's prefix: "Band" may be a player faction.
             string lower = idOrName.ToLowerInvariant();
-            return Active.FirstOrDefault(f => f.Id.StartsWith(lower) || f.Name.ToLowerInvariant().StartsWith(lower));
+            return Active.FirstOrDefault(f => f.Name.ToLowerInvariant() == lower)
+                ?? Active.FirstOrDefault(f => f.Id.StartsWith(lower) || f.Name.ToLowerInvariant().StartsWith(lower));
         }
 
         /// <summary>Faction by 1-based index, as stored in <see cref="MemberCVar"/>. Null for 0.</summary>

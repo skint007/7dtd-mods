@@ -31,7 +31,6 @@ namespace ContestedGround
         internal const int FounderStanding = 60;
         internal const int MaxNameLength = 24;
         internal const string DukesItem = "casinoCoin";
-        private const int MaxCredit = Cost * 4;
 
         /// <summary>Player cvar: dukes paid toward a founding the server refused. Server-owned.</summary>
         internal const string CreditCVar = "cgFoundCredit";
@@ -106,9 +105,9 @@ namespace ContestedGround
             }
 
             PlayerRecord record = PlayerStore.Of(player);
-            // Not capped at the cost: a second payment sent before the first reply arrived must
-            // not be lost. Leftover credit stays for later; a ceiling keeps it a sane number.
-            int credit = Mathf.Min(MaxCredit, record.FoundCredit + Mathf.Clamp(paid, 0, Cost));
+            // Not capped at the cost: payments sent before the reply to an earlier one arrived
+            // must not be lost. Leftover credit stays for later.
+            int credit = (int)Math.Min(int.MaxValue, (long)record.FoundCredit + Mathf.Clamp(paid, 0, Cost));
             string why = Problem(player, slot, name);
             if (why == null && GameManager.Instance.World.GetTraderAreaAt(World.worldToBlockPos(player.position)) == null)
             {

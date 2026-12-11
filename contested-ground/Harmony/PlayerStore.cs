@@ -182,10 +182,15 @@ namespace ContestedGround
                 }
             }
 
-            record.Member = Factions.ByIndex(Mathf.RoundToInt(Read(Factions.MemberCVar)));
-            record.Contract = (ContractType)Mathf.RoundToInt(Read(Contracts.TypeCVar));
-            record.ContractBase = Mathf.RoundToInt(Read(Contracts.BaseCVar));
-            record.ContractGiver = Factions.ByIndex(Mathf.RoundToInt(Read(Contracts.GiverCVar)));
+            // Not a player faction the server hasn't founded: cvars outlive a lost save.
+            Faction member = Factions.ByIndex(Mathf.RoundToInt(Read(Factions.MemberCVar)));
+            record.Member = member != null && member.Active ? member : null;
+            // Likewise a contract from one.
+            Faction giver = Factions.ByIndex(Mathf.RoundToInt(Read(Contracts.GiverCVar)));
+            bool contract = giver == null || giver.Active;
+            record.Contract = contract ? (ContractType)Mathf.RoundToInt(Read(Contracts.TypeCVar)) : ContractType.None;
+            record.ContractBase = contract ? Mathf.RoundToInt(Read(Contracts.BaseCVar)) : 0;
+            record.ContractGiver = contract ? giver : null;
             record.Pending = false;
             Dirty = true;
         }
@@ -254,7 +259,8 @@ namespace ContestedGround
                     }
                 }
 
-                record.Member = Factions.ById(e.GetAttribute("member"));
+                Faction member = Factions.ById(e.GetAttribute("member"));
+                record.Member = member != null && member.Active ? member : null;
                 record.Contract = e.HasAttribute("contract") ? (ContractType)Int(e, "contract") : ContractType.None;
                 record.ContractBase = e.HasAttribute("contractBase") ? Int(e, "contractBase") : 0;
                 record.ContractGiver = Factions.ById(e.GetAttribute("contractGiver"));

@@ -61,7 +61,8 @@ namespace ContestedGround
             BaseView? here = FactionInfo.Nearest(npc.position);
             if (npc.Faction != null && here.HasValue && here.Value.Owner != npc.Faction)
             {
-                return $"{npc.Faction.Name} no longer holds this base. {name} is packing up.";
+                // A disbanded player faction's slot name isn't theirs.
+                return npc.Faction.Active ? $"{npc.Faction.Name} no longer holds this base. {name} is packing up." : $"{name}'s faction has disbanded. They're packing up.";
             }
 
             if (npc.Faction != null && Standing.RankWith(player, npc.Faction) == Rank.Hostile)

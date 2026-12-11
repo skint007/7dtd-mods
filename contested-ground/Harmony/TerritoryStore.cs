@@ -33,6 +33,8 @@ namespace ContestedGround
             {
                 XmlDocument doc = new XmlDocument();
                 doc.Load(path);
+                // The founded player factions first: players' memberships only count for those.
+                PlayerFactions.Read(doc.DocumentElement);
                 // Saves from before the server kept player state have no players section, so
                 // everyone keeps the import PlayerStore.Start set up.
                 if (doc.DocumentElement["Players"] is XmlElement players)
@@ -40,7 +42,6 @@ namespace ContestedGround
                     PlayerStore.Read(players);
                 }
 
-                PlayerFactions.Read(doc.DocumentElement);
                 territory.Bases.Clear();
                 territory.NextId = doc.DocumentElement.HasAttribute("nextId") ? Int(doc.DocumentElement, "nextId") : 1;
                 foreach (XmlElement e in doc.DocumentElement.SelectNodes("Base"))
