@@ -139,7 +139,13 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Finds a faction by id (any slot, founded or not, as saves name them) or by a
+        /// A faction by its exact id, founded or not, as saves and NPC class names have it. Null
+        /// for anything else: player-chosen names must never match here.
+        /// </summary>
+        internal static Faction ById(string id) => id != null && byId.TryGetValue(id, out Faction faction) ? faction : null;
+
+        /// <summary>
+        /// Finds a faction for a person typing: by id (any slot, founded or not) or by a
         /// case-insensitive prefix of an active faction's id or name.
         /// </summary>
         internal static Faction Find(string idOrName)

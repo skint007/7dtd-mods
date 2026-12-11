@@ -254,10 +254,10 @@ namespace ContestedGround
                     }
                 }
 
-                record.Member = Factions.Find(e.GetAttribute("member"));
+                record.Member = Factions.ById(e.GetAttribute("member"));
                 record.Contract = e.HasAttribute("contract") ? (ContractType)Int(e, "contract") : ContractType.None;
                 record.ContractBase = e.HasAttribute("contractBase") ? Int(e, "contractBase") : 0;
-                record.ContractGiver = Factions.Find(e.GetAttribute("contractGiver"));
+                record.ContractGiver = Factions.ById(e.GetAttribute("contractGiver"));
                 record.FoundCredit = e.HasAttribute("foundCredit") ? Int(e, "foundCredit") : 0;
                 foreach (XmlElement d in e.SelectNodes("Donation"))
                 {

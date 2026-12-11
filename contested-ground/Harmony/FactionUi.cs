@@ -470,7 +470,7 @@ namespace ContestedGround
                 case "relations":
                     string Names(IEnumerable<string> ids)
                     {
-                        List<string> names = ids.Select(Factions.Find).Where(f => f != null && f.Active).Select(FactionInfo.Name).ToList();
+                        List<string> names = ids.Select(Factions.ById).Where(f => f != null && f.Active).Select(FactionInfo.Name).ToList();
                         return names.Count > 0 ? string.Join(", ", names) : "none";
                     }
 

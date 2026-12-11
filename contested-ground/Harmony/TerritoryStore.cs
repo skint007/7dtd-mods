@@ -50,7 +50,7 @@ namespace ContestedGround
                         Id = Int(e, "id"),
                         Position = new Vector3i(Int(e, "x"), Int(e, "y"), Int(e, "z")),
                         Size = new Vector3i(Int(e, "sx"), Int(e, "sy"), Int(e, "sz")),
-                        Owner = Factions.Find(e.GetAttribute("owner")),
+                        Owner = Factions.ById(e.GetAttribute("owner")),
                         Strength = float.Parse(e.GetAttribute("strength"), CultureInfo.InvariantCulture),
                         Prefab = e.GetAttribute("prefab"),
                         Rotation = e.HasAttribute("rotation") ? Int(e, "rotation") : 0,

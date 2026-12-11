@@ -205,7 +205,7 @@ namespace ContestedGround
                 }
                 case "found":
                 {
-                    Faction slot = Factions.Find(Arg(1));
+                    Faction slot = Factions.ById(Arg(1));
                     string name = PlayerFactions.Clean(string.Join(" ", args.Skip(2)));
                     EntityPlayer player = CommandUtil.Caller(sender);
                     string why = player == null ? "Run this as a player." : slot == null || !slot.PlayerMade ? "Usage: cg found <player1|player2|player3> <name>"
@@ -289,7 +289,7 @@ namespace ContestedGround
                         break;
                     }
 
-                    Faction f = FactionArg(1) ?? Factions.Active.FirstOrDefault(x => Standing.RankWith(player, x) == Rank.Hostile) ?? Factions.Find("bandits");
+                    Faction f = FactionArg(1) ?? Factions.Active.FirstOrDefault(x => Standing.RankWith(player, x) == Rank.Hostile) ?? Factions.ById("bandits");
                     FactionBase from = territory.Bases.Where(x => x.Owner == f).OrderBy(x => x.DistanceTo(player.position)).FirstOrDefault()
                         ?? territory.Nearest(player.position);
                     CommandUtil.Out(from == null ? "There are no bases." : NpcSpawner.StartHunt(player, f, from) ?? $"{f.Name} hunters are after {player.EntityName}.");

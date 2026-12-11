@@ -36,7 +36,7 @@ namespace ContestedGround
             }
 
             int end = className.IndexOf('_', Prefix.Length);
-            return Factions.Find(end > 0 ? className.Substring(Prefix.Length, end - Prefix.Length) : null);
+            return Factions.ById(end > 0 ? className.Substring(Prefix.Length, end - Prefix.Length) : null);
         }
 
         /// <summary>Role from a class name like cgNpc_whiteriver_ranged. Melee if it doesn't say.</summary>
