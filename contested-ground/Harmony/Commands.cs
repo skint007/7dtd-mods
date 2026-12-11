@@ -91,6 +91,8 @@ namespace ContestedGround
             "cg strength <base> <0-100>         - set a base's strength\n" +
             "cg standing <faction> <value> [player] - set standing\n" +
             "cg member <faction|none> [player]  - set membership\n" +
+            "cg found <player1|player2|player3> <name> - found a player faction for yourself, free and anywhere (testing)\n" +
+            "cg disband <id or whole name>      - disband a player faction: its bases fall and its slot is free\n" +
             "cg npc <faction|neutral> <melee|ranged|officer|captive> [base] - spawn an NPC near you, or guarding a base\n" +
             "cg npcs                            - list NPCs with health, target and AI tasks\n" +
             "cg say <npc id> <pool>             - make an NPC say a line: idle, war_<faction>, friend, search, found, fight, fight_reload, fight_got, special_<kind>\n" +
@@ -116,7 +118,8 @@ namespace ContestedGround
             Territory territory = FactionServer.Territory;
             string sub = args.Count > 0 ? args[0].ToLowerInvariant() : "status";
             FactionBase Base(int i) => args.Count > i && int.TryParse(args[i], out int id) ? territory.Find(id) : null;
-            Faction FactionArg(int i) => args.Count > i ? Factions.Find(args[i]) : null;
+            // Free player faction slots aren't factions yet.
+            Faction FactionArg(int i) => args.Count > i && Factions.Find(args[i]) is Faction f && f.Active ? f : null;
             string Arg(int i) => args.Count > i ? args[i] : null;
 
             switch (sub)
@@ -200,6 +203,39 @@ namespace ContestedGround
                     CommandUtil.Out(Requests.StandingReport(player));
                     break;
                 }
+                case "found":
+                {
+                    Faction slot = Factions.ById(Arg(1));
+                    string name = PlayerFactions.Clean(string.Join(" ", args.Skip(2)));
+                    EntityPlayer player = CommandUtil.Caller(sender);
+                    string why = player == null ? "Run this as a player." : slot == null || !slot.PlayerMade ? "Usage: cg found <player1|player2|player3> <name>"
+                        : slot.Active ? $"{slot.Name} has that slot." : Standing.MemberOf(player) != null ? $"Leave {Standing.MemberOf(player).Name} first."
+                        : PlayerFactions.StillOut(slot) ? "That slot's last faction still has NPCs out." : PlayerFactions.NameProblem(name);
+                    if (why != null)
+                    {
+                        CommandUtil.Out(why);
+                        break;
+                    }
+
+                    PlayerFactions.Start(player, slot, name);
+                    CommandUtil.Out(Requests.StandingReport(player));
+                    break;
+                }
+                case "disband":
+                {
+                    // Can't be undone, so only an exact id or whole name, never a prefix.
+                    string which = string.Join(" ", args.Skip(1));
+                    Faction f = Factions.Active.FirstOrDefault(x => x.PlayerMade && (x.Id == which || string.Equals(x.Name, which, System.StringComparison.OrdinalIgnoreCase)));
+                    if (f == null)
+                    {
+                        CommandUtil.Out("Usage: cg disband <id or whole name of a player faction>");
+                        break;
+                    }
+
+                    PlayerFactions.Disband(f);
+                    CommandUtil.Out($"Disbanded. {f.SlotName} is free.");
+                    break;
+                }
                 case "npc":
                 {
                     EntityPlayer player = CommandUtil.Caller(sender);
@@ -255,7 +291,7 @@ namespace ContestedGround
                         break;
                     }
 
-                    Faction f = FactionArg(1) ?? Factions.All.FirstOrDefault(x => Standing.RankWith(player, x) == Rank.Hostile) ?? Factions.Find("bandits");
+                    Faction f = FactionArg(1) ?? Factions.Active.FirstOrDefault(x => Standing.RankWith(player, x) == Rank.Hostile) ?? Factions.ById("bandits");
                     FactionBase from = territory.Bases.Where(x => x.Owner == f).OrderBy(x => x.DistanceTo(player.position)).FirstOrDefault()
                         ?? territory.Nearest(player.position);
                     CommandUtil.Out(from == null ? "There are no bases." : NpcSpawner.StartHunt(player, f, from) ?? $"{f.Name} hunters are after {player.EntityName}.");
@@ -289,7 +325,7 @@ namespace ContestedGround
                     EntityPlayer caller = CommandUtil.Caller(sender);
                     FactionBase b = Base(1) ?? (caller != null ? territory.Bases.Where(x => x.Owner != null).OrderBy(x => x.DistanceTo(caller.position)).FirstOrDefault() : null);
                     Faction f = FactionArg(2) ?? Factions.All.Where(x => x.IsRivalOf(b?.Owner)).OrderBy(_ => Random.value).FirstOrDefault()
-                        ?? Factions.All.FirstOrDefault(x => x != b?.Owner);
+                        ?? Factions.Active.FirstOrDefault(x => x != b?.Owner);
                     if (b == null || f == null)
                     {
                         CommandUtil.Out("Usage: cg raid [base] [faction]");
@@ -391,9 +427,10 @@ namespace ContestedGround
             EntityPlayer caller = CommandUtil.Caller(sender);
             Territory territory = FactionServer.Territory;
             CommandUtil.Out($"{territory.Bases.Count} bases. Blood moon: {(BloodMoon.Active ? "yes" : "no")}. NPCs: {NpcSpawner.Summary()}.");
-            foreach (Faction f in Factions.All)
+            foreach (Faction f in Factions.Active)
             {
-                CommandUtil.Out($"  {f.Name}: {territory.Bases.Count(b => b.Owner == f)} bases");
+                string slot = f.PlayerMade ? $" (player faction, {f.Id}, {PlayerStore.All.Count(r => r.Member == f)} members)" : "";
+                CommandUtil.Out($"  {f.Name}{slot}: {territory.Bases.Count(b => b.Owner == f)} bases");
             }
 
             foreach (FactionBase b in territory.Bases)

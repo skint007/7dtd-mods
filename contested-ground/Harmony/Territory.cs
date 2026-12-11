@@ -236,8 +236,9 @@ namespace ContestedGround
         internal List<BaseEvent> Tick(IList<Faction> factions)
         {
             // Only factions already broken coming in regroup, so one that loses its last base
-            // this round is broken for a while, and told so, before it can come back.
-            List<Faction> broken = factions.Where(IsBroken).ToList();
+            // this round is broken for a while, and told so, before it can come back. Player
+            // factions only come back by a member's claim: they have nobody scattered to gather.
+            List<Faction> broken = factions.Where(f => IsBroken(f) && !f.PlayerMade).ToList();
             List<BaseEvent> events = new List<BaseEvent>();
             foreach (FactionBase b in Bases.Where(b => b.Owner != null && !b.Live))
             {

@@ -37,6 +37,13 @@ namespace ContestedGround
             FactionBase near = territory.At(killed.position, DefenseMargin);
 
             Faction npcFaction = Npcs.FactionOf(killed);
+            // A disbanded player faction's stragglers cost no standing and no base strength.
+            if (npcFaction != null && !npcFaction.Active)
+            {
+                Contracts.OnNpcKilled(killed, killer as EntityPlayer);
+                return;
+            }
+
             if (npcFaction != null)
             {
                 // A guard dying weakens its own faction's base, whoever killed it and wherever it

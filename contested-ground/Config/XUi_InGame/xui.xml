@@ -12,6 +12,12 @@
       <window name="cgContractsWindow"/>
     </window_group>
   </append>
+  <!-- Founding a faction, from the trader's dialog. -->
+  <append xpath="/xui">
+    <window_group name="cgFound">
+      <window name="cgFoundWindow"/>
+    </window_group>
+  </append>
   <!-- The HUD lines show with the rest of the HUD. -->
   <append xpath="/xui/window_group[@name='toolbelt']">
     <window name="cgHud"/>

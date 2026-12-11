@@ -82,13 +82,22 @@ namespace ContestedGround
             }
         }
 
-        /// <summary>Sets the player's faction, or none, without any standing change. Server only.</summary>
+        /// <summary>
+        /// Sets the player's faction, or none, without any standing change. A player faction left
+        /// with nobody in it disbands. Server only.
+        /// </summary>
         internal static void SetMember(EntityPlayer player, Faction faction)
         {
             if (PlayerStore.Active)
             {
-                PlayerStore.Of(player).Member = faction;
+                PlayerRecord record = PlayerStore.Of(player);
+                Faction before = record.Member;
+                record.Member = faction;
                 PlayerStore.Changed(player);
+                if (before != faction)
+                {
+                    PlayerFactions.DisbandIfEmpty(before);
+                }
             }
         }
 
@@ -134,7 +143,13 @@ namespace ContestedGround
                 return "You're not in a faction.";
             }
 
+            string name = current.Name;
             SetMember(player, null);
+            if (!current.Active)
+            {
+                return $"You were the last member of {name}, so it has disbanded.";
+            }
+
             // A faction with no bases left has nothing to hold it against anyone.
             if (FactionServer.IsBroken(current))
             {
@@ -151,8 +166,9 @@ namespace ContestedGround
             Faction current = MemberOf(player);
             if (current != null && RankWith(player, current) <= Rank.Unfriendly)
             {
+                string name = current.Name;
                 SetMember(player, null);
-                Notify(player, $"{current.Name} has thrown you out.");
+                Notify(player, $"{name} has thrown you out.");
             }
         }
 

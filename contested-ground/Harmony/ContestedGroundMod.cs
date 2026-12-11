@@ -13,7 +13,7 @@ namespace ContestedGround
     {
         public void InitMod(Mod mod)
         {
-            Debug.Log("[ContestedGround] Loading 0.11.0");
+            Debug.Log("[ContestedGround] Loading 0.12.0");
             new Harmony("com.skint007.contestedground").PatchAll(Assembly.GetExecutingAssembly());
             NpcVoices.Load(mod.Path);
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
@@ -46,6 +46,7 @@ namespace ContestedGround
                 BaseMarkers.UpdateContract();
                 FactionInfo.Update();
                 ContractPicker.Update();
+                FoundWindow.Update();
             }
         }
 
@@ -53,6 +54,8 @@ namespace ContestedGround
         {
             FactionServer.Stop();
             ClientTerritory.Clear();
+            // The next game's server says which player factions it has.
+            Factions.ResetSlots();
         }
 
         // Fires on the server for each client's player, and on clients too. Only the server

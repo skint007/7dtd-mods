@@ -437,4 +437,211 @@
       </effect_group>
     </entity_class>
   </append>
+
+  <!-- Player faction slots (Harmony/Factions.cs): the same NPCs as Whiteriver's, in no npc.xml
+       faction. Who they fight comes from the faction table, and their uniform from
+       Harmony/NpcLooks.cs. -->
+  <append xpath="/entity_classes">
+    <entity_class name="cgNpc_player1_melee" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="cgNpcClub"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="200"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player1_ranged" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="cgNpcPistol"/>
+      <property name="AttackTimeoutDay" value="0.6"/>
+      <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="180"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player1_officer" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="cgNpcRifle"/>
+      <property name="AttackTimeoutDay" value="0.8"/>
+      <property name="AttackTimeoutNight" value="0.8"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
+      <property name="ExperienceGain" value="1200"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="600"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player1_captive" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="AITask-1" value="Look"/>
+      <property name="AITask-2" value="Look"/>
+      <property name="AITask-3" value="Look"/>
+      <property name="AITask-4" value="Look"/>
+      <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
+      <property name="MoveSpeed" value="0"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="150"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player1_sentry" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="cgNpcRifle"/>
+      <property name="AttackTimeoutDay" value="1.2"/>
+      <property name="AttackTimeoutNight" value="1.2"/>
+      <property name="SightRange" value="65"/>
+      <property name="AITask-1" value="CgShoot, ContestedGround"/>
+      <property name="AITask-2" value="CgWatch, ContestedGround"/>
+      <property name="AITask-3" value="Look"/>
+      <property name="AITask-4" value="Look"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="180"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player1_quartermaster" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="NPCID" value="cgQuartermaster_player1"/>
+      <property name="NavObject" value="cg_quartermaster"/>
+      <property name="HandItem" value="cgNpcPistol"/>
+      <property name="AttackTimeoutDay" value="0.6"/>
+      <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="Look"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="250"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player2_melee" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="cgNpcClub"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="200"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player2_ranged" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="cgNpcPistol"/>
+      <property name="AttackTimeoutDay" value="0.6"/>
+      <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="180"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player2_officer" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="cgNpcRifle"/>
+      <property name="AttackTimeoutDay" value="0.8"/>
+      <property name="AttackTimeoutNight" value="0.8"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
+      <property name="ExperienceGain" value="1200"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="600"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player2_captive" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="AITask-1" value="Look"/>
+      <property name="AITask-2" value="Look"/>
+      <property name="AITask-3" value="Look"/>
+      <property name="AITask-4" value="Look"/>
+      <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
+      <property name="MoveSpeed" value="0"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="150"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player2_sentry" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="cgNpcRifle"/>
+      <property name="AttackTimeoutDay" value="1.2"/>
+      <property name="AttackTimeoutNight" value="1.2"/>
+      <property name="SightRange" value="65"/>
+      <property name="AITask-1" value="CgShoot, ContestedGround"/>
+      <property name="AITask-2" value="CgWatch, ContestedGround"/>
+      <property name="AITask-3" value="Look"/>
+      <property name="AITask-4" value="Look"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="180"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player2_quartermaster" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="NPCID" value="cgQuartermaster_player2"/>
+      <property name="NavObject" value="cg_quartermaster"/>
+      <property name="HandItem" value="cgNpcPistol"/>
+      <property name="AttackTimeoutDay" value="0.6"/>
+      <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="Look"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="250"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player3_melee" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="cgNpcClub"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="200"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player3_ranged" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="cgNpcPistol"/>
+      <property name="AttackTimeoutDay" value="0.6"/>
+      <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="180"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player3_officer" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="cgNpcRifle"/>
+      <property name="AttackTimeoutDay" value="0.8"/>
+      <property name="AttackTimeoutNight" value="0.8"/>
+      <property name="AITask-2" value="CgChase, ContestedGround"/>
+      <property name="ExperienceGain" value="1200"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="600"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player3_captive" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="AITask-1" value="Look"/>
+      <property name="AITask-2" value="Look"/>
+      <property name="AITask-3" value="Look"/>
+      <property name="AITask-4" value="Look"/>
+      <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
+      <property name="MoveSpeed" value="0"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="150"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player3_sentry" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="cgNpcRifle"/>
+      <property name="AttackTimeoutDay" value="1.2"/>
+      <property name="AttackTimeoutNight" value="1.2"/>
+      <property name="SightRange" value="65"/>
+      <property name="AITask-1" value="CgShoot, ContestedGround"/>
+      <property name="AITask-2" value="CgWatch, ContestedGround"/>
+      <property name="AITask-3" value="Look"/>
+      <property name="AITask-4" value="Look"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="180"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player3_quartermaster" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="NPCID" value="cgQuartermaster_player3"/>
+      <property name="NavObject" value="cg_quartermaster"/>
+      <property name="HandItem" value="cgNpcPistol"/>
+      <property name="AttackTimeoutDay" value="0.6"/>
+      <property name="AttackTimeoutNight" value="0.6"/>
+      <property name="AITask-2" value="Look"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="250"/>
+      </effect_group>
+    </entity_class>
+  </append>
 </configs>

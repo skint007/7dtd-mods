@@ -133,6 +133,13 @@ namespace ContestedGround
         public override void Update(float _dt)
         {
             base.Update(_dt);
+            // The player faction offering this work disbanded meanwhile.
+            if (ContractPicker.Offers.Exists(o => o.Giver != null && !o.Giver.Active))
+            {
+                xui.playerUI.windowManager.Close(ContractPicker.WindowGroup);
+                return;
+            }
+
             if (Time.time >= nextRefresh || shownVersion != ContractPicker.Version)
             {
                 nextRefresh = Time.time + 0.5f;

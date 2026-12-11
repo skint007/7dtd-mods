@@ -227,22 +227,30 @@ namespace ContestedGround
 
     /// <summary>
     /// The faction screen (Config/XUi_InGame/windows.xml, window cgFactionsWindow): standing
-    /// with each faction, the player's contract, and every base, nearest first, a page of
-    /// BaseRows at a time. Bindings are named by row: f0name is the first faction's name,
-    /// b3name the fourth base on the page shown.
+    /// with each faction in play, FactionRows at a time, the player's contract, and every base,
+    /// nearest first, a page of BaseRows at a time. Bindings are named by row: f0name is the
+    /// first faction's name on the page shown, b3name the fourth base.
     /// </summary>
     [Preserve]
     public class XUiC_CgFactionsWindow : XUiController
     {
         private const int BaseRows = 15;
-        private static readonly string[] OwnBindings = { "membership", "hascontract", "nocontract", "contracttitle", "contractjob", "contractreward", "here", "hunted", "banditpath", "basepaging", "basepage" };
+        private const int FactionRows = 4;
+        private static readonly string[] OwnBindings = { "membership", "hascontract", "nocontract", "contracttitle", "contractjob", "contractreward", "here", "hunted", "banditpath", "basepaging", "basepage", "factionpaging", "factionpage" };
         private float nextRefresh;
         private readonly List<BaseView> sortedBases = new List<BaseView>();
         private int basePage;
         private XUiC_SimpleButton prevPage;
         private XUiC_SimpleButton nextPage;
+        // The factions in play: player factions come and go.
+        private readonly List<Faction> factions = new List<Faction>();
+        private int factionPage;
+        private XUiC_SimpleButton prevFactions;
+        private XUiC_SimpleButton nextFactions;
 
         private int BasePages => Mathf.Max(1, (sortedBases.Count + BaseRows - 1) / BaseRows);
+
+        private int FactionPages => Mathf.Max(1, (factions.Count + FactionRows - 1) / FactionRows);
 
         public override void Init()
         {
@@ -267,18 +275,37 @@ namespace ContestedGround
             {
                 nextPage.OnPressed += (_sender, _button) => TurnPage(1);
             }
+
+            prevFactions = GetChildById("btnPrevFactions") as XUiC_SimpleButton;
+            if (prevFactions != null)
+            {
+                prevFactions.OnPressed += (_sender, _button) => TurnFactionPage(-1);
+            }
+
+            nextFactions = GetChildById("btnNextFactions") as XUiC_SimpleButton;
+            if (nextFactions != null)
+            {
+                nextFactions.OnPressed += (_sender, _button) => TurnFactionPage(1);
+            }
         }
 
         public override void OnOpen()
         {
             base.OnOpen();
             basePage = 0;
+            factionPage = 0;
             Refresh();
         }
 
         private void TurnPage(int by)
         {
             basePage += by;
+            Refresh();
+        }
+
+        private void TurnFactionPage(int by)
+        {
+            factionPage += by;
             Refresh();
         }
 
@@ -314,6 +341,19 @@ namespace ContestedGround
                 nextPage.Enabled = basePage < BasePages - 1;
             }
 
+            factions.Clear();
+            factions.AddRange(Factions.Active);
+            factionPage = Mathf.Clamp(factionPage, 0, FactionPages - 1);
+            if (prevFactions != null)
+            {
+                prevFactions.Enabled = factionPage > 0;
+            }
+
+            if (nextFactions != null)
+            {
+                nextFactions.Enabled = factionPage < FactionPages - 1;
+            }
+
             RefreshBindings();
         }
 
@@ -331,7 +371,7 @@ namespace ContestedGround
                     return base.GetBindingValueInternal(ref value, bindingName);
                 }
 
-                value = bindingName.EndsWith("visible") || bindingName == "hascontract" || bindingName == "nocontract" || bindingName == "basepaging" ? "false"
+                value = bindingName.EndsWith("visible") || bindingName == "hascontract" || bindingName == "nocontract" || bindingName.EndsWith("paging") ? "false"
                     : bindingName.EndsWith("color") ? "255,255,255,255"
                     : bindingName.EndsWith("fill") ? "0"
                     : "";
@@ -390,14 +430,21 @@ namespace ContestedGround
                 case "basepage":
                     value = $"Page {basePage + 1} of {BasePages}";
                     return true;
+                case "factionpaging":
+                    value = (FactionPages > 1).ToString();
+                    return true;
+                case "factionpage":
+                    value = $"Page {factionPage + 1} of {FactionPages}";
+                    return true;
                 default:
                     return base.GetBindingValueInternal(ref value, bindingName);
             }
         }
 
-        private static string FactionField(EntityPlayer player, int index, string field)
+        private string FactionField(EntityPlayer player, int index, string field)
         {
-            Faction faction = index < Factions.All.Count ? Factions.All[index] : null;
+            int at = factionPage * FactionRows + index;
+            Faction faction = index < FactionRows && at < factions.Count ? factions[at] : null;
             if (faction == null)
             {
                 return field == "visible" ? "false" : "";
@@ -421,9 +468,13 @@ namespace ContestedGround
                 case "fill":
                     return ((standing - Factions.MinStanding) / (float)(Factions.MaxStanding - Factions.MinStanding)).ToString(CultureInfo.InvariantCulture);
                 case "relations":
-                    string allies = faction.Allies.Count > 0 ? string.Join(", ", faction.Allies.Select(id => FactionInfo.Name(Factions.Find(id)))) : "none";
-                    string rivals = string.Join(", ", faction.Rivals.Select(id => FactionInfo.Name(Factions.Find(id))));
-                    return $"Allies: {allies}.  Rivals: {rivals}.";
+                    string Names(IEnumerable<string> ids)
+                    {
+                        List<string> names = ids.Select(Factions.ById).Where(f => f != null && f.Active).Select(FactionInfo.Name).ToList();
+                        return names.Count > 0 ? string.Join(", ", names) : "none";
+                    }
+
+                    return $"Allies: {Names(faction.Allies)}.  Rivals: {Names(faction.Rivals)}.";
                 case "info":
                     if (FactionInfo.Broken(faction))
                     {
@@ -431,6 +482,8 @@ namespace ContestedGround
                         // Dead drops and job notes don't need a base.
                         string broken = faction == BanditJobs.Bandits
                             ? "No bases left: no fighters until it takes one back. Its dead drops still have jobs."
+                            : faction.PlayerMade
+                            ? $"No base: no fighters or contracts until a member holds a fallen base for {Claims.ClaimSeconds:0} seconds."
                             : "No bases left: no fighters or contracts until it takes one back.";
                         return FactionInfo.Colored(broken, "E09040") + leave;
                     }

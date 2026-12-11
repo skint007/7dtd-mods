@@ -30,6 +30,8 @@ namespace ContestedGround
         internal readonly List<Donation> Taken = new List<Donation>();
         // Faction id -> what their used donations earned and how much of it was paid today.
         internal readonly Dictionary<string, DonationCredit> Credit = new Dictionary<string, DonationCredit>();
+        // Dukes paid toward founding a faction that the server refused, kept for the next try.
+        internal int FoundCredit;
 
         internal int StandingWith(Faction faction) => Standing.TryGetValue(faction.Id, out int value) ? value : faction.StartingStanding;
     }
@@ -172,7 +174,8 @@ namespace ContestedGround
         internal static void Import(PlayerRecord record, IDictionary<string, float> cvars)
         {
             float Read(string name) => cvars.TryGetValue(name, out float value) ? value : 0f;
-            foreach (Faction faction in Factions.All)
+            // Not player factions: saves from before them can't hold standing with one.
+            foreach (Faction faction in Factions.All.Where(f => !f.PlayerMade))
             {
                 if (cvars.ContainsKey(faction.StandingCVar))
                 {
@@ -180,10 +183,16 @@ namespace ContestedGround
                 }
             }
 
-            record.Member = Factions.ByIndex(Mathf.RoundToInt(Read(Factions.MemberCVar)));
-            record.Contract = (ContractType)Mathf.RoundToInt(Read(Contracts.TypeCVar));
-            record.ContractBase = Mathf.RoundToInt(Read(Contracts.BaseCVar));
-            record.ContractGiver = Factions.ByIndex(Mathf.RoundToInt(Read(Contracts.GiverCVar)));
+            // Never a player faction: saves from before them can't hold one, so only an edited cvar
+            // or one that outlived a lost save could, and joining one takes its quartermaster.
+            Faction member = Factions.ByIndex(Mathf.RoundToInt(Read(Factions.MemberCVar)));
+            record.Member = member != null && !member.PlayerMade ? member : null;
+            // Likewise a contract from one.
+            Faction giver = Factions.ByIndex(Mathf.RoundToInt(Read(Contracts.GiverCVar)));
+            bool contract = giver == null || !giver.PlayerMade;
+            record.Contract = contract ? (ContractType)Mathf.RoundToInt(Read(Contracts.TypeCVar)) : ContractType.None;
+            record.ContractBase = contract ? Mathf.RoundToInt(Read(Contracts.BaseCVar)) : 0;
+            record.ContractGiver = contract ? giver : null;
             record.Pending = false;
             Dirty = true;
         }
@@ -215,6 +224,7 @@ namespace ContestedGround
             Set(player, Contracts.TypeCVar, (int)record.Contract);
             Set(player, Contracts.BaseCVar, record.ContractBase);
             Set(player, Contracts.GiverCVar, record.ContractGiver?.Index ?? 0);
+            Set(player, PlayerFactions.CreditCVar, record.FoundCredit);
             Vector3i target = record.ContractTarget ?? default;
             Set(player, Contracts.TargetXCVar, target.x);
             Set(player, Contracts.TargetYCVar, record.ContractTarget.HasValue ? target.y + 1 : 0);
@@ -232,7 +242,7 @@ namespace ContestedGround
             bool Is(string name) => string.Equals(cvar, name, StringComparison.OrdinalIgnoreCase);
             return cvar != null && (cvar.StartsWith("cgStanding_", StringComparison.OrdinalIgnoreCase) || Is(Factions.MemberCVar)
                 || Is(Contracts.TypeCVar) || Is(Contracts.BaseCVar) || Is(Contracts.GiverCVar) || Is(NpcSpawner.HuntedCVar)
-                || Is(Contracts.TargetXCVar) || Is(Contracts.TargetYCVar) || Is(Contracts.TargetZCVar));
+                || Is(Contracts.TargetXCVar) || Is(Contracts.TargetYCVar) || Is(Contracts.TargetZCVar) || Is(PlayerFactions.CreditCVar));
         }
 
         /// <summary>Reads the saved players section, replacing what <see cref="Start"/> set up.</summary>
@@ -251,10 +261,21 @@ namespace ContestedGround
                     }
                 }
 
-                record.Member = Factions.Find(e.GetAttribute("member"));
+                Faction member = Factions.ById(e.GetAttribute("member"));
+                record.Member = member != null && member.Active ? member : null;
                 record.Contract = e.HasAttribute("contract") ? (ContractType)Int(e, "contract") : ContractType.None;
                 record.ContractBase = e.HasAttribute("contractBase") ? Int(e, "contractBase") : 0;
-                record.ContractGiver = Factions.Find(e.GetAttribute("contractGiver"));
+                // A contract from a player faction the save doesn't have founded is dropped.
+                Faction giver = Factions.ById(e.GetAttribute("contractGiver"));
+                if (giver != null && !giver.Active)
+                {
+                    record.Contract = ContractType.None;
+                    record.ContractBase = 0;
+                    giver = null;
+                }
+
+                record.ContractGiver = giver;
+                record.FoundCredit = e.HasAttribute("foundCredit") ? Int(e, "foundCredit") : 0;
                 foreach (XmlElement d in e.SelectNodes("Donation"))
                 {
                     record.Donations.Add(new Donation { Chest = Vector3i.Parse(d.GetAttribute("chest")), Faction = d.GetAttribute("faction"),
@@ -317,6 +338,11 @@ namespace ContestedGround
                         e.SetAttribute("contract", ((int)record.Contract).ToString(CultureInfo.InvariantCulture));
                         e.SetAttribute("contractBase", record.ContractBase.ToString(CultureInfo.InvariantCulture));
                         e.SetAttribute("contractGiver", record.ContractGiver?.Id ?? "");
+                    }
+
+                    if (record.FoundCredit > 0)
+                    {
+                        e.SetAttribute("foundCredit", record.FoundCredit.ToString(CultureInfo.InvariantCulture));
                     }
 
                     foreach (Donation donation in record.Donations)

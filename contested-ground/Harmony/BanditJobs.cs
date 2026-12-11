@@ -25,7 +25,7 @@ namespace ContestedGround
         private const int GeneratorReach = 6;
         private const float GeneratorMinDistance = 3f;
 
-        internal static Faction Bandits => Factions.Find("bandits");
+        internal static Faction Bandits => Factions.ById("bandits");
 
         // Player entity id -> the generator their sabotage job wants destroyed, while they're near it.
         private static readonly Dictionary<int, Vector3i> generators = new Dictionary<int, Vector3i>();

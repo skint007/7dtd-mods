@@ -42,6 +42,9 @@ The higher a base's tier, the more guards it has. World generation aims for 4 or
 aren't enough to go round, the factions left over start from the highest-tier
 bases that remain.
 
+Players can also found factions of their own (see
+[Founding a faction](#founding-a-faction)).
+
 The forts are edited versions of community POIs from Nexus Mods: Prison Quarry
 (Tuax), Marrakesh Abandoned School (Hitman), Starship Troopers Whiskey Outpost,
 Pillbox Turtle, and Classic Crack-a-Book HQ. They have no zombies, traps,
@@ -141,7 +144,40 @@ option closes the dialog and shows their answer. Talk to them to:
 - Drop your contract.
 
 A fallen base has no quartermaster until a faction claims it. If one is killed,
-another takes their place once the fighting stops.
+another takes their place once the fighting stops. When a base changes hands, its
+old quartermaster walks out and leaves once nobody can see them, and won't talk
+to you on the way out. The new owner's quartermaster takes the desk once the old
+one has left it.
+
+### Founding a faction
+
+Any trader has a new option in their dialog: "I want to start a faction of my
+own." It opens a window where you name your faction and pick one of three
+banners: Rose (Biker uniform), Violet (Ranger uniform), or Teal (Nomad uniform).
+A banner someone else's faction flies is taken until that faction disbands.
+
+- It costs 25,000 dukes and needs level 10, and you can't already be in a faction.
+  The dukes come out of your pack when you press **Found it**. If the server turns
+  you down anyway (another player took the banner or the name a moment before),
+  what you paid counts toward your next try, and the window says so.
+- Names are 3 to 24 letters, numbers, spaces, and `' - . &`, and can't match
+  another faction's.
+- You start as its only member, Honored (60) with it.
+- It has no base yet, so it's broken: no guards, patrols, or contracts. Hold a
+  fallen base for 30 seconds to claim it, the same as any faction. From then on
+  its bases get guards, sentries, and a quartermaster in your uniform, and it
+  fights the distant war like the others. Unlike the NPC factions, it never gets a
+  base back in the distant war on its own: only a member's claim brings it back.
+- Its rivals are the Bandits, like everyone's. It starts Neutral with the other
+  factions and has no allies.
+- Other players join at its quartermaster like any faction, at Friendly (25). So
+  until it holds a base, nobody else can join.
+- When its last member leaves, online or not, it disbands: everyone is told, its
+  bases fall and are open to claim, contracts it gave end at no cost, everyone's
+  standing with it is forgotten, and its banner is free again.
+
+The faction screen shows four factions a page; with player factions there's a
+second page.
 
 ### Contracts
 
@@ -273,7 +309,8 @@ saying what it means for them. While it's broken:
 
 It comes back when it holds a base again: a member holds a fallen base for 30
 seconds to claim it, or, now and then in the distant war (about 1 war round in 10),
-it retakes a fallen base nobody is near. Everyone is told when it's back.
+it retakes a fallen base nobody is near. Player factions only come back by a claim.
+Everyone is told when it's back.
 
 ### NPCs
 
@@ -492,7 +529,7 @@ faction contract abandon drop your contract
 ```
 
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
-`cg capture`, `cg strength`, `cg standing`, `cg member`, `cg npc`, `cg npcs`,
+`cg capture`, `cg strength`, `cg standing`, `cg member`, `cg found`, `cg disband`, `cg npc`, `cg npcs`,
 `cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg chest`,
 `cg deaddrops`, `cg rebuild`, `cg say`, and `cg selftest`.
 Run `help cg` for details. To see NPCs in action:
@@ -502,6 +539,8 @@ Run `help cg` for details. To see NPCs in action:
 - `cg hunt` sends a hunt squad after you.
 - `cg npc duke ranged` spawns a Duke gunner in front of you.
 - `cg npcs` lists every NPC with its health, target, and what its AI is doing.
+- `cg found player1 Rust Saints` founds a player faction for you, free and
+  anywhere; `cg disband <id or whole name>` ends one.
 - `cg deaddrops` lists every trader compound with its Bandit dead drop, and places
   any missing in the compounds that are loaded.
 - `cg chest <base>` shows the base's supply chest, what's in it that was

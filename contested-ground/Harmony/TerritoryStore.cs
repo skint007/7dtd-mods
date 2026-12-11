@@ -33,6 +33,8 @@ namespace ContestedGround
             {
                 XmlDocument doc = new XmlDocument();
                 doc.Load(path);
+                // The founded player factions first: players' memberships only count for those.
+                PlayerFactions.Read(doc.DocumentElement);
                 // Saves from before the server kept player state have no players section, so
                 // everyone keeps the import PlayerStore.Start set up.
                 if (doc.DocumentElement["Players"] is XmlElement players)
@@ -49,7 +51,7 @@ namespace ContestedGround
                         Id = Int(e, "id"),
                         Position = new Vector3i(Int(e, "x"), Int(e, "y"), Int(e, "z")),
                         Size = new Vector3i(Int(e, "sx"), Int(e, "sy"), Int(e, "sz")),
-                        Owner = Factions.Find(e.GetAttribute("owner")),
+                        Owner = Factions.ById(e.GetAttribute("owner")),
                         Strength = float.Parse(e.GetAttribute("strength"), CultureInfo.InvariantCulture),
                         Prefab = e.GetAttribute("prefab"),
                         Rotation = e.HasAttribute("rotation") ? Int(e, "rotation") : 0,
@@ -110,6 +112,7 @@ namespace ContestedGround
                     root.AppendChild(e);
                 }
 
+                PlayerFactions.Write(doc, root);
                 PlayerStore.Write(doc, root);
 
                 // Write next to the old file, then swap it in one step, so a crash at any point
