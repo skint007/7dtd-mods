@@ -252,6 +252,10 @@
     <!-- Drops: a child block keeps its master's drops, so each master lists its own in full. -->
     <block name="cgCasinoSlotMaster">
       <property name="Extends" value="cgCasinoMaster"/>
+      <!-- Extends never passes CreativeMode down -->
+      <property name="CreativeMode" value="None"/>
+      <!-- holds the jackpot sign on a free-standing bank of slots -->
+      <property name="StabilitySupport" value="true"/>
       <property name="DescriptionKey" value="cgCasinoSlotDesc"/>
       <property class="RepairItems">
         <property name="resourceScrapIron" value="15"/>
@@ -267,6 +271,7 @@
     </block>
     <block name="cgCasinoMachineMaster">
       <property name="Extends" value="cgCasinoMaster"/>
+      <property name="CreativeMode" value="None"/>
       <property name="DescriptionKey" value="cgCasinoMachineDesc"/>
       <property class="RepairItems">
         <property name="resourceScrapIron" value="15"/>
@@ -281,6 +286,7 @@
     </block>
     <block name="cgCasinoTableMaster">
       <property name="Extends" value="cgCasinoMaster"/>
+      <property name="CreativeMode" value="None"/>
       <property name="DescriptionKey" value="cgCasinoTableDesc"/>
       <property name="Material" value="Mwood_regular"/>
       <property class="RepairItems">
