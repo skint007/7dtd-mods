@@ -53,7 +53,9 @@ namespace ContestedGround
                 return "Use letters, numbers, spaces and ' - . & only.";
             }
 
-            if (Factions.Active.Any(f => string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase) || string.Equals(f.Id, name, StringComparison.OrdinalIgnoreCase)))
+            // Nor a faction id or a free banner's name, which commands would find first.
+            bool Same(string other) => string.Equals(other, name, StringComparison.OrdinalIgnoreCase);
+            if (Factions.All.Any(f => Same(f.Id) || (f.PlayerMade && Same(f.SlotName)) || (f.Active && Same(f.Name))))
             {
                 return "There's already a faction by that name.";
             }
@@ -110,6 +112,11 @@ namespace ContestedGround
                 why = "Found a faction at a trader.";
             }
 
+            if (why == null && StillOut(slot))
+            {
+                why = $"The last faction under the {slot.SlotName} is still pulling its people out. Try again in a minute.";
+            }
+
             if (why == null && credit < Cost)
             {
                 why = $"Founding a faction costs {Cost:N0} dukes.";
@@ -130,6 +137,12 @@ namespace ContestedGround
             Start(player, slot, Clean(name));
             return null;
         }
+
+        /// <summary>
+        /// Whether NPCs of a slot's last faction are still around: they withdraw unseen after it
+        /// disbands, and a new faction in the slot would inherit them. Server only.
+        /// </summary>
+        internal static bool StillOut(Faction slot) => GameManager.Instance.World.Entities.list.Any(e => e is EntityCgNpc npc && npc.Faction == slot && npc.IsAlive());
 
         /// <summary>Founds the faction with the player as its first member, without any checks. Server only.</summary>
         internal static void Start(EntityPlayer player, Faction slot, string name)
@@ -471,9 +484,11 @@ namespace ContestedGround
         private void Refresh()
         {
             nextRefresh = Time.time + 1f;
+            // Someone else took the picked banner: say so rather than switch to another.
             if (picked >= 0 && slots[picked].Active)
             {
-                picked = slots.FindIndex(s => !s.Active);
+                picked = -1;
+                problem = "Someone else took that banner. Pick another.";
             }
 
             for (int i = 0; i < pickButtons.Count; i++)

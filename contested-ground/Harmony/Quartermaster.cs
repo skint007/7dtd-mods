@@ -57,8 +57,8 @@ namespace ContestedGround
             }
 
             // One whose base changed hands is on their way out (NpcSpawner), and the base's
-            // business is the new owner's.
-            BaseView? here = ClientTerritory.At(npc.position, 5f);
+            // business is the new owner's. They walk out of it, so go by the nearest base.
+            BaseView? here = FactionInfo.Nearest(npc.position);
             if (npc.Faction != null && here.HasValue && here.Value.Owner != npc.Faction)
             {
                 return $"{npc.Faction.Name} no longer holds this base. {name} is packing up.";

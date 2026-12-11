@@ -226,6 +226,10 @@ server with `cg posts`, which prints what's under, at and above every point.
   anything a modified client set before the upgrade carries over once. If
   `ContestedGround.xml` can't be read, it's moved aside and everyone imports from
   their cvars again, which beats resetting everyone's standing.
+- **Founding a faction trusts the client** for the dukes it took out of the
+  player's inventory and for the player's level, which vanilla takes from the
+  client too. A modified client could found one for free or below level 10. It
+  can't make dukes out of it: a refused founding keeps the payment as credit.
 - **Arms vs chest.** The game tags arm hits as upper body with the chest, so body
   damage can't treat arms separately without more code.
 

@@ -209,7 +209,8 @@ namespace ContestedGround
                     string name = PlayerFactions.Clean(string.Join(" ", args.Skip(2)));
                     EntityPlayer player = CommandUtil.Caller(sender);
                     string why = player == null ? "Run this as a player." : slot == null || !slot.PlayerMade ? "Usage: cg found <player1|player2|player3> <name>"
-                        : slot.Active ? $"{slot.Name} has that slot." : Standing.MemberOf(player) != null ? $"Leave {Standing.MemberOf(player).Name} first." : PlayerFactions.NameProblem(name);
+                        : slot.Active ? $"{slot.Name} has that slot." : Standing.MemberOf(player) != null ? $"Leave {Standing.MemberOf(player).Name} first."
+                        : PlayerFactions.StillOut(slot) ? "That slot's last faction still has NPCs out." : PlayerFactions.NameProblem(name);
                     if (why != null)
                     {
                         CommandUtil.Out(why);

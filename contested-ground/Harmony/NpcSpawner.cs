@@ -88,9 +88,12 @@ namespace ContestedGround
         private static readonly Dictionary<(int, int), float> huntCooldowns = new Dictionary<(int, int), float>();
         // Broken faction fighter entity id -> when it was last in a fight.
         private static readonly Dictionary<int, float> lastEngaged = new Dictionary<int, float>();
-        // Entity ids of quartermasters whose base changed hands. They're in a patrol group now and
-        // go once out of any fight and where no player can see them.
-        private static readonly HashSet<int> leaving = new HashSet<int>();
+        // Quartermasters whose base changed hands, by entity id: the base and when. They're in a
+        // patrol group now, walk out of the base, and go once out of any fight and where no
+        // player can see them.
+        private static readonly Dictionary<int, (FactionBase from, float since)> leaving = new Dictionary<int, (FactionBase, float)>();
+        // The new owner's quartermaster waits this long at most for the old one to clear the desk.
+        private const float LeavingDeskSeconds = 60f;
         private static float nextUpdate;
         private static float nextPatrolCheck;
         private static float nextHuntCheck;
@@ -199,11 +202,8 @@ namespace ContestedGround
                     // (SendOffLeaving), never in front of a player.
                     foreach (EntityCgNpc keeper in group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n?.Role == NpcRole.Quartermaster))
                     {
-                        leaving.Add(keeper.entityId);
-                        if (Npcs.FindGround(b.Center, b.Radius + 15f, b.Radius + 30f, out Vector3 away))
-                        {
-                            keeper.SetPost(away, 3f, false);
-                        }
+                        leaving[keeper.entityId] = (b, Time.time);
+                        SendAway(keeper, b);
                     }
 
                     group.Kind = Kind.Patrol;
@@ -677,7 +677,7 @@ namespace ContestedGround
                 float range = stale ? StalePatrolRange : DespawnRange;
                 foreach (int id in group.Members.ToList())
                 {
-                    if (!leaving.Contains(id) && world.GetEntity(id) is EntityAlive npc && !players.Any(p => (p.position - npc.position).sqrMagnitude < range * range))
+                    if (!leaving.ContainsKey(id) && world.GetEntity(id) is EntityAlive npc && !players.Any(p => (p.position - npc.position).sqrMagnitude < range * range))
                     {
                         npc.ForceDespawn();
                         group.Members.Remove(id);
@@ -693,9 +693,10 @@ namespace ContestedGround
         private static void SendOffLeaving(float now)
         {
             World world = GameManager.Instance.World;
-            foreach (int id in leaving.ToList())
+            foreach (KeyValuePair<int, (FactionBase from, float since)> entry in leaving.ToList())
             {
-                if (!(world.GetEntity(id) is EntityAlive npc) || npc.IsDead())
+                int id = entry.Key;
+                if (!(world.GetEntity(id) is EntityCgNpc npc) || npc.IsDead())
                 {
                     leaving.Remove(id);
                 }
@@ -706,14 +707,31 @@ namespace ContestedGround
                     lastEngaged.Remove(id);
                     groups.ForEach(g => g.Members.Remove(id));
                 }
+                else if ((npc.Post - entry.Value.from.Center).sqrMagnitude < entry.Value.from.Radius * entry.Value.from.Radius)
+                {
+                    // No ground outside the base was found (or loaded) yet: try again.
+                    SendAway(npc, entry.Value.from);
+                }
             }
         }
 
-        // Whether an old quartermaster who hasn't left yet still stands at this desk.
+        // Posts a leaving quartermaster on open ground outside their old base.
+        private static void SendAway(EntityCgNpc keeper, FactionBase b)
+        {
+            if (Npcs.FindGround(b.Center, b.Radius + 15f, b.Radius + 30f, out Vector3 away))
+            {
+                keeper.SetPost(away, 3f, false);
+            }
+        }
+
+        // Whether an old quartermaster still stands at this desk, for a little while after leaving
+        // started. One that can't get away doesn't keep the new owner's from coming for long.
         private static bool LeavingNear(Vector3 desk)
         {
             World world = GameManager.Instance.World;
-            return leaving.Any(id => world.GetEntity(id) is EntityAlive npc && (npc.position - desk).sqrMagnitude < 9f);
+            float now = Time.time;
+            return leaving.Any(entry => now - entry.Value.since < LeavingDeskSeconds
+                && world.GetEntity(entry.Key) is EntityAlive npc && (npc.position - desk).sqrMagnitude < 9f);
         }
 
         /// <summary>
