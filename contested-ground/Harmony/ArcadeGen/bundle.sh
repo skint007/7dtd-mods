@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Pack the baked machines into the mod's asset bundle (Resources/CgArcade.unity3d).
 #   bundle.sh <work_dir>
-# <work_dir> is the folder build_all.sh baked into. The Unity project in unity/ is copied to
-# <work_dir>/unity so its Library cache stays out of the mod folder.
+# <work_dir> is the folder build_all.sh baked into (not under /tmp when Unity runs in the Flatpak).
+# The Unity project in unity/ is copied to <work_dir>/unity so its Library cache stays out of the
+# mod folder.
 #
 # Needs Unity 2022.3.62f2 (the game's version) with Windows Build Support. UNITY=<command> sets how
 # the editor is started (the editor's path, or a command with arguments); by default it is ~/Unity/Hub/Editor/2022.3.62f2/Editor/Unity, run inside
@@ -20,6 +21,11 @@ elif [[ -n "${UNITY:-}" ]]; then
   read -r -a unity <<<"$UNITY"
 elif flatpak info com.unity.UnityHub >/dev/null 2>&1; then
   unity=(flatpak run "--command=$editor" com.unity.UnityHub)
+  # The sandbox has a /tmp of its own, so the editor would not see a work folder there.
+  if [[ "$work/" == /tmp/* || "$work/" == /var/tmp/* ]]; then
+    echo "FAILED: $work is under /tmp, which the Unity Hub Flatpak cannot see; use a folder elsewhere"
+    exit 1
+  fi
 else
   unity=("$editor")
 fi

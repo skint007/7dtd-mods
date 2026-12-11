@@ -52,10 +52,11 @@ def slats(b, x0, y0, x1, y1, n, mat, depth=0.004):
 
 def screen(b, x0, y0, x1, y1, depth=0.03, mat="screen", bezel="bezel", bulge=0.012):
     """A CRT set back behind a bezel opening. Builds the opening's walls and the tube face."""
-    b.quad((x0, y0, 0), (x0, y1, 0), (x0, y1, -depth), (x0, y0, -depth), bezel, texel=0.6)
-    b.quad((x1, y1, 0), (x1, y0, 0), (x1, y0, -depth), (x1, y1, -depth), bezel, texel=0.6)
-    b.quad((x1, y0, 0), (x0, y0, 0), (x0, y0, -depth), (x1, y0, -depth), bezel, texel=0.6)
-    b.quad((x0, y1, 0), (x1, y1, 0), (x1, y1, -depth), (x0, y1, -depth), bezel, texel=0.6)
+    # the walls face into the opening
+    b.quad((x0, y1, 0), (x0, y0, 0), (x0, y0, -depth), (x0, y1, -depth), bezel, texel=0.6)
+    b.quad((x1, y0, 0), (x1, y1, 0), (x1, y1, -depth), (x1, y0, -depth), bezel, texel=0.6)
+    b.quad((x0, y0, 0), (x1, y0, 0), (x1, y0, -depth), (x0, y0, -depth), bezel, texel=0.6)
+    b.quad((x1, y1, 0), (x0, y1, 0), (x0, y1, -depth), (x1, y1, -depth), bezel, texel=0.6)
     with b.at(loc=(0, 0, -depth)):
         b.bulge((x0, y0), (x1, y1), bulge, mat, n=5)
 

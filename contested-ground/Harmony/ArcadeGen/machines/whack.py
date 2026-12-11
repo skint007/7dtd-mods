@@ -75,5 +75,6 @@ def build():
         parts.slats(b, -0.36, 0.06, -0.2, 0.2, 5, "metal_black")
         parts.slats(b, 0.2, 0.06, 0.36, 0.2, 5, "metal_black")
 
-    b.collider((-HX, YF, 0.0), (HX, Y1, 1.90))
+    b.collider((-HX, YF, 0.0), (HX, Y1, 0.97))
+    b.collider((-HX, YB, 0.97), (HX, Y1, 1.90))
     return b
