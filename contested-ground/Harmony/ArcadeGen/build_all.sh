@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Bake the arcade machines, then pack them into the mod's asset bundle.
+#   build_all.sh <work_dir> [machine ...]
+# <work_dir> gets the bakes and previews. The panel artwork comes from art/ (ART=<dir> for
+# another folder). Needs Blender 4.2+ (Cycles, CPU). With machines named, only those are baked
+# and the bundle is left alone: run bundle.sh when they look right.
+set -euo pipefail
+here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+mkdir -p "$1"
+work="$(realpath "$1")"; shift
+art="$(realpath "${ART:-$here/art}")"
+# machine[:variant] and the size of its colour map
+all=(upright:space=2048 upright:gator=2048 upright:lunar=2048 upright:knuckle=2048 upright:graveyard=2048
+     cocktail=1024 pinball:motherlode=2048 pinball:nighthowler=2048 alley=2048 airhockey=2048 claw=2048
+     racer=2048 hoops=2048 whack=2048 tokens=1024)
+want=("$@")
+for w in "${want[@]}"; do
+  if [[ ! " ${all[*]%=*} " == *" $w "* ]]; then
+    echo "unknown machine: $w (known: ${all[*]%=*})"
+    exit 2
+  fi
+done
+failed=0
+cd "$here"
+for entry in "${all[@]}"; do
+  m="${entry%=*}"; size="${entry#*=}"
+  if (( ${#want[@]} )) && [[ ! " ${want[*]} " == *" $m "* ]]; then continue; fi
+  log="$work/$(echo "$m" | tr ':' '_').log"
+  blender -b --factory-startup --python-exit-code 1 -P make.py -- "$m" --art "$art" --out "$work" --size "$size" --samples 16 >"$log" 2>&1 || true
+  name="$(grep -o '^DONE [A-Za-z]*' "$log" | cut -d' ' -f2 || true)"
+  if [[ -z "$name" ]]; then echo "FAILED $m (see $log)"; failed=1; else echo "baked $name"; fi
+done
+if (( failed )); then exit 1; fi
+if (( ${#want[@]} == 0 )); then "$here/bundle.sh" "$work"; fi
+echo ALLDONE
