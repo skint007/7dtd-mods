@@ -140,6 +140,23 @@ public class EntityCgNpc : EntitySurvivor
         }
     }
 
+    // An attack target that left the world without dying, such as a sleeper its volume put
+    // away, stays the target for good: vanilla's timeout and SetAttackTarget(null) both
+    // compare with Unity's ==, which calls a destroyed target null already. Tasks then kept
+    // chasing it, and its sight check threw every tick. Cleared before the AI tick.
+    private void DropGoneTarget()
+    {
+        if (isEntityRemote || ReferenceEquals(attackTarget, null) || !Npcs.Gone(attackTarget))
+        {
+            return;
+        }
+
+        NpcDebug.Log(this, $"forgets {NpcDebug.Name(attackTarget)}: it left the world");
+        attackTarget = null;
+        attackTargetTime = 0;
+        world.entityDistributer.SendPacketToTrackedPlayersAndTrackedEntity(entityId, -1, NetPackageManager.GetPackage<NetPackageSetAttackTarget>().Setup(entityId, -1));
+    }
+
     // Vanilla only equips the hand item when a toolbelt slot is picked, which NPCs never do,
     // so the weapon model was never made. Equip it, and seat it once the body has a hand.
     // Gunners keep the gun raised for as long as they have someone to fight.
@@ -149,6 +166,7 @@ public class EntityCgNpc : EntitySurvivor
     // the empty-hand style and the gun hung at the side between shots. Every machine sets it.
     public override void OnUpdateLive()
     {
+        DropGoneTarget();
         base.OnUpdateLive();
         int holdType = inventory?.holdingItem?.HoldType.Value ?? 0;
         emodel?.avatarController?.UpdateInt(AvatarController.weaponCarryHash, AnimationDelayData.AnimationDelay[holdType].Carry, false);
@@ -422,14 +440,14 @@ public class EAICgFactionTarget : EAITarget
 
     public override void Reset()
     {
-        NpcDebug.Log(theEntity, $"drops target {NpcDebug.Name(target)} ({(target == null || !target.IsAlive() ? "dead" : dropReason ?? "lost sight or out of range")})");
+        NpcDebug.Log(theEntity, $"drops target {NpcDebug.Name(target)} ({(Npcs.Gone(target) ? "left the world" : !target.IsAlive() ? "dead" : dropReason ?? "lost sight or out of range")})");
         dropReason = null;
         base.Reset();
     }
 
     public override bool Continue()
     {
-        if (target == null || !base.Continue())
+        if (Npcs.Gone(target) || !base.Continue())
         {
             return false;
         }
@@ -597,7 +615,7 @@ public class EAICgShoot : EAIBase
     }
 
     // Reloading behind cover is fine: keep at it rather than hand over to the approach task.
-    public override bool Continue() => target == theEntity.GetAttackTarget() && ((reloadUntil > 0f && target != null && target.IsAlive()) || CanShoot());
+    public override bool Continue() => target == theEntity.GetAttackTarget() && ((reloadUntil > 0f && !Npcs.Gone(target) && target.IsAlive()) || CanShoot());
 
     // A fresh look every time along the line the shot takes, to the chest or else the head.
     // The AI's sight cache keeps a target "seen" after it ducks behind cover, and vanilla's
@@ -605,7 +623,7 @@ public class EAICgShoot : EAIBase
     private bool CanShoot()
     {
         float range = Npc.Gun?.Range ?? 40f;
-        if (target == null || !target.IsAlive()
+        if (Npcs.Gone(target) || !target.IsAlive()
             || !(theEntity.inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged)
             || theEntity.GetDistanceSq(target) > range * range)
         {
@@ -971,10 +989,11 @@ public class EAICgChase : EAIBase
     public override bool CanExecute()
     {
         target = theEntity.GetAttackTarget();
-        return target != null && target.IsAlive() && theEntity.inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged;
+        return !Npcs.Gone(target) && target.IsAlive() && theEntity.inventory.holdingItemData.actionData[0] is ItemActionRanged.ItemActionDataRanged;
     }
 
-    public override bool Continue() => target == theEntity.GetAttackTarget() && target.IsAlive();
+    // A target that left the world still counts as alive, and its sight check throws.
+    public override bool Continue() => target == theEntity.GetAttackTarget() && !Npcs.Gone(target) && target.IsAlive();
 
     public override void Start()
     {

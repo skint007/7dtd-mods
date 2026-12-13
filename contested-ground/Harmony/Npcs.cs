@@ -52,6 +52,13 @@ namespace ContestedGround
         internal static bool IsCaptive(Entity entity) => entity is EntityCgNpc npc && npc.Role == NpcRole.Captive;
 
         /// <summary>
+        /// Whether an entity has left the world: despawned (a sleeper volume puts its sleepers
+        /// away and brings them back later), unloaded, or already destroyed. It didn't die, so
+        /// IsAlive() still says true, and once destroyed, reading its transform throws.
+        /// </summary>
+        internal static bool Gone(Entity entity) => entity == null || entity.IsDespawned || entity.markedForUnload || entity.world?.GetEntity(entity.entityId) != entity;
+
+        /// <summary>
         /// Whether an NPC of faction <paramref name="own"/> (null for neutral) should attack
         /// <paramref name="other"/>. Runs where the AI runs: the server.
         /// </summary>
