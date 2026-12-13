@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="OffTheMap" />
+  <DisplayName value="Off the Map" />
+  <Description value="Fifteen original quest locations, three at each tier from 1 to 5." />
+  <Author value="skint007" />
+  <Version value="1.2.0" />
+  <Website value="https://github.com/skint007/7dtd-mods" />
+</xml>
