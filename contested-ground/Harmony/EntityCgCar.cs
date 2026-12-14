@@ -62,14 +62,14 @@ namespace ContestedGround
         /// same place, way round and paint, its gas in the tank, its engine as its health and
         /// whatever was in the glovebox in the trunk.
         /// </summary>
-        internal static void FromBlock(World world, Vector3i pos, BlockValue block, TileEntityComposite te, TEFeatureCgCar car, EntityPlayer player)
+        internal static bool FromBlock(World world, Vector3i pos, BlockValue block, TileEntityComposite te, TEFeatureCgCar car, EntityPlayer player)
         {
             int classId = EntityClass.FromString(car.Vehicle);
             ItemClass itemClass = ItemClass.GetItemClass(car.Vehicle + "Placeable", true);
             if (!EntityClass.list.ContainsKey(classId) || itemClass == null)
             {
                 Debug.LogError($"[ContestedGround] salvage car at {pos} names vehicle '{car.Vehicle}', which has no entity class or Placeable item");
-                return;
+                return false;
             }
 
             Block b = block.Block;
@@ -91,7 +91,36 @@ namespace ContestedGround
             value.Meta = Mathf.RoundToInt(gas / EntityVehicle.cFuelItemScale * 50f);
             value.Seed = ToSeed(car.Paint);
 
-            ItemStack[] glovebox = null;
+            // the car to drive first: if it can't be made, the roadside car and its glovebox stay
+            Entity entity = null;
+            try
+            {
+                entity = EntityFactory.CreateEntity(classId, at, new Vector3(0f, rot.eulerAngles.y, 0f));
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[ContestedGround] couldn't make the {car.Vehicle} for the car at {pos}: {e}");
+            }
+
+            if (!(entity is EntityVehicle vehicle) || vehicle.GetVehicle() == null)
+            {
+                Debug.LogError($"[ContestedGround] the {car.Vehicle} for the car at {pos} isn't a working vehicle");
+                if (entity != null)
+                {
+                    UnityEngine.Object.Destroy(entity.gameObject);
+                }
+
+                return false;
+            }
+
+            entity.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
+            vehicle.GetVehicle().SetItemValue(value);
+            PlatformUserIdentifierAbs owner = GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(player.entityId)?.PrimaryId;
+            if (owner != null)
+            {
+                vehicle.SetOwner(owner);
+            }
+
             TEFeatureStorage storage = te.GetFeature<TEFeatureStorage>();
             if (storage?.itemGrid?.items != null)
             {
@@ -103,41 +132,25 @@ namespace ContestedGround
                 }
 
                 // copies: clearing the grid empties its own stacks in place
-                glovebox = Array.ConvertAll(storage.itemGrid.items, s => s?.Clone());
+                ItemStack[] glovebox = Array.ConvertAll(storage.itemGrid.items, s => s?.Clone());
                 // one change, not a sync per slot that reaches clients after the block is gone
                 storage.itemGrid.suppressChanged = true;
                 storage.itemGrid.Clear();
                 storage.itemGrid.suppressChanged = false;
-            }
-
-            world.SetBlockRPC(pos, BlockValue.Air);
-
-            Entity entity = EntityFactory.CreateEntity(classId, at, new Vector3(0f, rot.eulerAngles.y, 0f));
-            entity.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
-            if (entity is EntityVehicle vehicle)
-            {
-                vehicle.GetVehicle().SetItemValue(value);
-                PlatformUserIdentifierAbs owner = GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(player.entityId)?.PrimaryId;
-                if (owner != null)
+                foreach (ItemStack stack in glovebox)
                 {
-                    vehicle.SetOwner(owner);
-                }
-
-                if (glovebox != null && vehicle.bag != null)
-                {
-                    foreach (ItemStack stack in glovebox)
+                    if (stack != null && !stack.IsEmpty() && (vehicle.bag == null || !vehicle.bag.AddItem(stack)))
                     {
-                        if (stack != null && !stack.IsEmpty() && !vehicle.bag.AddItem(stack))
-                        {
-                            GameManager.Instance.ItemDropServer(stack, at + Vector3.up, Vector3.zero, -1, 60f);
-                        }
+                        GameManager.Instance.ItemDropServer(stack, at + Vector3.up, Vector3.zero, -1, 60f);
                     }
                 }
             }
 
+            world.SetBlockRPC(pos, BlockValue.Air);
             world.SpawnEntityInWorld(entity);
             SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(NetPackageManager.GetPackage<NetPackageVehicleCount>().Setup());
-            Debug.Log($"[ContestedGround] {player.EntityName} got the car at {pos} going ({car.Vehicle}, engine {car.Engine}%, gas {fuel?.Fuel ?? 0})");
+            Debug.Log($"[ContestedGround] {player.EntityName} got the car at {pos} going ({car.Vehicle}, engine {car.Engine}%, gas {gas})");
+            return true;
         }
     }
 }

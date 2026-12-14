@@ -507,9 +507,9 @@ namespace ContestedGround
             {
                 // taken here, on the client that holds the inventory; the server gives it back
                 // if the car changed meanwhile
-                if (CarActions.Take(player, part, count))
+                if (CarActions.Take(player, part, count, out int ticket))
                 {
-                    CarActions.Send(pos, action);
+                    CarActions.Send(pos, action, ticket);
                 }
             });
             return true;
@@ -545,7 +545,10 @@ namespace ContestedGround
 
         private static uint Hash(Vector3i pos, int salt)
         {
-            int seed = GameManager.Instance?.World?.Seed ?? 0;
+            // not World.Seed: a server reads that from the save, a client hashes the game name,
+            // and they differ once a save is restored under another name. The name they share.
+            bool client = SingletonMonoBehaviour<ConnectionManager>.Instance?.IsClient ?? false;
+            int seed = GamePrefs.GetString(client ? EnumGamePrefs.GameNameClient : EnumGamePrefs.GameName).GetHashCode();
             unchecked
             {
                 uint h = 2166136261u;
@@ -632,8 +635,9 @@ namespace ContestedGround
             return false;
         }
 
-        internal static bool Take(EntityPlayerLocal player, string item, int count)
+        internal static bool Take(EntityPlayerLocal player, string item, int count, out int ticket)
         {
+            ticket = 0;
             ItemValue value = ItemClass.GetItem(item);
             if (!Has(player, item, count))
             {
@@ -645,12 +649,20 @@ namespace ContestedGround
             var removed = new List<ItemStack>();
             player.PlayerUI.xui.PlayerInventory.RemoveItems(new[] { stack }, 1, removed);
             player.PlayerUI.xui.CollectedItemList.RemoveItemStack(stack);
-            taken = removed;
+            if (++lastTicket <= 0)
+            {
+                lastTicket = 1;
+            }
+
+            ticket = lastTicket;
+            taken[ticket] = removed;
             return true;
         }
 
-        // the stacks the last Take removed, as they were (quality and all), for a refund
-        private static List<ItemStack> taken;
+        // what each Take removed, as it was (quality and all), until the server answers: a
+        // refusal gives it back
+        private static readonly Dictionary<int, List<ItemStack>> taken = new Dictionary<int, List<ItemStack>>();
+        private static int lastTicket;
 
         internal static void Give(EntityPlayerLocal player, string item, int count)
         {
@@ -709,22 +721,22 @@ namespace ContestedGround
             }
         }
 
-        internal static void Send(Vector3i pos, CarAction action)
+        internal static void Send(Vector3i pos, CarAction action, int ticket = 0)
         {
             ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
             if (connections.IsServer)
             {
                 EntityPlayerLocal local = GameManager.Instance.World.GetPrimaryPlayer();
-                CarServer.Handle(local, pos, action, null);
+                CarServer.Handle(local, pos, action, null, ticket);
             }
             else
             {
-                connections.SendToServer(NetPackageManager.GetPackage<NetPackageCgCar>().Setup(pos, action));
+                connections.SendToServer(NetPackageManager.GetPackage<NetPackageCgCar>().Setup(pos, action, ticket));
             }
         }
 
         /// <summary>The server's answer, on the player's own client.</summary>
-        internal static void Reply(string text, string item, int count, bool denied, bool refund)
+        internal static void Reply(string text, string item, int count, bool denied, bool refund, int ticket)
         {
             EntityPlayerLocal player = GameManager.Instance?.World?.GetPrimaryPlayer();
             if (player == null)
@@ -732,9 +744,12 @@ namespace ContestedGround
                 return;
             }
 
-            List<ItemStack> mine = taken;
-            taken = null;
-            if (refund && mine != null && mine.Count > 0 && mine[0].itemValue.ItemClass?.Name == item)
+            if (taken.TryGetValue(ticket, out List<ItemStack> mine))
+            {
+                taken.Remove(ticket);
+            }
+
+            if (refund && mine != null && mine.Count > 0)
             {
                 // back as they went, not a fresh roll of the same item
                 foreach (ItemStack stack in mine)
@@ -759,7 +774,7 @@ namespace ContestedGround
     {
         private const float Reach = 7f;
 
-        internal static void Handle(EntityPlayer player, Vector3i pos, CarAction action, ClientInfo client)
+        internal static void Handle(EntityPlayer player, Vector3i pos, CarAction action, ClientInfo client, int ticket)
         {
             World world = GameManager.Instance.World;
             if (player == null || world == null)
@@ -771,11 +786,11 @@ namespace ContestedGround
             {
                 if (client == null)
                 {
-                    CarActions.Reply(text, item, count, denied, refund);
+                    CarActions.Reply(text, item, count, denied, refund, ticket);
                 }
                 else
                 {
-                    client.SendPackage(NetPackageManager.GetPackage<NetPackageCgCarReply>().Setup(text, item, count, denied, refund));
+                    client.SendPackage(NetPackageManager.GetPackage<NetPackageCgCarReply>().Setup(text, item, count, denied, refund, ticket));
                 }
             }
 
@@ -964,7 +979,9 @@ namespace ContestedGround
 
                     // someone going through the glovebox would keep what they take out after
                     // its contents had gone into the car's storage
-                    if (LockManager.Instance.IsLockedServer(te, 0))
+                    // the game locks the storage feature itself, not the tile entity around it
+                    TEFeatureStorage glovebox = te.GetFeature<TEFeatureStorage>();
+                    if (glovebox != null && LockManager.Instance.IsLockedServer(glovebox, 0))
                     {
                         Answer("Someone is going through the glovebox.", denied: true);
                         return;
@@ -976,7 +993,11 @@ namespace ContestedGround
                         return;
                     }
 
-                    EntityCgCar.FromBlock(world, pos, block, te, car, player);
+                    if (!EntityCgCar.FromBlock(world, pos, block, te, car, player))
+                    {
+                        Answer("It turns over, but it won't go.", denied: true);
+                    }
+
                     return;
             }
         }
@@ -1008,13 +1029,15 @@ namespace ContestedGround
     {
         private Vector3i pos;
         private CarAction action;
+        private int ticket;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToServer;
 
-        internal NetPackageCgCar Setup(Vector3i _pos, CarAction _action)
+        internal NetPackageCgCar Setup(Vector3i _pos, CarAction _action, int _ticket)
         {
             pos = _pos;
             action = _action;
+            ticket = _ticket;
             return this;
         }
 
@@ -1022,6 +1045,7 @@ namespace ContestedGround
         {
             pos = StreamUtils.ReadVector3i(_reader);
             action = (CarAction)_reader.ReadByte();
+            ticket = _reader.ReadInt32();
         }
 
         public override void write(PooledBinaryWriter _writer)
@@ -1029,13 +1053,14 @@ namespace ContestedGround
             base.write(_writer);
             StreamUtils.Write(_writer, pos);
             _writer.Write((byte)action);
+            _writer.Write(ticket);
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
             if (_world != null && Sender != null && _world.GetEntity(Sender.entityId) is EntityPlayer player)
             {
-                CarServer.Handle(player, pos, action, Sender);
+                CarServer.Handle(player, pos, action, Sender, ticket);
             }
         }
 
@@ -1050,11 +1075,13 @@ namespace ContestedGround
         private int count;
         private bool denied;
         private bool refund;
+        private int ticket;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        internal NetPackageCgCarReply Setup(string _text, string _item, int _count, bool _denied, bool _refund)
+        internal NetPackageCgCarReply Setup(string _text, string _item, int _count, bool _denied, bool _refund, int _ticket)
         {
+            ticket = _ticket;
             text = _text ?? "";
             item = _item ?? "";
             count = _count;
@@ -1070,6 +1097,7 @@ namespace ContestedGround
             count = _reader.ReadInt32();
             denied = _reader.ReadBoolean();
             refund = _reader.ReadBoolean();
+            ticket = _reader.ReadInt32();
         }
 
         public override void write(PooledBinaryWriter _writer)
@@ -1080,11 +1108,12 @@ namespace ContestedGround
             _writer.Write(count);
             _writer.Write(denied);
             _writer.Write(refund);
+            _writer.Write(ticket);
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
-            CarActions.Reply(text, item, count, denied, refund);
+            CarActions.Reply(text, item, count, denied, refund, ticket);
         }
 
     }
@@ -1220,6 +1249,20 @@ namespace ContestedGround
                     CommandUtil.Out($"  {(cmd.enabled ? "*" : " ")} {cmd.text}");
                 }
 
+                return;
+            }
+
+            // only what the radial menu would offer right now: the console is open to every
+            // player, and mustn't get round a lock or anything else that hides a command
+            bool offered = false;
+            foreach (BlockActivationCommand cmd in bv.Block.GetBlockActivationCommands(world, bv, pos, player))
+            {
+                offered |= cmd.enabled && cmd.text == args[0];
+            }
+
+            if (!offered)
+            {
+                CommandUtil.Out($"{args[0]} isn't on offer for this car now (see cgcar for the commands).");
                 return;
             }
 
