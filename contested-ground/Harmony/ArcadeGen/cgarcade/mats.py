@@ -375,6 +375,19 @@ def make(key, spec, machine, wear=1.0, art_dir=None):
     color = g.mix(g.mul(floor, 0.7 * min(w, 1.5)), color, FLOOR_DIRT)
     rough = g.mixf(g.mul(floor, 0.6), rough, 0.92)
 
+    # ---- paint mask (paint=True): where the shader may tint the colour at run time --------------
+    # 1 on clean paint, falling to 0 where chips, rust, grime, dust and floor dirt cover it, so a
+    # tint changes the paint and leaves the wear as it is. Only the car bakes read it.
+    paint = 1.0 if p.get("paint") else 0.0
+    if paint:
+        if chip is not None:
+            paint = g.sub(paint, chip)
+        if p["rust"] > 0:
+            paint = g.sub(paint, rust)
+        paint = g.sub(paint, g.mul(grime, 0.8))
+        paint = g.sub(paint, g.mul(dust, 0.75))
+        paint = g.sat(g.sub(paint, g.mul(floor, 0.5)))
+
     # ---- outputs ---------------------------------------------------------------------
     bump = g.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = 0.55
@@ -384,6 +397,9 @@ def make(key, spec, machine, wear=1.0, art_dir=None):
 
     bsdf = g.new("ShaderNodeBsdfPrincipled", name="CG_bsdf")
     out = g.new("ShaderNodeOutputMaterial", name="CG_out")
+    pn = g.new("ShaderNodeMath", name="CG_paint", operation="ADD")
+    g.put(pn.inputs[0], paint)
+    pn.inputs[1].default_value = 0.0
     for name, val, sock in (("color", color, "Base Color"), ("rough", rough, "Roughness"), ("metal", metal, "Metallic")):
         if name == "color":
             rr = g.new("NodeReroute", name=f"CG_{name}")
