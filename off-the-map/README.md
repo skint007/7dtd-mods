@@ -14,20 +14,20 @@ Search by prefab ID in the prefab editor to see a specific building.
 
 | Tier | Location | What to look for | Prefab ID |
 | --- | --- | --- | --- |
-| 1 | Bea's Last Buzz | A honey shop with outdoor hives, a packing room and a tractor behind the barn. | `otm_apiary_01` |
-| 1 | Spin Cycle Laundry | Cut across the open laundry floor past the washers and folding tables to the back office. | `otm_suds_01` |
-| 1 | Vespers Chapel | A long aisle between the pews leads to a wake in the side chapel. | `otm_vespers_01` |
-| 2 | Rerun Drive-In | The projection rooms overlook a parking lot full of cars facing a blank screen. | `otm_rerun_01` |
-| 2 | Dead Air Radio | Follow the KVOX studios upstairs, then head down through the equipment rooms. | `otm_static_01` |
-| 2 | Turn Four Tractor Sales | Twin silos mark the repair shop behind a row of showroom tractors. | `otm_tractor_01` |
-| 3 | One Way Bus Terminal | Go from ticketing through baggage handling to the maintenance bays and dispatch. | `otm_transfer_01` |
-| 3 | The Last Rep Athletic Club | A basketball court sits beside three floors of weights, lockers and exercise rooms. | `otm_rep_01` |
-| 3 | Dog Ear Books and Bindery | The red awnings mark a bookshop that wraps around a courtyard. The bindery occupies the back wing. | `otm_folio_01` |
-| 4 | Return to Sender Parcel Hub | Follow the conveyor belts past the sorting rooms to the upstairs offices. | `otm_parcel_01` |
-| 4 | Ivory Hall Conservatory | A columned entrance leads to recital halls, piano rooms and a recording booth. | `otm_ivory_01` |
-| 4 | Helios Solar Test Range | The rooftop panels mark the labs. Cross the upper floor to reach the power equipment. | `otm_helios_01` |
-| 5 | No Vacancy Grand Hotel | Follow the guest corridors past the suites, then cross the piano lounge on the way upstairs. | `otm_vacancy_01` |
-| 5 | Root Nine Seed Bank | Greenhouses cross the courtyard east to west on one floor and north to south on the next. | `otm_root_01` |
-| 5 | Uptime Data Exchange | Climb the first server tower, cross the high bridge and descend through the other tower. | `otm_uptime_01` |
+| 1 | Bea's Last Buzz | A honey farm: the shop in the farmhouse, the honey house, a red barn with a hay loft, and hives behind a windbreak. The barn doors are blocked, so look for another way in. | `otm_apiary_01` |
+| 1 | Spin Cycle Laundry | A strip-mall laundromat between a video store and a thrift shop. The owner's office is reached through the service passage behind the dryers. | `otm_suds_01` |
+| 1 | Vespers Chapel | A country church with a bell tower. Walk the aisle between the pews to the wake in the side chapel. | `otm_vespers_01` |
+| 2 | Rerun Drive-In | Cars face a blank screen. The projection booth sits on the roof of the snack bar in the middle of the field. | `otm_rerun_01` |
+| 2 | Dead Air Radio | Station KVOX: the newsroom and sales offices out front, the on-air studios behind, and the tower in its fenced yard. | `otm_static_01` |
+| 2 | Turn Four Tractor Sales | Tractors in the showroom and out on the lot. Twin silos stand behind the high-bay repair shop. | `otm_tractor_01` |
+| 3 | One Way Bus Terminal | The gates are chained. Get to the bus bays the staff way, through the ticket office and the baggage room. | `otm_transfer_01` |
+| 3 | The Last Rep Athletic Club | Pass through the locker rooms to the weight floor, then the court, with a running track above it. | `otm_rep_01` |
+| 3 | Dog Ear Books and Bindery | Three shop fronts under red awnings, with the bindery across the courtyard behind them. | `otm_folio_01` |
+| 4 | Return to Sender Parcel Hub | A long dock shed with trailers at both sides. Belts and a sort mezzanine run between them. | `otm_parcel_01` |
+| 4 | Ivory Hall Conservatory | A portico leads to the concert hall. Cross the stage to reach the practice rooms and the recording studio. | `otm_ivory_01` |
+| 4 | Helios Solar Test Range | Rows of panels around a long lab building. The control room upstairs looks over the field. | `otm_helios_01` |
+| 5 | No Vacancy Grand Hotel | A tower on a wide podium. Climb the guest floors one corridor at a time to reach the penthouse. | `otm_vacancy_01` |
+| 5 | Root Nine Seed Bank | A vault portal set into a hill, with a research block and greenhouse beside it. Power comes before the tunnel. | `otm_root_01` |
+| 5 | Uptime Data Exchange | A windowless data center behind a fence, with gensets in the yard. Restore power in the switchgear room to enter the data hall. | `otm_uptime_01` |
 
-Seven locations have no switches or key racks. In the other eight, look for a control near the loot to open a shortcut out. Uptime Data Exchange also has a switch for the server tower bridge.
+Three locations have no switches or key racks. In most of the others, a control near the loot opens a way out. Uptime Data Exchange and Root Nine Seed Bank need power restored before you can reach the deepest rooms.
