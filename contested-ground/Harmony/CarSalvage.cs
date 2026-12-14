@@ -1252,20 +1252,40 @@ namespace ContestedGround
                 {
                     CommandUtil.Out("No salvaged car within 8 m.");
                 }
-                else if (args[0] == "enter")
+                else if (player.AttachedToEntity != null)
                 {
-                    near.EnterVehicle(player);
+                    CommandUtil.Out("Get out of what you're in first.");
                 }
                 else
                 {
-                    bool fuelled = near.AddFuelFromInventory(player);
-                    if (fuelled)
+                    // through the car's own hold-E commands, so its checks (a lock, a seat
+                    // taken, gas to put in) apply as they do from the menu
+                    string[] wanted = args[0] == "enter" ? new[] { "drive", "ride" } : new[] { "refuel" };
+                    EntityActivationCommand? use = null;
+                    near.HasEnabledActivationCommands(player);
+                    foreach (string id in wanted)
                     {
-                        // as the radial menu's refuel does: tell the server the tank changed
-                        near.SendSyncData(4);
+                        foreach (EntityActivationCommand cmd in near.GetActivationCommands())
+                        {
+                            if (use == null && cmd.commandId == id && cmd.enabled && near.AllowActivationCommand(id, player))
+                            {
+                                use = cmd;
+                            }
+                        }
                     }
 
-                    CommandUtil.Out(fuelled ? $"Fuel: {near.GetVehicle().GetFuelLevel():0}" : "No gas cans, or the tank is full.");
+                    if (use == null)
+                    {
+                        CommandUtil.Out(args[0] == "enter" ? "You can't get in that car now (locked, or no seat free)." : "No gas cans, or the tank is full.");
+                    }
+                    else
+                    {
+                        near.ActivateEntityCommand(use.Value, player);
+                        if (args[0] == "refuel")
+                        {
+                            CommandUtil.Out($"Fuel: {near.GetVehicle().GetFuelLevel():0}");
+                        }
+                    }
                 }
 
                 return;
