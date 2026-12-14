@@ -867,6 +867,18 @@ namespace ContestedGround
                 return;
             }
 
+            // taking gas, parts or the car itself: not inside a trader's compound or someone
+            // else's land claim, where a wrench couldn't salvage it either
+            if (action == CarAction.Siphon || action == CarAction.TakeBattery || action == CarAction.TakeTyre || action == CarAction.Drive)
+            {
+                PersistentPlayerData owner = GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(player.entityId);
+                if (!world.CanPickupBlockAt(pos, owner))
+                {
+                    Answer("You can't take anything from this car here.", denied: true);
+                    return;
+                }
+            }
+
             if (action == CarAction.Siphon)
             {
                 TEFeatureCgFuel fuel = te.GetFeature<TEFeatureCgFuel>();
@@ -1031,15 +1043,6 @@ namespace ContestedGround
                     if (stops != null)
                     {
                         Answer(stops, denied: true);
-                        return;
-                    }
-
-                    // driving off takes the block away: not inside a trader's compound or someone
-                    // else's land claim, as for picking up any block
-                    PersistentPlayerData owner = GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(player.entityId);
-                    if (!world.CanPickupBlockAt(pos, owner))
-                    {
-                        Answer("You can't take a car from here.", denied: true);
                         return;
                     }
 
