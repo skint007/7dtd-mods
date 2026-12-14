@@ -99,6 +99,12 @@ if args.look:
     sys.exit(0)
 
 out = os.path.join(args.out, b.name)
+# the layout is written last, once the mesh and textures are done: a bake that stops part way
+# leaves no layout, which vehicles.py and the bundle refuse, rather than an old layout beside
+# a new mesh
+layout = os.path.join(out, f"{b.name}.car.json")
+if os.path.exists(layout):
+    os.remove(layout)
 channels = bake.CHANNELS + (("paint",) if any(s.get("paint") for s in b.specs.values()) else ())
 info = bake.process(b, out, args.art, size=args.size, samples=args.samples, wear=b.block.get("wear", 1.0),
                     do_preview=not args.no_preview, views=getattr(mod, "VIEWS", None), channels=channels)
@@ -110,8 +116,9 @@ if meta is not None:
                seats=[dict(pos=unity((x, y, z)), kind=k) for x, y, z, k in meta["seats"]],
                head=[unity(p) for p in meta["lights"]["head"]], tail=[unity(p) for p in meta["lights"]["tail"]],
                roof=meta["roof_z"], belt=meta["belt"], extra=meta.get("extra", {}))
-    with open(os.path.join(out, f"{b.name}.car.json"), "w") as f:
+    with open(layout + ".tmp", "w") as f:
         json.dump(car, f, indent=1)
+    os.replace(layout + ".tmp", layout)
 if args.blend:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, f"{b.name}.blend"))
 print("DONE", info["name"], info["tris"], "tris")

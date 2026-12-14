@@ -214,7 +214,7 @@ def main():
     missing = []
     for name in ORDER:
         p = os.path.join(work, name, name + ".car.json")
-        if os.path.exists(p):
+        if os.path.exists(p) and os.path.exists(os.path.join(work, name, name + ".cgm")):
             cars[name] = json.load(open(p))
         else:
             missing.append(name)

@@ -140,7 +140,7 @@ namespace ContestedGround
         internal const int BatteryStarts = 25;
         internal const int TankHolds = 35;
         internal const int EnginePerKit = 30;
-        private const byte Version = 1;
+        private const byte Version = 2;
 
         internal string Vehicle = "";
         internal Color Paint = Color.white;
@@ -153,6 +153,7 @@ namespace ContestedGround
         internal int FlatTyres; // bit per wheel: front left, front right, rear left, rear right
         internal bool Keys;
         internal bool Hotwired;
+        internal int BatteryQuality = 1; // the fitted battery's, so taking it out gives that one back
 
         public override void Init(TileEntityComposite _parent, TileEntityFeatureData _featureData)
         {
@@ -176,6 +177,7 @@ namespace ContestedGround
                 FlatTyres = other.FlatTyres;
                 Keys = other.Keys;
                 Hotwired = other.Hotwired;
+                BatteryQuality = other.BatteryQuality;
             }
         }
 
@@ -208,6 +210,7 @@ namespace ContestedGround
 
             Keys = CarRolls.Chance(pos, 10, 0.12f);
             Hotwired = false;
+            BatteryQuality = CarRolls.Range(pos, 12, 1, 3);
         }
 
         /// <summary>
@@ -282,7 +285,7 @@ namespace ContestedGround
         public override void Read(PooledBinaryReader _br, StreamModeRead _eStreamMode)
         {
             base.Read(_br, _eStreamMode);
-            _br.ReadByte();
+            byte version = _br.ReadByte();
             bool changed = _br.ReadBoolean();
             int engine = _br.ReadByte();
             int battery = _br.ReadByte();
@@ -290,6 +293,7 @@ namespace ContestedGround
             int flats = _br.ReadByte();
             bool keys = _br.ReadBoolean();
             bool hotwired = _br.ReadBoolean();
+            int quality = version >= 2 ? _br.ReadByte() : 2;
             // only the server changes the car (CarServer): see TEFeatureCgFuel.Read
             if (_eStreamMode == StreamModeRead.FromClient)
             {
@@ -303,6 +307,7 @@ namespace ContestedGround
             FlatTyres = flats;
             Keys = keys;
             Hotwired = hotwired;
+            BatteryQuality = quality;
             CarModel.Refresh(this);
         }
 
@@ -317,6 +322,7 @@ namespace ContestedGround
             _bw.Write((byte)FlatTyres);
             _bw.Write(Keys);
             _bw.Write(Hotwired);
+            _bw.Write((byte)BatteryQuality);
         }
 
         public override void SetBlockEntityData(BlockEntityData _blockEntityData)
@@ -509,7 +515,7 @@ namespace ContestedGround
                 // if the car changed meanwhile
                 if (CarActions.Take(player, part, count, out int ticket))
                 {
-                    CarActions.Send(pos, action, ticket);
+                    CarActions.Send(pos, action, ticket, action == CarAction.Battery ? CarActions.BatteryTaken(ticket) : 0);
                 }
             });
             return true;
@@ -569,6 +575,36 @@ namespace ContestedGround
         internal static bool Chance(Vector3i pos, int salt, float p) => Unit(pos, salt) < p;
 
         internal static int Range(Vector3i pos, int salt, int min, int max) => min + (int)(Unit(pos, salt) * (max - min + 1));
+    }
+
+    /// <summary>
+    /// A car battery's quality and charge in one int, for the trip between client and server.
+    /// The game keeps a battery's charge as wear: UseTimes out of MaxUseTimes.
+    /// </summary>
+    internal static class CarBattery
+    {
+        internal static int Pack(int quality, int charge) => (Mathf.Clamp(quality, 1, 6) << 8) | Mathf.Clamp(charge, 0, 100);
+
+        internal static int Pack(ItemValue value)
+        {
+            float max = value.MaxUseTimes;
+            int charge = max > 0f ? Mathf.RoundToInt(100f * (1f - value.UseTimes / max)) : 100;
+            return Pack(value.Quality, charge);
+        }
+
+        internal static void Unpack(int packed, out int quality, out int charge)
+        {
+            quality = Mathf.Clamp(packed >> 8, 1, 6);
+            charge = Mathf.Clamp(packed & 0xFF, 0, 100);
+        }
+
+        internal static ItemValue Make(int packed)
+        {
+            Unpack(packed, out int quality, out int charge);
+            var value = new ItemValue(ItemClass.GetItem(TEFeatureCgCar.Battery).type, quality, quality);
+            value.UseTimes = value.MaxUseTimes * (1f - charge / 100f);
+            return value;
+        }
     }
 
     /// <summary>Shows a roadside car's state on its model: flat tyres sit low.</summary>
@@ -722,22 +758,28 @@ namespace ContestedGround
             }
         }
 
-        internal static void Send(Vector3i pos, CarAction action, int ticket = 0)
+        /// <summary>The charge and quality of the battery a Take removed, for the server.</summary>
+        internal static int BatteryTaken(int ticket)
+        {
+            return taken.TryGetValue(ticket, out List<ItemStack> stacks) && stacks.Count > 0 ? CarBattery.Pack(stacks[0].itemValue) : 0;
+        }
+
+        internal static void Send(Vector3i pos, CarAction action, int ticket = 0, int detail = 0)
         {
             ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
             if (connections.IsServer)
             {
                 EntityPlayerLocal local = GameManager.Instance.World.GetPrimaryPlayer();
-                CarServer.Handle(local, pos, action, null, ticket);
+                CarServer.Handle(local, pos, action, null, ticket, detail);
             }
             else
             {
-                connections.SendToServer(NetPackageManager.GetPackage<NetPackageCgCar>().Setup(pos, action, ticket));
+                connections.SendToServer(NetPackageManager.GetPackage<NetPackageCgCar>().Setup(pos, action, ticket, detail));
             }
         }
 
         /// <summary>The server's answer, on the player's own client.</summary>
-        internal static void Reply(string text, string item, int count, bool denied, bool refund, int ticket)
+        internal static void Reply(string text, string item, int count, bool denied, bool refund, int ticket, int detail)
         {
             EntityPlayerLocal player = GameManager.Instance?.World?.GetPrimaryPlayer();
             if (player == null)
@@ -758,6 +800,11 @@ namespace ContestedGround
                     Give(player, stack);
                 }
             }
+            else if (item == TEFeatureCgCar.Battery && detail != 0)
+            {
+                // the battery that was in the car, as it was
+                Give(player, new ItemStack(CarBattery.Make(detail), 1));
+            }
             else if (!string.IsNullOrEmpty(item))
             {
                 Give(player, item, count);
@@ -775,7 +822,7 @@ namespace ContestedGround
     {
         private const float Reach = 7f;
 
-        internal static void Handle(EntityPlayer player, Vector3i pos, CarAction action, ClientInfo client, int ticket)
+        internal static void Handle(EntityPlayer player, Vector3i pos, CarAction action, ClientInfo client, int ticket, int detail)
         {
             World world = GameManager.Instance.World;
             if (player == null || world == null)
@@ -783,15 +830,15 @@ namespace ContestedGround
                 return;
             }
 
-            void Answer(string text, string item = null, int count = 0, bool denied = false, bool refund = false)
+            void Answer(string text, string item = null, int count = 0, bool denied = false, bool refund = false, int given = 0)
             {
                 if (client == null)
                 {
-                    CarActions.Reply(text, item, count, denied, refund, ticket);
+                    CarActions.Reply(text, item, count, denied, refund, ticket, given);
                 }
                 else
                 {
-                    client.SendPackage(NetPackageManager.GetPackage<NetPackageCgCarReply>().Setup(text, item, count, denied, refund, ticket));
+                    client.SendPackage(NetPackageManager.GetPackage<NetPackageCgCarReply>().Setup(text, item, count, denied, refund, ticket, given));
                 }
             }
 
@@ -898,8 +945,16 @@ namespace ContestedGround
                         return;
                     }
 
+                    CarBattery.Unpack(detail, out int fitQuality, out int fitCharge);
+                    if (fitCharge < TEFeatureCgCar.BatteryStarts)
+                    {
+                        Refuse("That battery is flat too.");
+                        return;
+                    }
+
                     car.BeginChange();
-                    car.BatteryCharge = 100;
+                    car.BatteryCharge = fitCharge;
+                    car.BatteryQuality = fitQuality;
                     car.SetModified();
                     Answer("You fit the battery.");
                     return;
@@ -944,10 +999,11 @@ namespace ContestedGround
                     }
 
                     car.BeginChange();
+                    int takenCharge = car.BatteryCharge;
                     car.BatteryCharge = 0;
                     car.Hotwired = false;
                     car.SetModified();
-                    Answer("You take the battery out.", TEFeatureCgCar.Battery, 1);
+                    Answer("You take the battery out.", TEFeatureCgCar.Battery, 1, given: CarBattery.Pack(car.BatteryQuality, takenCharge));
                     return;
                 case CarAction.TakeTyre:
                     if (car.Flats >= 4)
@@ -1031,11 +1087,13 @@ namespace ContestedGround
         private Vector3i pos;
         private CarAction action;
         private int ticket;
+        private int detail;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToServer;
 
-        internal NetPackageCgCar Setup(Vector3i _pos, CarAction _action, int _ticket)
+        internal NetPackageCgCar Setup(Vector3i _pos, CarAction _action, int _ticket, int _detail)
         {
+            detail = _detail;
             pos = _pos;
             action = _action;
             ticket = _ticket;
@@ -1047,6 +1105,7 @@ namespace ContestedGround
             pos = StreamUtils.ReadVector3i(_reader);
             action = (CarAction)_reader.ReadByte();
             ticket = _reader.ReadInt32();
+            detail = _reader.ReadInt32();
         }
 
         public override void write(PooledBinaryWriter _writer)
@@ -1055,13 +1114,14 @@ namespace ContestedGround
             StreamUtils.Write(_writer, pos);
             _writer.Write((byte)action);
             _writer.Write(ticket);
+            _writer.Write(detail);
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
             if (_world != null && Sender != null && _world.GetEntity(Sender.entityId) is EntityPlayer player)
             {
-                CarServer.Handle(player, pos, action, Sender, ticket);
+                CarServer.Handle(player, pos, action, Sender, ticket, detail);
             }
         }
 
@@ -1077,11 +1137,13 @@ namespace ContestedGround
         private bool denied;
         private bool refund;
         private int ticket;
+        private int detail;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        internal NetPackageCgCarReply Setup(string _text, string _item, int _count, bool _denied, bool _refund, int _ticket)
+        internal NetPackageCgCarReply Setup(string _text, string _item, int _count, bool _denied, bool _refund, int _ticket, int _detail)
         {
+            detail = _detail;
             ticket = _ticket;
             text = _text ?? "";
             item = _item ?? "";
@@ -1099,6 +1161,7 @@ namespace ContestedGround
             denied = _reader.ReadBoolean();
             refund = _reader.ReadBoolean();
             ticket = _reader.ReadInt32();
+            detail = _reader.ReadInt32();
         }
 
         public override void write(PooledBinaryWriter _writer)
@@ -1110,11 +1173,12 @@ namespace ContestedGround
             _writer.Write(denied);
             _writer.Write(refund);
             _writer.Write(ticket);
+            _writer.Write(detail);
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
-            CarActions.Reply(text, item, count, denied, refund, ticket);
+            CarActions.Reply(text, item, count, denied, refund, ticket, detail);
         }
 
     }
