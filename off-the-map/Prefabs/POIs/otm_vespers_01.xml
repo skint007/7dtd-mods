@@ -31,7 +31,7 @@
       <property name="4" value="17, 4, 35" />
     </property>
     <property class="POILight">
-      <property name="0" value="16, 5, 13" />
+      <property name="0" value="15, 5, 13" />
       <property name="1" value="27, 6, 30" />
       <property name="2" value="9, 7, 33" />
       <property name="3" value="11, 6, 34" />
@@ -41,18 +41,17 @@
       <property name="0" value="15, 3, 4" />
     </property>
     <property class="TraderOnOff">
-      <property name="0" value="15, 3, 7" />
-      <property name="1" value="16, 3, 7" />
-      <property name="2" value="15, 3, 12" />
-      <property name="3" value="16, 3, 12" />
-      <property name="4" value="28, 4, 30" />
-      <property name="5" value="7, 4, 33" />
-      <property name="6" value="20, 4, 33" />
-      <property name="7" value="12, 4, 34" />
+      <property name="0" value="16, 3, 7" />
+      <property name="1" value="16, 3, 12" />
+      <property name="2" value="28, 4, 30" />
+      <property name="3" value="7, 4, 33" />
+      <property name="4" value="20, 4, 33" />
+      <property name="5" value="12, 4, 34" />
     </property>
     <property class="challenge_polymers">
-      <property name="0" value="8, 4, 32" />
-      <property name="1" value="10, 4, 35" />
+      <property name="0" value="24, 4, 31" />
+      <property name="1" value="8, 4, 32" />
+      <property name="2" value="10, 4, 35" />
     </property>
     <property class="challenge_sinks">
       <property name="0" value="11, 4, 36" />

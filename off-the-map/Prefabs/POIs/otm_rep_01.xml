@@ -108,13 +108,13 @@
       <property name="68" value="46, 13, 30" />
       <property name="69" value="52, 13, 30" />
       <property name="70" value="31, 5, 32" />
-      <property name="71" value="6, 6, 34" />
-      <property name="72" value="11, 6, 34" />
-      <property name="73" value="16, 6, 34" />
-      <property name="74" value="21, 6, 34" />
-      <property name="75" value="26, 6, 34" />
-      <property name="76" value="31, 6, 34" />
-      <property name="77" value="37, 5, 35" />
+      <property name="71" value="37, 5, 34" />
+      <property name="72" value="6, 6, 34" />
+      <property name="73" value="11, 6, 34" />
+      <property name="74" value="16, 6, 34" />
+      <property name="75" value="21, 6, 34" />
+      <property name="76" value="26, 6, 34" />
+      <property name="77" value="31, 6, 34" />
       <property name="78" value="6, 11, 35" />
       <property name="79" value="11, 11, 35" />
       <property name="80" value="16, 11, 35" />
@@ -152,32 +152,30 @@
       <property name="0" value="19, 3, 5" />
     </property>
     <property class="TraderOnOff">
-      <property name="0" value="19, 3, 8" />
-      <property name="1" value="20, 3, 8" />
-      <property name="2" value="26, 3, 12" />
-      <property name="3" value="31, 3, 15" />
-      <property name="4" value="31, 8, 16" />
-      <property name="5" value="16, 3, 17" />
-      <property name="6" value="23, 3, 17" />
-      <property name="7" value="23, 8, 17" />
-      <property name="8" value="26, 8, 21" />
-      <property name="9" value="31, 3, 23" />
-      <property name="10" value="23, 3, 24" />
-      <property name="11" value="16, 3, 25" />
-      <property name="12" value="20, 8, 28" />
-      <property name="13" value="26, 8, 30" />
-      <property name="14" value="14, 3, 31" />
-      <property name="15" value="31, 3, 31" />
-      <property name="16" value="36, 3, 34" />
-      <property name="17" value="36, 3, 35" />
-      <property name="18" value="23, 8, 36" />
-      <property name="19" value="36, 8, 37" />
-      <property name="20" value="44, 3, 39" />
-      <property name="21" value="44, 8, 39" />
-      <property name="22" value="20, 8, 41" />
-      <property name="23" value="45, 8, 42" />
-      <property name="24" value="53, 8, 43" />
-      <property name="25" value="33, 3, 52" />
+      <property name="0" value="20, 3, 8" />
+      <property name="1" value="26, 3, 12" />
+      <property name="2" value="31, 3, 15" />
+      <property name="3" value="31, 8, 16" />
+      <property name="4" value="16, 3, 17" />
+      <property name="5" value="23, 3, 17" />
+      <property name="6" value="23, 8, 17" />
+      <property name="7" value="26, 8, 21" />
+      <property name="8" value="31, 3, 23" />
+      <property name="9" value="23, 3, 24" />
+      <property name="10" value="16, 3, 25" />
+      <property name="11" value="20, 8, 28" />
+      <property name="12" value="26, 8, 30" />
+      <property name="13" value="14, 3, 31" />
+      <property name="14" value="31, 3, 31" />
+      <property name="15" value="36, 3, 34" />
+      <property name="16" value="23, 8, 36" />
+      <property name="17" value="36, 8, 37" />
+      <property name="18" value="44, 3, 39" />
+      <property name="19" value="44, 8, 39" />
+      <property name="20" value="20, 8, 41" />
+      <property name="21" value="45, 8, 42" />
+      <property name="22" value="53, 8, 43" />
+      <property name="23" value="33, 3, 52" />
     </property>
     <property class="challenge_mech_parts">
       <property name="0" value="21, 8, 10" />
@@ -208,37 +206,35 @@
       <property name="25" value="11, 8, 43" />
     </property>
     <property class="challenge_polymers">
-      <property name="0" value="51, 3, 2" />
-      <property name="1" value="45, 3, 6" />
-      <property name="2" value="23, 8, 9" />
-      <property name="3" value="38, 8, 9" />
-      <property name="4" value="34, 3, 10" />
-      <property name="5" value="31, 8, 10" />
-      <property name="6" value="51, 8, 12" />
-      <property name="7" value="4, 8, 16" />
-      <property name="8" value="15, 8, 16" />
-      <property name="9" value="28, 3, 17" />
-      <property name="10" value="14, 3, 18" />
+      <property name="0" value="48, 3, 7" />
+      <property name="1" value="23, 8, 9" />
+      <property name="2" value="38, 8, 9" />
+      <property name="3" value="31, 8, 10" />
+      <property name="4" value="34, 3, 11" />
+      <property name="5" value="51, 8, 12" />
+      <property name="6" value="4, 8, 16" />
+      <property name="7" value="15, 8, 16" />
+      <property name="8" value="28, 3, 17" />
+      <property name="9" value="14, 3, 18" />
+      <property name="10" value="18, 8, 18" />
       <property name="11" value="15, 3, 20" />
-      <property name="12" value="9, 8, 21" />
-      <property name="13" value="21, 3, 23" />
-      <property name="14" value="39, 3, 24" />
-      <property name="15" value="6, 9, 26" />
-      <property name="16" value="29, 4, 27" />
-      <property name="17" value="11, 8, 27" />
-      <property name="18" value="33, 8, 27" />
-      <property name="19" value="7, 9, 29" />
-      <property name="20" value="15, 3, 30" />
-      <property name="21" value="6, 3, 32" />
-      <property name="22" value="13, 8, 32" />
-      <property name="23" value="18, 8, 32" />
-      <property name="24" value="4, 8, 35" />
-      <property name="25" value="13, 8, 39" />
-      <property name="26" value="10, 8, 40" />
-      <property name="27" value="19, 8, 40" />
-      <property name="28" value="17, 8, 41" />
-      <property name="29" value="5, 3, 43" />
-      <property name="30" value="39, 3, 57" />
+      <property name="12" value="9, 8, 20" />
+      <property name="13" value="9, 8, 21" />
+      <property name="14" value="9, 8, 22" />
+      <property name="15" value="21, 3, 23" />
+      <property name="16" value="39, 3, 24" />
+      <property name="17" value="6, 9, 26" />
+      <property name="18" value="29, 4, 27" />
+      <property name="19" value="33, 8, 27" />
+      <property name="20" value="7, 9, 29" />
+      <property name="21" value="15, 3, 30" />
+      <property name="22" value="6, 3, 32" />
+      <property name="23" value="13, 8, 39" />
+      <property name="24" value="10, 8, 40" />
+      <property name="25" value="19, 8, 40" />
+      <property name="26" value="17, 8, 41" />
+      <property name="27" value="5, 3, 43" />
+      <property name="28" value="6, 3, 49" />
     </property>
     <property class="challenge_sinks">
       <property name="0" value="25, 3, 25" />

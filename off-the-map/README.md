@@ -30,4 +30,4 @@ Search by prefab ID in the prefab editor to see a specific building.
 | 5 | Root Nine Seed Bank | A vault portal set into a hill, with a research block and greenhouse beside it. Power comes before the tunnel. | `otm_root_01` |
 | 5 | Uptime Data Exchange | A windowless data center behind a fence, with gensets in the yard. Restore power in the switchgear room to enter the data hall. | `otm_uptime_01` |
 
-Three locations have no switches or key racks. In most of the others, a control near the loot opens a way out. Uptime Data Exchange and Root Nine Seed Bank need power restored before you can reach the deepest rooms.
+Two locations have no switches or key racks. In most of the others, a control near the loot opens a way out. Uptime Data Exchange and Root Nine Seed Bank need power restored before you can reach the deepest rooms.
