@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab>
+  <property name="QuestTags" value="clear, fetch, infested" />
+  <property name="CopyAirBlocks" value="True" />
+  <property name="ExcludeDistantPOIMesh" value="False" />
+  <property name="ExcludePOICulling" value="False" />
+  <property name="DifficultyTier" value="1" />
+  <property name="ShowQuestClearCount" value="1" />
+  <property name="TraderArea" value="False" />
+  <property name="RotationToFaceNorth" value="2" />
+  <property name="Zoning" value="countrytown" />
+  <property name="YOffset" value="-3" />
+  <property name="EditorGroups" value="countrytown" />
+  <property name="Tags" value="countrytown, nodiagonal" />
+  <property name="PrefabSize" value="42, 21, 42" />
+  <property name="SleeperVolumeSize" value="8, 4, 9#8, 4, 9#8, 4, 3#6, 4, 5#4, 4, 4#7, 4, 11" />
+  <property name="SleeperVolumeStart" value="12, 3, 13#12, 3, 22#12, 7, 13#13, 4, 32#14, 7, 8#21, 4, 23" />
+  <property name="SleeperVolumeGroupId" value="0,0,0,0,0,0" />
+  <property name="SleeperVolumeGroup" value="GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,3,3" />
+  <property name="SleeperIsLootVolume" value="False,False,False,False,False,True" />
+  <property name="SleeperIsQuestExclude" value="False,False,False,False,False,False" />
+  <property name="SleeperIsBossVolume" value="False,False,False,False,False,True" />
+  <property name="SleeperVolumeFlags" value="0,0,0,2,0,2" />
+  <property name="SleeperVolumeTriggeredBy" value=" # # # # # " />
+  <property class="IndexedBlockOffsets">
+    <property class="FetchContainer">
+      <property name="0" value="15, 12, 8" />
+      <property name="1" value="14, 12, 9" />
+      <property name="2" value="15, 3, 18" />
+      <property name="3" value="11, 4, 33" />
+      <property name="4" value="17, 4, 35" />
+    </property>
+    <property class="POILight">
+      <property name="0" value="15, 5, 13" />
+      <property name="1" value="27, 6, 30" />
+      <property name="2" value="9, 7, 33" />
+      <property name="3" value="11, 6, 34" />
+      <property name="4" value="13, 6, 34" />
+    </property>
+    <property class="Rally">
+      <property name="0" value="15, 3, 4" />
+    </property>
+    <property class="TraderOnOff">
+      <property name="0" value="16, 3, 7" />
+      <property name="1" value="16, 3, 12" />
+      <property name="2" value="28, 4, 30" />
+      <property name="3" value="7, 4, 33" />
+      <property name="4" value="20, 4, 33" />
+      <property name="5" value="12, 4, 34" />
+    </property>
+    <property class="challenge_polymers">
+      <property name="0" value="24, 4, 31" />
+      <property name="1" value="8, 4, 32" />
+      <property name="2" value="10, 4, 35" />
+    </property>
+    <property class="challenge_sinks">
+      <property name="0" value="11, 4, 36" />
+    </property>
+    <property class="quest_wood_trees">
+      <property name="0" value="32, 3, 4" />
+      <property name="1" value="4, 3, 37" />
+      <property name="2" value="38, 3, 39" />
+    </property>
+  </property>
+</prefab>
