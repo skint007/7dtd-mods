@@ -24,7 +24,7 @@ The plan for the whole mod and how it's built. README.md describes what players 
   server code never reads those cvars, and cvar changes from clients to them are
   dropped. Saves from before this import each player's cvars once, the first time
   they're seen.
-- **Bases are hand-built forts.** Five POIs ship in `Prefabs/POIs/cg_base_*`, and
+- **Bases are hand-built forts.** Six POIs ship in `Prefabs/POIs/cg_base_*`, and
   world generation places them (`Config/rwgmixer.xml` sets the counts). On a new
   save every placed copy becomes a base (`BasePrefabs.cs` lists them with their
   sentry posts). Worlds without them, such as Navezgane, have no bases. Traders
@@ -167,9 +167,10 @@ with roles melee, ranged, officer, captive, sentry, and quartermaster; the code 
 from the class name.
 
 Each fort has a tier (`BasePrefab.Tier`): pillbox 1, school 2, outpost 3,
-Crack-a-Book 4, prison 5. Bases are assigned by growing each faction's region from
-a seed base, one base per faction per turn, so regions are contiguous and counts
-differ by at most one. Seeds are each faction's tier 5 base when the world has
+Crack-a-Book 4, prison 5, the Duke's casino 5. Bases are assigned by growing each faction's region from
+a seed base, one base per faction per turn (in a shuffled order), so regions are contiguous and counts
+differ by at most one. A fort built for one faction (`BasePrefab.Seat`: the casino is the Duke's) is that
+faction's seed when the world has one. The other seeds are each faction's tier 5 base when the world has
 enough, else the highest tier left, spread out. A base's guards are its tier plus 1
 per 25 strength. The tier comes from the prefab, so saves don't store it.
 

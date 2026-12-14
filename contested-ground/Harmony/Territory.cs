@@ -177,6 +177,19 @@ namespace ContestedGround
 
             List<FactionBase> sorted = Bases.OrderBy(b => b.Position.x).ThenBy(b => b.Position.z).ToList();
             List<FactionBase> seeds = new List<FactionBase>();
+            // A faction with a fort built for it (BasePrefab.Seat, the Duke's casino) starts from one of those. The
+            // other seeds spread out from it as usual.
+            List<Faction> seated = new List<Faction>();
+            foreach (Faction faction in factions)
+            {
+                FactionBase seat = sorted.FirstOrDefault(b => !seeds.Contains(b) && BasePrefab.Find(b.Prefab)?.Seat == faction.Id);
+                if (seat != null)
+                {
+                    seeds.Add(seat);
+                    seated.Add(faction);
+                }
+            }
+
             while (seeds.Count < factions.Count && seeds.Count < sorted.Count)
             {
                 int tier = sorted.Where(b => !seeds.Contains(b)).Max(b => b.Tier);
@@ -187,8 +200,8 @@ namespace ContestedGround
                 seeds.Add(next);
             }
 
-            // Shuffle which faction gets which seed, so a faction doesn't always start in the same corner.
-            List<Faction> order = factions.OrderBy(_ => random.Next()).ToList();
+            // Shuffle which faction gets which of the other seeds, so a faction doesn't always start in the same corner.
+            List<Faction> order = seated.Concat(factions.Where(f => !seated.Contains(f)).OrderBy(_ => random.Next())).ToList();
             foreach (FactionBase b in Bases)
             {
                 b.Owner = null;
@@ -201,9 +214,11 @@ namespace ContestedGround
 
             // Grow from the seeds in turns: each faction takes the free base nearest to any base it
             // already holds. Regions stay contiguous and counts differ by at most one.
+            // The turns go round in a shuffled order too, so a seated faction doesn't always pick first.
+            List<Faction> turns = order.Take(seeds.Count).OrderBy(_ => random.Next()).ToList();
             while (Bases.Any(b => b.Owner == null))
             {
-                foreach (Faction faction in order.Take(seeds.Count))
+                foreach (Faction faction in turns)
                 {
                     List<FactionBase> owned = Bases.Where(b => b.Owner == faction).ToList();
                     FactionBase next = sorted
