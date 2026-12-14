@@ -4,7 +4,7 @@ Fifteen original locations for 7 Days to Die V3.5. Each supports Clear, Fetch an
 
 ## Install
 
-Extract the ZIP into the game's `Mods` folder. Check that `Mods/off-the-map/ModInfo.xml` exists before generating a new random world. Existing maps keep their original locations. World generation chooses which buildings to place, so a single seed may not include all 15.
+Extract the ZIP into the game's `Mods` folder. Check that `Mods/off-the-map/ModInfo.xml` exists before generating a new random world. Existing maps keep their original locations. World generation is asked for at least two of each location and no more than six (`Config/rwgmixer.xml`). That raises their odds but isn't a guarantee: a world needs lots of the right kind. In an 8k test world (seed 123312, default towns) all 15 appeared, two or three times each.
 
 To update, replace the old folder with this version. Already visited buildings can retain their old layouts in a save. Generate a fresh world to see the new layouts throughout.
 

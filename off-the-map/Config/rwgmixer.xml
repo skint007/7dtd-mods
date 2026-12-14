@@ -1,0 +1,7 @@
+<configs>
+	<!-- Every Off the Map POI is pushed up the list until a world has two of it (min_count raises its score while it
+	     has fewer), and stops at six. It still needs a lot its size: town POIs are padded to 42x42 or 60x60. -->
+	<append xpath="/rwgmixer">
+		<prefab_spawn_adjust partial_name="otm_" min_count="2" max_count="6" />
+	</append>
+</configs>

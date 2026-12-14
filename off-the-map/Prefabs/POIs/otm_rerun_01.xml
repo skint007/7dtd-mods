@@ -20,46 +20,44 @@
   <property name="SleeperIsLootVolume" value="False,False,False,False,False,False,False,True" />
   <property name="SleeperIsQuestExclude" value="False,False,False,False,False,False,False,False" />
   <property name="SleeperIsBossVolume" value="False,False,False,False,False,False,False,True" />
-  <property name="SleeperVolumeFlags" value="0,0,0,0,0,0,0,2" />
+  <property name="SleeperVolumeFlags" value="0,2,0,0,2,0,2,2" />
   <property name="SleeperVolumeTriggeredBy" value=" # # # # # # # " />
   <property class="IndexedBlockOffsets">
     <property class="FetchContainer">
-      <property name="0" value="14, 3, 13" />
+      <property name="0" value="13, 3, 15" />
       <property name="1" value="18, 3, 19" />
       <property name="2" value="13, 3, 20" />
       <property name="3" value="15, 8, 20" />
       <property name="4" value="12, 3, 21" />
-      <property name="5" value="16, 3, 38" />
+      <property name="5" value="22, 3, 39" />
     </property>
     <property class="POILight">
-      <property name="0" value="31, 5, 5" />
-      <property name="1" value="33, 5, 5" />
-      <property name="2" value="21, 5, 13" />
-      <property name="3" value="23, 5, 13" />
-      <property name="4" value="13, 6, 15" />
-      <property name="5" value="17, 6, 15" />
-      <property name="6" value="25, 6, 15" />
-      <property name="7" value="12, 6, 16" />
-      <property name="8" value="14, 6, 16" />
-      <property name="9" value="16, 6, 16" />
-      <property name="10" value="28, 5, 18" />
-      <property name="11" value="21, 6, 19" />
-      <property name="12" value="20, 10, 19" />
+      <property name="0" value="16, 5, 13" />
+      <property name="1" value="23, 5, 13" />
+      <property name="2" value="13, 6, 15" />
+      <property name="3" value="17, 6, 15" />
+      <property name="4" value="25, 6, 15" />
+      <property name="5" value="12, 6, 16" />
+      <property name="6" value="14, 6, 16" />
+      <property name="7" value="16, 6, 16" />
+      <property name="8" value="28, 5, 18" />
+      <property name="9" value="11, 5, 19" />
+      <property name="10" value="21, 6, 19" />
+      <property name="11" value="20, 10, 19" />
+      <property name="12" value="22, 10, 19" />
       <property name="13" value="23, 11, 19" />
-      <property name="14" value="18, 5, 20" />
-      <property name="15" value="20, 5, 20" />
-      <property name="16" value="13, 6, 20" />
-      <property name="17" value="17, 6, 20" />
-      <property name="18" value="26, 6, 20" />
-      <property name="19" value="26, 10, 20" />
-      <property name="20" value="14, 11, 20" />
-      <property name="21" value="18, 11, 20" />
-      <property name="22" value="14, 9, 21" />
-      <property name="23" value="18, 9, 21" />
-      <property name="24" value="20, 5, 37" />
-      <property name="25" value="16, 6, 39" />
-      <property name="26" value="20, 6, 39" />
-      <property name="27" value="24, 6, 39" />
+      <property name="14" value="20, 5, 20" />
+      <property name="15" value="13, 6, 20" />
+      <property name="16" value="17, 6, 20" />
+      <property name="17" value="26, 6, 20" />
+      <property name="18" value="14, 11, 20" />
+      <property name="19" value="18, 11, 20" />
+      <property name="20" value="14, 9, 21" />
+      <property name="21" value="18, 9, 21" />
+      <property name="22" value="20, 5, 37" />
+      <property name="23" value="16, 6, 39" />
+      <property name="24" value="20, 6, 39" />
+      <property name="25" value="24, 6, 39" />
     </property>
     <property class="Rally">
       <property name="0" value="15, 3, 9" />
@@ -83,7 +81,7 @@
       <property name="2" value="20, 3, 18" />
       <property name="3" value="17, 8, 19" />
       <property name="4" value="16, 8, 21" />
-      <property name="5" value="24, 3, 40" />
+      <property name="5" value="25, 3, 40" />
     </property>
     <property class="challenge_polymers">
       <property name="0" value="32, 3, 2" />
@@ -93,8 +91,6 @@
       <property name="4" value="21, 3, 25" />
       <property name="5" value="5, 3, 30" />
       <property name="6" value="8, 3, 39" />
-      <property name="7" value="20, 3, 39" />
-      <property name="8" value="21, 3, 39" />
     </property>
     <property class="challenge_sinks">
       <property name="0" value="28, 3, 13" />
