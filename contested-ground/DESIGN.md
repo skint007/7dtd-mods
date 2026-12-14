@@ -233,7 +233,116 @@ server with `cg posts`, which prints what's under, at and above every point.
 - **Arms vs chest.** The game tags arm hits as upper body with the chest, so body
   damage can't treat arms separately without more code.
 
+## Story
+
+Nothing here is built yet. Vanilla has no ending, but this mod gets a beginning,
+a middle, and an end: help a faction's scientists make a cure. The cure is what the
+factions are really fighting over, as well as the land.
+
+### Decided
+
+- **Any faction.** The story works whichever faction you side with, including one
+  you found. Each faction wants the cure for its own reasons (below).
+- **The origin is an airborne lab leak.** A research lab in the region was
+  working on an aerosol agent. Survivors argue about whether it was a weapon or a
+  treatment. A containment failure released it, the wind carried it everywhere
+  within days, and everyone breathed it in. Everyone alive is carrying it.
+- **Dying turns you unless your brain is destroyed.** The agent lies dormant in a
+  living body and takes over a dead one. A headshot kill stops that. This rule
+  covers NPCs and players alike, and it works with the downed mechanic:
+  - A headshot kills outright, with no downed state and no turning.
+  - Any other killing blow downs you instead. A friendly, player or NPC, can pick
+    you up before you bleed out.
+  - If you bleed out, you turn. An NPC killed with a body shot gets back up as a
+    zombie, so guards can rise inside their own base and a dead prisoner turns on
+    their rescuer.
+- **Blood moons drive the story.** The agent never cleared from the air, and its
+  level goes up and down. Blood moons are the main source of escalation, specials,
+  and samples. Nothing ramps up day by day.
+- **The world carries on after the ending.** There are no credits and no restart.
+  The sandbox keeps going, changed by the cure and by which faction made it.
+- **The cure stops everyone turning, players too.** Once the cure is out, a body
+  shot just kills, and anything that hangs on players turning, such as a backpack
+  zombie, ends with it.
+
+### Proposed
+
+These came out of the story discussion. They aren't confirmed yet.
+
+**The cloud.** The red sky on a blood moon is the agent thickening in the air,
+and it sends the dead into a frenzy. That's why blood moons come at random: they
+follow the wind, not a calendar. When the cloud is heavy the agent mutates, which
+is where the specials (Tank, Spitter, Snatcher, Jogger) come from. NPCs and
+quartermasters can warn when the sky is turning ("Sky's going red tonight").
+
+**What each faction wants the cure for.** The lab's research team scattered
+after the leak, and each faction took in a scientist or their data.
+
+| Faction | Wants the cure to | If it wins |
+| --- | --- | --- |
+| Whiteriver | Give it out free | Settlements come back and the roads get safer |
+| The Duke | Hand it out for loyalty | Checkpoints and tolls on the roads; the Duke rules what's left |
+| Free Traders | Sell it | Markets come back and every trader charges for the cure |
+| Bandits | Hold it for ransom or burn it | The cure is lost: the air never clears, a hard-mode world |
+| Player faction | Up to its members | Its members choose at the end |
+
+A player faction has no scientist to begin with. Its first story contract is
+rescuing one from a rival base.
+
+**Act 1: The broadcast.** A survivor's radio message from the lab says a cure
+can be made and that the factions hold the pieces. Players learn standing,
+contracts, and specials. The act ends when the player joins a faction or reaches
+Friendly with one, and its scientist asks for them.
+
+**Act 2: The research.** Each faction has a research meter, shown on the faction
+screen. It goes up with:
+
+- Samples from specials, mostly blood moon ones.
+- Data and equipment from new CG-only POIs that only quartermasters send you to:
+  field clinics, air monitoring stations, the lab's evacuation sites. Their
+  rewards are tuned for this mod, drivable cars included.
+- Researchers rescued from rival bases. They ride back in salvaged cars (see
+  Later).
+- New contracts to steal a rival's research or sabotage its lab. These fit the
+  Bandits well.
+
+Rival factions fill their meters off-screen, the way distant wars already run as
+numbers. Every faction's meter makes a bigger jump on a blood moon, so each red
+night is a step in the race. Notes and audio logs in the CG POIs piece together
+what happened at the lab.
+
+**Act 3: Ground zero.** The leak site is the last and biggest CG POI. The air is
+thickest there and specials breed. The scientist needs the original strain from
+its core. Making the cure at the faction's tier 5 base then sets off a blood moon
+the player triggers: the worst cloud yet, plus every rival faction. Holding out
+until morning finishes the cure, and it goes back the way the virus came, into
+the air.
+
+**After the cure.**
+
+- The dead stop rising, including players. No new specials appear. Zombies that
+  already turned stay.
+- Blood moons keep coming but get weaker as the cloud thins: smaller hordes and
+  fewer specials.
+- The winning faction's ending changes the world (table above).
+
+**How it would be built.** Story progress belongs to the server, like standing
+and contracts: one research meter per faction for the whole world, kept in
+`ContestedGround.xml`. The first faction to finish ends the race for everyone, so
+players in rival factions are racing each other. Story steps are contracts, so
+they reuse the contract window, markers, and server-side checks.
+
 ## Later
+
+- **Downed instead of killed**, for players and NPCs, as the Story section
+  describes. Playing alone, being downed is only a slower death, so it needs a
+  self-revive (a first aid kit used while down, on a timer) or hired NPCs who can
+  pick you up.
+
+- **Salvage cars.** Roadside cars that aren't wrecked can be repaired or hotwired
+  and driven, with part condition, repair kits, and some gas in the tank to siphon
+  (siphoning replaces getting gas from scrapping, on every car). A rescued NPC can
+  ride with you.
 
 - **Hiring NPCs** and managing their loadouts (weapons and armor). Vanilla has no
   follower system for human NPCs; the drone's owner/follow/stay pattern
@@ -250,3 +359,9 @@ server with `cg posts`, which prints what's under, at and above every point.
 
 - Blood moon frequency: 3 to 10 days is the starting point. Tune after playtests.
 - War pace, raid size, guard counts, and standing amounts all need playtesting.
+- Story: how fast rival factions' research meters fill, and whether a player who
+  never joins a faction can still lose the race.
+- Story: the leak site has to exist on every generated map. rwgmixer
+  `min_count` only raises a prefab's score and doesn't guarantee one (prison forts
+  at min 4 came out 2 to 4 per 6k world), so it may need placing in code, or a
+  fallback such as a lab block in the biggest existing POI.
