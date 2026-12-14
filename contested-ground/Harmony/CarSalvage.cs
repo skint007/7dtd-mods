@@ -642,20 +642,34 @@ namespace ContestedGround
             }
 
             var stack = new ItemStack(value, count);
-            player.PlayerUI.xui.PlayerInventory.RemoveItem(stack);
+            var removed = new List<ItemStack>();
+            player.PlayerUI.xui.PlayerInventory.RemoveItems(new[] { stack }, 1, removed);
             player.PlayerUI.xui.CollectedItemList.RemoveItemStack(stack);
+            taken = removed;
             return true;
         }
+
+        // the stacks the last Take removed, as they were (quality and all), for a refund
+        private static List<ItemStack> taken;
 
         internal static void Give(EntityPlayerLocal player, string item, int count)
         {
             ItemValue value = ItemClass.GetItem(item);
-            if (value.IsEmpty() || count <= 0)
+            if (!value.IsEmpty() && count > 0)
+            {
+                Give(player, new ItemStack(value, count));
+            }
+        }
+
+        private static void Give(EntityPlayerLocal player, ItemStack stack)
+        {
+            if (stack == null || stack.IsEmpty())
             {
                 return;
             }
 
-            var stack = new ItemStack(value, count);
+            ItemValue value = stack.itemValue;
+            int count = stack.count;
             XUiM_PlayerInventory inventory = player.PlayerUI.xui.PlayerInventory;
             if (!inventory.AddItem(stack))
             {
@@ -710,7 +724,7 @@ namespace ContestedGround
         }
 
         /// <summary>The server's answer, on the player's own client.</summary>
-        internal static void Reply(string text, string item, int count, bool denied)
+        internal static void Reply(string text, string item, int count, bool denied, bool refund)
         {
             EntityPlayerLocal player = GameManager.Instance?.World?.GetPrimaryPlayer();
             if (player == null)
@@ -718,7 +732,17 @@ namespace ContestedGround
                 return;
             }
 
-            if (!string.IsNullOrEmpty(item))
+            List<ItemStack> mine = taken;
+            taken = null;
+            if (refund && mine != null && mine.Count > 0 && mine[0].itemValue.ItemClass?.Name == item)
+            {
+                // back as they went, not a fresh roll of the same item
+                foreach (ItemStack stack in mine)
+                {
+                    Give(player, stack);
+                }
+            }
+            else if (!string.IsNullOrEmpty(item))
             {
                 Give(player, item, count);
             }
@@ -743,15 +767,15 @@ namespace ContestedGround
                 return;
             }
 
-            void Answer(string text, string item = null, int count = 0, bool denied = false)
+            void Answer(string text, string item = null, int count = 0, bool denied = false, bool refund = false)
             {
                 if (client == null)
                 {
-                    CarActions.Reply(text, item, count, denied);
+                    CarActions.Reply(text, item, count, denied, refund);
                 }
                 else
                 {
-                    client.SendPackage(NetPackageManager.GetPackage<NetPackageCgCarReply>().Setup(text, item, count, denied));
+                    client.SendPackage(NetPackageManager.GetPackage<NetPackageCgCarReply>().Setup(text, item, count, denied, refund));
                 }
             }
 
@@ -765,7 +789,7 @@ namespace ContestedGround
                 _ => null,
             };
             int paidCount = action == CarAction.Tank ? 2 : 1;
-            void Refuse(string text) => Answer(text, paid, paid == null ? 0 : paidCount, true);
+            void Refuse(string text) => Answer(text, paid, paid == null ? 0 : paidCount, true, paid != null);
 
             if ((player.position - (pos.ToVector3() + Vector3.one * 0.5f)).magnitude > Reach)
             {
@@ -938,6 +962,14 @@ namespace ContestedGround
                         return;
                     }
 
+                    // someone going through the glovebox would keep what they take out after
+                    // its contents had gone into the car's storage
+                    if (LockManager.Instance.IsLockedServer(te, 0))
+                    {
+                        Answer("Someone is going through the glovebox.", denied: true);
+                        return;
+                    }
+
                     if (!VehicleManager.CanAddMoreVehicles())
                     {
                         Answer("The world has as many vehicles as it allows.", denied: true);
@@ -1017,15 +1049,17 @@ namespace ContestedGround
         private string item;
         private int count;
         private bool denied;
+        private bool refund;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        internal NetPackageCgCarReply Setup(string _text, string _item, int _count, bool _denied)
+        internal NetPackageCgCarReply Setup(string _text, string _item, int _count, bool _denied, bool _refund)
         {
             text = _text ?? "";
             item = _item ?? "";
             count = _count;
             denied = _denied;
+            refund = _refund;
             return this;
         }
 
@@ -1035,6 +1069,7 @@ namespace ContestedGround
             item = _reader.ReadString();
             count = _reader.ReadInt32();
             denied = _reader.ReadBoolean();
+            refund = _reader.ReadBoolean();
         }
 
         public override void write(PooledBinaryWriter _writer)
@@ -1044,11 +1079,12 @@ namespace ContestedGround
             _writer.Write(item);
             _writer.Write(count);
             _writer.Write(denied);
+            _writer.Write(refund);
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
-            CarActions.Reply(text, item, count, denied);
+            CarActions.Reply(text, item, count, denied, refund);
         }
 
     }
