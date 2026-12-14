@@ -44,6 +44,13 @@ namespace ContestedGround
             }
         }
 
+        // a damaged car turning into its next wreck keeps what is left in the tank
+        public override void UpgradeDowngradeFrom(TileEntityComposite _other)
+        {
+            base.UpgradeDowngradeFrom(_other);
+            CopyFromInternal(_other);
+        }
+
         public int Fuel => Stored >= 0 ? Stored : CarRolls.Range(ToWorldPos(), 11, min, max);
 
         public int Capacity => max;
@@ -52,7 +59,13 @@ namespace ContestedGround
         {
             base.Read(_br, _eStreamMode);
             _br.ReadByte();
-            Stored = _br.ReadInt32();
+            int stored = _br.ReadInt32();
+            // only the server changes the gas (CarServer); a client sending the whole tile entity
+            // back for a glovebox change must not put back gas it had not heard was gone
+            if (_eStreamMode != StreamModeRead.FromClient)
+            {
+                Stored = stored;
+            }
         }
 
         public override void Write(PooledBinaryWriter _bw, StreamModeWrite _eStreamMode)
@@ -166,6 +179,12 @@ namespace ContestedGround
             }
         }
 
+        public override void UpgradeDowngradeFrom(TileEntityComposite _other)
+        {
+            base.UpgradeDowngradeFrom(_other);
+            CopyFromInternal(_other);
+        }
+
         /// <summary>Fills in the roll when nothing has changed yet.</summary>
         internal void Resolve()
         {
@@ -191,11 +210,15 @@ namespace ContestedGround
             Hotwired = false;
         }
 
-        internal void MarkChanged()
+        /// <summary>
+        /// Call before changing anything: fixes the roll in place, so the change is made to it
+        /// and not undone by the next <see cref="Resolve"/>. Call <see cref="TEFeatureAbs.SetModified"/>
+        /// after the change, which is when the game sends the car to clients.
+        /// </summary>
+        internal void BeginChange()
         {
             Resolve();
             Changed = true;
-            SetModified();
         }
 
         internal int Flats
@@ -260,13 +283,26 @@ namespace ContestedGround
         {
             base.Read(_br, _eStreamMode);
             _br.ReadByte();
-            Changed = _br.ReadBoolean();
-            Engine = _br.ReadByte();
-            BatteryCharge = _br.ReadByte();
-            Tank = _br.ReadByte();
-            FlatTyres = _br.ReadByte();
-            Keys = _br.ReadBoolean();
-            Hotwired = _br.ReadBoolean();
+            bool changed = _br.ReadBoolean();
+            int engine = _br.ReadByte();
+            int battery = _br.ReadByte();
+            int tank = _br.ReadByte();
+            int flats = _br.ReadByte();
+            bool keys = _br.ReadBoolean();
+            bool hotwired = _br.ReadBoolean();
+            // only the server changes the car (CarServer): see TEFeatureCgFuel.Read
+            if (_eStreamMode == StreamModeRead.FromClient)
+            {
+                return;
+            }
+
+            Changed = changed;
+            Engine = engine;
+            BatteryCharge = battery;
+            Tank = tank;
+            FlatTyres = flats;
+            Keys = keys;
+            Hotwired = hotwired;
             CarModel.Refresh(this);
         }
 
@@ -787,8 +823,9 @@ namespace ContestedGround
                     float chance = Mathf.Clamp01(0.45f + 0.11f * level);
                     if (world.GetGameRandom().RandomFloat < chance)
                     {
+                        car.BeginChange();
                         car.Hotwired = true;
-                        car.MarkChanged();
+                        car.SetModified();
                         Answer("The dash lights up. It's hotwired.");
                     }
                     else if (world.GetGameRandom().RandomFloat < 0.4f)
@@ -809,8 +846,9 @@ namespace ContestedGround
                         return;
                     }
 
-                    car.MarkChanged();
+                    car.BeginChange();
                     car.Engine = Math.Min(100, car.Engine + TEFeatureCgCar.EnginePerKit);
+                    car.SetModified();
                     Answer($"You work on the engine: {car.Engine}%.");
                     return;
                 case CarAction.Battery:
@@ -820,8 +858,9 @@ namespace ContestedGround
                         return;
                     }
 
-                    car.MarkChanged();
+                    car.BeginChange();
                     car.BatteryCharge = 100;
+                    car.SetModified();
                     Answer("You fit the battery.");
                     return;
                 case CarAction.Tyre:
@@ -831,7 +870,7 @@ namespace ContestedGround
                         return;
                     }
 
-                    car.MarkChanged();
+                    car.BeginChange();
                     for (int i = 0; i < 4; i++)
                     {
                         if ((car.FlatTyres & (1 << i)) != 0)
@@ -841,6 +880,7 @@ namespace ContestedGround
                         }
                     }
 
+                    car.SetModified();
                     CarModel.Refresh(car);
                     Answer(car.Flats == 0 ? "You fit the tyre. All four are good." : $"You fit the tyre. {car.Flats} still flat.");
                     return;
@@ -851,8 +891,9 @@ namespace ContestedGround
                         return;
                     }
 
-                    car.MarkChanged();
+                    car.BeginChange();
                     car.Tank = 60;
+                    car.SetModified();
                     Answer("You tape up the tank. It holds.");
                     return;
                 case CarAction.TakeBattery:
@@ -862,9 +903,10 @@ namespace ContestedGround
                         return;
                     }
 
-                    car.MarkChanged();
+                    car.BeginChange();
                     car.BatteryCharge = 0;
                     car.Hotwired = false;
+                    car.SetModified();
                     Answer("You take the battery out.", TEFeatureCgCar.Battery, 1);
                     return;
                 case CarAction.TakeTyre:
@@ -874,7 +916,7 @@ namespace ContestedGround
                         return;
                     }
 
-                    car.MarkChanged();
+                    car.BeginChange();
                     for (int i = 3; i >= 0; i--)
                     {
                         if ((car.FlatTyres & (1 << i)) == 0)
@@ -884,6 +926,7 @@ namespace ContestedGround
                         }
                     }
 
+                    car.SetModified();
                     CarModel.Refresh(car);
                     Answer("You take a wheel off.", TEFeatureCgCar.Tyre, 1);
                     return;

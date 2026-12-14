@@ -1120,6 +1120,13 @@
   <append xpath="/blocks/block[@name='cntPickupTruck3Wide01White']/property[@class='CompositeFeatures']">
     <property class="TEFeatureCgFuel"><property name="Fuel" value="0,150"/></property>
   </append>
+  <!-- the intact and alarmed police car gave no gas to a wrench, but its tank is still there -->
+  <append xpath="/blocks/block[@name='cntPoliceCar01']/property[@class='CompositeFeatures']">
+    <property class="TEFeatureCgFuel"><property name="Fuel" value="0,150"/></property>
+  </append>
+  <append xpath="/blocks/block[@name='cntPoliceCar01AlarmLocked']/property[@class='CompositeFeatures']">
+    <property class="TEFeatureCgFuel"><property name="Fuel" value="0,150"/></property>
+  </append>
   <append xpath="/blocks/block[@name='cntPoliceCar01AlarmUnlocked']/property[@class='CompositeFeatures']">
     <property class="TEFeatureCgFuel"><property name="Fuel" value="0,150"/></property>
   </append>

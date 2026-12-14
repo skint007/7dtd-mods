@@ -85,14 +85,25 @@ namespace ContestedGround
             var value = new ItemValue(itemClass.Id, 1, 3);
             value.UseTimes = Mathf.Clamp(value.MaxUseTimes * (1f - car.Engine / 100f), 0f, value.MaxUseTimes - 1f);
             TEFeatureCgFuel fuel = te.GetFeature<TEFeatureCgFuel>();
-            value.Meta = Mathf.Max(0, fuel?.Fuel ?? 0) * 50;
+            // Meta is the fuel level × 50 (Vehicle.SetItemValue), and a level is 25 gas cans
+            // (EntityVehicle.cFuelItemScale): the tank holds what siphoning would have given
+            int gas = Mathf.Max(0, fuel?.Fuel ?? 0);
+            value.Meta = Mathf.RoundToInt(gas / EntityVehicle.cFuelItemScale * 50f);
             value.Seed = ToSeed(car.Paint);
 
             ItemStack[] glovebox = null;
             TEFeatureStorage storage = te.GetFeature<TEFeatureStorage>();
             if (storage?.itemGrid?.items != null)
             {
-                glovebox = (ItemStack[])storage.itemGrid.items.Clone();
+                // a glovebox nobody searched has no loot yet: the game rolls it on first opening
+                if (!storage.itemGrid.PlayerOwned && !storage.itemGrid.Touched)
+                {
+                    GameManager.Instance.lootManager.LootContainerOpened(storage, player.entityId, b.Tags);
+                    storage.itemGrid.Touch();
+                }
+
+                // copies: clearing the grid empties its own stacks in place
+                glovebox = Array.ConvertAll(storage.itemGrid.items, s => s?.Clone());
                 // one change, not a sync per slot that reaches clients after the block is gone
                 storage.itemGrid.suppressChanged = true;
                 storage.itemGrid.Clear();
