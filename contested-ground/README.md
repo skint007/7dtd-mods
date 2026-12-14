@@ -512,6 +512,58 @@ side, with the dealer's side away from you.
 
 The models are prefabs in a second asset bundle, `Resources/CgCasino.unity3d`.
 
+## Salvage cars
+
+Some of the cars by the roads and in towns can still be got going: about one in
+four of the cars the game places in a spot (sedans, SUVs, minivans, pickups,
+box trucks) is a salvage car instead. There are six, with the proportions of
+real cars of their kind and made-up styling:
+
+| Car | Like | Seats | Trunk |
+| --- | --- | --- | --- |
+| Hatchback | a compact five-door | 4 | 27 slots |
+| Sedan | a midsize four-door | 4 | 36 |
+| Station Wagon | a midsize estate | 4 | 54 |
+| Pickup Truck | a full-size crew cab | 4 | 70 |
+| Cargo Van | a full-size high-roof van | 2 | 90 |
+| Box Truck | a 15 ft moving truck | 2 | 120 |
+
+Each comes in nine paints and is worn by the weather. Hold E on one for what you
+can do with it:
+
+- **Look it over**: the engine, battery, tyres and gas tank, how much gas is in
+  it, and whether the keys are in it.
+- **Siphon the gas** with a siphon hose (crafted from polymer scrap and duct
+  tape, or found in garages and cars). The gas comes out into gas cans.
+- **Hotwire** it with a wire tool, if the keys aren't in it (about one in eight
+  has them). The battery must work. Each level of Grease Monkey makes it more
+  likely to work; a wrong pair of wires can set the alarm off, which calls in a
+  few of the dead.
+- **Repair the engine** with a repair kit (each one is +30%) and a wrench,
+  ratchet, impact driver, claw hammer or nail gun in your pack. The engine needs
+  25% to run.
+- **Fit a battery** (a lead car battery) when its battery is dead, or **take the
+  battery** out of a car whose battery still works.
+- **Fit a tyre** for each flat one, or **take a wheel** off a car to get a tyre.
+  Flat tyres show on the car.
+- **Patch the tank** with 2 duct tape when it leaks.
+- **Drive it away** once nothing stops it. The car becomes one you can drive,
+  with the same paint, the gas that was in it, and the engine's condition as its
+  health. Whatever was in the glovebox goes into the trunk, and you own the car:
+  lock it, refuel it with gas cans and repair it with repair kits like a 4x4. It
+  can't be picked up into your pack.
+
+The cars start in a state rolled from the world seed and their place, so every
+player sees the same car, and it only changes when someone works on it.
+
+Every car in the game holds gas now, from none to 150 (up to 100 to 200 on the salvage
+cars, by size), which a siphon hose takes out; scrapping a car with a wrench no
+longer gives gas. Scrapping one gives the odd tyre instead.
+
+The models are in `Resources/CgCars.unity3d`, so both the server and every player
+need the mod. `cgcar` in the console shows the state and commands of the car
+you're looking at, and runs one by name.
+
 ## Headshots and body shots
 
 When a player hits a living target:

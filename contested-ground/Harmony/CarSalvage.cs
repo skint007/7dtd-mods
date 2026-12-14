@@ -1,0 +1,1153 @@
+using System;
+using System.Collections.Generic;
+using Audio;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// Gas left in a car by the road. Every car that used to give gas when you scrapped it has
+    /// this instead (Config/blocks.xml), and so does every salvageable car. You siphon it out
+    /// with a siphon hose; scrapping the car gives none.
+    ///
+    /// The amount starts as a roll seeded by the world and the car's position, so the client and
+    /// the server agree on it without a word between them, and the tile entity only stores it
+    /// once someone has taken some.
+    /// </summary>
+    [Preserve]
+    public class TEFeatureCgFuel : TEFeatureAbs
+    {
+        internal const string HoseItem = "cgSiphonHose";
+        internal const string GasItem = "ammoGasCan";
+        private const byte Version = 1;
+
+        private int min;
+        private int max;
+
+        // -1 until someone siphons: then the gas that is left
+        internal int Stored = -1;
+
+        public override void Init(TileEntityComposite _parent, TileEntityFeatureData _featureData)
+        {
+            base.Init(_parent, _featureData);
+            string range = "0,0";
+            _featureData.Props.ParseString("Fuel", ref range);
+            CarRolls.ParseRange(range, out min, out max);
+        }
+
+        public override void CopyFromInternal(TileEntityComposite _other)
+        {
+            if (_other.TryGetSelfOrFeature(out TEFeatureCgFuel other))
+            {
+                Stored = other.Stored;
+            }
+        }
+
+        public int Fuel => Stored >= 0 ? Stored : CarRolls.Range(ToWorldPos(), 11, min, max);
+
+        public int Capacity => max;
+
+        public override void Read(PooledBinaryReader _br, StreamModeRead _eStreamMode)
+        {
+            base.Read(_br, _eStreamMode);
+            _br.ReadByte();
+            Stored = _br.ReadInt32();
+        }
+
+        public override void Write(PooledBinaryWriter _bw, StreamModeWrite _eStreamMode)
+        {
+            base.Write(_bw, _eStreamMode);
+            _bw.Write(Version);
+            _bw.Write(Stored);
+        }
+
+        public override void InitBlockActivationCommands(Action<BlockActivationCommand, TileEntityComposite.EBlockCommandOrder, TileEntityFeatureData> _addCallback)
+        {
+            base.InitBlockActivationCommands(_addCallback);
+            _addCallback(new BlockActivationCommand("cgSiphon", "gas", _enabled: true), TileEntityComposite.EBlockCommandOrder.Normal, FeatureData);
+        }
+
+        public override bool AllowBlockActivationCommand(ITileEntityFeature _module, ReadOnlySpan<char> _commandName, WorldBase _world, Vector3i _blockPos, BlockValue _blockValue, EntityAlive _entityFocusing)
+        {
+            if (!base.AllowBlockActivationCommand(_module, _commandName, _world, _blockPos, _blockValue, _entityFocusing))
+            {
+                return false;
+            }
+
+            if (Equals(_module) && CommandIs(_commandName, "cgSiphon"))
+            {
+                return Fuel > 0;
+            }
+
+            return true;
+        }
+
+        public override bool OnBlockActivated(ReadOnlySpan<char> _commandName, WorldBase _world, Vector3i _blockPos, BlockValue _blockValue, EntityPlayerLocal _player)
+        {
+            base.OnBlockActivated(_commandName, _world, _blockPos, _blockValue, _player);
+            if (!CommandIs(_commandName, "cgSiphon"))
+            {
+                return false;
+            }
+
+            if (!CarActions.Has(_player, HoseItem))
+            {
+                CarActions.Missing(_player, HoseItem, "You need a siphon hose to get the gas out.");
+                return true;
+            }
+
+            float seconds = Mathf.Clamp(2f + Fuel / 40f, 2f, 7f);
+            Vector3i pos = ToWorldPos();
+            CarActions.Timed(_player, seconds, pos, "Vehicles/Minibike/minibike_refuel", () => CarActions.Send(pos, CarAction.Siphon));
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// A car by the road that can be got going again: an engine, a battery, a gas tank and four
+    /// tyres, each in its own state, and maybe the keys. Hotwire it (or find the keys), fix what
+    /// is broken, and drive it away: the block becomes an <see cref="EntityCgCar"/> with its gas,
+    /// paint and engine condition.
+    ///
+    /// Like the gas, the starting state is a roll seeded by the world and the position, stored
+    /// only once something changes.
+    /// </summary>
+    [Preserve]
+    public class TEFeatureCgCar : TEFeatureAbs
+    {
+        internal const string WireTool = "meleeToolWireTool";
+        internal const string RepairKit = "resourceRepairKit";
+        internal const string Battery = "carBattery";
+        internal const string Tyre = "cgCarTyre";
+        internal const string DuctTape = "resourceDuctTape";
+        internal static readonly string[] Wrenches = { "meleeToolSalvageT1Wrench", "meleeToolSalvageT2Ratchet", "meleeToolSalvageT3ImpactDriver", "meleeToolRepairT1ClawHammer", "meleeToolRepairT3Nailgun" };
+
+        internal const int EngineRuns = 25;
+        internal const int BatteryStarts = 25;
+        internal const int TankHolds = 35;
+        internal const int EnginePerKit = 30;
+        private const byte Version = 1;
+
+        internal string Vehicle = "";
+        internal Color Paint = Color.white;
+
+        // set once anything about the car changes; until then it is the roll
+        internal bool Changed;
+        internal int Engine;
+        internal int BatteryCharge;
+        internal int Tank;
+        internal int FlatTyres; // bit per wheel: front left, front right, rear left, rear right
+        internal bool Keys;
+        internal bool Hotwired;
+
+        public override void Init(TileEntityComposite _parent, TileEntityFeatureData _featureData)
+        {
+            base.Init(_parent, _featureData);
+            _featureData.Props.ParseString("Vehicle", ref Vehicle);
+            Block block = _parent.TeData.Block;
+            if (block.tintColor.a > 0f)
+            {
+                Paint = block.tintColor;
+            }
+        }
+
+        public override void CopyFromInternal(TileEntityComposite _other)
+        {
+            if (_other.TryGetSelfOrFeature(out TEFeatureCgCar other))
+            {
+                Changed = other.Changed;
+                Engine = other.Engine;
+                BatteryCharge = other.BatteryCharge;
+                Tank = other.Tank;
+                FlatTyres = other.FlatTyres;
+                Keys = other.Keys;
+                Hotwired = other.Hotwired;
+            }
+        }
+
+        /// <summary>Fills in the roll when nothing has changed yet.</summary>
+        internal void Resolve()
+        {
+            if (Changed)
+            {
+                return;
+            }
+
+            Vector3i pos = ToWorldPos();
+            Engine = CarRolls.Chance(pos, 1, 0.35f) ? CarRolls.Range(pos, 2, 55, 100) : CarRolls.Range(pos, 3, 0, 55);
+            BatteryCharge = CarRolls.Chance(pos, 4, 0.4f) ? CarRolls.Range(pos, 5, 30, 100) : CarRolls.Range(pos, 6, 0, 20);
+            Tank = CarRolls.Chance(pos, 7, 0.75f) ? CarRolls.Range(pos, 8, 50, 100) : CarRolls.Range(pos, 9, 5, 30);
+            FlatTyres = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                if (CarRolls.Chance(pos, 20 + i, 0.3f))
+                {
+                    FlatTyres |= 1 << i;
+                }
+            }
+
+            Keys = CarRolls.Chance(pos, 10, 0.12f);
+            Hotwired = false;
+        }
+
+        internal void MarkChanged()
+        {
+            Resolve();
+            Changed = true;
+            SetModified();
+        }
+
+        internal int Flats
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < 4; i++)
+                {
+                    if ((FlatTyres & (1 << i)) != 0)
+                    {
+                        n++;
+                    }
+                }
+
+                return n;
+            }
+        }
+
+        internal bool CanStart => Keys || Hotwired;
+
+        /// <summary>What still stops the car from being driven, or null when nothing does.</summary>
+        internal string WhatStopsIt()
+        {
+            Resolve();
+            var problems = new List<string>();
+            if (Engine < EngineRuns)
+            {
+                problems.Add("the engine needs work");
+            }
+
+            if (BatteryCharge < BatteryStarts)
+            {
+                problems.Add("the battery is dead");
+            }
+
+            if (Flats > 0)
+            {
+                problems.Add(Flats == 1 ? "a tyre is flat" : $"{Flats} tyres are flat");
+            }
+
+            if (Tank < TankHolds)
+            {
+                problems.Add("the gas tank leaks");
+            }
+
+            if (!CanStart)
+            {
+                problems.Add("there are no keys: hotwire it");
+            }
+
+            if (problems.Count == 0)
+            {
+                return null;
+            }
+
+            string text = string.Join(", ", problems);
+            return char.ToUpperInvariant(text[0]) + text.Substring(1) + ".";
+        }
+
+        public override void Read(PooledBinaryReader _br, StreamModeRead _eStreamMode)
+        {
+            base.Read(_br, _eStreamMode);
+            _br.ReadByte();
+            Changed = _br.ReadBoolean();
+            Engine = _br.ReadByte();
+            BatteryCharge = _br.ReadByte();
+            Tank = _br.ReadByte();
+            FlatTyres = _br.ReadByte();
+            Keys = _br.ReadBoolean();
+            Hotwired = _br.ReadBoolean();
+            CarModel.Refresh(this);
+        }
+
+        public override void Write(PooledBinaryWriter _bw, StreamModeWrite _eStreamMode)
+        {
+            base.Write(_bw, _eStreamMode);
+            _bw.Write(Version);
+            _bw.Write(Changed);
+            _bw.Write((byte)Engine);
+            _bw.Write((byte)BatteryCharge);
+            _bw.Write((byte)Tank);
+            _bw.Write((byte)FlatTyres);
+            _bw.Write(Keys);
+            _bw.Write(Hotwired);
+        }
+
+        public override void SetBlockEntityData(BlockEntityData _blockEntityData)
+        {
+            base.SetBlockEntityData(_blockEntityData);
+            CarModel.Refresh(this);
+        }
+
+        public override string GetActivationText(WorldBase _world, Vector3i _blockPos, BlockValue _blockValue, EntityAlive _entityFocusing, string _activateHotkeyMarkup, string _focusedTileEntityName)
+        {
+            Resolve();
+            string state = WhatStopsIt() == null ? "[66ff66]ready to drive[-]" : $"engine {Engine}%";
+            return $"{_activateHotkeyMarkup} {_focusedTileEntityName} ({state})";
+        }
+
+        public override void InitBlockActivationCommands(Action<BlockActivationCommand, TileEntityComposite.EBlockCommandOrder, TileEntityFeatureData> _addCallback)
+        {
+            base.InitBlockActivationCommands(_addCallback);
+            _addCallback(new BlockActivationCommand("cgInspect", "report", _enabled: true), TileEntityComposite.EBlockCommandOrder.First, FeatureData);
+            _addCallback(new BlockActivationCommand("cgDrive", "drive", _enabled: true), TileEntityComposite.EBlockCommandOrder.First, FeatureData);
+            _addCallback(new BlockActivationCommand("cgHotwire", "electric_switch", _enabled: true), TileEntityComposite.EBlockCommandOrder.Normal, FeatureData);
+            _addCallback(new BlockActivationCommand("cgEngine", "wrench", _enabled: true), TileEntityComposite.EBlockCommandOrder.Normal, FeatureData);
+            _addCallback(new BlockActivationCommand("cgBattery", "battery", _enabled: true), TileEntityComposite.EBlockCommandOrder.Normal, FeatureData);
+            _addCallback(new BlockActivationCommand("cgTyre", "tool", _enabled: true), TileEntityComposite.EBlockCommandOrder.Normal, FeatureData);
+            _addCallback(new BlockActivationCommand("cgTank", "tool", _enabled: true), TileEntityComposite.EBlockCommandOrder.Normal, FeatureData);
+            _addCallback(new BlockActivationCommand("cgTakeBattery", "hand", _enabled: true), TileEntityComposite.EBlockCommandOrder.Last, FeatureData);
+            _addCallback(new BlockActivationCommand("cgTakeTyre", "hand", _enabled: true), TileEntityComposite.EBlockCommandOrder.Last, FeatureData);
+        }
+
+        public override bool AllowBlockActivationCommand(ITileEntityFeature _module, ReadOnlySpan<char> _commandName, WorldBase _world, Vector3i _blockPos, BlockValue _blockValue, EntityAlive _entityFocusing)
+        {
+            if (!base.AllowBlockActivationCommand(_module, _commandName, _world, _blockPos, _blockValue, _entityFocusing))
+            {
+                return false;
+            }
+
+            if (!Equals(_module))
+            {
+                return true;
+            }
+
+            Resolve();
+            if (CommandIs(_commandName, "cgInspect"))
+            {
+                return true;
+            }
+
+            if (CommandIs(_commandName, "cgDrive"))
+            {
+                return WhatStopsIt() == null;
+            }
+
+            if (CommandIs(_commandName, "cgHotwire"))
+            {
+                return !CanStart;
+            }
+
+            if (CommandIs(_commandName, "cgEngine"))
+            {
+                return Engine < 100;
+            }
+
+            if (CommandIs(_commandName, "cgBattery"))
+            {
+                return BatteryCharge < BatteryStarts;
+            }
+
+            if (CommandIs(_commandName, "cgTyre"))
+            {
+                return Flats > 0;
+            }
+
+            if (CommandIs(_commandName, "cgTank"))
+            {
+                return Tank < TankHolds;
+            }
+
+            if (CommandIs(_commandName, "cgTakeBattery"))
+            {
+                return BatteryCharge >= BatteryStarts;
+            }
+
+            if (CommandIs(_commandName, "cgTakeTyre"))
+            {
+                return Flats < 4;
+            }
+
+            return true;
+        }
+
+        public override bool OnBlockActivated(ReadOnlySpan<char> _commandName, WorldBase _world, Vector3i _blockPos, BlockValue _blockValue, EntityPlayerLocal _player)
+        {
+            base.OnBlockActivated(_commandName, _world, _blockPos, _blockValue, _player);
+            Resolve();
+            Vector3i pos = ToWorldPos();
+            if (CommandIs(_commandName, "cgInspect"))
+            {
+                CarActions.Tip(_player, Report());
+                return true;
+            }
+
+            if (CommandIs(_commandName, "cgDrive"))
+            {
+                CarActions.Timed(_player, 2f, pos, "Vehicles/Suv/suv_startup", () => CarActions.Send(pos, CarAction.Drive));
+                return true;
+            }
+
+            if (CommandIs(_commandName, "cgHotwire"))
+            {
+                if (!CarActions.Has(_player, WireTool))
+                {
+                    CarActions.Missing(_player, WireTool, "You need a wire tool to hotwire it.");
+                    return true;
+                }
+
+                if (BatteryCharge < BatteryStarts)
+                {
+                    CarActions.Tip(_player, "The battery is dead: there's nothing to hotwire with.");
+                    return true;
+                }
+
+                CarActions.Timed(_player, 8f, pos, "Misc/unlocking", () => CarActions.Send(pos, CarAction.Hotwire));
+                return true;
+            }
+
+            if (CommandIs(_commandName, "cgEngine"))
+            {
+                return Repair(_player, pos, CarAction.Engine, 6f, RepairKit, 1, "You need a repair kit for the engine.");
+            }
+
+            if (CommandIs(_commandName, "cgBattery"))
+            {
+                return Repair(_player, pos, CarAction.Battery, 4f, Battery, 1, "You need a car battery.");
+            }
+
+            if (CommandIs(_commandName, "cgTyre"))
+            {
+                return Repair(_player, pos, CarAction.Tyre, 5f, Tyre, 1, "You need a car tyre.");
+            }
+
+            if (CommandIs(_commandName, "cgTank"))
+            {
+                return Repair(_player, pos, CarAction.Tank, 4f, DuctTape, 2, "You need 2 duct tape to patch the tank.");
+            }
+
+            if (CommandIs(_commandName, "cgTakeBattery"))
+            {
+                if (!CarActions.HasAny(_player, Wrenches))
+                {
+                    CarActions.Missing(_player, Wrenches[0], "You need a wrench to take the battery out.");
+                    return true;
+                }
+
+                CarActions.Timed(_player, 4f, pos, "UseActions/salvage_metal", () => CarActions.Send(pos, CarAction.TakeBattery));
+                return true;
+            }
+
+            if (CommandIs(_commandName, "cgTakeTyre"))
+            {
+                if (!CarActions.HasAny(_player, Wrenches))
+                {
+                    CarActions.Missing(_player, Wrenches[0], "You need a wrench to take a wheel off.");
+                    return true;
+                }
+
+                CarActions.Timed(_player, 5f, pos, "UseActions/salvage_metal", () => CarActions.Send(pos, CarAction.TakeTyre));
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool Repair(EntityPlayerLocal player, Vector3i pos, CarAction action, float seconds, string part, int count, string missing)
+        {
+            if (!CarActions.HasAny(player, Wrenches))
+            {
+                CarActions.Missing(player, Wrenches[0], "You need a wrench (or a hammer) to work on it.");
+                return true;
+            }
+
+            if (!CarActions.Has(player, part, count))
+            {
+                CarActions.Missing(player, part, missing);
+                return true;
+            }
+
+            CarActions.Timed(player, seconds, pos, "UseActions/repair_metal", () =>
+            {
+                // taken here, on the client that holds the inventory; the server gives it back
+                // if the car changed meanwhile
+                if (CarActions.Take(player, part, count))
+                {
+                    CarActions.Send(pos, action);
+                }
+            });
+            return true;
+        }
+
+        internal string Report()
+        {
+            Resolve();
+            TEFeatureCgFuel fuel = Parent.GetFeature<TEFeatureCgFuel>();
+            string Good(bool ok, string text) => ok ? text : $"[ff8866]{text}[-]";
+            string tyres = Flats == 0 ? "all four good" : Flats == 4 ? "all four flat" : $"{4 - Flats} good, {Flats} flat";
+            string gas = fuel == null ? "" : $"\nGas: {fuel.Fuel} of {fuel.Capacity}";
+            string start = Keys ? "The keys are in it." : Hotwired ? "Hotwired." : "No keys.";
+            string verdict = WhatStopsIt() ?? "[66ff66]It should start.[-]";
+            return $"Engine: {Good(Engine >= EngineRuns, Engine + "%")}  Battery: {Good(BatteryCharge >= BatteryStarts, BatteryCharge + "%")}\n" +
+                   $"Tyres: {Good(Flats == 0, tyres)}  Tank: {Good(Tank >= TankHolds, Tank >= TankHolds ? "holds" : "leaks")}{gas}\n{start} {verdict}";
+        }
+    }
+
+    /// <summary>Deterministic rolls from the world seed and a block position.</summary>
+    internal static class CarRolls
+    {
+        internal static void ParseRange(string text, out int min, out int max)
+        {
+            string[] parts = text.Split(',');
+            min = int.Parse(parts[0].Trim());
+            max = parts.Length > 1 ? int.Parse(parts[1].Trim()) : min;
+            if (max < min)
+            {
+                (min, max) = (max, min);
+            }
+        }
+
+        private static uint Hash(Vector3i pos, int salt)
+        {
+            int seed = GameManager.Instance?.World?.Seed ?? 0;
+            unchecked
+            {
+                uint h = 2166136261u;
+                foreach (int v in new[] { seed, pos.x, pos.y, pos.z, salt })
+                {
+                    h = (h ^ (uint)v) * 16777619u;
+                    h ^= h >> 15;
+                    h *= 2246822519u;
+                    h ^= h >> 13;
+                }
+
+                return h;
+            }
+        }
+
+        internal static float Unit(Vector3i pos, int salt) => (Hash(pos, salt) & 0xFFFFFF) / (float)0x1000000;
+
+        internal static bool Chance(Vector3i pos, int salt, float p) => Unit(pos, salt) < p;
+
+        internal static int Range(Vector3i pos, int salt, int min, int max) => min + (int)(Unit(pos, salt) * (max - min + 1));
+    }
+
+    /// <summary>Shows a roadside car's state on its model: flat tyres sit low.</summary>
+    internal static class CarModel
+    {
+        internal static void Refresh(TEFeatureCgCar car)
+        {
+            if (GameManager.IsDedicatedServer)
+            {
+                return;
+            }
+
+            BlockEntityData data = car.Parent?.GetChunk()?.GetBlockEntity(car.ToWorldPos());
+            Transform model = data?.transform;
+            if (model == null)
+            {
+                return;
+            }
+
+            car.Resolve();
+            for (int i = 0; i < 4; i++)
+            {
+                bool flat = (car.FlatTyres & (1 << i)) != 0;
+                model.Find("Wheel" + i)?.gameObject.SetActive(!flat);
+                model.Find("Wheel" + i + "Flat")?.gameObject.SetActive(flat);
+            }
+
+            UpdateLight.SetTintColor(model, car.Paint);
+        }
+    }
+
+    internal enum CarAction : byte
+    {
+        Siphon,
+        Hotwire,
+        Engine,
+        Battery,
+        Tyre,
+        Tank,
+        TakeBattery,
+        TakeTyre,
+        Drive,
+    }
+
+    /// <summary>The client half: checks, timers, inventory, and the request to the server.</summary>
+    internal static class CarActions
+    {
+        internal static bool Has(EntityPlayerLocal player, string item, int count = 1)
+        {
+            ItemValue value = ItemClass.GetItem(item);
+            return !value.IsEmpty() && player.PlayerUI.xui.PlayerInventory.GetItemCount(value) >= count;
+        }
+
+        internal static bool HasAny(EntityPlayerLocal player, string[] items)
+        {
+            foreach (string item in items)
+            {
+                if (Has(player, item))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        internal static bool Take(EntityPlayerLocal player, string item, int count)
+        {
+            ItemValue value = ItemClass.GetItem(item);
+            if (!Has(player, item, count))
+            {
+                Tip(player, "You don't have the parts any more.");
+                return false;
+            }
+
+            var stack = new ItemStack(value, count);
+            player.PlayerUI.xui.PlayerInventory.RemoveItem(stack);
+            player.PlayerUI.xui.CollectedItemList.RemoveItemStack(stack);
+            return true;
+        }
+
+        internal static void Give(EntityPlayerLocal player, string item, int count)
+        {
+            ItemValue value = ItemClass.GetItem(item);
+            if (value.IsEmpty() || count <= 0)
+            {
+                return;
+            }
+
+            var stack = new ItemStack(value, count);
+            XUiM_PlayerInventory inventory = player.PlayerUI.xui.PlayerInventory;
+            if (!inventory.AddItem(stack))
+            {
+                GameManager.Instance.ItemDropServer(stack, player.GetPosition(), Vector3.zero, player.entityId, 60f);
+            }
+            else
+            {
+                player.PlayerUI.xui.CollectedItemList.AddItemStack(new ItemStack(value, count));
+            }
+        }
+
+        internal static void Tip(EntityPlayerLocal player, string text, bool denied = false)
+        {
+            GameManager.ShowTooltip(player, text, string.Empty, denied ? "ui_denied" : null);
+        }
+
+        internal static void Missing(EntityPlayerLocal player, string item, string text)
+        {
+            ItemValue value = ItemClass.GetItem(item);
+            if (!value.IsEmpty())
+            {
+                player.PlayerUI.xui.CollectedItemList.AddItemStack(new ItemStack(value, 0), _bAddOnlyIfNotExisting: true);
+            }
+
+            Tip(player, text, true);
+        }
+
+        internal static void Timed(EntityPlayerLocal player, float seconds, Vector3i pos, string sound, Action done)
+        {
+            player.AimingGun = false;
+            var data = new TimerEventData { Data = player };
+            data.FullTimeFinishEvent += _ => done();
+            XUiC_Timer.OpenTimer(player.PlayerUI.xui, seconds, data);
+            if (!string.IsNullOrEmpty(sound))
+            {
+                Manager.BroadcastPlayByLocalPlayer(pos.ToVector3() + Vector3.one * 0.5f, sound);
+            }
+        }
+
+        internal static void Send(Vector3i pos, CarAction action)
+        {
+            ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
+            if (connections.IsServer)
+            {
+                EntityPlayerLocal local = GameManager.Instance.World.GetPrimaryPlayer();
+                CarServer.Handle(local, pos, action, null);
+            }
+            else
+            {
+                connections.SendToServer(NetPackageManager.GetPackage<NetPackageCgCar>().Setup(pos, action));
+            }
+        }
+
+        /// <summary>The server's answer, on the player's own client.</summary>
+        internal static void Reply(string text, string item, int count, bool denied)
+        {
+            EntityPlayerLocal player = GameManager.Instance?.World?.GetPrimaryPlayer();
+            if (player == null)
+            {
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(item))
+            {
+                Give(player, item, count);
+            }
+
+            if (!string.IsNullOrEmpty(text))
+            {
+                Tip(player, text, denied);
+            }
+        }
+    }
+
+    /// <summary>The server half: what each action does to a car, and driving it away.</summary>
+    internal static class CarServer
+    {
+        private const float Reach = 7f;
+
+        internal static void Handle(EntityPlayer player, Vector3i pos, CarAction action, ClientInfo client)
+        {
+            World world = GameManager.Instance.World;
+            if (player == null || world == null)
+            {
+                return;
+            }
+
+            void Answer(string text, string item = null, int count = 0, bool denied = false)
+            {
+                if (client == null)
+                {
+                    CarActions.Reply(text, item, count, denied);
+                }
+                else
+                {
+                    client.SendPackage(NetPackageManager.GetPackage<NetPackageCgCarReply>().Setup(text, item, count, denied));
+                }
+            }
+
+            // what a client took for this action and gets back if it can't be done
+            string paid = action switch
+            {
+                CarAction.Engine => TEFeatureCgCar.RepairKit,
+                CarAction.Battery => TEFeatureCgCar.Battery,
+                CarAction.Tyre => TEFeatureCgCar.Tyre,
+                CarAction.Tank => TEFeatureCgCar.DuctTape,
+                _ => null,
+            };
+            int paidCount = action == CarAction.Tank ? 2 : 1;
+            void Refuse(string text) => Answer(text, paid, paid == null ? 0 : paidCount, true);
+
+            if ((player.position - (pos.ToVector3() + Vector3.one * 0.5f)).magnitude > Reach)
+            {
+                Refuse("You're too far from the car.");
+                return;
+            }
+
+            BlockValue block = world.GetBlock(pos);
+            if (block.ischild || !(world.GetTileEntity(pos) is TileEntityComposite te))
+            {
+                Refuse("There's no car there any more.");
+                return;
+            }
+
+            if (action == CarAction.Siphon)
+            {
+                TEFeatureCgFuel fuel = te.GetFeature<TEFeatureCgFuel>();
+                int gas = fuel?.Fuel ?? 0;
+                if (gas <= 0)
+                {
+                    Answer("The tank is dry.", denied: true);
+                    return;
+                }
+
+                fuel.Stored = 0;
+                fuel.SetModified();
+                Answer($"You siphon {gas} gas out of the tank.", TEFeatureCgFuel.GasItem, gas);
+                return;
+            }
+
+            TEFeatureCgCar car = te.GetFeature<TEFeatureCgCar>();
+            if (car == null)
+            {
+                Refuse("You can't do that to this car.");
+                return;
+            }
+
+            car.Resolve();
+            switch (action)
+            {
+                case CarAction.Hotwire:
+                    if (car.CanStart)
+                    {
+                        Answer("It's already wired.");
+                        return;
+                    }
+
+                    if (car.BatteryCharge < TEFeatureCgCar.BatteryStarts)
+                    {
+                        Answer("The battery is dead.", denied: true);
+                        return;
+                    }
+
+                    int level = player.Progression?.GetProgressionValue("perkGreaseMonkey")?.Level ?? 0;
+                    float chance = Mathf.Clamp01(0.45f + 0.11f * level);
+                    if (world.GetGameRandom().RandomFloat < chance)
+                    {
+                        car.Hotwired = true;
+                        car.MarkChanged();
+                        Answer("The dash lights up. It's hotwired.");
+                    }
+                    else if (world.GetGameRandom().RandomFloat < 0.4f)
+                    {
+                        CarAlarm.Sound(pos, player);
+                        Answer("Wrong wire: the alarm goes off!", denied: true);
+                    }
+                    else
+                    {
+                        Answer("Nothing happens. Try another pair of wires.", denied: true);
+                    }
+
+                    return;
+                case CarAction.Engine:
+                    if (car.Engine >= 100)
+                    {
+                        Refuse("The engine doesn't need any work.");
+                        return;
+                    }
+
+                    car.MarkChanged();
+                    car.Engine = Math.Min(100, car.Engine + TEFeatureCgCar.EnginePerKit);
+                    Answer($"You work on the engine: {car.Engine}%.");
+                    return;
+                case CarAction.Battery:
+                    if (car.BatteryCharge >= TEFeatureCgCar.BatteryStarts)
+                    {
+                        Refuse("The battery is fine.");
+                        return;
+                    }
+
+                    car.MarkChanged();
+                    car.BatteryCharge = 100;
+                    Answer("You fit the battery.");
+                    return;
+                case CarAction.Tyre:
+                    if (car.Flats == 0)
+                    {
+                        Refuse("None of the tyres are flat.");
+                        return;
+                    }
+
+                    car.MarkChanged();
+                    for (int i = 0; i < 4; i++)
+                    {
+                        if ((car.FlatTyres & (1 << i)) != 0)
+                        {
+                            car.FlatTyres &= ~(1 << i);
+                            break;
+                        }
+                    }
+
+                    CarModel.Refresh(car);
+                    Answer(car.Flats == 0 ? "You fit the tyre. All four are good." : $"You fit the tyre. {car.Flats} still flat.");
+                    return;
+                case CarAction.Tank:
+                    if (car.Tank >= TEFeatureCgCar.TankHolds)
+                    {
+                        Refuse("The tank doesn't leak.");
+                        return;
+                    }
+
+                    car.MarkChanged();
+                    car.Tank = 60;
+                    Answer("You tape up the tank. It holds.");
+                    return;
+                case CarAction.TakeBattery:
+                    if (car.BatteryCharge < TEFeatureCgCar.BatteryStarts)
+                    {
+                        Answer("The battery is dead; it isn't worth taking.", denied: true);
+                        return;
+                    }
+
+                    car.MarkChanged();
+                    car.BatteryCharge = 0;
+                    car.Hotwired = false;
+                    Answer("You take the battery out.", TEFeatureCgCar.Battery, 1);
+                    return;
+                case CarAction.TakeTyre:
+                    if (car.Flats >= 4)
+                    {
+                        Answer("Every tyre on it is flat.", denied: true);
+                        return;
+                    }
+
+                    car.MarkChanged();
+                    for (int i = 3; i >= 0; i--)
+                    {
+                        if ((car.FlatTyres & (1 << i)) == 0)
+                        {
+                            car.FlatTyres |= 1 << i;
+                            break;
+                        }
+                    }
+
+                    CarModel.Refresh(car);
+                    Answer("You take a wheel off.", TEFeatureCgCar.Tyre, 1);
+                    return;
+                case CarAction.Drive:
+                    string stops = car.WhatStopsIt();
+                    if (stops != null)
+                    {
+                        Answer(stops, denied: true);
+                        return;
+                    }
+
+                    if (!VehicleManager.CanAddMoreVehicles())
+                    {
+                        Answer("The world has as many vehicles as it allows.", denied: true);
+                        return;
+                    }
+
+                    EntityCgCar.FromBlock(world, pos, block, te, car, player);
+                    return;
+            }
+        }
+    }
+
+    /// <summary>A failed hotwire can set the alarm off, which calls the dead in.</summary>
+    internal static class CarAlarm
+    {
+        internal static void Sound(Vector3i pos, EntityPlayer player)
+        {
+            Vector3 at = pos.ToVector3() + Vector3.one * 0.5f;
+            Manager.BroadcastPlay(at, "caralarm1_lp", 0f);
+            GameManager.Instance.StartCoroutine(StopLater(at));
+            GameManager.Instance.World.aiDirector?.NotifyNoise(player, at, "caralarm1_lp", 1f);
+            GameEventManager.Current.HandleAction("cg_car_alarm", null, player, false, pos);
+        }
+
+        private static System.Collections.IEnumerator StopLater(Vector3 at)
+        {
+            yield return new WaitForSeconds(12f);
+            Manager.BroadcastStop(at, "caralarm1_lp");
+            Manager.BroadcastPlay(at, "caralarm1_dying", 0f);
+        }
+    }
+
+    /// <summary>Client to server: an action on the car at a position.</summary>
+    [Preserve]
+    public class NetPackageCgCar : NetPackage
+    {
+        private Vector3i pos;
+        private CarAction action;
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToServer;
+
+        internal NetPackageCgCar Setup(Vector3i _pos, CarAction _action)
+        {
+            pos = _pos;
+            action = _action;
+            return this;
+        }
+
+        public override void read(PooledBinaryReader _reader)
+        {
+            pos = StreamUtils.ReadVector3i(_reader);
+            action = (CarAction)_reader.ReadByte();
+        }
+
+        public override void write(PooledBinaryWriter _writer)
+        {
+            base.write(_writer);
+            StreamUtils.Write(_writer, pos);
+            _writer.Write((byte)action);
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            if (_world != null && Sender != null && _world.GetEntity(Sender.entityId) is EntityPlayer player)
+            {
+                CarServer.Handle(player, pos, action, Sender);
+            }
+        }
+
+    }
+
+    /// <summary>Server to client: what came of a car action, and anything it gave.</summary>
+    [Preserve]
+    public class NetPackageCgCarReply : NetPackage
+    {
+        private string text;
+        private string item;
+        private int count;
+        private bool denied;
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
+
+        internal NetPackageCgCarReply Setup(string _text, string _item, int _count, bool _denied)
+        {
+            text = _text ?? "";
+            item = _item ?? "";
+            count = _count;
+            denied = _denied;
+            return this;
+        }
+
+        public override void read(PooledBinaryReader _reader)
+        {
+            text = _reader.ReadString();
+            item = _reader.ReadString();
+            count = _reader.ReadInt32();
+            denied = _reader.ReadBoolean();
+        }
+
+        public override void write(PooledBinaryWriter _writer)
+        {
+            base.write(_writer);
+            _writer.Write(text);
+            _writer.Write(item);
+            _writer.Write(count);
+            _writer.Write(denied);
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            CarActions.Reply(text, item, count, denied);
+        }
+
+    }
+}
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// Debug and admin command for the car under the crosshair: list its commands, or run one
+    /// as if picked from its radial menu (cgcar cgHotwire). Runs on the player's own client.
+    /// </summary>
+    [Preserve]
+    public class ConsoleCmdCgCar : ConsoleCmdAbstract
+    {
+        public override bool IsExecuteOnClient => true;
+
+        public override int DefaultPermissionLevel => 0;
+
+        public override string[] getCommands() => new[] { "cgcar" };
+
+        public override string getDescription() => "Contested Ground: show or use the commands of the car you are looking at.";
+
+        public override string getHelp() =>
+            "cgcar            - the state of the car you're looking at and its commands (* = available now)\n" +
+            "cgcar <command>  - use one, as from its radial menu (e.g. cgcar TEFeatureCgFuel:cgSiphon)\n" +
+            "cgcar enter | refuel - get in, or refuel from your pack, the salvaged car you drove away nearest you\n" +
+            "cgcar kit        - with the creative or debug menu on: the tools and parts to fix a car";
+
+        public override void Execute(System.Collections.Generic.List<string> args, CommandSenderInfo sender)
+        {
+            World world = GameManager.Instance.World;
+            EntityPlayerLocal player = world?.GetPrimaryPlayer();
+            if (player == null)
+            {
+                CommandUtil.Out("Only a player can do that.");
+                return;
+            }
+
+            if (args.Count == 1 && args[0] == "kit")
+            {
+                if (!GameStats.GetBool(EnumGameStats.IsCreativeMenuEnabled) && !GamePrefs.GetBool(EnumGamePrefs.DebugMenuEnabled))
+                {
+                    CommandUtil.Out("cgcar kit needs the creative menu (cm) or the debug menu (dm) on.");
+                    return;
+                }
+
+                foreach ((string item, int count) in new[] { (TEFeatureCgFuel.HoseItem, 1), (TEFeatureCgCar.WireTool, 1), (TEFeatureCgCar.Wrenches[0], 1),
+                             (TEFeatureCgCar.RepairKit, 4), (TEFeatureCgCar.Battery, 1), (TEFeatureCgCar.Tyre, 4), (TEFeatureCgCar.DuctTape, 4) })
+                {
+                    CarActions.Give(player, item, count);
+                }
+
+                CommandUtil.Out("Gave a siphon hose, wire tool, wrench, 4 repair kits, a battery, 4 tyres and 4 duct tape.");
+                return;
+            }
+
+            if (args.Count == 1 && (args[0] == "enter" || args[0] == "refuel"))
+            {
+                // the hold-E menu of a car you drive, for testing without it
+                EntityVehicle near = null;
+                foreach (Entity e in world.Entities.list)
+                {
+                    if (e is EntityCgCar v && (v.position - player.position).magnitude < 8f &&
+                        (near == null || (v.position - player.position).sqrMagnitude < (near.position - player.position).sqrMagnitude))
+                    {
+                        near = v;
+                    }
+                }
+
+                if (near == null)
+                {
+                    CommandUtil.Out("No salvaged car within 8 m.");
+                }
+                else if (args[0] == "enter")
+                {
+                    near.EnterVehicle(player);
+                }
+                else
+                {
+                    CommandUtil.Out(near.AddFuelFromInventory(player) ? $"Fuel: {near.GetVehicle().GetFuelLevel():0}" : "No gas cans, or the tank is full.");
+                }
+
+                return;
+            }
+
+            if (!Voxel.Raycast(world, player.GetLookRay(), 8f, bHitTransparentBlocks: true, bHitNotCollidableBlocks: false) || !Voxel.voxelRayHitInfo.bHitValid)
+            {
+                CommandUtil.Out("Look at a car first.");
+                return;
+            }
+
+            Vector3i pos = Voxel.voxelRayHitInfo.hit.blockPos;
+            BlockValue bv = world.GetBlock(pos);
+            if (bv.ischild)
+            {
+                pos = bv.Block.multiBlockPos.GetParentPos(pos, bv);
+                bv = world.GetBlock(pos);
+            }
+
+            if (!(world.GetTileEntity(pos) is TileEntityComposite te) || (te.GetFeature<TEFeatureCgFuel>() == null && te.GetFeature<TEFeatureCgCar>() == null))
+            {
+                CommandUtil.Out($"{bv.Block.GetBlockName()} at {pos} isn't a car with gas or parts.");
+                return;
+            }
+
+            if (args.Count == 0)
+            {
+                TEFeatureCgCar car = te.GetFeature<TEFeatureCgCar>();
+                CommandUtil.Out($"{bv.Block.GetBlockName()} at {pos}");
+                if (car != null)
+                {
+                    CommandUtil.Out(car.Report().Replace("[ff8866]", "").Replace("[66ff66]", "").Replace("[-]", ""));
+                    Transform model = te.GetChunk()?.GetBlockEntity(pos)?.transform;
+                    if (model != null)
+                    {
+                        var wheels = new System.Text.StringBuilder("Model wheels:");
+                        for (int i = 0; i < 4; i++)
+                        {
+                            bool flat = model.Find("Wheel" + i + "Flat")?.gameObject.activeSelf == true;
+                            wheels.Append(flat ? " flat" : " ok");
+                        }
+
+                        CommandUtil.Out(wheels.ToString());
+                    }
+                }
+                else
+                {
+                    CommandUtil.Out($"Gas: {te.GetFeature<TEFeatureCgFuel>().Fuel}");
+                }
+
+                foreach (BlockActivationCommand cmd in bv.Block.GetBlockActivationCommands(world, bv, pos, player))
+                {
+                    CommandUtil.Out($"  {(cmd.enabled ? "*" : " ")} {cmd.text}");
+                }
+
+                return;
+            }
+
+            if (!bv.Block.OnBlockActivated(args[0], world, pos, bv, player))
+            {
+                CommandUtil.Out($"{args[0]} did nothing (see cgcar for the commands).");
+            }
+        }
+    }
+}

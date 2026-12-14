@@ -1,0 +1,132 @@
+using System;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// A car you got going by the road (<see cref="TEFeatureCgCar"/>). It drives like the
+    /// game's 4x4 and is serviced the same way (repair kits, gas cans, a lock), but it was never
+    /// a kit you built, so it can't be picked up into your pack. Its paint rides in the item
+    /// value's seed (RGB565), which the game already saves and sends with the car.
+    /// </summary>
+    [Preserve]
+    public class EntityCgCar : EntityVJeep
+    {
+        private int paintedSeed = -1;
+
+        public override bool AllowActivationCommand(ReadOnlySpan<char> _commandName, EntityPlayerLocal _playerFocusing)
+        {
+            if (CommandIs(_commandName, "take"))
+            {
+                return false;
+            }
+
+            return base.AllowActivationCommand(_commandName, _playerFocusing);
+        }
+
+        public override void Update()
+        {
+            base.Update();
+            if (GameManager.IsDedicatedServer)
+            {
+                return;
+            }
+
+            ItemValue value = vehicle?.itemValue;
+            if (value == null || value.Seed == paintedSeed || ModelTransform == null)
+            {
+                return;
+            }
+
+            paintedSeed = value.Seed;
+            UpdateLight.SetTintColor(ModelTransform, FromSeed(value.Seed));
+        }
+
+        internal static ushort ToSeed(Color c)
+        {
+            int r = Mathf.Clamp(Mathf.RoundToInt(c.r * 31f), 0, 31);
+            int g = Mathf.Clamp(Mathf.RoundToInt(c.g * 63f), 0, 63);
+            int b = Mathf.Clamp(Mathf.RoundToInt(c.b * 31f), 0, 31);
+            int seed = (r << 11) | (g << 5) | b;
+            return (ushort)(seed == 0 ? 1 : seed);
+        }
+
+        internal static Color FromSeed(int seed)
+        {
+            return new Color(((seed >> 11) & 31) / 31f, ((seed >> 5) & 63) / 63f, (seed & 31) / 31f, 1f);
+        }
+
+        /// <summary>
+        /// On the server: replaces a roadside car that is ready to go with a car to drive, the
+        /// same place, way round and paint, its gas in the tank, its engine as its health and
+        /// whatever was in the glovebox in the trunk.
+        /// </summary>
+        internal static void FromBlock(World world, Vector3i pos, BlockValue block, TileEntityComposite te, TEFeatureCgCar car, EntityPlayer player)
+        {
+            int classId = EntityClass.FromString(car.Vehicle);
+            ItemClass itemClass = ItemClass.GetItemClass(car.Vehicle + "Placeable", true);
+            if (!EntityClass.list.ContainsKey(classId) || itemClass == null)
+            {
+                Debug.LogError($"[ContestedGround] salvage car at {pos} names vehicle '{car.Vehicle}', which has no entity class or Placeable item");
+                return;
+            }
+
+            Block b = block.Block;
+            Quaternion rot = b.shape.GetRotation(block);
+            Vector3 offset = Vector3.zero;
+            if (b.Properties.Values.ContainsKey("ModelOffset"))
+            {
+                offset = StringParsers.ParseVector3(b.Properties.Values["ModelOffset"]);
+            }
+
+            Vector3 at = pos.ToVector3() + new Vector3(0.5f, 0f, 0.5f) + rot * offset + Vector3.up * 0.35f;
+
+            var value = new ItemValue(itemClass.Id, 1, 3);
+            value.UseTimes = Mathf.Clamp(value.MaxUseTimes * (1f - car.Engine / 100f), 0f, value.MaxUseTimes - 1f);
+            TEFeatureCgFuel fuel = te.GetFeature<TEFeatureCgFuel>();
+            value.Meta = Mathf.Max(0, fuel?.Fuel ?? 0) * 50;
+            value.Seed = ToSeed(car.Paint);
+
+            ItemStack[] glovebox = null;
+            TEFeatureStorage storage = te.GetFeature<TEFeatureStorage>();
+            if (storage?.itemGrid?.items != null)
+            {
+                glovebox = (ItemStack[])storage.itemGrid.items.Clone();
+                // one change, not a sync per slot that reaches clients after the block is gone
+                storage.itemGrid.suppressChanged = true;
+                storage.itemGrid.Clear();
+                storage.itemGrid.suppressChanged = false;
+            }
+
+            world.SetBlockRPC(pos, BlockValue.Air);
+
+            Entity entity = EntityFactory.CreateEntity(classId, at, new Vector3(0f, rot.eulerAngles.y, 0f));
+            entity.SetSpawnerSource(EnumSpawnerSource.StaticSpawner);
+            if (entity is EntityVehicle vehicle)
+            {
+                vehicle.GetVehicle().SetItemValue(value);
+                PlatformUserIdentifierAbs owner = GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(player.entityId)?.PrimaryId;
+                if (owner != null)
+                {
+                    vehicle.SetOwner(owner);
+                }
+
+                if (glovebox != null && vehicle.bag != null)
+                {
+                    foreach (ItemStack stack in glovebox)
+                    {
+                        if (stack != null && !stack.IsEmpty() && !vehicle.bag.AddItem(stack))
+                        {
+                            GameManager.Instance.ItemDropServer(stack, at + Vector3.up, Vector3.zero, -1, 60f);
+                        }
+                    }
+                }
+            }
+
+            world.SpawnEntityInWorld(entity);
+            SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(NetPackageManager.GetPackage<NetPackageVehicleCount>().Setup());
+            Debug.Log($"[ContestedGround] {player.EntityName} got the car at {pos} going ({car.Vehicle}, engine {car.Engine}%, gas {fuel?.Fuel ?? 0})");
+        }
+    }
+}
