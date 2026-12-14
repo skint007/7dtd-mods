@@ -1034,6 +1034,15 @@ namespace ContestedGround
                         return;
                     }
 
+                    // driving off takes the block away: not inside a trader's compound or someone
+                    // else's land claim, as for picking up any block
+                    PersistentPlayerData owner = GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(player.entityId);
+                    if (!world.CanPickupBlockAt(pos, owner))
+                    {
+                        Answer("You can't take a car from here.", denied: true);
+                        return;
+                    }
+
                     // someone going through the glovebox would keep what they take out after
                     // its contents had gone into the car's storage
                     // the game locks the storage feature itself, not the tile entity around it
