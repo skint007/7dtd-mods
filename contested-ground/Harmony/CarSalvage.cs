@@ -619,7 +619,14 @@ namespace ContestedGround
         internal static bool Has(EntityPlayerLocal player, string item, int count = 1)
         {
             ItemValue value = ItemClass.GetItem(item);
-            return !value.IsEmpty() && player.PlayerUI.xui.PlayerInventory.GetItemCount(value) >= count;
+            if (value.IsEmpty())
+            {
+                return false;
+            }
+
+            // counting modded ones too: a wrench with a grip on it is still a wrench
+            XUiM_PlayerInventory inventory = player.PlayerUI.xui.PlayerInventory;
+            return inventory.Backpack.GetItemCount(value, -1, -1, false) + inventory.Toolbelt.GetItemCount(value, false, -1, -1, false) >= count;
         }
 
         internal static bool HasAny(EntityPlayerLocal player, string[] items)
@@ -680,16 +687,10 @@ namespace ContestedGround
                 return;
             }
 
-            ItemValue value = stack.itemValue;
-            int count = stack.count;
-            XUiM_PlayerInventory inventory = player.PlayerUI.xui.PlayerInventory;
-            if (!inventory.AddItem(stack))
+            // AddItem shows the pickup itself; what doesn't fit lands at the player's feet
+            if (!player.PlayerUI.xui.PlayerInventory.AddItem(stack) && !stack.IsEmpty())
             {
                 GameManager.Instance.ItemDropServer(stack, player.GetPosition(), Vector3.zero, player.entityId, 60f);
-            }
-            else
-            {
-                player.PlayerUI.xui.CollectedItemList.AddItemStack(new ItemStack(value, count));
             }
         }
 
@@ -1193,7 +1194,14 @@ namespace ContestedGround
                 }
                 else
                 {
-                    CommandUtil.Out(near.AddFuelFromInventory(player) ? $"Fuel: {near.GetVehicle().GetFuelLevel():0}" : "No gas cans, or the tank is full.");
+                    bool fuelled = near.AddFuelFromInventory(player);
+                    if (fuelled)
+                    {
+                        // as the radial menu's refuel does: tell the server the tank changed
+                        near.SendSyncData(4);
+                    }
+
+                    CommandUtil.Out(fuelled ? $"Fuel: {near.GetVehicle().GetFuelLevel():0}" : "No gas cans, or the tank is full.");
                 }
 
                 return;

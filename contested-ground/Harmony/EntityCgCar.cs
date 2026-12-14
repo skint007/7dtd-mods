@@ -137,12 +137,20 @@ namespace ContestedGround
                 storage.itemGrid.suppressChanged = true;
                 storage.itemGrid.Clear();
                 storage.itemGrid.suppressChanged = false;
+                var left = new System.Collections.Generic.List<ItemStack>();
                 foreach (ItemStack stack in glovebox)
                 {
-                    if (stack != null && !stack.IsEmpty() && (vehicle.bag == null || !vehicle.bag.AddItem(stack)))
+                    if (stack != null && !stack.IsEmpty() && (vehicle.bag == null || !vehicle.bag.AddItem(stack)) && !stack.IsEmpty())
                     {
-                        GameManager.Instance.ItemDropServer(stack, at + Vector3.up, Vector3.zero, -1, 60f);
+                        left.Add(stack);
                     }
+                }
+
+                // what the trunk can't hold goes in a loot bag beside the car, which lasts like
+                // any dropped backpack, not a loose item that despawns in a minute
+                if (left.Count > 0)
+                {
+                    GameManager.Instance.DropContentInLootContainerServer(-1, "DroppedLootContainer", at + Vector3.up, left.ToArray(), _skipIfEmpty: true);
                 }
             }
 
