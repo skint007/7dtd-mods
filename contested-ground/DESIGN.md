@@ -628,14 +628,14 @@ own (see Decisions).
   - The Duke (the cure for loyalty): a non-member on a road within 500 m of the
     ruler's base gets a checkpoint, three of its NPCs on the road 40 to 70 m ahead,
     at most three per base and 250 m apart, manned while a player is within 180 m.
-    Within 30 m a player the ruler doesn't shoot on sight anyway (Hostile, or a
+    Within 30 m, on the road, a player the ruler doesn't shoot on sight anyway (Hostile, or a
     rival faction's member below Friendly, by the standing rules everywhere) is
     told the toll (`Toll`, 50 dukes), and a guard's talk has "Pay the toll" and
     "I'm not paying" (a server cvar, `cgTollDue`, shows them). Paying takes the
     dukes through the player's game (like samples; the server only accepts an
     answer to a toll it asked for, from a player at a living guard) and buys a game
-    day's passage; short of the toll, it's handed back. Lingering within 12 m
-    unpaid 20 s after the warning, leaving on the far side of the checkpoint from
+    day's passage; their game takes it whole or not at all. Lingering within 12 m
+    of the guards unpaid for 20 s, leaving on the far side of the checkpoint from
     where they came (on foot or in a car between checks), or refusing, makes the
     ruler's NPCs treat the player as an enemy near its checkpoints for 5 minutes
     (`Npcs.IsEnemy`) and the guards hunt them. Turning back the way they came is

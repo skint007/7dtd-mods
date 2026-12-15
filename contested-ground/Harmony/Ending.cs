@@ -117,6 +117,10 @@ namespace ContestedGround
         private const float GuardTalkRange = 6f;
         // How far above or below a checkpoint a player can be and still be at it.
         private const float VerticalReach = 8f;
+        // When each warned player first came within PassRange of the guards.
+        private static readonly Dictionary<int, float> atGuards = new Dictionary<int, float>();
+        // Players told about the cure while a player faction votes, this session.
+        private static readonly HashSet<int> toldVote = new HashSet<int>();
         private static readonly Dictionary<int, float> nextRoadPatrol = new Dictionary<int, float>();
         private static readonly HashSet<int> toldRoads = new HashSet<int>();
         private static float nextUpdate;
@@ -260,7 +264,7 @@ namespace ContestedGround
                 return;
             }
 
-            string cure = Kind == EndingKind.Lost ? "The cure is lost." : "The cure is in the air: nobody goes down or turns any more.";
+            string cure = Kind == EndingKind.Lost ? "The cure is lost." : "The cure is in the air: nobody goes down or turns any more, and blood moons thin out, with fewer specials, as the cloud clears.";
             // On screen too, for players with chat hidden: what changed, in a few words.
             Standing.Notify(player, Kind == EndingKind.Lost ? "The cure is lost: the air will never clear." : $"The cure is in the air: {Title(Kind)}.");
             Standing.Tell(player, $"{cure} {Changes(Kind, Ruler)}");
@@ -278,7 +282,14 @@ namespace ContestedGround
 
             warned.Remove(player.entityId);
             approach.Remove(player.entityId);
+            atGuards.Remove(player.entityId);
             Tell(player);
+
+            // Back during a player faction's vote: the cure is out already, whatever it's for.
+            if (Kind == EndingKind.Vote && Research.Winner != null && Standing.MemberOf(player) != Research.Winner && toldVote.Add(player.entityId))
+            {
+                Standing.Tell(player, $"{Research.Winner.Name} made the cure and it's in the air: nobody goes down or turns any more. They're deciding what the world does with it.");
+            }
 
             // A member of the winning player faction back during its vote.
             if (Kind == EndingKind.Vote && Research.Winner != null && Standing.MemberOf(player) == Research.Winner)
@@ -694,10 +705,12 @@ namespace ContestedGround
 
                     warned.Remove(id);
                     approach.Remove(id);
+                    atGuards.Remove(id);
                     continue;
                 }
 
-                if (distance <= WarnRange && !warned.ContainsKey(id))
+                // Only someone on the road: walking past in the fields isn't using it.
+                if (distance <= WarnRange && !warned.ContainsKey(id) && OnRoad(world, player.position))
                 {
                     warned[id] = now;
                     // Where they came from. Driving (a car can be past the guards by the first
@@ -714,8 +727,14 @@ namespace ContestedGround
                     Standing.Notify(player, $"{ruler.Name} checkpoint: the toll is {Settings.Toll} dukes.");
                     Standing.Tell(player, $"{ruler.Name} checkpoint. The toll is {Settings.Toll} dukes: talk to a guard to pay, or turn back. Go through without paying and they open fire.");
                 }
-                else if (distance <= PassRange && warned.TryGetValue(id, out float at))
+                else if (distance <= PassRange && warned.ContainsKey(id))
                 {
+                    // The grace runs from reaching the guards, not from the warning.
+                    if (!atGuards.TryGetValue(id, out float at))
+                    {
+                        atGuards[id] = at = now;
+                    }
+
                     bool waiting = paying.TryGetValue(id, out float since) && now - since <= PayingGraceSeconds;
                     if (now - at > TollGraceSeconds && !dodging.ContainsKey(id) && !waiting)
                     {
@@ -837,13 +856,9 @@ namespace ContestedGround
                 return null;
             }
 
+            // Their game takes it whole or not at all: short of it, nothing was taken.
             if (count < Settings.Toll)
             {
-                if (count > 0)
-                {
-                    Story.Give(player, PlayerFactions.DukesItem, count);
-                }
-
                 return $"You need {Settings.Toll} dukes for the toll. Turn back, or pay another way: they'll shoot.";
             }
 
@@ -851,6 +866,7 @@ namespace ContestedGround
             dodging.Remove(player.entityId);
             warned.Remove(player.entityId);
             approach.Remove(player.entityId);
+            atGuards.Remove(player.entityId);
             player.Buffs.SetCustomVar(TollDueCVar, 0f);
             foreach (Checkpoint c in checkpoints)
             {
@@ -1033,6 +1049,8 @@ namespace ContestedGround
             dodging.Clear();
             paying.Clear();
             approach.Clear();
+            atGuards.Clear();
+            toldVote.Clear();
             nextRoadPatrol.Clear();
             toldRoads.Clear();
         }
