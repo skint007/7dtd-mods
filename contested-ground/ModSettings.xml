@@ -195,6 +195,11 @@
         <Formatter ui="0" serialize="0" />
         <Description key="cgTollTooltip" />
       </Slider>
+      <Slider name="CheckpointGuards" displayKey="cgCheckpointGuards" type="float" defaultValue="3">
+        <Incremental increment="1" minValue="1" maxValue="6" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgCheckpointGuardsTooltip" />
+      </Slider>
     </Category>
   </World>
 </ModSettings>

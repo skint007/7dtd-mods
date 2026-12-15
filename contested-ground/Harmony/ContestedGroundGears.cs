@@ -76,6 +76,8 @@ namespace ContestedGround
         internal static float RoadPatrols = 1f;
         // The Duke's ending: dukes its checkpoints ask as a toll.
         internal static int Toll = 50;
+        // and how many guards stand at each checkpoint.
+        internal static int CheckpointGuards = 3;
     }
 
     /// <summary>
@@ -142,6 +144,7 @@ namespace ContestedGround
             Settings.FewerHordes = Mathf.Clamp(Read(story, "FewerHordes", Settings.FewerHordes), 0f, 1f);
             Settings.RoadPatrols = Mathf.Clamp(Read(story, "RoadPatrols", Settings.RoadPatrols), 0f, 2f);
             Settings.Toll = Mathf.Clamp(Mathf.RoundToInt(Read(story, "Toll", Settings.Toll)), 0, 1000);
+            Settings.CheckpointGuards = Mathf.Clamp(Mathf.RoundToInt(Read(story, "CheckpointGuards", Settings.CheckpointGuards)), 1, 6);
         }
 
         private static float Read(IWorldModSettingsCategory category, string name, float fallback)

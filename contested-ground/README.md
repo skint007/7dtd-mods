@@ -593,7 +593,7 @@ about it.
   | Winner | What changes |
   | --- | --- |
   | Whiteriver | The cure is given out free and settlements come back: half the wandering hordes never come, and Whiteriver patrols walk the roads near its bases. |
-  | The Duke | The cure goes to the loyal. On roads near the Duke's bases, a checkpoint of three guards stops anyone who isn't the Duke's: talk to a guard and pay 50 dukes for a day's passage, or turn back. Go through without paying (or say you won't) and they open fire. |
+  | The Duke | The cure goes to the loyal. On roads near the Duke's bases, a checkpoint of three guards stops anyone who isn't the Duke's (anyone the Duke's people shoot on sight anyway gets no offer): talk to a guard and pay 50 dukes for a day's passage, or turn back. Go through without paying, hang about at the guards, or say you won't pay, and they open fire. |
   | Free Traders | The cure is sold and markets come back: every trader stocks about twice as much and sells Doses of the Cure, which heal like a first aid kit, stop bleeding and clear infection. |
   | Bandits | They burned the cure. The air never clears: the dead keep rising, specials keep coming, and every blood moon is 15% bigger than the last, up to twice a normal one. |
   | Your player faction | Its members vote at its scientist, within a game day of the win, for one of the three peaceful endings above, which its own NPCs then run. A tie goes to free, then the Duke's way, then markets; with no votes, the cure is given out free. |
@@ -944,6 +944,7 @@ world, and the server sends them to everyone who joins.
 | Whiteriver ending: hordes that don't come | 50% | 0% to 100% |
 | Whiteriver ending: road patrols | 100% | 0% (none) to 200% |
 | Duke ending: toll in dukes | 50 | 0 to 1000 |
+| Duke ending: guards per checkpoint | 3 | 1 to 6 |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
 folder. Without Gears, the defaults apply.

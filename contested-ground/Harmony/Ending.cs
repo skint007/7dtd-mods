@@ -60,7 +60,6 @@ namespace ContestedGround
         private const float CheckpointRange = 500f;
         private const float CheckpointSpacing = 250f;
         private const int MaxCheckpointsPerBase = 3;
-        private const int CheckpointGuards = 3;
         // The guards stand while a player is this close, warn at WarnRange, and open fire on a
         // player who comes within PassRange without paying after TollGraceSeconds.
         private const float GuardRange = 180f;
@@ -101,13 +100,14 @@ namespace ContestedGround
         private static readonly Dictionary<int, ulong> paidUntil = new Dictionary<int, ulong>();
         private static readonly Dictionary<int, float> warned = new Dictionary<int, float>();
         private static readonly Dictionary<int, float> dodging = new Dictionary<int, float>();
-        // Players waiting for their game to say how many dukes it took for a toll, and since when.
-        private static readonly Dictionary<int, float> paying = new Dictionary<int, float>();
-        // How long a toll payment waits for the player's game before it's dropped (they left).
-        private const float PayingSeconds = 60f;
-        // Warned players who came up to the guards (within PassRange) without paying: leaving
-        // from there is going through.
-        private static readonly HashSet<int> reached = new HashSet<int>();
+        // Players waiting for their game to say how many dukes it took for a toll. Kept until the
+        // answer comes or the player leaves the game.
+        private static readonly HashSet<int> paying = new HashSet<int>();
+        // The checkpoint each warned player was warned at, and which side of it they came from:
+        // leaving on the far side is going through, leaving the way they came is turning back.
+        private static readonly Dictionary<int, (Checkpoint at, Vector2 from)> approach = new Dictionary<int, (Checkpoint, Vector2)>();
+        // How close to a checkpoint guard a player must be to pay or refuse.
+        private const float GuardTalkRange = 6f;
         private static readonly Dictionary<int, float> nextRoadPatrol = new Dictionary<int, float>();
         private static readonly HashSet<int> toldRoads = new HashSet<int>();
         private static float nextUpdate;
@@ -239,7 +239,8 @@ namespace ContestedGround
         // Each player hears what changed once, now or when they're next in the world.
         private static void Tell(EntityPlayer player)
         {
-            if (Kind == EndingKind.None || Kind == EndingKind.Vote || !player.IsAlive())
+            // Not while they're still loading in: messages are lost then, and Spawned tells them.
+            if (Kind == EndingKind.None || Kind == EndingKind.Vote || !player.IsAlive() || !Story.InWorld(player))
             {
                 return;
             }
@@ -251,7 +252,8 @@ namespace ContestedGround
             }
 
             string cure = Kind == EndingKind.Lost ? "The cure is lost." : "The cure is in the air: nobody goes down or turns any more.";
-            Standing.Notify(player, cure);
+            // On screen too, for players with chat hidden: what changed, in a few words.
+            Standing.Notify(player, Kind == EndingKind.Lost ? "The cure is lost: the air will never clear." : $"The cure is in the air: {Title(Kind)}.");
             Standing.Tell(player, $"{cure} {Changes(Kind, Ruler)}");
             PlayerStore.Dirty = true;
         }
@@ -624,7 +626,7 @@ namespace ContestedGround
                 // Manned whenever someone's about; the dead are replaced when nobody's looking on.
                 if (c.Guards.Count == 0)
                 {
-                    for (int i = 0; i < CheckpointGuards; i++)
+                    for (int i = 0; i < Mathf.Max(1, Settings.CheckpointGuards); i++)
                     {
                         EntityCgNpc guard = Npcs.Spawn(ruler, i == 0 ? NpcRole.Ranged : (i == 1 ? NpcRole.Ranged : NpcRole.Melee), c.Spot + new Vector3(i - 1, 0f, (i % 2) * 1.5f));
                         if (guard != null)
@@ -643,12 +645,15 @@ namespace ContestedGround
                 Checkpoint near = checkpoints.Where(c => c.Guards.Count > 0).OrderBy(c => Flat(c.Spot, player.position)).FirstOrDefault();
                 float distance = near != null ? Flat(near.Spot, player.position) : float.MaxValue;
                 bool owes = Owes(player, ruler, time);
-                if (!owes || distance > ClearRange)
+                bool away = !approach.TryGetValue(id, out (Checkpoint at, Vector2 from) came) || Flat(came.at.Spot, player.position) > ClearRange;
+                if (!owes || (distance > ClearRange && away))
                 {
-                    // Came up to the guards unpaid and went on: that's going through.
-                    if (owes && reached.Contains(id) && near != null && !dodging.ContainsKey(id))
+                    // Warned, unpaid, and now clear on the far side of the checkpoint from where
+                    // they came: they went through (on foot or in a car between checks). Leaving
+                    // the way they came is turning back.
+                    if (owes && came.at != null && !dodging.ContainsKey(id) && Vector2.Dot(came.from, Side(came.at, player.position)) < 0f)
                     {
-                        Dodge(player, near, "You went through without paying the toll.");
+                        Dodge(player, came.at, "You went through without paying the toll.");
                     }
 
                     if (player.Buffs.GetCustomVar(TollDueCVar) > 0f)
@@ -657,40 +662,48 @@ namespace ContestedGround
                     }
 
                     warned.Remove(id);
-                    reached.Remove(id);
+                    approach.Remove(id);
                     continue;
                 }
 
                 if (distance <= WarnRange && !warned.ContainsKey(id))
                 {
                     warned[id] = now;
+                    approach[id] = (near, Side(near, player.position));
                     player.Buffs.SetCustomVar(TollDueCVar, 1f);
                     Standing.Notify(player, $"{ruler.Name} checkpoint: the toll is {Settings.Toll} dukes.");
                     Standing.Tell(player, $"{ruler.Name} checkpoint. The toll is {Settings.Toll} dukes: talk to a guard to pay, or turn back. Go through without paying and they open fire.");
                 }
                 else if (distance <= PassRange && warned.TryGetValue(id, out float at))
                 {
-                    reached.Add(id);
-                    if (now - at > TollGraceSeconds && !dodging.ContainsKey(id) && !Paying(id, now))
+                    if (now - at > TollGraceSeconds && !dodging.ContainsKey(id) && !paying.Contains(id))
                     {
                         Dodge(player, near, "You didn't pay the toll.");
                     }
                 }
             }
 
-            foreach (int id in paying.Where(p => now - p.Value > PayingSeconds).Select(p => p.Key).ToList())
-            {
-                paying.Remove(id);
-            }
+            // A payment whose player left the game is never answered.
+            paying.RemoveWhere(id => !world.Players.list.Any(p => p.entityId == id));
         }
 
-        private static bool Paying(int id, float now) => paying.TryGetValue(id, out float since) && now - since <= PayingSeconds;
+        // Which way from a checkpoint a position lies, flat.
+        private static Vector2 Side(Checkpoint c, Vector3 pos) => new Vector2(pos.x - c.Spot.x, pos.z - c.Spot.z);
 
         // Whether a player owes the ruler's toll: not one of its own, not paid up, and not someone
-        // its NPCs shoot on sight anyway (Hostile, or a rival's member below Friendly).
+        // its NPCs shoot on sight anyway (Hostile, or a rival faction's member below Friendly, by
+        // the standing rules everywhere).
         private static bool Owes(EntityPlayer player, Faction ruler, ulong time) =>
-            player.IsAlive() && Standing.MemberOf(player) != ruler && !(paidUntil.TryGetValue(player.entityId, out ulong until) && until > time)
+            ruler != null && player.IsAlive() && Standing.MemberOf(player) != ruler && !(paidUntil.TryGetValue(player.entityId, out ulong until) && until > time)
             && !Standing.ShotOnSight(player, ruler);
+
+        // The checkpoint whose living guard this is, if the player stands at it.
+        private static Checkpoint GuardAt(EntityPlayer player, int npcId)
+        {
+            Checkpoint c = CheckpointOf(npcId);
+            return c != null && GameManager.Instance.World.GetEntity(npcId) is EntityCgNpc guard && guard.IsAlive()
+                && (guard.position - player.position).magnitude <= GuardTalkRange ? c : null;
+        }
 
         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
 
@@ -742,8 +755,8 @@ namespace ContestedGround
         /// <summary>A player asked a checkpoint guard to take the toll. Returns the answer, or null while their game takes it. Server only.</summary>
         internal static string PayToll(EntityPlayer player, int npcId)
         {
-            Checkpoint c = CheckpointOf(npcId);
-            if (Kind != EndingKind.Rule || c == null || Flat(c.Spot, player.position) > WarnRange)
+            Checkpoint c = GuardAt(player, npcId);
+            if (Kind != EndingKind.Rule || Ruler == null || c == null)
             {
                 return "There's no toll to pay here.";
             }
@@ -758,8 +771,7 @@ namespace ContestedGround
                 return "There's no toll for you here.";
             }
 
-            float now = Time.time;
-            if (Paying(player.entityId, now))
+            if (paying.Contains(player.entityId))
             {
                 return null;
             }
@@ -771,7 +783,7 @@ namespace ContestedGround
                 return $"You need {Settings.Toll} dukes for the toll. Turn back, or they'll shoot.";
             }
 
-            paying[player.entityId] = now;
+            paying.Add(player.entityId);
 
             int taken = Story.Take(player, PlayerFactions.DukesItem, Settings.Toll, StoryOp.TakeToll);
             return taken < 0 ? null : TollTaken(player, taken);
@@ -799,7 +811,7 @@ namespace ContestedGround
             paidUntil[player.entityId] = GameManager.Instance.World.worldTime + PaidTicks;
             dodging.Remove(player.entityId);
             warned.Remove(player.entityId);
-            reached.Remove(player.entityId);
+            approach.Remove(player.entityId);
             player.Buffs.SetCustomVar(TollDueCVar, 0f);
             foreach (Checkpoint c in checkpoints)
             {
@@ -819,8 +831,8 @@ namespace ContestedGround
         /// <summary>A player told a checkpoint guard they won't pay. Server only.</summary>
         internal static string RefuseToll(EntityPlayer player, int npcId)
         {
-            Checkpoint c = CheckpointOf(npcId);
-            if (Kind != EndingKind.Rule || c == null || Flat(c.Spot, player.position) > WarnRange || !Owes(player, Ruler, GameManager.Instance.World.worldTime))
+            Checkpoint c = GuardAt(player, npcId);
+            if (Kind != EndingKind.Rule || c == null || !Owes(player, Ruler, GameManager.Instance.World.worldTime))
             {
                 return "There's no toll here.";
             }
@@ -837,7 +849,10 @@ namespace ContestedGround
         {
             private static void Postfix(TraderInfo __instance, GameRandom random, List<ItemStack> __result)
             {
-                if (Kind != EndingKind.Markets || __instance.IsVendingMachine || __instance.PlayerOwned || __result == null)
+                // A client restocks a trader whose window it has open through a reset, and sends the
+                // stock to the server: it goes by the ending the server sent it.
+                EndingKind kind = SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true ? Kind : ClientResearch.Ending.Kind;
+                if (kind != EndingKind.Markets || __instance.IsVendingMachine || __instance.PlayerOwned || __result == null)
                 {
                     return;
                 }
@@ -913,7 +928,9 @@ namespace ContestedGround
                     return;
                 }
 
-                float keep = BloodMoon.Active ? SpecialScale() : OffNightSpecials();
+                // Vanilla's sky, not BloodMoon.Active: the horde's first pick comes in the frame the
+                // sky turns, before this mod's update sees it.
+                float keep = RedSky() ? SpecialScale() : OffNightSpecials();
                 if (Random.value < keep)
                 {
                     return;
@@ -972,7 +989,7 @@ namespace ContestedGround
             warned.Clear();
             dodging.Clear();
             paying.Clear();
-            reached.Clear();
+            approach.Clear();
             nextRoadPatrol.Clear();
             toldRoads.Clear();
         }
