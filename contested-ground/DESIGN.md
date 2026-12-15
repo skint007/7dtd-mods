@@ -10,6 +10,17 @@ The plan for the whole mod and how it's built. README.md describes what players 
   (`EAICgShoot`), and walking a post (`EAICgPatrol`). Vanilla bandits
   (`EntityBandit`) are unfinished zombie code that kills itself on a timer, and the
   commented-out vanilla survivor template doesn't load in v3.4.
+- **NPCs bandage themselves, a few times.** An NPC below 70% health that has had no
+  target and taken no damage for 20 seconds stops, takes a bandage in hand, plays the
+  player body's use animation and the bandage sound, and gets 30% of its health back
+  (`EAICgBandage`). Each carries 3 and never gets more, so hit and run still wears a
+  base's guards down, but one skirmish doesn't leave a guard hurt for good. A hit or a
+  target stops it, and the bandage isn't used up. Prisoners and quartermasters don't
+  bandage. The numbers are Gears world settings. It runs on the server, and clients
+  see it through vanilla's own sync of the held item, animator, sound and health.
+  The task sits ahead of `EAICgPatrol` and `EAICgWatch` in each task list, since a
+  task only cuts in on ones listed after it. Bandaging other NPCs waits for picking
+  up downed allies (#100), the same kind of ally care.
 - **NPC bodies are the player character system.** The trader models only have idle
   animations, so NPCs built on them slid around. `EModelCgNpc` builds an SDCS body,
   the system remote players use, with their third-person animation controller. Each
@@ -148,6 +159,17 @@ The plan for the whole mod and how it's built. README.md describes what players 
   paid on a later repair pass once allowed.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
+- **A salvage car's report is a window.** "Look it over" opens it on the car
+  (`CarReportUi.cs`). It reads the car's tile entity as the client has it, which
+  is what the server last sent: the server ignores car state a client sends. Its
+  buttons don't have their own code path. Each one runs the car's radial command
+  through `Block.OnBlockActivated`, and only when the menu would offer it, so
+  the checks, the timer and the request to the server are the same as from the
+  menu. The game's timer is a modal window and closes the report, so the
+  server's answer to a button opens it again: every car request carries a
+  ticket that the answer echoes, and the report waits for its own job's. The car shows as its icon, a paint
+  swatch and a line of words; a live 3D view would need a render camera for one
+  window.
 
 ## Factions
 
@@ -188,6 +210,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | NPCs and their AI | NpcEntity.cs, Npcs.cs | Server |
 | NPC bodies and outfits | NpcModel.cs, NpcLooks.cs | Everywhere, same result |
 | Guards, patrols, raids, hunts | NpcSpawner.cs | Server |
+| NPCs bandaging themselves | NpcBandage.cs, Config/entityclasses.xml | Server; clients see the hand, animation, sound and health through vanilla sync |
 | NPC voices | NpcVoices.cs, Config/sounds.xml and Voices/ (both from Harmony/VoiceGen) | Server picks the line, clients play it |
 | Kills to standing and strength | KillRewards.cs | Server |
 | Claiming fallen bases | Claims.cs | Server |
@@ -198,6 +221,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Contracts | Contracts.cs | Server, markers on clients |
 | Bandit jobs: dead drops, job notes, robbery and sabotage targets | BanditJobs.cs, Config/blocks.xml, Config/items.xml, Config/loot.xml, Config/traders.xml | Server; the dead drop and the note's Read option on the player's game |
 | Contract window | ContractUi.cs, Config/XUi_* | Server sends offers, client picks, server re-checks the pick |
+| Salvage car report window | CarReportUi.cs, CarSalvage.cs, CarLook.cs, Config/XUi_* | Client shows the car as the server sent it; buttons go through the car's own commands to the server |
 | Base POIs, tiers, sentry posts and rounds | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
 | Quartermaster dialog | Quartermaster.cs, Requests.cs, Config/dialogs.xml, Config/npc.xml | Client, asks server |
 | Base list and markers | ClientTerritory.cs, BaseMarkers.cs | Server sends, clients draw |

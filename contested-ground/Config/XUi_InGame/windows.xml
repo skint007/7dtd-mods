@@ -363,4 +363,96 @@
        hours (Config/traders.xml), so it would read "Closes at: 00:00" all day. -->
   <set xpath="/windows/window[@name='mapArea']//label[@name='traderLabel']/@text">Traders: [DECEA3]Open all day, closed blood moon nights[-]</set>
   <setattribute xpath="/windows/window[@name='mapArea']//label[@name='traderLabel']" name="text_key">cgMapTradersOpen</setattribute>
+
+  <!-- The salvage car report (Harmony/CarReportUi.cs, XUiC_CgCarReport), opened by "Look it
+       over" on a salvage car: the car and how it looks, a row per part with its condition,
+       what fixing it takes and whether you have it, and buttons that run the car's radial
+       commands. The thin marks on the bars are where a part starts to work. -->
+  <append xpath="/windows">
+    <window name="cgCarReportWindow" width="860" height="714" pos="-430,357" anchor="Center" depth="20" cursor_area="true" controller="ContestedGround.CgCarReport, ContestedGround">
+      <rect name="header" height="43" depth="1">
+        <headerbg/>
+        <sprite depth="2" name="windowIcon" style="icon32px" pos="4,-5" sprite="ui_game_symbol_wrench"/>
+        <label style="header.name" text="{title}"/>
+        <label depth="2" pos="450,-8" width="400" height="28" font_size="26" justify="right" text="{verdict}" color="{verdictcolor}"/>
+      </rect>
+      <rect name="content" pos="0,-46" height="668" depth="1">
+        <sprite depth="8" name="backgroundMain" sprite="menu_empty3px" color="[black]" type="sliced" fillcenter="false"/>
+        <sprite depth="1" color="[darkGrey]" type="sliced"/>
+        <rect pos="10,-8" width="840" height="80">
+          <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <sprite depth="3" pos="8,-8" width="64" height="64" atlas="ItemIconAtlas" sprite="{icon}" foregroundlayer="true"/>
+          <sprite depth="3" pos="84,-20" width="40" height="40" sprite="menu_empty" color="0,0,0,255"/>
+          <sprite depth="4" pos="86,-22" width="36" height="36" sprite="menu_empty" color="{paintcolor}"/>
+          <label depth="4" pos="136,-8" width="694" height="64" font_size="24" text="{looktext}" overflow="shrinkcontent"/>
+        </rect>
+        <rect pos="10,-98" width="840" height="72">
+          <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="72" sprite="menu_empty" color="{enginecolor}"/>
+          <label depth="4" pos="18,-6" width="160" height="28" font_size="26" text="Engine" text_key="cgUiCarEngine"/>
+          <sprite depth="4" pos="180,-12" width="300" height="16" sprite="menu_empty" color="0,0,0,255"/>
+          <sprite depth="5" pos="180,-12" width="300" height="16" sprite="menu_empty" color="{enginecolor}" type="filled" fill="{enginefill}"/>
+          <sprite depth="6" pos="254,-9" width="2" height="22" sprite="menu_empty" color="255,255,255,200"/>
+          <label depth="4" pos="490,-6" width="190" height="28" font_size="22" text="{enginevalue}" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-40" width="660" height="26" font_size="19" text="{engineneeds}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <simplebutton name="btnEngine" depth="5" pos="690,-4" width="140" height="30" font_size="22" caption_key="cgUiCarRepair" enabled="{cancgEngine}"/>
+        </rect>
+        <rect pos="10,-178" width="840" height="72">
+          <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="72" sprite="menu_empty" color="{batterycolor}"/>
+          <label depth="4" pos="18,-6" width="160" height="28" font_size="26" text="Battery" text_key="cgUiCarBattery"/>
+          <sprite depth="4" pos="180,-12" width="300" height="16" sprite="menu_empty" color="0,0,0,255"/>
+          <sprite depth="5" pos="180,-12" width="300" height="16" sprite="menu_empty" color="{batterycolor}" type="filled" fill="{batteryfill}"/>
+          <sprite depth="6" pos="254,-9" width="2" height="22" sprite="menu_empty" color="255,255,255,200"/>
+          <label depth="4" pos="490,-6" width="190" height="28" font_size="22" text="{batteryvalue}" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-40" width="660" height="26" font_size="19" text="{batteryneeds}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <simplebutton name="btnBattery" depth="5" pos="690,-4" width="140" height="30" font_size="22" caption_key="cgUiCarFit" enabled="{cancgBattery}"/>
+          <simplebutton name="btnTakeBattery" depth="5" pos="690,-38" width="140" height="30" font_size="22" caption_key="cgUiCarTakeOut" enabled="{cancgTakeBattery}"/>
+        </rect>
+        <rect pos="10,-258" width="840" height="72">
+          <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="72" sprite="menu_empty" color="{tyrescolor}"/>
+          <label depth="4" pos="18,-6" width="160" height="28" font_size="26" text="Tyres" text_key="cgUiCarTyres"/>
+          <sprite depth="4" pos="180,-12" width="300" height="16" sprite="menu_empty" color="0,0,0,255"/>
+          <sprite depth="5" pos="180,-12" width="300" height="16" sprite="menu_empty" color="{tyrescolor}" type="filled" fill="{tyresfill}"/>
+          <label depth="4" pos="490,-6" width="190" height="28" font_size="22" text="{tyresvalue}" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-40" width="660" height="26" font_size="19" text="{tyresneeds}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <simplebutton name="btnTyre" depth="5" pos="690,-4" width="140" height="30" font_size="22" caption_key="cgUiCarFit" enabled="{cancgTyre}"/>
+          <simplebutton name="btnTakeTyre" depth="5" pos="690,-38" width="140" height="30" font_size="22" caption_key="cgUiCarTakeOne" enabled="{cancgTakeTyre}"/>
+        </rect>
+        <rect pos="10,-338" width="840" height="72">
+          <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="72" sprite="menu_empty" color="{tankcolor}"/>
+          <label depth="4" pos="18,-6" width="160" height="28" font_size="26" text="Gas tank" text_key="cgUiCarTank"/>
+          <sprite depth="4" pos="180,-12" width="300" height="16" sprite="menu_empty" color="0,0,0,255"/>
+          <sprite depth="5" pos="180,-12" width="300" height="16" sprite="menu_empty" color="{tankcolor}" type="filled" fill="{tankfill}"/>
+          <sprite depth="6" pos="284,-9" width="2" height="22" sprite="menu_empty" color="255,255,255,200"/>
+          <label depth="4" pos="490,-6" width="190" height="28" font_size="22" text="{tankvalue}" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-40" width="660" height="26" font_size="19" text="{tankneeds}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <simplebutton name="btnTank" depth="5" pos="690,-4" width="140" height="30" font_size="22" caption_key="cgUiCarPatch" enabled="{cancgTank}"/>
+        </rect>
+        <rect pos="10,-418" width="840" height="72">
+          <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="72" sprite="menu_empty" color="{gascolor}"/>
+          <label depth="4" pos="18,-6" width="160" height="28" font_size="26" text="Gas" text_key="cgUiCarGas"/>
+          <sprite depth="4" pos="180,-12" width="300" height="16" sprite="menu_empty" color="0,0,0,255"/>
+          <sprite depth="5" pos="180,-12" width="300" height="16" sprite="menu_empty" color="{gascolor}" type="filled" fill="{gasfill}"/>
+          <label depth="4" pos="490,-6" width="190" height="28" font_size="22" text="{gasvalue}" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-40" width="660" height="26" font_size="19" text="{gasneeds}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <simplebutton name="btnSiphon" depth="5" pos="690,-4" width="140" height="30" font_size="22" caption_key="cgUiCarSiphon" enabled="{cancgSiphon}"/>
+        </rect>
+        <rect pos="10,-498" width="840" height="72">
+          <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
+          <sprite depth="3" pos="0,0" width="8" height="72" sprite="menu_empty" color="{startcolor}"/>
+          <label depth="4" pos="18,-6" width="160" height="28" font_size="26" text="Ignition" text_key="cgUiCarIgnition"/>
+          <label depth="4" pos="180,-6" width="500" height="28" font_size="22" text="{startvalue}" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-40" width="660" height="26" font_size="19" text="{startneeds}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <simplebutton name="btnHotwire" depth="5" pos="690,-4" width="140" height="30" font_size="22" caption_key="cgUiCarHotwire" enabled="{cancgHotwire}"/>
+        </rect>
+        <label depth="4" pos="20,-580" width="820" height="40" font_size="22" text="{stops}" color="{verdictcolor}" overflow="shrinkcontent"/>
+        <simplebutton name="btnDrive" depth="5" pos="500,-626" width="200" height="34" font_size="24" caption_key="cgUiCarDrive" enabled="{cancgDrive}"/>
+        <simplebutton name="btnClose" depth="5" pos="710,-626" width="140" height="34" font_size="24" caption_key="xuiClose"/>
+      </rect>
+    </window>
+  </append>
 </configs>

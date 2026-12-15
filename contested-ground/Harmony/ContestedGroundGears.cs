@@ -19,6 +19,14 @@ namespace ContestedGround
         internal static float BloodMoonSpecials = 1f;
         // Multiplies how often factions send hunt squads after players Hostile with them. 0 stops them.
         internal static float Hunts = 1f;
+        // Bandages each NPC carries (NpcBandage.cs). 0 stops them bandaging.
+        internal static int NpcBandages = 3;
+        // NPCs bandage below this share of their health,
+        internal static float NpcBandageBelow = 0.7f;
+        // once they've had no target and taken no damage for this many seconds,
+        internal static float NpcBandageQuiet = 20f;
+        // and each bandage gives back this share of their health.
+        internal static float NpcBandageHeal = 0.3f;
 
         // The story (Research.cs, Story.cs, Samples.cs).
         // Game days an NPC faction takes to finish its cure research on its own, blood moon jumps included.
@@ -59,6 +67,10 @@ namespace ContestedGround
             CombatDamage.Set(
                 Read(combat, "HeadshotDamage", CombatDamage.Headshot),
                 Read(combat, "BodyDamage", CombatDamage.Body));
+            Settings.NpcBandages = Mathf.Clamp(Mathf.RoundToInt(Read(combat, "NpcBandages", Settings.NpcBandages)), 0, 10);
+            Settings.NpcBandageBelow = Mathf.Clamp(Read(combat, "NpcBandageBelow", Settings.NpcBandageBelow), 0.1f, 1f);
+            Settings.NpcBandageQuiet = Mathf.Clamp(Read(combat, "NpcBandageQuiet", Settings.NpcBandageQuiet), 5f, 120f);
+            Settings.NpcBandageHeal = Mathf.Clamp(Read(combat, "NpcBandageHeal", Settings.NpcBandageHeal), 0.05f, 1f);
 
             IWorldModSettingsCategory factions = worldSettings.GetCategory("Factions");
             Settings.WarPace = Mathf.Clamp(Read(factions, "WarPace", Settings.WarPace), 0f, 2f);

@@ -775,4 +775,19 @@
     </entity_class>
   </append>
   <!-- /CG_CARS -->
+
+  <!-- NPCs bandage themselves out of a fight (CgBandage, Harmony/NpcBandage.cs). A task only cuts
+       in on tasks listed after it that share its mutex bit, so it goes ahead of walking around:
+       CgPatrol for everyone, CgWatch for sentries, who otherwise never stop. The template's list
+       becomes CgShoot, approach or CgChase, CgBandage, CgPatrol, Look, and the sentries' CgShoot,
+       CgBandage, CgWatch, Look, Look. Prisoners only have Look tasks. Quartermasters inherit the
+       task, and it never runs for them. -->
+  <set xpath="/entity_classes/entity_class[@name='cgNpcTemplate']/property[@name='AITask-3']/@value">CgBandage, ContestedGround</set>
+  <set xpath="/entity_classes/entity_class[@name='cgNpcTemplate']/property[@name='AITask-4']/@value">CgPatrol, ContestedGround</set>
+  <insertAfter xpath="/entity_classes/entity_class[@name='cgNpcTemplate']/property[@name='AITask-4']">
+    <property name="AITask-5" value="Look"/>
+  </insertAfter>
+  <set xpath="/entity_classes/entity_class[starts-with(@name, 'cgNpc_') and contains(@name, '_sentry')]/property[@name='AITask-2']/@value">CgBandage, ContestedGround</set>
+  <set xpath="/entity_classes/entity_class[starts-with(@name, 'cgNpc_') and contains(@name, '_sentry')]/property[@name='AITask-3']/@value">CgWatch, ContestedGround</set>
+  <set xpath="/entity_classes/entity_class[starts-with(@name, 'cgNpc_') and contains(@name, '_sentry')]/property[@name='AITask-4']/@value">Look</set>
 </configs>

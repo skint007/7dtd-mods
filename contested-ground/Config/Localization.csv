@@ -262,3 +262,25 @@ cgScientistStart_player,Dialogs,Dialog,,,,You got me out. I haven't forgotten. W
 cgScientistWho_player,Dialogs,Dialog,,,,I was on the lab's research team. After the leak another faction took me in and kept me. You brought me here instead.
 cgScientistWhy_player,Dialogs,Dialog,,,,"That's for all of you to decide, not me. Give it away, sell it, keep it: you'll choose when it's done. I just want it made."
 cgScientistNeed_player,Dialogs,Dialog,,,,"Samples from the specials, blood moon ones most of all. Hand them to our quartermaster. We started late, so every one counts."
+cgNpcBandages,UI,Menu,x,,,NPC bandages
+cgNpcBandagesTooltip,UI,Menu,x,,,"How many bandages each faction NPC carries. A hurt NPC uses one once it's out of a fight, and never gets more. Prisoners and quartermasters don't bandage. 0 turns it off. Default: 3."
+cgNpcBandageBelow,UI,Menu,x,,,NPCs bandage below
+cgNpcBandageBelowTooltip,UI,Menu,x,,,"An NPC bandages itself once its health is below this share of its full health. Default: 70%."
+cgNpcBandageQuiet,UI,Menu,x,,,NPC bandage wait
+cgNpcBandageQuietTooltip,UI,Menu,x,,,"How long an NPC must go without a target and without being hurt before it bandages itself. Default: 20 s."
+cgNpcBandageHeal,UI,Menu,x,,,NPC bandage heal
+cgNpcBandageHealTooltip,UI,Menu,x,,,"How much of its full health an NPC gets back from each bandage. Default: 30%."
+cgUiCarEngine,UI,XUI,,,,Engine
+cgUiCarBattery,UI,XUI,,,,Battery
+cgUiCarTyres,UI,XUI,,,,Tyres
+cgUiCarTank,UI,XUI,,,,Gas tank
+cgUiCarGas,UI,XUI,,,,Gas
+cgUiCarIgnition,UI,XUI,,,,Ignition
+cgUiCarRepair,UI,XUI,,,,Repair
+cgUiCarFit,UI,XUI,,,,Fit one
+cgUiCarPatch,UI,XUI,,,,Patch
+cgUiCarTakeOut,UI,XUI,,,,Take it out
+cgUiCarTakeOne,UI,XUI,,,,Take one
+cgUiCarSiphon,UI,XUI,,,,Siphon
+cgUiCarHotwire,UI,XUI,,,,Hotwire
+cgUiCarDrive,UI,XUI,,,,Drive it away
