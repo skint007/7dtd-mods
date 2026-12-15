@@ -50,6 +50,12 @@ namespace ContestedGround
 
         // Player entity id -> their handover under way.
         private static readonly Dictionary<int, Handover> handing = new Dictionary<int, Handover>();
+        // Player entity id -> the item of a handover whose job ended before their game answered:
+        // whatever it took goes back to them.
+        private static readonly Dictionary<int, string> cancelled = new Dictionary<int, string>();
+        // Players whose story POI job dropped the item at the objective because it couldn't be
+        // restocked there (someone built over it), so it's only done once per job.
+        private static readonly HashSet<int> droppedFor = new HashSet<int>();
         // A wrecked lab counts against the rival once, however many players were after it.
         private static bool wreckCounts;
 
@@ -224,7 +230,15 @@ namespace ContestedGround
                     return;
                 }
 
-                StoryPois.Restock(poi);
+                // The objective can't be put back (someone built over its spot, under a claim):
+                // the item is left at the spot instead, once per job, so there's still one to get.
+                if (!StoryPois.Restock(poi) && poi.Objective is Vector3i spot && poi.Contains(player.position, 20f) && known && have == 0
+                    && BaseRepair.Loaded(GameManager.Instance.World, spot) && droppedFor.Add(player.entityId))
+                {
+                    GameManager.Instance.ItemDropServer(new ItemStack(ItemClass.GetItem(item), 1), spot.ToVector3Center() + Vector3.up, Vector3.zero, -1, _lifetime: 3600f);
+                    Standing.Notify(player, $"The {ItemName(StoryPois.ObjectiveBlock(poi.Kind))} is gone, but the {ItemName(item)} is lying where it stood.");
+                }
+
                 SetTarget(player, poi.Objective, slot);
                 // It counts once they have it while they're there: they went and got it.
                 if (known && have > 0 && poi.Contains(player.position, 20f))
@@ -277,6 +291,12 @@ namespace ContestedGround
         {
             if (!handing.TryGetValue(player.entityId, out Handover handover) || handover.Reported >= 0)
             {
+                if (count > 0 && cancelled.TryGetValue(player.entityId, out string item))
+                {
+                    cancelled.Remove(player.entityId);
+                    Story.Give(player, item, Mathf.Min(count, 1));
+                }
+
                 return;
             }
 

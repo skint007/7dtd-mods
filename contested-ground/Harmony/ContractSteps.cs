@@ -104,7 +104,7 @@ namespace ContestedGround
 
         /// <summary>How many rivals of the giver are close enough to a prisoner to stop the rescue.</summary>
         internal static int GuardsNear(EntityAlive captive, Faction giver) => GameManager.Instance.World.Entities.list.OfType<EntityCgNpc>()
-            .Count(n => n.IsAlive() && n != captive && n.Role != NpcRole.Quartermaster && n.Role != NpcRole.Scientist && n.Faction != null && n.Faction.IsRivalOf(giver)
+            .Count(n => n.IsAlive() && n != captive && n.Role != NpcRole.Quartermaster && n.Role != NpcRole.Scientist && n.Role != NpcRole.Captive && n.Faction != null && n.Faction.IsRivalOf(giver)
                 && (n.position - captive.position).sqrMagnitude < RescueClearRange * RescueClearRange);
 
         // Points the view's target marker at a spawned person.

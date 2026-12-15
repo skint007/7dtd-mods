@@ -205,6 +205,8 @@ namespace ContestedGround
             scouting.Clear();
             arrived.Clear();
             handing.Clear();
+            cancelled.Clear();
+            droppedFor.Clear();
             recordOf.Clear();
             BanditJobs.Clear();
             DeadDrops.Clear();
@@ -609,10 +611,17 @@ namespace ContestedGround
                 EndAway(PlayerStore.Of(player), type, outcome, why);
             }
 
-            // An item on its way to the scientist goes back to them.
-            if (slot == ContractSlot.Story && handing.TryGetValue(player.entityId, out Handover handover) && handover.Reported > 0)
+            // An item on its way to the scientist goes back to them, now or when their game answers.
+            if (slot == ContractSlot.Story && handing.TryGetValue(player.entityId, out Handover handover))
             {
-                Story.Give(player, handover.Item, handover.Reported);
+                if (handover.Reported > 0)
+                {
+                    Story.Give(player, handover.Item, handover.Reported);
+                }
+                else if (handover.Reported < 0)
+                {
+                    cancelled[player.entityId] = handover.Item;
+                }
             }
 
             bool freed = PlayerStore.Of(player).Job(slot).Freed;
@@ -624,6 +633,7 @@ namespace ContestedGround
             else
             {
                 handing.Remove(player.entityId);
+                droppedFor.Remove(player.entityId);
             }
 
             BanditJobs.End(player, slot);
@@ -751,7 +761,8 @@ namespace ContestedGround
                 return;
             }
 
-            End(player, slot, ContractOutcome.Failed);
+            // A holder who can't see it now (dead, loading) hears why later with the popup.
+            End(player, slot, ContractOutcome.Failed, Story.InWorld(player) && player.IsAlive() ? null : $"Contract failed: {why}");
             if (FactionServer.IsBroken(giver))
             {
                 Standing.Notify(player, $"Contract over: {why} {giver.Name} has no bases left, so it costs you nothing.");
@@ -796,10 +807,12 @@ namespace ContestedGround
 
             BanditJobs.ForgetAbsent(world);
             Escorts.Update(now);
-            foreach (int gone in arrived.Keys.Concat(handing.Keys).Distinct().Where(id => !(world.GetEntity(id) is EntityPlayer p && Story.InWorld(p))).ToList())
+            foreach (int gone in arrived.Keys.Concat(handing.Keys).Concat(cancelled.Keys).Concat(droppedFor).Distinct().Where(id => !(world.GetEntity(id) is EntityPlayer p && Story.InWorld(p))).ToList())
             {
                 arrived.Remove(gone);
                 handing.Remove(gone);
+                cancelled.Remove(gone);
+                droppedFor.Remove(gone);
             }
 
             // Kept a little longer than arrived: until the left player's people are gone too (above).
