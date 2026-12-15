@@ -159,6 +159,17 @@ The plan for the whole mod and how it's built. README.md describes what players 
   paid on a later repair pass once allowed.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
+- **A salvage car's report is a window.** "Look it over" opens it on the car
+  (`CarReportUi.cs`). It reads the car's tile entity as the client has it, which
+  is what the server last sent: the server ignores car state a client sends. Its
+  buttons don't have their own code path. Each one runs the car's radial command
+  through `Block.OnBlockActivated`, and only when the menu would offer it, so
+  the checks, the timer and the request to the server are the same as from the
+  menu. The game's timer is a modal window and closes the report, so the
+  server's answer to a button opens it again: every car request carries a
+  ticket that the answer echoes, and the report waits for its own job's. The car shows as its icon, a paint
+  swatch and a line of words; a live 3D view would need a render camera for one
+  window.
 
 ## Factions
 
@@ -210,6 +221,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Contracts | Contracts.cs | Server, markers on clients |
 | Bandit jobs: dead drops, job notes, robbery and sabotage targets | BanditJobs.cs, Config/blocks.xml, Config/items.xml, Config/loot.xml, Config/traders.xml | Server; the dead drop and the note's Read option on the player's game |
 | Contract window | ContractUi.cs, Config/XUi_* | Server sends offers, client picks, server re-checks the pick |
+| Salvage car report window | CarReportUi.cs, CarSalvage.cs, CarLook.cs, Config/XUi_* | Client shows the car as the server sent it; buttons go through the car's own commands to the server |
 | Base POIs, tiers, sentry posts and rounds | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
 | Quartermaster dialog | Quartermaster.cs, Requests.cs, Config/dialogs.xml, Config/npc.xml | Client, asks server |
 | Base list and markers | ClientTerritory.cs, BaseMarkers.cs | Server sends, clients draw |
