@@ -777,6 +777,7 @@ namespace ContestedGround
             player.AimingGun = false;
             var data = new TimerEventData { Data = player };
             data.FullTimeFinishEvent += _ => done();
+            CarReport.TimerStarting(data);
             XUiC_Timer.OpenTimer(player.PlayerUI.xui, seconds, data);
             if (!string.IsNullOrEmpty(sound))
             {

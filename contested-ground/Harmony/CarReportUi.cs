@@ -23,9 +23,13 @@ namespace ContestedGround
         internal static Vector3i Pos;
 
         // Set when a button starts a timed action: the game's timer is a modal window and closes
-        // this one, so the server's answer puts it back. Until then, a time limit: a cancelled
-        // timer gets no answer.
+        // this one, so the server's answer puts it back. Cleared when that timer is cancelled
+        // (no answer is coming) or another action starts from the radial menu, and good for
+        // 15 s at most.
         private static float reopenUntil = -1f;
+
+        // true while a button of the window runs its command
+        private static bool fromWindow;
 
         internal static void Open(EntityPlayerLocal player, Vector3i pos)
         {
@@ -33,6 +37,20 @@ namespace ContestedGround
             reopenUntil = -1f;
             // after the radial menu (or the console) that asked has closed
             GameManager.Instance.StartCoroutine(OpenSoon(0f, false));
+        }
+
+        /// <summary>A car action's timer is opening (CarActions.Timed).</summary>
+        internal static void TimerStarting(TimerEventData timer)
+        {
+            if (!fromWindow)
+            {
+                // started from the radial menu: its answer isn't the report's to reopen on
+                reopenUntil = -1f;
+                return;
+            }
+
+            reopenUntil = Time.time + 15f;
+            timer.CloseEvent += _ => reopenUntil = -1f;
         }
 
         /// <summary>The server answered a car action (CarActions.Reply).</summary>
@@ -82,6 +100,16 @@ namespace ContestedGround
             return !bv.ischild && world.GetTileEntity(pos) is TileEntityComposite te ? te.GetFeature<TEFeatureCgCar>() : null;
         }
 
+        /// <summary>
+        /// Whether the player may take gas, parts or the car itself here: not in a trader's
+        /// compound or someone else's land claim. The server checks the same (CarServer.Handle).
+        /// </summary>
+        internal static bool MayTake(World world, EntityPlayer player, Vector3i pos)
+        {
+            PersistentPlayerData owner = GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(player.entityId);
+            return world.CanPickupBlockAt(pos, owner);
+        }
+
         internal static bool InReach(World world, EntityPlayer player, Vector3i pos)
         {
             return world != null && player != null && CarAt(world, pos) != null &&
@@ -117,13 +145,15 @@ namespace ContestedGround
             {
                 if (cmd.enabled && (cmd.text == command || cmd.text.EndsWith(":" + command)))
                 {
-                    reopenUntil = Time.time + 15f;
-                    bv.Block.OnBlockActivated(cmd.text, world, Pos, bv, player);
-                    // a timer would have closed the report; still open means nothing was started
-                    // (a missing part's tip), so no answer is coming to reopen it for
-                    if (player.PlayerUI.windowManager.IsWindowOpen(WindowGroup))
+                    reopenUntil = -1f;
+                    fromWindow = true;
+                    try
                     {
-                        reopenUntil = -1f;
+                        bv.Block.OnBlockActivated(cmd.text, world, Pos, bv, player);
+                    }
+                    finally
+                    {
+                        fromWindow = false;
                     }
 
                     return;
@@ -309,7 +339,7 @@ namespace ContestedGround
             bool battery = charge >= TEFeatureCgCar.BatteryStarts;
             Row("battery", charge / 100f, battery, battery ? $"{charge}% charged" : charge > 0 ? $"{charge}%, dead" : "dead",
                 battery ? $"Works. A wrench ({wrench}) takes it out."
-                    : $"Fit a charged car battery ({Have(player, TEFeatureCgCar.Battery, 1)}) with a wrench ({wrench}).");
+                    : $"Fit a car battery with {TEFeatureCgCar.BatteryStarts}% charge or more ({Have(ChargedBatteries(player), 1)}) with a wrench ({wrench}).");
 
             int flats = car.Flats;
             Row("tyres", (4 - flats) / 4f, flats == 0, flats == 0 ? "all four good" : $"{4 - flats} of 4 good",
@@ -329,24 +359,56 @@ namespace ContestedGround
             Row("start", car.CanStart ? 1f : 0f, car.CanStart, car.Keys ? "the keys are in it" : car.Hotwired ? "hotwired" : "no keys",
                 car.CanStart ? "It will start." : $"Hotwire it with a wire tool ({Have(player, TEFeatureCgCar.WireTool, 1)}). That needs a working battery.");
 
+            // taking gas, parts or the car: the server refuses it in a trader's compound or
+            // someone else's land claim, so say so here and don't offer it
+            bool mayTake = CarReport.MayTake(world, player, pos);
             string stops = car.WhatStopsIt();
-            Set("verdict", stops == null ? "Ready to drive" : "Won't drive yet");
-            Set("verdictcolor", stops == null ? "102,220,102,255" : "235,128,96,255");
-            Set("stops", stops ?? "Nothing is in the way: drive it away.");
+            bool ready = stops == null && mayTake;
+            Set("verdict", ready ? "Ready to drive" : stops == null ? "Can't take it here" : "Won't drive yet");
+            Set("verdictcolor", ready ? "102,220,102,255" : "235,128,96,255");
+            string inTheWay = stops ?? "";
+            if (!mayTake)
+            {
+                inTheWay = (inTheWay + " It's in a trader's compound or someone else's land claim: you can work on it, but not take anything from it.").Trim();
+            }
+
+            Set("stops", ready ? "Nothing is in the way: drive it away." : inTheWay);
 
             foreach (string[] button in Buttons)
             {
-                Set("can" + button[1], offered.Contains(button[1]).ToString());
+                bool takes = button[1] == "cgDrive" || button[1] == "cgSiphon" || button[1] == "cgTakeBattery" || button[1] == "cgTakeTyre";
+                Set("can" + button[1], (offered.Contains(button[1]) && (mayTake || !takes)).ToString());
             }
 
             return true;
         }
 
         // "2 on you" in green, or "none on you" in orange
-        private static string Have(EntityPlayerLocal player, string item, int count)
+        private static string Have(EntityPlayerLocal player, string item, int count) => Have(CarActions.Count(player, item), count);
+
+        private static string Have(int n, int count)
         {
-            int n = CarActions.Count(player, item);
             return n >= count ? $"[{Green}]{n} on you[-]" : n == 0 ? $"[{Orange}]none on you[-]" : $"[{Orange}]only {n} on you[-]";
+        }
+
+        // car batteries with enough charge to start a car: the server refuses a flatter one
+        private static int ChargedBatteries(EntityPlayerLocal player)
+        {
+            int type = ItemClass.GetItem(TEFeatureCgCar.Battery).type;
+            int n = 0;
+            foreach (ItemStack stack in player.PlayerUI.xui.PlayerInventory.GetAllItemStacks())
+            {
+                if (stack != null && !stack.IsEmpty() && stack.itemValue.type == type)
+                {
+                    CarBattery.Unpack(CarBattery.Pack(stack.itemValue), out _, out int charge);
+                    if (charge >= TEFeatureCgCar.BatteryStarts)
+                    {
+                        n += stack.count;
+                    }
+                }
+            }
+
+            return n;
         }
 
         private static string Wrench(EntityPlayerLocal player)
