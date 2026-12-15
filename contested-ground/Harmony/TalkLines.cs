@@ -263,10 +263,10 @@ namespace ContestedGround
                     }
 
                     string by = byName != null ? $" by {byName}" : "";
-                    // Still going while a raid or blood moon is on; held once it's been quiet a while;
-                    // in between, no word on it.
+                    // Still going while a raid is on, or a blood moon with fresh damage; held once
+                    // it's been quiet a while; in between, no word on it.
                     string held = b.Owner != e.From || b.Owner?.Name != fromName ? ""
-                        : b.RaidingFaction != null || BloodMoon.Active ? " They're still at it."
+                        : b.RaidingFaction != null || (BloodMoon.Active && Time.time - e.At < HeldQuiet) ? " They're still at it."
                         : Time.time - e.At < HeldQuiet ? ""
                         : fromUs ? " We held." : " It held.";
                     return fromUs ? $"{Cap(fort)} got hit {when}{by}.{held}" : $"{Possessive(fromName)} {Bare(fort)} got hit {when}{by}.{held}";
@@ -542,11 +542,14 @@ namespace ContestedGround
 
         // ---- Helpers -------------------------------------------------------------------------
 
-        // One of the options the player hasn't heard from anyone lately, if any.
+        // One of the options the player hasn't heard from anyone lately, if any; else the one they
+        // heard longest ago.
         private static string Pick(Talk t, string group, IList<string> options)
         {
+            // All heard: the one heard longest ago.
             List<int> fresh = Enumerable.Range(0, options.Count).Where(i => !t.Heard.Contains(group + ":" + i)).ToList();
-            int pick = fresh.Count > 0 ? fresh[Random.Range(0, fresh.Count)] : Random.Range(0, options.Count);
+            int pick = fresh.Count > 0 ? fresh[Random.Range(0, fresh.Count)]
+                : Enumerable.Range(0, options.Count).OrderBy(i => t.Heard.IndexOf(group + ":" + i)).First();
             Remember(t, group + ":" + pick);
             return options[pick];
         }
