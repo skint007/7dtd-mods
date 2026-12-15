@@ -727,7 +727,12 @@ namespace ContestedGround
                     Standing.Notify(player, $"{ruler.Name} checkpoint: the toll is {Settings.Toll} dukes.");
                     Standing.Tell(player, $"{ruler.Name} checkpoint. The toll is {Settings.Toll} dukes: talk to a guard to pay, or turn back. Go through without paying and they open fire.");
                 }
-                else if (distance <= PassRange && warned.ContainsKey(id))
+                else if (distance > PassRange)
+                {
+                    // Backed away from the guards: the grace starts again when they come back.
+                    atGuards.Remove(id);
+                }
+                else if (warned.ContainsKey(id))
                 {
                     // The grace runs from reaching the guards, not from the warning.
                     if (!atGuards.TryGetValue(id, out float at))
@@ -757,7 +762,7 @@ namespace ContestedGround
         // its NPCs shoot on sight anyway (Hostile, or a rival faction's member below Friendly, by
         // the standing rules everywhere).
         private static bool Owes(EntityPlayer player, Faction ruler, ulong time) =>
-            ruler != null && player.IsAlive() && Standing.MemberOf(player) != ruler && !(paidUntil.TryGetValue(player.entityId, out ulong until) && until > time)
+            ruler != null && Settings.Toll > 0 && player.IsAlive() && Standing.MemberOf(player) != ruler && !(paidUntil.TryGetValue(player.entityId, out ulong until) && until > time)
             && !Standing.ShotOnSight(player, ruler);
 
         // The checkpoint whose living guard this is, if the player stands at it.

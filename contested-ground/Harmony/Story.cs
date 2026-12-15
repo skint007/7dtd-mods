@@ -319,6 +319,12 @@ namespace ContestedGround
                 return -1;
             }
 
+            // A toll is taken whole or not at all, as the player's own game does it.
+            if (op == StoryOp.TakeToll && player.bag.GetItemCount(value) + player.inventory.GetItemCount(value) < count)
+            {
+                return 0;
+            }
+
             int fromPack = player.bag.DecItem(value, count);
             return fromPack < count ? fromPack + player.inventory.DecItem(value, count - fromPack) : fromPack;
         }
