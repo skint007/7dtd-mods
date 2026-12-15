@@ -11,7 +11,11 @@ namespace ContestedGround
     /// </summary>
     internal static class Quartermaster
     {
-        /// <summary>Opens the quartermaster's dialog, or says in a tooltip why not.</summary>
+        /// <summary>
+        /// Asks the server whether the quartermaster will talk (it knows whether they're in a
+        /// fight; a client only hears of a target when it changes), or says in a tooltip why not.
+        /// The dialog opens on the server's answer (<see cref="Open"/>).
+        /// </summary>
         internal static void Talk(EntityCgNpc npc, EntityPlayerLocal player)
         {
             LocalPlayerUI ui = player?.PlayerUI;
@@ -25,6 +29,18 @@ namespace ContestedGround
             if (refusal != null)
             {
                 GameManager.ShowTooltip(player, refusal, string.Empty, "ui_denied");
+                return;
+            }
+
+            Requests.Send(RequestType.Talk, npc.entityId, NpcTalk.FactionBusiness);
+        }
+
+        /// <summary>Client: the server said yes. Opens the dialog unless something changed meanwhile.</summary>
+        internal static void Open(EntityCgNpc npc, EntityPlayerLocal player)
+        {
+            LocalPlayerUI ui = player?.PlayerUI;
+            if (ui == null || Refusal(npc, player, ui) != null)
+            {
                 return;
             }
 

@@ -33,6 +33,15 @@ namespace ContestedGround
         /// <summary>The dialog's statements by topic number: 0 is the greeting.</summary>
         internal static readonly string[] Statements = { "start", "news", "bases", "war", "self", "lore" };
 
+        /// <summary>
+        /// The "topic" a quartermaster's own dialog asks for: the server checks they'll talk, the
+        /// same as for a talk, and the client then opens their faction dialog.
+        /// </summary>
+        internal const int FactionBusiness = 255;
+
+        // When a talk dialog last opened, so a second greeting from a double press doesn't reopen it.
+        private static float openedAt = -10f;
+
         /// <summary>Client: asks the server to talk, or says in a tooltip why the NPC won't.</summary>
         internal static void Talk(EntityCgNpc npc, EntityPlayerLocal player)
         {
@@ -95,7 +104,7 @@ namespace ContestedGround
         /// </summary>
         internal static string Handle(EntityPlayer player, int npcId, int topic)
         {
-            if (topic < 0 || topic >= Statements.Length)
+            if ((topic < 0 || topic >= Statements.Length) && topic != FactionBusiness)
             {
                 return null;
             }
@@ -105,16 +114,20 @@ namespace ContestedGround
             if (refusal != null)
             {
                 // A tooltip doesn't show over an open dialog, so mid-talk the refusal is the answer.
-                if (topic > 0)
+                if (topic > 0 && topic != FactionBusiness)
                 {
                     Send(player, npcId, topic, refusal);
                 }
 
-                return topic == 0 ? refusal : null;
+                return topic == 0 || topic == FactionBusiness ? refusal : null;
             }
 
             string text;
-            if (topic == 0)
+            if (topic == FactionBusiness)
+            {
+                text = "";
+            }
+            else if (topic == 0)
             {
                 text = TalkLines.Greeting(npc, player);
                 NpcVoices.Greet(npc);
@@ -196,6 +209,17 @@ namespace ContestedGround
         /// <summary>Client: the server's words for a statement arrived. Topic 0 opens the dialog.</summary>
         internal static void Show(int npcId, int topic, string text)
         {
+            if (topic == FactionBusiness)
+            {
+                EntityPlayerLocal local = GameManager.Instance.World?.GetPrimaryPlayer();
+                if (GameManager.Instance.World?.GetEntity(npcId) is EntityCgNpc quartermaster && quartermaster.Role == NpcRole.Quartermaster)
+                {
+                    Quartermaster.Open(quartermaster, local);
+                }
+
+                return;
+            }
+
             if (topic == 0)
             {
                 GameManager.Instance.StartCoroutine(Open(npcId, text));
@@ -232,7 +256,7 @@ namespace ContestedGround
                 yield return null;
             }
 
-            if (ui == null || player.IsDead() || !(GameManager.Instance.World.GetEntity(npcId) is EntityCgNpc npc) || !npc.IsAlive()
+            if (ui == null || player.IsDead() || Time.time - openedAt < 2f || !(GameManager.Instance.World.GetEntity(npcId) is EntityCgNpc npc) || !npc.IsAlive()
                 || !Dialog.DialogList.TryGetValue(DialogId, out Dialog dialog) || (ui.windowManager.IsModalWindowOpen() && ui.windowManager.GetModalWindow().Id != "radial"))
             {
                 yield break;
@@ -256,6 +280,7 @@ namespace ContestedGround
             // The window reads the dialog id through the NPC's npcID as it opens.
             string own = npc.npcID;
             npc.npcID = NpcInfoId;
+            openedAt = Time.time;
             try
             {
                 XUiC_DialogWindowGroup.Open(ui.xui);
@@ -430,7 +455,7 @@ namespace ContestedGround
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
-            if (_world != null && topic >= 0 && topic < NpcTalk.Statements.Length)
+            if (_world != null && ((topic >= 0 && topic < NpcTalk.Statements.Length) || topic == NpcTalk.FactionBusiness))
             {
                 NpcTalk.Show(npcId, topic, text);
             }

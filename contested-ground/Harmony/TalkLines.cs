@@ -19,6 +19,8 @@ namespace ContestedGround
         private const int HeardKeep = 60;
         // News older than this (game days) isn't news.
         private const int NewsDays = 3;
+        // An attacked base counts as having held once it's gone this long without more damage.
+        private const float HeldQuiet = 120f;
 
         // Player entity id -> keys of lines told to them lately, newest last.
         private static readonly Dictionary<int, List<string>> heard = new Dictionary<int, List<string>>();
@@ -261,9 +263,9 @@ namespace ContestedGround
                     }
 
                     string by = byName != null ? $" by {byName}" : "";
-                    // Held only once the raid's over.
+                    // Held only once it's been quiet for a while: no raid, no new damage.
                     string held = b.Owner != e.From || b.Owner?.Name != fromName ? ""
-                        : b.RaidingFaction != null ? " They're still at it."
+                        : b.RaidingFaction != null || Time.time - e.At < HeldQuiet || BloodMoon.Active ? " They're still at it."
                         : fromUs ? " We held." : " It held.";
                     return fromUs ? $"{Cap(fort)} got hit {when}{by}.{held}" : $"{Possessive(fromName)} {Bare(fort)} got hit {when}{by}.{held}";
                 case NewsKind.Special:
@@ -350,7 +352,7 @@ namespace ContestedGround
                 parts.Add(Pick(t, "war:trailing", new[] { $"{Names(trailing)} {verb} down to {fewest}.", $"{Names(trailing)} {verb} hanging on with {fewest}." }));
             }
 
-            // A player faction that never had a base hasn't lost one.
+            // A player faction with no base may never have had one: say no more than that.
             List<Faction> lost = broken.Where(f => !f.PlayerMade || NpcNews.Events.Any(e => e.From == f && e.FromName == f.Name)).ToList();
             List<Faction> starting = broken.Except(lost).ToList();
             if (lost.Count > 0)
@@ -360,7 +362,7 @@ namespace ContestedGround
 
             if (starting.Count > 0)
             {
-                parts.Add($"{Names(starting)} {(starting.Count == 1 ? Verb(starting[0], "hasn't", "haven't") : "haven't")} taken a base yet.");
+                parts.Add($"{Names(starting)} {(starting.Count == 1 ? Verb(starting[0], "holds", "hold") : "hold")} no base right now.");
             }
 
             World world = GameManager.Instance.World;
