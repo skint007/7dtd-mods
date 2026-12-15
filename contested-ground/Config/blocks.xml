@@ -473,6 +473,11 @@
       <drop event="Harvest" name="resourceForgedSteel" count="3,6" tag="PercMasterySteelHarvest" tool_category="Disassemble"/>
       <drop event="Destroy" count="0"/>
     </block>
+    <block name="cgCarHatch">
+      <property name="Extends" value="cgCarHatchMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="Model" value="#@modfolder:Resources/CgCars.unity3d?cgCarHatchBlock"/>
+    </block>
     <block name="cgCarHatchWhite">
       <property name="Extends" value="cgCarHatchMaster"/>
       <property name="CreativeMode" value="Player"/>
@@ -576,6 +581,11 @@
       <drop event="Harvest" name="resourceCloth" count="6,14" tag="allHarvest,perkJunkMiner"/>
       <drop event="Harvest" name="resourceForgedSteel" count="3,6" tag="PercMasterySteelHarvest" tool_category="Disassemble"/>
       <drop event="Destroy" count="0"/>
+    </block>
+    <block name="cgCarSedan">
+      <property name="Extends" value="cgCarSedanMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="Model" value="#@modfolder:Resources/CgCars.unity3d?cgCarSedanBlock"/>
     </block>
     <block name="cgCarSedanWhite">
       <property name="Extends" value="cgCarSedanMaster"/>
@@ -681,6 +691,11 @@
       <drop event="Harvest" name="resourceForgedSteel" count="3,6" tag="PercMasterySteelHarvest" tool_category="Disassemble"/>
       <drop event="Destroy" count="0"/>
     </block>
+    <block name="cgCarWagon">
+      <property name="Extends" value="cgCarWagonMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="Model" value="#@modfolder:Resources/CgCars.unity3d?cgCarWagonBlock"/>
+    </block>
     <block name="cgCarWagonWhite">
       <property name="Extends" value="cgCarWagonMaster"/>
       <property name="CreativeMode" value="Player"/>
@@ -784,6 +799,11 @@
       <drop event="Harvest" name="resourceCloth" count="8,20" tag="allHarvest,perkJunkMiner"/>
       <drop event="Harvest" name="resourceForgedSteel" count="3,6" tag="PercMasterySteelHarvest" tool_category="Disassemble"/>
       <drop event="Destroy" count="0"/>
+    </block>
+    <block name="cgCarPickup">
+      <property name="Extends" value="cgCarPickupMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="Model" value="#@modfolder:Resources/CgCars.unity3d?cgCarPickupBlock"/>
     </block>
     <block name="cgCarPickupWhite">
       <property name="Extends" value="cgCarPickupMaster"/>
@@ -889,6 +909,11 @@
       <drop event="Harvest" name="resourceForgedSteel" count="3,6" tag="PercMasterySteelHarvest" tool_category="Disassemble"/>
       <drop event="Destroy" count="0"/>
     </block>
+    <block name="cgCarVan">
+      <property name="Extends" value="cgCarVanMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="Model" value="#@modfolder:Resources/CgCars.unity3d?cgCarVanBlock"/>
+    </block>
     <block name="cgCarVanWhite">
       <property name="Extends" value="cgCarVanMaster"/>
       <property name="CreativeMode" value="Player"/>
@@ -978,7 +1003,7 @@
         </property>
       </property>
       <property name="ModelOffset" value="0,0,0"/>
-      <property name="OversizedBounds" value="(0,1.6,0),(2.5,3.2,6.5)"/>
+      <property name="OversizedBounds" value="(0,1.35,0),(2.5,3.2,6.5)"/>
       <property name="CustomIcon" value="cgCarBoxTruck"/>
       <drop event="Harvest" name="terrStone" count="0" tool_category="Disassemble"/>
       <drop event="Harvest" name="resourceMechanicalParts" count="8,18" tag="salvageHarvest"/>
@@ -992,6 +1017,11 @@
       <drop event="Harvest" name="resourceCloth" count="12,28" tag="allHarvest,perkJunkMiner"/>
       <drop event="Harvest" name="resourceForgedSteel" count="3,6" tag="PercMasterySteelHarvest" tool_category="Disassemble"/>
       <drop event="Destroy" count="0"/>
+    </block>
+    <block name="cgCarBoxTruck">
+      <property name="Extends" value="cgCarBoxTruckMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="Model" value="#@modfolder:Resources/CgCars.unity3d?cgCarBoxTruckBlock"/>
     </block>
     <block name="cgCarBoxTruckWhite">
       <property name="Extends" value="cgCarBoxTruckMaster"/>

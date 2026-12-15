@@ -143,6 +143,7 @@ blockcommand_TEFeatureCgCar:cgTank,UI,Tooltip,,,,Patch the tank
 blockcommand_TEFeatureCgCar:cgTakeBattery,UI,Tooltip,,,,Take the battery
 blockcommand_TEFeatureCgCar:cgTakeTyre,UI,Tooltip,,,,Take a wheel
 blockcommand_TEFeatureCgFuel:cgSiphon,UI,Tooltip,,,,Siphon the gas
+cgCarHatch,blocks,Block,,,,Salvage Hatchback
 cgCarHatchWhite,blocks,Block,,,,Salvage Hatchback (White)
 cgCarHatchSilver,blocks,Block,,,,Salvage Hatchback (Silver)
 cgCarHatchGrey,blocks,Block,,,,Salvage Hatchback (Grey)
@@ -154,6 +155,7 @@ cgCarHatchBeige,blocks,Block,,,,Salvage Hatchback (Beige)
 cgCarHatchMaroon,blocks,Block,,,,Salvage Hatchback (Maroon)
 vehicleCgCarHatch,entityclasses,Entity,,,,Hatchback
 vehicleCgCarHatchPlaceable,items,Item,,,,Hatchback
+cgCarSedan,blocks,Block,,,,Salvage Sedan
 cgCarSedanWhite,blocks,Block,,,,Salvage Sedan (White)
 cgCarSedanSilver,blocks,Block,,,,Salvage Sedan (Silver)
 cgCarSedanGrey,blocks,Block,,,,Salvage Sedan (Grey)
@@ -165,6 +167,7 @@ cgCarSedanBeige,blocks,Block,,,,Salvage Sedan (Beige)
 cgCarSedanMaroon,blocks,Block,,,,Salvage Sedan (Maroon)
 vehicleCgCarSedan,entityclasses,Entity,,,,Sedan
 vehicleCgCarSedanPlaceable,items,Item,,,,Sedan
+cgCarWagon,blocks,Block,,,,Salvage Station Wagon
 cgCarWagonWhite,blocks,Block,,,,Salvage Station Wagon (White)
 cgCarWagonSilver,blocks,Block,,,,Salvage Station Wagon (Silver)
 cgCarWagonGrey,blocks,Block,,,,Salvage Station Wagon (Grey)
@@ -176,6 +179,7 @@ cgCarWagonBeige,blocks,Block,,,,Salvage Station Wagon (Beige)
 cgCarWagonMaroon,blocks,Block,,,,Salvage Station Wagon (Maroon)
 vehicleCgCarWagon,entityclasses,Entity,,,,Station Wagon
 vehicleCgCarWagonPlaceable,items,Item,,,,Station Wagon
+cgCarPickup,blocks,Block,,,,Salvage Pickup Truck
 cgCarPickupWhite,blocks,Block,,,,Salvage Pickup Truck (White)
 cgCarPickupSilver,blocks,Block,,,,Salvage Pickup Truck (Silver)
 cgCarPickupGrey,blocks,Block,,,,Salvage Pickup Truck (Grey)
@@ -187,6 +191,7 @@ cgCarPickupBeige,blocks,Block,,,,Salvage Pickup Truck (Beige)
 cgCarPickupMaroon,blocks,Block,,,,Salvage Pickup Truck (Maroon)
 vehicleCgCarPickup,entityclasses,Entity,,,,Pickup Truck
 vehicleCgCarPickupPlaceable,items,Item,,,,Pickup Truck
+cgCarVan,blocks,Block,,,,Salvage Cargo Van
 cgCarVanWhite,blocks,Block,,,,Salvage Cargo Van (White)
 cgCarVanSilver,blocks,Block,,,,Salvage Cargo Van (Silver)
 cgCarVanGrey,blocks,Block,,,,Salvage Cargo Van (Grey)
@@ -198,6 +203,7 @@ cgCarVanBeige,blocks,Block,,,,Salvage Cargo Van (Beige)
 cgCarVanMaroon,blocks,Block,,,,Salvage Cargo Van (Maroon)
 vehicleCgCarVan,entityclasses,Entity,,,,Cargo Van
 vehicleCgCarVanPlaceable,items,Item,,,,Cargo Van
+cgCarBoxTruck,blocks,Block,,,,Salvage Box Truck
 cgCarBoxTruckWhite,blocks,Block,,,,Salvage Box Truck (White)
 cgCarBoxTruckSilver,blocks,Block,,,,Salvage Box Truck (Silver)
 cgCarBoxTruckGrey,blocks,Block,,,,Salvage Box Truck (Grey)

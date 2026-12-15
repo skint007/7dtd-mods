@@ -71,30 +71,30 @@
       <property class="seat0">
         <property name="class" value="Seat"/>
         <property name="pose" value="40"/>
-        <property name="position" value="-0.37, -0.38, -0.065"/>
+        <property name="position" value="-0.37, -0.43, -0.065"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="-1.65,0,-0.07 ~ 1.65,0,-0.07 ~ -0.37,0,-2.99 ~ -0.37,0,2.99 ~ -0.37,1.74,-0.07"/>
+        <property name="exit" value="-1.65,0,-0.07 ~ 1.65,0,-0.07 ~ -0.37,0,-2.99 ~ -0.37,0,2.99 ~ -0.37,1.75,-0.07"/>
       </property>
       <property class="seat1">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
-        <property name="position" value="0.37, -0.38, -0.065"/>
+        <property name="position" value="0.37, -0.43, -0.065"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="1.65,0,-0.07 ~ -1.65,0,-0.07 ~ 0.37,0,-2.99 ~ 0.37,0,2.99 ~ 0.37,1.74,-0.07"/>
+        <property name="exit" value="1.65,0,-0.07 ~ -1.65,0,-0.07 ~ 0.37,0,-2.99 ~ 0.37,0,2.99 ~ 0.37,1.75,-0.07"/>
       </property>
       <property class="seat2">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
-        <property name="position" value="-0.38, -0.38, -0.995"/>
+        <property name="position" value="-0.38, -0.43, -0.965"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="-1.65,0,-0.99 ~ 1.65,0,-0.99 ~ -0.38,0,-2.99 ~ -0.38,0,2.99 ~ -0.38,1.74,-0.99"/>
+        <property name="exit" value="-1.65,0,-0.96 ~ 1.65,0,-0.96 ~ -0.38,0,-2.99 ~ -0.38,0,2.99 ~ -0.38,1.75,-0.96"/>
       </property>
       <property class="seat3">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
-        <property name="position" value="0.38, -0.38, -0.995"/>
+        <property name="position" value="0.38, -0.43, -0.965"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="1.65,0,-0.99 ~ -1.65,0,-0.99 ~ 0.38,0,-2.99 ~ 0.38,0,2.99 ~ 0.38,1.74,-0.99"/>
+        <property name="exit" value="1.65,0,-0.96 ~ -1.65,0,-0.96 ~ 0.38,0,-2.99 ~ 0.38,0,2.99 ~ 0.38,1.75,-0.96"/>
       </property>
       <property class="wheel0">
         <property name="steerTransform" value="Wheel0"/>
@@ -194,30 +194,30 @@
       <property class="seat0">
         <property name="class" value="Seat"/>
         <property name="pose" value="40"/>
-        <property name="position" value="-0.38, -0.36, 0.043"/>
+        <property name="position" value="-0.38, -0.43, 0.092"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="-1.67,0,0.04 ~ 1.67,0,0.04 ~ -0.38,0,-3.24 ~ -0.38,0,3.24 ~ -0.38,1.75,0.04"/>
+        <property name="exit" value="-1.67,0,0.09 ~ 1.67,0,0.09 ~ -0.38,0,-3.24 ~ -0.38,0,3.24 ~ -0.38,1.73,0.09"/>
       </property>
       <property class="seat1">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
-        <property name="position" value="0.38, -0.36, 0.043"/>
+        <property name="position" value="0.38, -0.43, 0.092"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="1.67,0,0.04 ~ -1.67,0,0.04 ~ 0.38,0,-3.24 ~ 0.38,0,3.24 ~ 0.38,1.75,0.04"/>
+        <property name="exit" value="1.67,0,0.09 ~ -1.67,0,0.09 ~ 0.38,0,-3.24 ~ 0.38,0,3.24 ~ 0.38,1.73,0.09"/>
       </property>
       <property class="seat2">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
-        <property name="position" value="-0.38, -0.36, -0.907"/>
+        <property name="position" value="-0.38, -0.43, -0.877"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="-1.67,0,-0.91 ~ 1.67,0,-0.91 ~ -0.38,0,-3.24 ~ -0.38,0,3.24 ~ -0.38,1.75,-0.91"/>
+        <property name="exit" value="-1.67,0,-0.88 ~ 1.67,0,-0.88 ~ -0.38,0,-3.24 ~ -0.38,0,3.24 ~ -0.38,1.73,-0.88"/>
       </property>
       <property class="seat3">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
-        <property name="position" value="0.38, -0.36, -0.907"/>
+        <property name="position" value="0.38, -0.43, -0.877"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="1.67,0,-0.91 ~ -1.67,0,-0.91 ~ 0.38,0,-3.24 ~ 0.38,0,3.24 ~ 0.38,1.75,-0.91"/>
+        <property name="exit" value="1.67,0,-0.88 ~ -1.67,0,-0.88 ~ 0.38,0,-3.24 ~ 0.38,0,3.24 ~ 0.38,1.73,-0.88"/>
       </property>
       <property class="wheel0">
         <property name="steerTransform" value="Wheel0"/>
@@ -317,30 +317,30 @@
       <property class="seat0">
         <property name="class" value="Seat"/>
         <property name="pose" value="40"/>
-        <property name="position" value="-0.38, -0.36, 0.001"/>
+        <property name="position" value="-0.38, -0.43, 0.001"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="-1.68,0,0.00 ~ 1.68,0,0.00 ~ -0.38,0,-3.18 ~ -0.38,0,3.18 ~ -0.38,1.73,0.00"/>
+        <property name="exit" value="-1.68,0,0.00 ~ 1.68,0,0.00 ~ -0.38,0,-3.18 ~ -0.38,0,3.18 ~ -0.38,1.71,0.00"/>
       </property>
       <property class="seat1">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
-        <property name="position" value="0.38, -0.36, 0.001"/>
+        <property name="position" value="0.38, -0.43, 0.001"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="1.68,0,0.00 ~ -1.68,0,0.00 ~ 0.38,0,-3.18 ~ 0.38,0,3.18 ~ 0.38,1.73,0.00"/>
+        <property name="exit" value="1.68,0,0.00 ~ -1.68,0,0.00 ~ 0.38,0,-3.18 ~ 0.38,0,3.18 ~ 0.38,1.71,0.00"/>
       </property>
       <property class="seat2">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
-        <property name="position" value="-0.38, -0.36, -0.95"/>
+        <property name="position" value="-0.38, -0.43, -0.95"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="-1.68,0,-0.95 ~ 1.68,0,-0.95 ~ -0.38,0,-3.18 ~ -0.38,0,3.18 ~ -0.38,1.73,-0.95"/>
+        <property name="exit" value="-1.68,0,-0.95 ~ 1.68,0,-0.95 ~ -0.38,0,-3.18 ~ -0.38,0,3.18 ~ -0.38,1.71,-0.95"/>
       </property>
       <property class="seat3">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
-        <property name="position" value="0.38, -0.36, -0.95"/>
+        <property name="position" value="0.38, -0.43, -0.95"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="1.68,0,-0.95 ~ -1.68,0,-0.95 ~ 0.38,0,-3.18 ~ 0.38,0,3.18 ~ 0.38,1.73,-0.95"/>
+        <property name="exit" value="1.68,0,-0.95 ~ -1.68,0,-0.95 ~ 0.38,0,-3.18 ~ 0.38,0,3.18 ~ 0.38,1.71,-0.95"/>
       </property>
       <property class="wheel0">
         <property name="steerTransform" value="Wheel0"/>
@@ -442,28 +442,28 @@
         <property name="pose" value="40"/>
         <property name="position" value="-0.42, -0.08, 0.393"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="-1.76,0,0.39 ~ 1.76,0,0.39 ~ -0.42,0,-3.74 ~ -0.42,0,3.74 ~ -0.42,2.26,0.39"/>
+        <property name="exit" value="-1.76,0,0.39 ~ 1.76,0,0.39 ~ -0.42,0,-3.74 ~ -0.42,0,3.74 ~ -0.42,2.25,0.39"/>
       </property>
       <property class="seat1">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
         <property name="position" value="0.42, -0.08, 0.393"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="1.76,0,0.39 ~ -1.76,0,0.39 ~ 0.42,0,-3.74 ~ 0.42,0,3.74 ~ 0.42,2.26,0.39"/>
+        <property name="exit" value="1.76,0,0.39 ~ -1.76,0,0.39 ~ 0.42,0,-3.74 ~ 0.42,0,3.74 ~ 0.42,2.25,0.39"/>
       </property>
       <property class="seat2">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
-        <property name="position" value="-0.38, -0.08, -0.557"/>
+        <property name="position" value="-0.38, -0.08, -0.507"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="-1.76,0,-0.56 ~ 1.76,0,-0.56 ~ -0.38,0,-3.74 ~ -0.38,0,3.74 ~ -0.38,2.26,-0.56"/>
+        <property name="exit" value="-1.76,0,-0.51 ~ 1.76,0,-0.51 ~ -0.38,0,-3.74 ~ -0.38,0,3.74 ~ -0.38,2.25,-0.51"/>
       </property>
       <property class="seat3">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
-        <property name="position" value="0.38, -0.08, -0.557"/>
+        <property name="position" value="0.38, -0.08, -0.507"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="1.76,0,-0.56 ~ -1.76,0,-0.56 ~ 0.38,0,-3.74 ~ 0.38,0,3.74 ~ 0.38,2.26,-0.56"/>
+        <property name="exit" value="1.76,0,-0.51 ~ -1.76,0,-0.51 ~ 0.38,0,-3.74 ~ 0.38,0,3.74 ~ 0.38,2.25,-0.51"/>
       </property>
       <property class="wheel0">
         <property name="steerTransform" value="Wheel0"/>
@@ -563,16 +563,16 @@
       <property class="seat0">
         <property name="class" value="Seat"/>
         <property name="pose" value="40"/>
-        <property name="position" value="-0.45, 0.06, 1.041"/>
+        <property name="position" value="-0.45, 0.06, 0.971"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="-1.78,0,1.04 ~ 1.78,0,1.04 ~ -0.45,0,-3.79 ~ -0.45,0,3.79 ~ -0.45,3.08,1.04"/>
+        <property name="exit" value="-1.78,0,0.97 ~ 1.78,0,0.97 ~ -0.45,0,-3.79 ~ -0.45,0,3.79 ~ -0.45,3.08,0.97"/>
       </property>
       <property class="seat1">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
-        <property name="position" value="0.45, 0.06, 1.041"/>
+        <property name="position" value="0.45, 0.06, 0.971"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="1.78,0,1.04 ~ -1.78,0,1.04 ~ 0.45,0,-3.79 ~ 0.45,0,3.79 ~ 0.45,3.08,1.04"/>
+        <property name="exit" value="1.78,0,0.97 ~ -1.78,0,0.97 ~ 0.45,0,-3.79 ~ 0.45,0,3.79 ~ 0.45,3.08,0.97"/>
       </property>
       <property class="wheel0">
         <property name="steerTransform" value="Wheel0"/>
@@ -674,14 +674,14 @@
         <property name="pose" value="40"/>
         <property name="position" value="-0.42, -0.06, 1.21"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="-1.75,0,1.21 ~ 1.75,0,1.21 ~ -0.42,0,-3.99 ~ -0.42,0,3.99 ~ -0.42,2.34,1.21"/>
+        <property name="exit" value="-1.97,0,1.21 ~ 1.97,0,1.21 ~ -0.42,0,-3.99 ~ -0.42,0,3.99 ~ -0.42,3.35,1.21"/>
       </property>
       <property class="seat1">
         <property name="class" value="Seat"/>
         <property name="pose" value="41"/>
         <property name="position" value="0.42, -0.06, 1.21"/>
         <property name="rotation" value="0, 0, 0"/>
-        <property name="exit" value="1.75,0,1.21 ~ -1.75,0,1.21 ~ 0.42,0,-3.99 ~ 0.42,0,3.99 ~ 0.42,2.34,1.21"/>
+        <property name="exit" value="1.97,0,1.21 ~ -1.97,0,1.21 ~ 0.42,0,-3.99 ~ 0.42,0,3.99 ~ 0.42,3.35,1.21"/>
       </property>
       <property class="wheel0">
         <property name="steerTransform" value="Wheel0"/>
