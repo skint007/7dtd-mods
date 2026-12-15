@@ -12,12 +12,18 @@ namespace ContestedGround
     /// </summary>
     internal static partial class Contracts
     {
-        /// <summary>A player's contract as their client should show it, or null without one. Server only.</summary>
-        internal static ContractView ViewOf(EntityPlayer player)
+        /// <summary>A player's contract in a slot as their client should show it, or null without one. Server only.</summary>
+        internal static ContractView ViewOf(EntityPlayer player, ContractSlot slot = ContractSlot.Regular)
         {
-            ContractType type = TypeOf(player);
-            FactionBase target = FactionServer.Territory?.Find(BaseOf(player));
-            Faction giver = GiverOf(player);
+            ContractType type = TypeOf(player, slot);
+            FactionBase target = FactionServer.Territory?.Find(BaseOf(player, slot));
+            Faction giver = GiverOf(player, slot);
+            // A story POI job has no target base: its place is a story POI.
+            if (IsPoiJob(type) && giver != null)
+            {
+                return PoiJobView(player, slot, type, giver);
+            }
+
             if (type == ContractType.None || target == null || giver == null)
             {
                 return null;
@@ -26,19 +32,20 @@ namespace ContestedGround
             BaseView b = BaseView.Of(target);
             ContractView view = new ContractView
             {
-                Serial = ContractSync.SerialOf(player),
+                Serial = ContractSync.SerialOf(player, slot),
+                Slot = slot,
                 Type = type,
                 QuestId = ContractView.QuestIdOf(type),
                 Giver = giver,
                 BaseId = target.Id,
-                Waypoint = TargetOf(player) is Vector3i spot ? spot.ToVector3CenterXZ() + Vector3.up * 0.5f : target.Center,
+                Waypoint = TargetOf(player, slot) is Vector3i spot ? spot.ToVector3CenterXZ() + Vector3.up * 0.5f : target.Center,
             };
             FactionInfo.ContractText(type, giver, b, player.position, out _, out _, out view.Reward);
             string at = FactionInfo.BaseName(b);
             string from = $"{FactionInfo.Name(giver)} contract.";
             float distance = target.DistanceTo(player.position);
             bool there = distance <= SpawnRange;
-            EntityAlive person = TargetEntity(player);
+            EntityAlive person = TargetEntity(player, slot);
             switch (type)
             {
                 case ContractType.Assassinate:
@@ -71,6 +78,12 @@ namespace ContestedGround
                     view.Goto($"Go to {at}", there);
                     view.Check("Destroy the marked generator", false);
                     break;
+                case ContractType.RescueScientist:
+                case ContractType.Researcher:
+                case ContractType.StealResearch:
+                case ContractType.SabotageLab:
+                    StoryView(view, player, type, target, giver, person);
+                    break;
                 default:
                     view.Description = $"{from} Work at {at}.";
                     view.Goto($"Go to {at}", there);
@@ -85,13 +98,17 @@ namespace ContestedGround
             return view;
         }
 
-        /// <summary>The officer or prisoner spawned for a player's contract, or null.</summary>
-        internal static EntityAlive TargetEntity(EntityPlayer player) =>
-            targets.TryGetValue(player.entityId, out int id) && GameManager.Instance.World.GetEntity(id) is EntityAlive e && e.IsAlive() ? e : null;
+        /// <summary>The officer, prisoner or researcher spawned for a player's contract in a slot, or null.</summary>
+        internal static EntityAlive TargetEntity(EntityPlayer player, ContractSlot slot = ContractSlot.Regular) =>
+            targets.TryGetValue(Key(player, slot), out int id) && GameManager.Instance.World.GetEntity(id) is EntityAlive e && e.IsAlive() ? e : null;
 
-        /// <summary>How many rivals of the giver are close enough to a prisoner to stop the rescue.</summary>
+        /// <summary>
+        /// How many of anyone not on the giver's side (not the giver, nor an ally) are close enough
+        /// to a prisoner to stop the rescue. Not just rivals: a scientist can be held at any base
+        /// the giver doesn't side with (StoryOffers).
+        /// </summary>
         internal static int GuardsNear(EntityAlive captive, Faction giver) => GameManager.Instance.World.Entities.list.OfType<EntityCgNpc>()
-            .Count(n => n.IsAlive() && n != captive && n.Role != NpcRole.Quartermaster && n.Role != NpcRole.Scientist && n.Faction != null && n.Faction.IsRivalOf(giver)
+            .Count(n => n.IsAlive() && n != captive && n.Role != NpcRole.Quartermaster && n.Role != NpcRole.Scientist && n.Role != NpcRole.Captive && n.Faction != null && n.Faction != giver && !giver.IsAllyOf(n.Faction)
                 && (n.position - captive.position).sqrMagnitude < RescueClearRange * RescueClearRange);
 
         // Points the view's target marker at a spawned person.
@@ -103,7 +120,7 @@ namespace ContestedGround
             }
 
             view.TargetId = person.entityId;
-            view.TargetPos = person.position;
+            view.TargetPos = Escorts.Position(person);
             view.Mark = mark;
         }
     }

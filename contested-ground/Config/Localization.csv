@@ -314,6 +314,25 @@ cgQuestIntel,Quest,Quest Info,,,,Intel
 cgQuestRob,Quest,Quest Info,,,,Robbery
 cgQuestSabotage,Quest,Quest Info,,,,Sabotage
 cgQuestDescription,Quest,Quest Info,,,,A faction contract. The server keeps track of it.
+cgUiDrop,UI,XUI,,,,Drop
+cgQuestStoryCategory,Quest,Quest Info,,,,Story contract
+cgQuestStoryDescription,Quest,Quest Info,,,,A story contract for the race to the cure. The server keeps track of it.
+cgQuestRescueScientist,Quest,Quest Info,,,,Rescue a scientist
+cgQuestResearcher,Quest,Quest Info,,,,Bring back a researcher
+cgQuestStealResearch,Quest,Quest Info,,,,Steal research
+cgQuestSabotageLab,Quest,Quest Info,,,,Sabotage a lab
+cgResearchData,blocks,Block,,,,Research Data
+cgResearchDataDesc,blocks,Block,,,,"A scientist's laptop, full of their cure research. Someone wants it taken."
+cgLabEquipment,blocks,Block,,,,Lab Equipment
+cgLabEquipmentDesc,blocks,Block,,,,"A scientist's work bench for the cure research. Wrecking it sets their research back."
+cgScientistRescueResearch,UI,Menu,x,,,Research per rescued scientist
+cgScientistRescueResearchTooltip,UI,Menu,x,,,"Research a rescued scientist adds to an NPC faction (or a player faction that has its scientist already), out of 100. A player faction's first rescue brings it its scientist instead. Default: 5."
+cgResearcherResearch,UI,Menu,x,,,Research per researcher brought home
+cgResearcherResearchTooltip,UI,Menu,x,,,"Research a researcher brought to their faction's scientist adds, out of 100. Default: 8."
+cgStealResearch,UI,Menu,x,,,Research stolen per theft
+cgStealResearchTooltip,UI,Menu,x,,,"Research a story contract to steal takes from the rival and gives the faction that asked (the Bandits keep none), out of 100. Default: 5."
+cgLabSabotageResearch,UI,Menu,x,,,Research lost per wrecked lab
+cgLabSabotageResearchTooltip,UI,Menu,x,,,"Research a rival loses when its lab equipment is wrecked, out of 100. Default: 5."
 cg_story_clinic,POI,POIName,,x,,Calder Ridge Field Clinic
 cg_story_airstation,POI,POIName,,x,,Air Monitoring Station 14
 cg_story_evac,POI,POIName,,x,,Evacuation Point C
@@ -387,3 +406,7 @@ cgStoryLogLab01,items,Item,,,,"Audio Log: Dr. Quill, Day Six"
 cgStoryLogLab01Desc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""Mara Quill, day six. Something in the chamber is changing them. The air in here is the thickest anywhere, and the dead that breathe it come back wrong. Bigger. Faster. I can hear them in the vents. I've sealed the core."""
 cgStoryLogLab02,items,Item,,,,"Audio Log: Dr. Quill, Last"
 cgStoryLogLab02Desc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""If you're hearing this, you got past them. Freezer four. Take the original strain. Make the cure, and put it back into the air the way this went out. And whoever you work for, don't let them keep it."""
+cgQuestRecoverData,Quest,Quest Info,,,,Recover research
+cgQuestStrain,Quest,Quest Info,,,,The original strain
+cgRecoverDataResearch,UI,Menu,x,,,Research per story site recovery
+cgRecoverDataResearchTooltip,UI,Menu,x,,,"Research the data or equipment from a field clinic, air monitoring station or evacuation site adds when it's brought to a faction's scientist, out of 100. Default: 6."

@@ -3,7 +3,8 @@ using UnityEngine;
 namespace ContestedGround
 {
     /// <summary>
-    /// The contract's markers on the holder's game (Config/nav_objects.xml). Nav objects are
+    /// One contract's markers on the holder's game (each of the player's two contracts has its
+    /// own) (Config/nav_objects.xml). Nav objects are
     /// local, so nobody else sees them.
     ///
     /// The waypoint (cg_contract) is the contract quest's own marker: gold on the map and compass,
@@ -16,7 +17,7 @@ namespace ContestedGround
     /// icon over their head only while the holder has a clear line of sight to them. Before
     /// the person is loaded on this game, the target marker sits where the server last saw them.
     /// </summary>
-    internal static class ContractMarkers
+    internal sealed class ContractMarkers
     {
         internal const string WaypointClass = "cg_contract";
         internal const string AreaClass = "cg_contract_area";
@@ -24,34 +25,36 @@ namespace ContestedGround
         private const float SightSeconds = 0.2f;
         internal const float SightRange = 150f;
 
-        private static NavObject waypoint;
-        private static NavObject target;
+        private NavObject waypoint;
+        private NavObject target;
         // What the markers were registered for. Nav objects are pooled: vanilla unregisters one
         // whose entity went away and may hand the same object to someone else in the same frame,
         // so a marker only counts as ours while it still tracks what it was made for.
-        private static Vector3 waypointAt;
+        private Vector3 waypointAt;
         // Where the waypoint was last put, to know it's still ours.
-        private static Vector3 waypointSetAt;
-        private static string targetClass;
-        private static int targetEntity = -1;
-        private static Vector3 targetAt;
-        private static int targetId = -1;
-        private static Vector3 targetPos;
-        private static TargetMark mark;
-        private static float nextSight;
+        private Vector3 waypointSetAt;
+        private string targetClass;
+        private int targetEntity = -1;
+        private Vector3 targetAt;
+        private int targetId = -1;
+        private Vector3 targetPos;
+        private TargetMark mark;
+        private float nextSight;
 
         /// <summary>The nav class for a target mark: cg_target_kill and so on.</summary>
         internal static string ClassOf(TargetMark m) => "cg_target_" + m.ToString().ToLowerInvariant();
 
         /// <summary>Points the markers at a new or changed view of the contract.</summary>
-        internal static void Apply(Quest quest, ContractView view)
+        internal void Apply(Quest quest, ContractView view)
         {
             if (quest == null || view == null)
             {
                 return;
             }
 
-            waypointAt = view.Waypoint;
+            // A hair apart for the story contract: vanilla hands back the same marker for the same
+            // class and spot, and two contracts can point at the same base.
+            waypointAt = view.Waypoint + (view.Slot == ContractSlot.Story ? Vector3.up * 0.05f : Vector3.zero);
             targetId = view.Mark != TargetMark.None ? view.TargetId : -1;
             targetPos = view.TargetPos;
             mark = view.Mark;
@@ -60,7 +63,7 @@ namespace ContestedGround
         }
 
         /// <summary>Follows the target and checks the line of sight to it. Every frame.</summary>
-        internal static void Update(Quest quest)
+        internal void Update(Quest quest)
         {
             if (quest == null)
             {
@@ -140,7 +143,7 @@ namespace ContestedGround
         // own marker gives its direction, and an on-screen pointer through walls would give away
         // more. A class change registers it anew: vanilla's on-screen icon list only lets go of a
         // nav object that still has on-screen settings when it's removed.
-        private static void PlaceWaypoint(Quest quest)
+        private void PlaceWaypoint(Quest quest)
         {
             NavObjectManager manager = NavObjectManager.Instance;
             if (manager == null)
@@ -195,7 +198,7 @@ namespace ContestedGround
 
         // Whether the waypoint is still the nav object we registered: listed, one of our two
         // classes, and at a position we set.
-        private static bool OwnsWaypoint()
+        private bool OwnsWaypoint()
         {
             if (!Registered(waypoint) || waypoint.TrackType != NavObject.TrackTypes.Position || waypoint.TrackedPosition != waypointSetAt || waypoint.NavObjectClassList.Count == 0)
             {
@@ -207,7 +210,7 @@ namespace ContestedGround
         }
 
         // Whether the target marker is still the nav object we registered, on the same entity or spot.
-        private static bool OwnsTarget()
+        private bool OwnsTarget()
         {
             if (!Registered(target) || target.NavObjectClassList.Count == 0 || target.NavObjectClassList[0].NavObjectClassName != targetClass)
             {
@@ -220,7 +223,7 @@ namespace ContestedGround
         }
 
         /// <summary>Takes the markers down, for a contract that ended.</summary>
-        internal static void Clear(Quest quest)
+        internal void Clear(Quest quest)
         {
             if (quest != null && quest.NavObject == waypoint)
             {
@@ -244,7 +247,7 @@ namespace ContestedGround
         }
 
         /// <summary>Drops the references without touching the nav objects, for a world going away.</summary>
-        internal static void Forget()
+        internal void Forget()
         {
             waypoint = null;
             target = null;

@@ -76,6 +76,37 @@ The plan for the whole mod and how it's built. README.md describes what players 
   nothing in them can pay out. A new contract type adds a case to
   `Contracts.ViewOf` (ContractSteps.cs) and a quest class; story contracts can
   name their own quest class in the view.
+- **A regular contract and a story contract at once.** Each player has two contract
+  slots (`ContractSlot`): the regular one and the story one, kept side by side in
+  their `PlayerRecord` and saved. Everything that tracks a contract (its NPCs,
+  placed blocks, journal entry, markers and sync) is keyed by player and slot, so
+  the two run independently, each with its own journal quest and popups. Story
+  contracts (`StoryContracts.cs`) are offered to members and Friendly players, can
+  be dropped or failed at no cost, and taken again. A player faction gets its first
+  one, the scientist rescue, from its own quartermaster: it needs a base for that,
+  and has nowhere to keep a scientist without one anyway. That rescue targets the
+  nearest rival base at any distance; since a player faction's only rivals are the
+  Bandits, with no Bandit base left it targets a fallen base, else any base the
+  faction and its allies don't hold. Anyone not on the giver's side guards a
+  prisoner. The quartermaster's
+  window lists held contracts first, then story offers, then regular ones, ten rows
+  a page.
+- **Freed people walk away.** A freed prisoner isn't despawned when the rescue
+  pays (#123). `Escorts.cs` walks them out with their rescuer until they're clear
+  of the base, then toward the nearest base of their own side, and they go once
+  `NpcSpawner.Withdraws` says nobody can see them and they're out of any fight, as
+  old quartermasters do. Captives walk with the `CgFollow` AI task, which does
+  nothing until `Escorts` gives them someone to follow or somewhere to go. A story
+  contract's researcher follows the holder the same way, takes a free passenger
+  seat in the car the holder drives (`StartAttachToEntity`, synced by vanilla), and
+  gets out when the holder does. Where they were last seen is saved, so a holder
+  who left them behind, or left the game, finds them there again.
+- **Contracts that end while you're away still say so.** A contract ended while its
+  holder was offline or loading in (a disbanded giver, a save that no longer has
+  the giver) is remembered in their record (`EndedAway`, saved) and told once
+  they're in the world: the journal's popup from the quest class, and the reason in
+  chat (#128). Contract updates wait for a player to finish spawning, so nothing
+  ends where they can't see it.
 - **Contract targets are marked only while you can see them.** The officer,
   prisoner, or anyone a contract is about gets a compass marker once spawned,
   and an icon over their head (kill, rescue, or escort) only while the holder has
@@ -339,6 +370,8 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Supply chests and base repairs | SupplyChest.cs, BaseRepair.cs, Config/blocks.xml, Config/loot.xml | Server; the chest refuses outsiders on their own game too |
 | Standing for supply chest donations | Donations.cs, SupplyChest.cs, PlayerStore.cs | Server |
 | Contracts | Contracts.cs | Server |
+| Story contracts: rescues, researchers, theft, lab sabotage, story POI finds and the strain | StoryContracts.cs, BanditJobs.cs, Research.cs, StoryPois.cs, Samples.cs, Config/blocks.xml, Config/quests.xml | Server; the research data's Take, and handing over what a story POI job brought, on the player's game |
+| Freed prisoners and escorts walking, riding and leaving | Escorts.cs, Config/entityclasses.xml | Server |
 | Contract objectives and sync | ContractSteps.cs, ContractView.cs | Server builds and sends, clients draw |
 | Contract journal, tracker, waypoint and target markers | ContractQuest.cs, ContractMarkers.cs, Config/quests.xml, Config/nav_objects.xml | The holder's client, from what the server sent |
 | Bandit jobs: dead drops, job notes, robbery and sabotage targets | BanditJobs.cs, Config/blocks.xml, Config/items.xml, Config/loot.xml, Config/traders.xml | Server; the dead drop and the note's Read option on the player's game |
@@ -478,6 +511,27 @@ Decisions).
   - Researchers rescued from rival bases. They ride back in salvaged cars.
   - New contracts to steal a rival's research or sabotage its lab. These fit the
     Bandits well.
+
+  These are story contracts (#104, `StoryContracts.cs`): rescue a scientist (a
+  player faction's first, which grants its scientist; a research boost for an NPC
+  faction), bring back a researcher, steal research, and sabotage a lab. The data
+  to steal and the equipment to wreck are blocks the server puts beside the rival's
+  scientist when the holder comes near, the way the Bandit generator goes beside the
+  quartermaster. A theft moves what it takes to the giver, except for the Bandits,
+  who pay standing and keep none. Two more send players to the story POIs
+  (`StoryPois.cs`): recover a clinic's, air station's or evacuation site's data or
+  equipment, and fetch the original strain from ground zero. The POI's objective is
+  restocked (`StoryPois.Restock`) when the holder comes near; the job counts the item
+  once the holder has it while on the lot (the server's copy of their inventory, as
+  with samples). When they walk into the giver's scientist's base, their game is
+  told to hand it over and says how many it took, and the job pays once it took one.
+  As with samples, inventories are the player's game's. The strain is recorded on the
+  faction (`Research.HasStrain`, `StrainDelivered`, saved) for the cure (#108), is
+  offered once per faction, and after the race only by the winner; a second strain
+  job for a faction that has one is called off. When the race is won, story
+  contracts in progress are called off too, except the winner's strain. A theft
+  moves nothing while the giver can't gain research, and a lab wrecked for several
+  players at once costs the rival once.
 
   Rival NPC factions fill their meters off-screen, the way distant wars already run
   as numbers: on its own, an NPC faction finishes in about 60 game days. Every meter

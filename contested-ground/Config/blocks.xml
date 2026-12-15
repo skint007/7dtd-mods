@@ -1322,4 +1322,47 @@
       </property>
     </block>
   </append>
+
+  <!-- Story contracts (Harmony/StoryContracts.cs). The server puts these beside a rival
+       scientist when a player on the job comes near. Taking the research data, or wrecking the
+       lab equipment, finishes the job. -->
+  <append xpath="/blocks">
+    <block name="cgResearchData">
+      <property name="Class" value="ContestedGround.CgResearchData, ContestedGround"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="DescriptionKey" value="cgResearchDataDesc"/>
+      <property name="CustomIcon" value="decoLaptopClosed"/>
+      <property name="Material" value="Mmetal_weak"/>
+      <property name="Shape" value="ModelEntity"/>
+      <property name="Model" value="@:Entities/Commercial/electronicsLaptopClosedPrefab.prefab"/>
+      <property name="ModelOffset" value="0,0,0"/>
+      <property name="ImposterDontBlock" value="true"/>
+      <property name="WaterFlow" value="permitted"/>
+      <property name="AllowedRotations" value="Basic90"/>
+      <property name="Collide" value="melee,bullet,arrow,rocket"/>
+      <property name="StabilitySupport" value="false"/>
+      <property name="MaxDamage" value="1000"/>
+      <property name="CanPickup" value="false"/>
+      <drop event="Destroy" count="0"/>
+      <property name="FilterTags" value="SC_decor"/>
+    </block>
+    <block name="cgLabEquipment">
+      <property name="CreativeMode" value="None"/>
+      <property name="DescriptionKey" value="cgLabEquipmentDesc"/>
+      <property name="CustomIcon" value="cntChemPileLarge"/>
+      <property name="Material" value="Mmetal_medium"/>
+      <property name="Shape" value="ModelEntity"/>
+      <property name="Model" value="@:Entities/Crafting/chemistrySetLargePrefab.prefab"/>
+      <property name="ImposterDontBlock" value="true"/>
+      <property name="WaterFlow" value="permitted"/>
+      <property name="AllowedRotations" value="Basic90"/>
+      <property name="Collide" value="movement,melee,bullet,arrow,rocket"/>
+      <property name="Path" value="solid"/>
+      <property name="StabilitySupport" value="false"/>
+      <property name="MaxDamage" value="600"/>
+      <property name="CanPickup" value="false"/>
+      <drop event="Destroy" count="0"/>
+      <property name="FilterTags" value="SC_decor"/>
+    </block>
+  </append>
 </configs>

@@ -49,9 +49,16 @@ namespace ContestedGround
         /// Samples in a player's toolbelt and pack, as the server sees them. Known is false when
         /// the server has no copy of a remote player's inventory yet.
         /// </summary>
-        internal static int Count(EntityPlayer player, out bool known)
+        internal static int Count(EntityPlayer player, out bool known) => CountItem(player, SpecialZombies.SampleItem, out known);
+
+        /// <summary>
+        /// Any item in a player's toolbelt and pack, as the server sees them (story contracts use
+        /// it for what they send players to fetch). Known is false when the server has no copy of
+        /// a remote player's inventory yet.
+        /// </summary>
+        internal static int CountItem(EntityPlayer player, string item, out bool known)
         {
-            ItemValue sample = ItemClass.GetItem(SpecialZombies.SampleItem);
+            ItemValue sample = ItemClass.GetItem(item);
             known = true;
             if (sample.IsEmpty())
             {

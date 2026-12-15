@@ -233,8 +233,10 @@ which direction, and the reward. Click **Take** on the one you want. If the base
 changed hands or you walked off in the meantime, the quartermaster turns you
 down and you can ask again.
 
-If you already have a contract, the window shows it instead, with a button to
-abandon it.
+You can hold one regular contract and one story contract (see
+[Story contracts](#story-contracts)) at a time. The window lists the contracts you
+hold first, each with a **Drop** button, then the work on offer for a slot you
+have free, story contracts first in gold. With more than ten rows it has pages.
 
 If the target base falls you can still finish the job, and if the giver's side
 takes it first, the contract pays out. If the giver loses every base, see
@@ -251,7 +253,12 @@ the seconds left to scout. Track and untrack it in the journal like any quest, a
 its **Remove** button abandons the contract, the same as the faction screen's
 button. When the contract ends you get the vanilla popup: Contract completed,
 Contract failed, Contract abandoned, or Contract called off when the target base
-changed hands or fell.
+changed hands or fell. A story contract has its own journal entry beside your
+regular one, with "Story contract" popups.
+
+If a contract ends while you're away or still loading in, for example because the
+player faction that gave it disbanded, you get its popup once you're back in the
+world, and the reason in chat.
 
 The contract's waypoint is on the map and compass, with the distance on screen
 while it's tracked: the target base, or the supply chest or generator a Bandit job
@@ -260,14 +267,48 @@ instead, and an icon over their head marks them while you can see them: a red
 skull for an officer to kill, a green open lock for a prisoner to free. Walls,
 floors and terrain hide it; glass doesn't. Only you see your contract's markers.
 
-Your contract isn't saved with your character: the server keeps it and puts it
-back in your journal when you join.
+Your contracts aren't saved with your character: the server keeps them and puts
+them back in your journal when you join.
+
+A prisoner you free doesn't vanish: they walk out with you until they're clear of
+the base, then head for the nearest base of their own side and leave once nobody
+can see them. Their jailers stay where they are and leave the same way.
 
 | Contract | What to do | Reward |
 | --- | --- | --- |
 | Assassination | Kill the officer at the base. | 20 standing, and the base loses 30 strength. |
 | Rescue | Clear the guards near the prisoner, then reach them. | 15 standing. |
 | Intel | Stay within 45 m of the base for 20 seconds. | 10 standing, and the base loses 15 strength. |
+
+#### Story contracts
+
+Story contracts are the race for the cure's work (see
+[The race for the cure](#the-race-for-the-cure)). A quartermaster offers them in the
+contract window to members and anyone Friendly with its faction, against the bases
+nearest its own. They're held beside your regular contract, and dropping one costs
+nothing: you can take it again. Failing one costs nothing either.
+
+| Story contract | What to do | Reward |
+| --- | --- | --- |
+| Rescue a scientist | Clear the guards near a scientist held at a rival base, then reach them. Offered while a player faction has no scientist, and always by the NPC factions. | 25 standing. A player faction gets its scientist, and its research starts; anyone else gets 5 research. |
+| Bring back a researcher | Free a researcher held at a rival base, then bring them to your faction's scientist alive. They follow you, and get in the car you drive if it has a free seat. If they die, the contract fails. | 25 standing and 8 research. |
+| Steal research | Reach a rival's scientist and take the research data beside them (press the interact key on the laptop). | 20 standing, and up to 5 of the rival's research moves to the faction that asked. |
+| Sabotage a lab | Wreck the lab equipment beside a rival's scientist while you're near the base. | 20 standing, and the rival loses 5 research. |
+| Recover research | Go to the nearest field clinic, air monitoring station or evacuation site, take the data or equipment from its records cabinet, sampler analysis bench or lab equipment case, and bring it to your faction's scientist. | 20 standing and 6 research. |
+| The original strain | Take the original strain from the freezer at the core of ground zero and bring it to your faction's scientist. Once per faction. | 30 standing, and the scientist has what the cure needs. |
+
+The story site's objective is stocked again whenever you come near on the job, so
+there's always one to take. It counts once you have it while you're there; if you
+lose it on the way home, go back for another. The scientist takes it when you walk
+into their base. Once the race is won, only the winner offers the strain.
+
+The Bandits offer the theft from Neutral, like their other jobs, and pay only
+standing for it: the rival still loses the research. A player faction's quartermaster
+only exists once it holds a base, so that's where its first story contract comes
+from. If you leave a freed researcher behind, or leave the game, they wait where
+you last saw them, marked on your compass. If you drop the contract they make their
+own way home. When the race is won, story contracts stop: any you hold are called
+off, except the winner's strain. The research amounts are world settings.
 
 ### Bases and territory
 
@@ -482,14 +523,17 @@ reasons. The first to finish it decides what it's for.
 - **The scientist asks for you.** Once you join a faction, or reach Friendly with
   one, its scientist wants to see you. They're marked on your map and compass until
   you've talked to them. A player faction has no scientist until one is brought in
-  from a rival base, so its research can't start before then.
+  from a rival base (a story contract from its quartermaster), so its research
+  can't start before then.
 - **Scientists** stand beside the quartermaster at their faction's tier 5 base, or
   its highest tier base if it has none. Walk up and press the interact key to talk:
   ask who they are, why their faction wants the cure, what they need, and how far
   along the research is. If their base falls, they move to the faction's next best
   base, and they move up when it takes a higher tier one.
 - **Research.** Each faction has a cure research meter, 0 to 100%, shown on the
-  faction screen. Mutant samples handed to a quartermaster add to it (1% each). The
+  faction screen. Mutant samples handed to a quartermaster add to it (1% each), and
+  so do [story contracts](#story-contracts), which can also steal a rival's
+  research or set it back. The
   NPC factions also work on their own: left alone, one finishes in about 60 game
   days. When a blood moon ends, every NPC faction gets 6% more (less if blood moons
   come every few days), and every faction
@@ -828,6 +872,11 @@ world, and the server sends them to everyone who joins.
 | Research per sample | 1 | 0 to 5 |
 | Samples on other nights | 10% | 0% to 100% |
 | Lab broadcast delay (minutes) | 3 | 0 to 30 |
+| Research per rescued scientist | 5 | 0 to 20 |
+| Research per researcher brought home | 8 | 0 to 20 |
+| Research stolen per theft | 5 | 0 to 20 |
+| Research lost per wrecked lab | 5 | 0 to 20 |
+| Research per story site recovery | 6 | 0 to 20 |
 | Ground zero specials | 100% | 0% (none) to 200% |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
@@ -845,8 +894,10 @@ factions                 open the faction screen
 faction                  your standing with every faction
 faction join             join the faction whose base you're at
 faction leave            leave your faction
-faction contract         show your contract, or open the list of contracts here (a base or a Bandit dead drop)
+faction contract         show your contracts, or open the list of contracts here (a base or a Bandit dead drop)
+faction contract list    open the list of contracts here even with a contract
 faction contract abandon drop your contract
+faction contract abandon story   drop your story contract (free)
 ```
 
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
@@ -856,7 +907,8 @@ Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 Run `help cg` for details. The story has its own admin command, `cgstory`: on its
 own it lists every faction's research and where its scientist is, and
 `cgstory set`, `add`, `scientist`, `bloodmoon`, `player`, `broadcast`, `step`,
-`samples`, `turnin` and `meet` change or test it (`help cgstory`). `cgdowned` lists
+`samples`, `turnin` and `meet` change or test it, and `cgstory offers`, `take`,
+`give`, `drop` and `data` test story contracts (`help cgstory`). `cgdowned` lists
 who is down; `cgdowned hit <id> <damage> [head|body] [from id]` hits an entity as a
 blow would, `cgdowned up <id>` picks someone up, and `cgdowned turning [on|off]`
 lists who is rising and turns downing and rising on or off (what the cure will do).

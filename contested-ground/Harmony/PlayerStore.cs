@@ -15,11 +15,10 @@ namespace ContestedGround
         // Faction id -> standing. A faction missing here is at its starting standing.
         internal readonly Dictionary<string, int> Standing = new Dictionary<string, int>();
         internal Faction Member;
-        internal ContractType Contract;
-        internal int ContractBase;
-        internal Faction ContractGiver;
-        // The block a Bandit job points at, for the map marker. Not saved: the job finds it again.
-        internal Vector3i? ContractTarget;
+        // The contracts held, one per ContractSlot: the regular one and the story one.
+        internal readonly HeldContract[] Jobs = { new HeldContract(), new HeldContract() };
+        // Contracts that ended while the player was away or loading in, to tell them once they're back.
+        internal readonly List<EndedAway> EndedAway = new List<EndedAway>();
         // A player from before the server kept this state: their cvars are imported once, the
         // first time the server sees them.
         internal bool Pending;
@@ -38,6 +37,18 @@ namespace ContestedGround
         internal Faction StoryFaction;
 
         internal int StandingWith(Faction faction) => Standing.TryGetValue(faction.Id, out int value) ? value : faction.StartingStanding;
+
+        internal HeldContract Job(ContractSlot slot) => Jobs[(int)slot];
+
+        // The regular contract, as the code before story contracts knew it.
+        internal ContractType Contract { get => Jobs[0].Type; set => Jobs[0].Type = value; }
+
+        internal int ContractBase { get => Jobs[0].Base; set => Jobs[0].Base = value; }
+
+        internal Faction ContractGiver { get => Jobs[0].Giver; set => Jobs[0].Giver = value; }
+
+        // The block a Bandit job points at, for the map marker. Not saved: the job finds it again.
+        internal Vector3i? ContractTarget { get => Jobs[0].Target; set => Jobs[0].Target = value; }
     }
 
     /// <summary>Some of one item a player put in a supply chest, not used by repairs yet.</summary>
@@ -228,6 +239,10 @@ namespace ContestedGround
             Set(player, Contracts.TypeCVar, (int)record.Contract);
             Set(player, Contracts.BaseCVar, record.ContractBase);
             Set(player, Contracts.GiverCVar, record.ContractGiver?.Index ?? 0);
+            HeldContract story = record.Job(ContractSlot.Story);
+            Set(player, Contracts.StoryTypeCVar, (int)story.Type);
+            Set(player, Contracts.StoryBaseCVar, story.Base);
+            Set(player, Contracts.StoryGiverCVar, story.Giver?.Index ?? 0);
             Set(player, PlayerFactions.CreditCVar, record.FoundCredit);
             Set(player, ContestedGround.Story.StepCVar, (int)record.Story);
             Set(player, ContestedGround.Story.FactionCVar, record.StoryFaction?.Index ?? 0);
@@ -249,6 +264,7 @@ namespace ContestedGround
             return cvar != null && (cvar.StartsWith("cgStanding_", StringComparison.OrdinalIgnoreCase) || Is(Factions.MemberCVar)
                 || Is(Contracts.TypeCVar) || Is(Contracts.BaseCVar) || Is(Contracts.GiverCVar) || Is(NpcSpawner.HuntedCVar)
                 || Is(Contracts.TargetXCVar) || Is(Contracts.TargetYCVar) || Is(Contracts.TargetZCVar) || Is(PlayerFactions.CreditCVar)
+                || Is(Contracts.StoryTypeCVar) || Is(Contracts.StoryBaseCVar) || Is(Contracts.StoryGiverCVar)
                 || Is(ContestedGround.Story.StepCVar) || Is(ContestedGround.Story.FactionCVar)
                 // A host's own first aid kit use while down (Downed.cs): no client may set it for them.
                 || Is(Downed.FirstAidCVar));
@@ -278,12 +294,36 @@ namespace ContestedGround
                 Faction giver = Factions.ById(e.GetAttribute("contractGiver"));
                 if (giver != null && !giver.Active)
                 {
+                    Contracts.EndAway(record, record.Contract, ContractOutcome.CalledOff, "While you were away: the faction that gave you your contract is gone, so the contract is over.");
                     record.Contract = ContractType.None;
                     record.ContractBase = 0;
                     giver = null;
                 }
 
                 record.ContractGiver = giver;
+                // The story contract likewise.
+                HeldContract storyJob = record.Job(ContractSlot.Story);
+                storyJob.Type = e.HasAttribute("storyContract") ? (ContractType)Int(e, "storyContract") : ContractType.None;
+                storyJob.Base = e.HasAttribute("storyContractBase") ? Int(e, "storyContractBase") : 0;
+                storyJob.Freed = e.GetAttribute("storyFreed") == "true";
+                storyJob.Down = e.GetAttribute("storyDown") == "true";
+                storyJob.LastSeen = TryVector(e.GetAttribute("storyLastSeen"));
+                storyJob.Poi = TryVector(e.GetAttribute("storyPoi")) is Vector3 poi ? new Vector3i(Mathf.RoundToInt(poi.x), Mathf.RoundToInt(poi.y), Mathf.RoundToInt(poi.z)) : (Vector3i?)null;
+                Faction storyGiver = Factions.ById(e.GetAttribute("storyContractGiver"));
+                if (storyJob.Type != ContractType.None && (storyGiver == null || !storyGiver.Active))
+                {
+                    Contracts.EndAway(record, storyJob.Type, ContractOutcome.CalledOff, "While you were away: the faction that gave you your story contract is gone, so the contract is over.");
+                    storyJob.Clear();
+                }
+                else
+                {
+                    storyJob.Giver = storyGiver;
+                }
+
+                foreach (XmlElement away in e.SelectNodes("EndedAway"))
+                {
+                    record.EndedAway.Add(new EndedAway { Type = (ContractType)Int(away, "type"), Outcome = (ContractOutcome)Int(away, "outcome"), Why = away.GetAttribute("why") });
+                }
                 record.FoundCredit = e.HasAttribute("foundCredit") ? Int(e, "foundCredit") : 0;
                 // An unreadable step starts the story over rather than failing the whole save.
                 record.Story = int.TryParse(e.GetAttribute("story"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int story) ? (StoryStep)story : StoryStep.None;
@@ -359,6 +399,42 @@ namespace ContestedGround
                         e.SetAttribute("contractGiver", record.ContractGiver?.Id ?? "");
                     }
 
+                    HeldContract story = record.Job(ContractSlot.Story);
+                    if (story.Type != ContractType.None)
+                    {
+                        e.SetAttribute("storyContract", ((int)story.Type).ToString(CultureInfo.InvariantCulture));
+                        e.SetAttribute("storyContractBase", story.Base.ToString(CultureInfo.InvariantCulture));
+                        e.SetAttribute("storyContractGiver", story.Giver?.Id ?? "");
+                        if (story.Freed)
+                        {
+                            e.SetAttribute("storyFreed", "true");
+                        }
+
+                        if (story.Down)
+                        {
+                            e.SetAttribute("storyDown", "true");
+                        }
+
+                        if (story.Poi is Vector3i poi)
+                        {
+                            e.SetAttribute("storyPoi", string.Format(CultureInfo.InvariantCulture, "{0},{1},{2}", poi.x, poi.y, poi.z));
+                        }
+
+                        if (story.LastSeen is Vector3 seen)
+                        {
+                            e.SetAttribute("storyLastSeen", string.Format(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##},{2:0.##}", seen.x, seen.y, seen.z));
+                        }
+                    }
+
+                    foreach (EndedAway away in record.EndedAway)
+                    {
+                        XmlElement a = doc.CreateElement("EndedAway");
+                        a.SetAttribute("type", ((int)away.Type).ToString(CultureInfo.InvariantCulture));
+                        a.SetAttribute("outcome", ((int)away.Outcome).ToString(CultureInfo.InvariantCulture));
+                        a.SetAttribute("why", away.Why ?? "");
+                        e.AppendChild(a);
+                    }
+
                     if (record.FoundCredit > 0)
                     {
                         e.SetAttribute("foundCredit", record.FoundCredit.ToString(CultureInfo.InvariantCulture));
@@ -410,6 +486,15 @@ namespace ContestedGround
 
                 section.AppendChild(e);
             }
+        }
+
+        // "x,y,z" as written above, or null.
+        private static Vector3? TryVector(string text)
+        {
+            string[] parts = (text ?? "").Split(',');
+            return parts.Length == 3 && float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
+                && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
+                && float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float z) ? new Vector3(x, y, z) : (Vector3?)null;
         }
 
         private static string NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
