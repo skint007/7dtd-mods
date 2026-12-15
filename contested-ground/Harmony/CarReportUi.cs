@@ -391,8 +391,10 @@ namespace ContestedGround
             Row("start", car.CanStart ? 1f : 0f, car.CanStart, car.Keys ? "the keys are in it" : car.Hotwired ? "hotwired" : "no keys",
                 car.CanStart ? "Nothing to fix." : $"Hotwire it with a wire tool ({Have(player, TEFeatureCgCar.WireTool, 1)}). That needs a working battery.");
 
-            // taking gas, parts or the car: the server refuses it in a trader's compound or
-            // someone else's land claim, so say so here and don't offer it
+            // taking gas, parts or the car: the server refuses it in a trader's compound, a
+            // faction base or someone else's land claim, so say so. The buttons stay as the
+            // radial menu offers them and the server decides: this client's view of a land
+            // claim's expiry can be hours off the server's (its own clock and time zone).
             bool mayTake = CarReport.MayTake(world, player, pos);
             string stops = car.WhatStopsIt();
             bool ready = stops == null && mayTake;
@@ -410,8 +412,7 @@ namespace ContestedGround
 
             foreach (string[] button in Buttons)
             {
-                bool takes = button[1] == "cgDrive" || button[1] == "cgSiphon" || button[1] == "cgTakeBattery" || button[1] == "cgTakeTyre";
-                Set("can" + button[1], (offered.Contains(button[1]) && (mayTake || !takes)).ToString());
+                Set("can" + button[1], offered.Contains(button[1]).ToString());
             }
 
             return true;
