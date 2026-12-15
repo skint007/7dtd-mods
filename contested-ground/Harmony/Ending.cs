@@ -101,8 +101,13 @@ namespace ContestedGround
         private static readonly Dictionary<int, ulong> paidUntil = new Dictionary<int, ulong>();
         private static readonly Dictionary<int, float> warned = new Dictionary<int, float>();
         private static readonly Dictionary<int, float> dodging = new Dictionary<int, float>();
-        // Players waiting for their game to say how many dukes it took for a toll.
-        private static readonly HashSet<int> paying = new HashSet<int>();
+        // Players waiting for their game to say how many dukes it took for a toll, and since when.
+        private static readonly Dictionary<int, float> paying = new Dictionary<int, float>();
+        // How long a toll payment waits for the player's game before it's dropped (they left).
+        private const float PayingSeconds = 60f;
+        // Warned players who came up to the guards (within PassRange) without paying: leaving
+        // from there is going through.
+        private static readonly HashSet<int> reached = new HashSet<int>();
         private static readonly Dictionary<int, float> nextRoadPatrol = new Dictionary<int, float>();
         private static readonly HashSet<int> toldRoads = new HashSet<int>();
         private static float nextUpdate;
@@ -279,6 +284,11 @@ namespace ContestedGround
                 return $"Only {ruler.Name}'s members vote.";
             }
 
+            if (!player.IsAlive() || GameManager.Instance.World.worldTime >= voteUntil)
+            {
+                return "The vote is closed.";
+            }
+
             if (kind != EndingKind.Free && kind != EndingKind.Rule && kind != EndingKind.Markets)
             {
                 return "That isn't one of the choices.";
@@ -317,14 +327,28 @@ namespace ContestedGround
             return members.Count > 0 && members.All(votes.ContainsKey);
         }
 
-        // The most votes wins; a tie goes to the first of free, Duke's, markets that tied; none, free.
+        // Whether a ballot's voter is still a member of the winning faction.
+        private static bool StillMember(string voter, Faction ruler)
+        {
+            if (voter.StartsWith("entity:"))
+            {
+                return int.TryParse(voter.Substring(7), out int id) && GameManager.Instance.World.GetEntity(id) is EntityPlayer p && Standing.MemberOf(p) == ruler;
+            }
+
+            return PlayerStore.ById(voter)?.Member == ruler;
+        }
+
+        // The most votes wins; a tie goes to the first of free, Duke's, markets that tied; none,
+        // free. Only members still in the faction count.
         private static void Resolve()
         {
+            Faction ruler = Research.Winner;
+            List<EndingKind> ballots = votes.Where(v => ruler != null && StillMember(v.Key, ruler)).Select(v => v.Value).ToList();
             EndingKind pick = EndingKind.Free;
             int best = 0;
             foreach (EndingKind k in new[] { EndingKind.Free, EndingKind.Rule, EndingKind.Markets })
             {
-                int n = votes.Values.Count(v => v == k);
+                int n = ballots.Count(v => v == k);
                 if (n > best)
                 {
                     best = n;
@@ -332,7 +356,7 @@ namespace ContestedGround
                 }
             }
 
-            Debug.Log($"[ContestedGround] The vote is over ({votes.Count} votes): {pick}");
+            Debug.Log($"[ContestedGround] The vote is over ({ballots.Count} votes): {pick}");
             votes.Clear();
             Apply(pick);
         }
@@ -618,16 +642,22 @@ namespace ContestedGround
                 int id = player.entityId;
                 Checkpoint near = checkpoints.Where(c => c.Guards.Count > 0).OrderBy(c => Flat(c.Spot, player.position)).FirstOrDefault();
                 float distance = near != null ? Flat(near.Spot, player.position) : float.MaxValue;
-                bool owes = player.IsAlive() && Standing.MemberOf(player) != ruler && !(paidUntil.TryGetValue(id, out ulong until) && until > time)
-                    && Standing.RankWith(player, ruler) != Rank.Hostile;
+                bool owes = Owes(player, ruler, time);
                 if (!owes || distance > ClearRange)
                 {
+                    // Came up to the guards unpaid and went on: that's going through.
+                    if (owes && reached.Contains(id) && near != null && !dodging.ContainsKey(id))
+                    {
+                        Dodge(player, near, "You went through without paying the toll.");
+                    }
+
                     if (player.Buffs.GetCustomVar(TollDueCVar) > 0f)
                     {
                         player.Buffs.SetCustomVar(TollDueCVar, 0f);
                     }
 
                     warned.Remove(id);
+                    reached.Remove(id);
                     continue;
                 }
 
@@ -638,12 +668,29 @@ namespace ContestedGround
                     Standing.Notify(player, $"{ruler.Name} checkpoint: the toll is {Settings.Toll} dukes.");
                     Standing.Tell(player, $"{ruler.Name} checkpoint. The toll is {Settings.Toll} dukes: talk to a guard to pay, or turn back. Go through without paying and they open fire.");
                 }
-                else if (distance <= PassRange && warned.TryGetValue(id, out float at) && now - at > TollGraceSeconds && !dodging.ContainsKey(id) && !paying.Contains(id))
+                else if (distance <= PassRange && warned.TryGetValue(id, out float at))
                 {
-                    Dodge(player, near, "You didn't pay the toll.");
+                    reached.Add(id);
+                    if (now - at > TollGraceSeconds && !dodging.ContainsKey(id) && !Paying(id, now))
+                    {
+                        Dodge(player, near, "You didn't pay the toll.");
+                    }
                 }
             }
+
+            foreach (int id in paying.Where(p => now - p.Value > PayingSeconds).Select(p => p.Key).ToList())
+            {
+                paying.Remove(id);
+            }
         }
+
+        private static bool Paying(int id, float now) => paying.TryGetValue(id, out float since) && now - since <= PayingSeconds;
+
+        // Whether a player owes the ruler's toll: not one of its own, not paid up, and not someone
+        // its NPCs shoot on sight anyway (Hostile, or a rival's member below Friendly).
+        private static bool Owes(EntityPlayer player, Faction ruler, ulong time) =>
+            player.IsAlive() && Standing.MemberOf(player) != ruler && !(paidUntil.TryGetValue(player.entityId, out ulong until) && until > time)
+            && !Standing.ShotOnSight(player, ruler);
 
         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
 
@@ -706,10 +753,25 @@ namespace ContestedGround
                 return "You've paid already. Go on through.";
             }
 
-            if (!paying.Add(player.entityId))
+            if (!Owes(player, Ruler, GameManager.Instance.World.worldTime))
+            {
+                return "There's no toll for you here.";
+            }
+
+            float now = Time.time;
+            if (Paying(player.entityId, now))
             {
                 return null;
             }
+
+            // The server's copy of their inventory, when it has one, must hold the toll.
+            int have = Samples.CountItem(player, PlayerFactions.DukesItem, out bool known);
+            if (known && have < Settings.Toll)
+            {
+                return $"You need {Settings.Toll} dukes for the toll. Turn back, or they'll shoot.";
+            }
+
+            paying[player.entityId] = now;
 
             int taken = Story.Take(player, PlayerFactions.DukesItem, Settings.Toll, StoryOp.TakeToll);
             return taken < 0 ? null : TollTaken(player, taken);
@@ -718,7 +780,12 @@ namespace ContestedGround
         /// <summary>The player's game took dukes for the toll (or the host's own did). Server only.</summary>
         internal static string TollTaken(EntityPlayer player, int count)
         {
-            paying.Remove(player.entityId);
+            // Only an answer to a toll the server asked for.
+            if (!paying.Remove(player.entityId))
+            {
+                return null;
+            }
+
             if (count < Settings.Toll)
             {
                 if (count > 0)
@@ -732,6 +799,7 @@ namespace ContestedGround
             paidUntil[player.entityId] = GameManager.Instance.World.worldTime + PaidTicks;
             dodging.Remove(player.entityId);
             warned.Remove(player.entityId);
+            reached.Remove(player.entityId);
             player.Buffs.SetCustomVar(TollDueCVar, 0f);
             foreach (Checkpoint c in checkpoints)
             {
@@ -752,7 +820,7 @@ namespace ContestedGround
         internal static string RefuseToll(EntityPlayer player, int npcId)
         {
             Checkpoint c = CheckpointOf(npcId);
-            if (Kind != EndingKind.Rule || c == null)
+            if (Kind != EndingKind.Rule || c == null || Flat(c.Spot, player.position) > WarnRange || !Owes(player, Ruler, GameManager.Instance.World.worldTime))
             {
                 return "There's no toll here.";
             }
@@ -788,11 +856,22 @@ namespace ContestedGround
         [HarmonyPatch(typeof(TraderManager), nameof(TraderManager.TraderInventoryRequested))]
         private static class RestockForMarkets
         {
-            private static void Prefix(TraderData trader)
+            private static void Prefix(TraderData trader, out bool __state)
             {
-                if (Kind == EndingKind.Markets && trader != null && trader.lastInventoryUpdate != 0 && trader.lastInventoryUpdate < appliedAt)
+                __state = Kind == EndingKind.Markets && trader != null && trader.lastInventoryUpdate != 0 && trader.lastInventoryUpdate < appliedAt;
+                if (__state)
                 {
                     trader.lastInventoryUpdate = 0;
+                }
+            }
+
+            // Vanilla dates a restock to the start of its interval, which can be before the
+            // ending: mark it as stocked since the ending, so it isn't forced again.
+            private static void Postfix(TraderData trader, bool __state)
+            {
+                if (__state && trader.lastInventoryUpdate < appliedAt)
+                {
+                    trader.lastInventoryUpdate = appliedAt;
                 }
             }
         }
@@ -852,6 +931,9 @@ namespace ContestedGround
                             return;
                         }
                     }
+
+                    // Nothing but specials came up: no spawn this time (vanilla's callers skip a -1).
+                    __result = -1;
                 }
                 finally
                 {
@@ -890,6 +972,7 @@ namespace ContestedGround
             warned.Clear();
             dodging.Clear();
             paying.Clear();
+            reached.Clear();
             nextRoadPatrol.Clear();
             toldRoads.Clear();
         }

@@ -167,6 +167,12 @@ namespace ContestedGround
                 parts.Add(sky);
             }
 
+            // The biggest news there is, once the race is won (Ending.cs).
+            if (Research.Over)
+            {
+                parts.Add(AfterCure(t));
+            }
+
             // The newest news first; only the latest about each base.
             World world = GameManager.Instance.World;
             int today = GameUtils.WorldTimeToDays(world.worldTime);
@@ -550,6 +556,12 @@ namespace ContestedGround
             if (news != null)
             {
                 parts.Add(news);
+            }
+
+            // The race is over: no more hints about helping make a cure.
+            if (Research.Over)
+            {
+                return string.Join(" ", parts);
             }
 
             parts.Add(Random.value < 0.5f ? Pick(t, "hint", Hints) : Wants[t.Own == null ? Npcs.NeutralId : t.Own.PlayerMade ? "player" : t.Own.Id]);

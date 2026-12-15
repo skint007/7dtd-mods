@@ -617,8 +617,8 @@ own (see Decisions).
   sky goes red already uses tonight's count): hordes scale by `1 - CloudThinning x
   moons` down to `ThinnedHordeFloor` (40%), specials at bases the same down to
   `ThinnedSpecialsFloor` (0, so none in the end). Hordes are scaled where vanilla
-  sets each spawn group's count (`AIDirectorGameStagePartySpawner.SetupGroup`), so
-  the party's alive cap stays vanilla's.
+  sets each spawn group's count (`AIDirectorGameStagePartySpawner.SetupGroup`), and
+  the alive caps with them, as on the cure's night.
 - **Endings, concrete and modest.** Each has an effect players can see:
   - Whiteriver (the cure free): `FewerHordes` (half) of vanilla's wandering hordes
     don't come (`AIDirectorWanderingHordeComponent.StartSpawning` skips and picks
