@@ -392,7 +392,7 @@ the one it said longest ago). None of it draws zombies.
 | Its target dies (50% chance) | "Got one!" |
 | It targets a special zombie | "Tank! Get back!", "Spitter! Watch the acid!" |
 
-Quartermasters only greet people and talk in a fight.
+Quartermasters only greet people, speak for one of their own who died near them, and talk in a fight.
 `cg say <npc id> <line group>` makes an NPC say a line from a group, for testing
 (`cg say <npc id> chat` has it ask a friend standing close a question).
 
