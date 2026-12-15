@@ -72,7 +72,7 @@ def extras(b, spec, ctx):
         under.face([low[k], low[k + 1], root[k + 1], root[k]], "trim")
     for k, flip in ((0, True), (len(us) - 1, False)):
         tri = [tuple(top[k]), tuple(tip[k]), tuple(low[k]), tuple(root[k])]
-        b.face(tri[::-1] if flip else tri, "paint")
+        b.face(tri if flip else tri[::-1], "paint")  # each end cap faces out along its own side
     # the aerial: a fin on the roof ahead of the tailgate
     c = pt(FIN, 0)
     n = normal(FIN, 0)
@@ -85,7 +85,7 @@ def extras(b, spec, ctx):
     fin = car.Skin(b, None)
     for tri in ([base[0], ridge[0], base[1]], [base[1], ridge[0], ridge[1], base[2]], [base[2], ridge[1], base[3]],
                 [base[3], ridge[1], ridge[0], base[4]], [base[4], ridge[0], base[0]]):
-        fin.face(tri, "trim_gloss")
+        fin.face(tri[::-1], "trim_gloss")  # wound to face out of the fin
     # the tail pipe, under the bumper on the passenger's side
     y1 = ctx["Y"](spec["L"])
     b.tube([(-0.47, y1 - 0.30, 0.25), (-0.47, y1 - 0.045, 0.255)], 0.028, "chrome", 10, texel=0.4)

@@ -535,8 +535,10 @@ def build(spec):
         for lst in count.values():
             if len(lst) == 1:
                 k0, k1 = lst[0]
-                # a lamp's housing has a dark surround unless the spec says otherwise
-                wall.face([P[k1], P[k0], sunk(k0), sunk(k1)], ft.get("wall", "trim_gloss" if kind == "lamp" else ft.get("mat", "lamp")), texel=0.3)
+                # a lamp's housing has a dark surround unless the spec says otherwise. The edge runs
+                # counter-clockwise round the shape seen from outside, so this order faces the
+                # wall into the recess.
+                wall.face([P[k0], P[k1], sunk(k1), sunk(k0)], ft.get("wall", "trim_gloss" if kind == "lamp" else ft.get("mat", "lamp")), texel=0.3)
         sv = np.array([sunk(k) for cs in plist for k in cs])
         fwd = -1.0 if sv[:, 1].mean() < 0 else 1.0  # which way the end faces along y
 
@@ -575,8 +577,8 @@ def build(spec):
             y = float(q[1]) + fwd * (depth + 0.012) if ft.get("plate_proud", True) else float(q[1]) + fwd * 0.006
             x0, x1 = (0.155, -0.155) if fwd > 0 else (-0.155, 0.155)
             b.quad((x0, y, z - 0.078), (x1, y, z - 0.078), (x1, y, z + 0.078), (x0, y, z + 0.078), "plate", art=True, texel=1.6)
-            b.box((-0.17, min(y, y - fwd * 0.012) + 0.001, z - 0.09), (0.17, max(y, y - fwd * 0.012) - 0.001, z + 0.09), "trim",
-                  skip="F" if fwd < 0 else "B", texel=0.4)
+            # the holder behind it, a millimetre back so its rim shows round the plate
+            b.box((-0.17, min(y, y - fwd * 0.012) + 0.001, z - 0.09), (0.17, max(y, y - fwd * 0.012) - 0.001, z + 0.09), "trim", texel=0.4)
         if kind == "lamp":
             lens = Skin(b, None)
             for cs in plist:
@@ -653,20 +655,46 @@ def build(spec):
     # reveals round each window, from the outer skin to the inner
     for k0, k1 in glass_border:
         if in_cabin([k0, k1]):
-            b.face([P[k1], P[k0], Pi[k0], Pi[k1]], "rubber", texel=0.15)
+            b.face([P[k0], P[k1], Pi[k1], Pi[k0]], "rubber", texel=0.15)  # facing into the opening
     # the lower door: from the inner waist line straight down to the floor, and the floor itself
     rows = [i for i in range(ni) if cab0 - 1e-6 <= grid.S[i, sh.NR - 1] <= cab1 + 1e-6]
     jw = {-1: w0, 1: 2 * (NR - 1) - w0}  # columns of the waist line, either side
+    # A wheel well under the cabin (a hatchback's or wagon's rear wheels, a sedan's behind the
+    # back seat) stands up into it as a housing: the wall and floor stop at the well, and the
+    # well's own lining, seen from this side, closes it (see the wells below).
+    wu = float(sh.c["wu"](np.array([L / 2]))[0])
+    ra = r + gap
+    housed = [Y(sa) for sa in axles if cab0 - ra < sa < cab1 + ra]
+
+    def well(y):
+        """Half the height of a wheel well's opening at y (0 clear of every well)."""
+        return max([math.sqrt(max(ra * ra - (y - ya) ** 2, 0.0)) for ya in housed] or [0.0])
+
     for side in (-1, 1):
         j = jw[side]
         for a, c in zip(rows[:-1], rows[1:]):
             p0, p1 = Pi[a, j], Pi[c, j]
-            q0, q1 = (p0[0], p0[1], zf), (p1[0], p1[1], zf)
-            pts = [p0, p1, q1, q0] if side > 0 else [p1, p0, q0, q1]
-            b.face([tuple(p) for p in pts], "card", texel=0.35)
+            h0, h1 = well(p0[1]), well(p1[1])
+            if h0 <= 0 and h1 <= 0:
+                spans = [((p0[2], p1[2]), (zf, zf))]
+            else:
+                # above the well, and below it where it has curved back in over the floor
+                spans = [((p0[2], p1[2]), (min(r + h0, p0[2]), min(r + h1, p1[2]))),
+                         ((max(r - h0, zf), max(r - h1, zf)), (zf, zf))]
+            for (t0, t1), (u0, u1) in spans:
+                if t0 - u0 < 1e-4 and t1 - u1 < 1e-4:
+                    continue
+                quad_ = [(p0[0], p0[1], t0), (p1[0], p1[1], t1), (p1[0], p1[1], u1), (p0[0], p0[1], u0)]
+                b.face(quad_ if side > 0 else quad_[::-1], "card", texel=0.35)
+    reach = math.sqrt(max(ra * ra - (r - zf) ** 2, 0.0)) if zf < r + ra else 0.0  # the well's half length at floor height
     for a, c in zip(rows[:-1], rows[1:]):
         l0, l1, r0, r1 = Pi[a, jw[1]], Pi[c, jw[1]], Pi[a, jw[-1]], Pi[c, jw[-1]]
-        b.face([(r0[0], r0[1], zf), (l0[0], l0[1], zf), (l1[0], l1[1], zf), (r1[0], r1[1], zf)], "carpet", texel=0.3)
+        ym = 0.5 * (l0[1] + l1[1])
+        if any(abs(ym - ya) < reach for ya in housed):
+            # between the wells only
+            b.face([(-wu, r0[1], zf), (wu, l0[1], zf), (wu, l1[1], zf), (-wu, r1[1], zf)], "carpet", texel=0.3)
+        else:
+            b.face([(r0[0], r0[1], zf), (l0[0], l0[1], zf), (l1[0], l1[1], zf), (r1[0], r1[1], zf)], "carpet", texel=0.3)
     # firewall and back wall: fans from the floor's middle to the inner section
     for row, facing in ((rows[0], 1), (rows[-1], -1)):
         ring = [Pi[row, j] for j in range(jw[-1], jw[1] + 1)]
@@ -679,8 +707,6 @@ def build(spec):
             b.face([c, p0, p1] if ny * facing > 0 else [c, p1, p0], "card", texel=0.25)
 
     # ---- wheel wells and the underside ---------------------------------------------------------
-    wu = float(sh.c["wu"](np.array([L / 2]))[0])
-    capf, capr = under0, under1
     for sa in axles:
         for side in (-1, 1):
             cols = [j for j in range(nj) if grid.side[j] == side or (side > 0 and grid.side[j] == 0)]
@@ -697,6 +723,7 @@ def build(spec):
             edge = [p for p in edge if p[2] >= cz - (r + gap)]
             xin = side * wu
             ws = Skin(b, None)
+            tub = Skin(b, None) if Y(sa) in housed else None  # the lining's other side, in the cabin
             for p0, p1 in zip(edge[:-1], edge[1:]):
                 q0, q1 = (xin, p0[1], p0[2]), (xin, p1[1], p1[2])
                 pts = [tuple(p0), tuple(p1), q1, q0]
@@ -710,6 +737,9 @@ def build(spec):
                 if n.x * side < 0:
                     tri.reverse()
                 b.face(tri, "under", texel=0.15)
+                if tub is not None:
+                    tub.face(pts[::-1], "carpet", texel=0.25)
+                    b.face(tri[::-1], "carpet", texel=0.15)
     # the belly: one wide strip between the sills instead of the grid's many narrow ones
     ju = sh.at("U", 0)
     jl, jr = NR - 1 + (NR - 1 - ju), NR - 1 - (NR - 1 - ju)

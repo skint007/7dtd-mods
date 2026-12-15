@@ -154,7 +154,7 @@ def bumpers(b, sh):
     # the grille's insert: a flat back (the sunk shell is creased where its end closes), three bars, a centre post
     yg, z0 = y0 + 0.042, 0.75
     xg, z1 = GRILLE[0] - 0.012, GRILLE[1] - 0.012
-    b.quad((xg, yg, z0), (-xg, yg, z0), (-xg, yg, z1), (xg, yg, z1), "grille", texel=0.5)
+    b.quad((-xg, yg, z0), (xg, yg, z0), (xg, yg, z1), (-xg, yg, z1), "grille", texel=0.5)  # facing forward
     for k in range(9):
         z = z0 + (z1 - z0) * (k + 0.5) / 9
         b.box((-xg, yg - 0.012, z - 0.006), (xg, yg, z + 0.006), "grille", skip="B", texel=0.2)

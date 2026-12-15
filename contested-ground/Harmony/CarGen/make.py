@@ -77,6 +77,7 @@ def look(builder, png):
     shading.light = "STUDIO"
     shading.color_type = "MATERIAL"
     shading.show_cavity = True
+    shading.show_backface_culling = True  # as the game draws it: a face wound the wrong way is a hole
     shading.show_object_outline = False
     scene.render.resolution_x, scene.render.resolution_y = 1000, 700
     bb = [Vector(c) for c in obj.bound_box]
