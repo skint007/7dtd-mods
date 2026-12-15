@@ -1,0 +1,71 @@
+<configs>
+  <!-- Contracts in the quest journal (Harmony/ContractQuest.cs). The server runs contracts and pays
+       for them; these quests only show them: their objectives come from the server, they have
+       no rewards of their own, can't be shared, and aren't saved with the character. Each
+       contract type uses cg_contract_ plus its name in lower case, and the quest name is the
+       title in the journal, the tracker and the popups ("Contract completed: Assassination").
+       The description and reward lines are the server's. -->
+  <append xpath="/quests">
+    <!-- The generic class for contract types without one of their own. -->
+    <quest id="cg_contract">
+      <property name="name_key" value="cgQuestContract"/>
+      <property name="subtitle_key" value="cgQuestContract"/>
+      <property name="description_key" value="cgQuestDescription"/>
+      <property name="icon" value="ui_game_symbol_quest"/>
+      <property name="category_key" value="cgQuestCategory"/>
+      <property name="shareable" value="false"/>
+      <property name="repeatable" value="true"/>
+      <property name="add_to_tier_complete" value="false"/>
+    </quest>
+    <quest id="cg_contract_assassinate">
+      <property name="name_key" value="cgQuestAssassinate"/>
+      <property name="subtitle_key" value="cgQuestAssassinate"/>
+      <property name="description_key" value="cgQuestDescription"/>
+      <property name="icon" value="ui_game_symbol_skull"/>
+      <property name="category_key" value="cgQuestCategory"/>
+      <property name="shareable" value="false"/>
+      <property name="repeatable" value="true"/>
+      <property name="add_to_tier_complete" value="false"/>
+    </quest>
+    <quest id="cg_contract_rescue">
+      <property name="name_key" value="cgQuestRescue"/>
+      <property name="subtitle_key" value="cgQuestRescue"/>
+      <property name="description_key" value="cgQuestDescription"/>
+      <property name="icon" value="ui_game_symbol_unlock"/>
+      <property name="category_key" value="cgQuestCategory"/>
+      <property name="shareable" value="false"/>
+      <property name="repeatable" value="true"/>
+      <property name="add_to_tier_complete" value="false"/>
+    </quest>
+    <quest id="cg_contract_intel">
+      <property name="name_key" value="cgQuestIntel"/>
+      <property name="subtitle_key" value="cgQuestIntel"/>
+      <property name="description_key" value="cgQuestDescription"/>
+      <property name="icon" value="ui_game_symbol_search"/>
+      <property name="category_key" value="cgQuestCategory"/>
+      <property name="shareable" value="false"/>
+      <property name="repeatable" value="true"/>
+      <property name="add_to_tier_complete" value="false"/>
+    </quest>
+    <quest id="cg_contract_rob">
+      <property name="name_key" value="cgQuestRob"/>
+      <property name="subtitle_key" value="cgQuestRob"/>
+      <property name="description_key" value="cgQuestDescription"/>
+      <property name="icon" value="ui_game_symbol_loot_sack"/>
+      <property name="category_key" value="cgQuestCategory"/>
+      <property name="shareable" value="false"/>
+      <property name="repeatable" value="true"/>
+      <property name="add_to_tier_complete" value="false"/>
+    </quest>
+    <quest id="cg_contract_sabotage">
+      <property name="name_key" value="cgQuestSabotage"/>
+      <property name="subtitle_key" value="cgQuestSabotage"/>
+      <property name="description_key" value="cgQuestDescription"/>
+      <property name="icon" value="ui_game_symbol_electric_generator"/>
+      <property name="category_key" value="cgQuestCategory"/>
+      <property name="shareable" value="false"/>
+      <property name="repeatable" value="true"/>
+      <property name="add_to_tier_complete" value="false"/>
+    </quest>
+  </append>
+</configs>
