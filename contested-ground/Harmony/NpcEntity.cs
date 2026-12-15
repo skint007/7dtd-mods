@@ -265,7 +265,8 @@ public class EntityCgNpc : EntitySurvivor
     // DamageEntity and from a client's hit sent to the server, which skips DamageEntity.
     public override void ProcessDamageResponseLocal(DamageResponse _dmResponse)
     {
-        if (!isEntityRemote && _dmResponse.Source != null && world.GetEntity(_dmResponse.Source.getEntityId()) is EntityPlayer player)
+        // Not on the turned: they're nobody's faction, so fighting one starts no fight with one.
+        if (!isEntityRemote && !(this is EntityCgTurned) && _dmResponse.Source != null && world.GetEntity(_dmResponse.Source.getEntityId()) is EntityPlayer player)
         {
             SpawnGrace.End(player);
         }

@@ -190,7 +190,10 @@ The plan for the whole mod and how it's built. README.md describes what players 
   joining later gets every live body's look. It moves with the player animations,
   slower, and claws with bare hands. It targets every living player and NPC, NPCs
   of every faction fight it, and zombies ignore it (`EAITarget.check` postfix, and
-  the zombie entity flag stops their stray hits). A player's pack: vanilla's death
+  the zombie entity flag stops their stray hits); turrets and motion sensors treat
+  it as a zombie. Its armor is only its look (no damage reduction or other
+  bonuses), it's never saved with the chunk, it can't finish off the downed, and it
+  isn't covered by faction spawn grace. Scientists don't rise. A player's pack: vanilla's death
   backpack reaches the server as an entity to spawn; the server takes its items for
   the body and removes it, and drops them as the player's backpack when the body
   dies. Those bodies are saved in `ContestedGround.xml` with their look and pack,

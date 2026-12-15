@@ -106,7 +106,8 @@
       <property name="SoundAttack" value="zombiemaleattack"/>
       <property name="SoundHurt" value="zombiemalepain"/>
       <property name="SoundDeath" value="zombiemaledeath"/>
-      <property name="AITask-1" value="ApproachAndAttackTarget" data="class=EntityPlayer,0,EntityNPC,0"/>
+      <!-- Animals only when they bite first (revenge): a wolf can go for it. -->
+      <property name="AITask-1" value="ApproachAndAttackTarget" data="class=EntityPlayer,0,EntityNPC,0,EntityEnemyAnimal,0"/>
       <property name="AITask-2" value="Wander"/>
       <property name="AITask-3" value="Look"/>
       <property name="AITask-4" value="Look"/>
