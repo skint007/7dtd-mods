@@ -57,9 +57,9 @@ namespace ContestedGround
                     break;
                 case ContractType.Intel:
                     view.Description = $"{from} Scout {at} from close up: stay within {IntelRange:0} m of it for {IntelSeconds:0} seconds. Leaving starts the count again.";
-                    view.Goto($"Get within {IntelRange:0} m of {at}", distance <= IntelRange);
+                    view.Goto($"Go to {at}", distance <= IntelRange);
                     scouting.TryGetValue(player.entityId, out float held);
-                    view.Count("Scout the base", $"{Mathf.CeilToInt(Mathf.Max(0f, IntelSeconds - held))} s", false);
+                    view.Count($"Scout it from within {IntelRange:0} m", $"{Mathf.CeilToInt(Mathf.Max(0f, IntelSeconds - held))} s", false);
                     break;
                 case ContractType.Rob:
                     view.Description = $"{from} Take anything from the supply chest at {at}. If it's empty, there's a strongbox in it. You can open that one chest while you stand at it.";

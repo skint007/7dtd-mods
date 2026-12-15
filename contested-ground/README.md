@@ -814,6 +814,32 @@ Bandit jobs were checked with a v3.5 game client on a v3.5 dedicated server:
   so, and dropping one costs nothing.
 - The faction screen shows how to get on with the Bandits.
 
+Contract tracking was checked with a v3.5 game client joined to a v3.5 dedicated
+server, as a remote player:
+
+- Taking an intel, rescue or assassination contract from a quartermaster showed
+  "Contract started", put it in the quest journal with the server's description,
+  objectives and reward, and tracked it on the HUD with the distance counting down.
+  The old one-line HUD contract went away.
+- The tracker followed the server: the walk to the base ticked off on arrival, intel
+  counted its seconds down, and a rescue showed "Clear the guards near the prisoner:
+  2 left" until both jailers were gone.
+- Finishing intel and a rescue showed "Contract completed" and kept them in the
+  journal as completed; a prisoner killed with `kill` showed "Contract failed"; the
+  journal's Remove button and the faction request showed "Contract abandoned"; a
+  target base that fell showed "Contract called off". Each took the entry off the
+  tracker, and the officer or prisoner and jailers went with it.
+- The prisoner's green lock and the officer's red skull showed over their heads in
+  view and on the compass, and only on the compass from outside a closed vault door.
+- A contract held through a server restart came back in the journal when the player
+  rejoined, tracked, without a "Contract started" popup.
+
+Not checked in-game: killing the officer yourself (the payout is the same code as
+before; the journal side is the same "completed" path as intel and rescue), robbery
+and sabotage in the journal, a host's own contract on a listen server (the server
+calls the journal directly instead of sending it), and two players with contracts
+at once.
+
 Not checked in-game: breaking the generator with a weapon, the job note in a
 trader's window, and picking the work option in the quartermaster's dialog (the
 same request was sent directly).

@@ -206,8 +206,7 @@
         <property name="min_distance" value="0" />
         <property name="max_distance" value="150" />
         <property name="color" value="230,40,40,255" />
-        <property name="use_head_offset" value="true" />
-        <property name="offset" value="0,0.55,0" />
+        <property name="offset" value="0,2.3,0" />
         <property name="sprite_size" value="36" />
       </onscreen_settings>
     </nav_object_class>
@@ -233,8 +232,7 @@
         <property name="min_distance" value="0" />
         <property name="max_distance" value="150" />
         <property name="color" value="80,220,90,255" />
-        <property name="use_head_offset" value="true" />
-        <property name="offset" value="0,0.55,0" />
+        <property name="offset" value="0,2.3,0" />
         <property name="sprite_size" value="36" />
       </onscreen_settings>
     </nav_object_class>
@@ -260,8 +258,7 @@
         <property name="min_distance" value="0" />
         <property name="max_distance" value="150" />
         <property name="color" value="80,190,255,255" />
-        <property name="use_head_offset" value="true" />
-        <property name="offset" value="0,0.55,0" />
+        <property name="offset" value="0,2.3,0" />
         <property name="sprite_size" value="36" />
       </onscreen_settings>
     </nav_object_class>

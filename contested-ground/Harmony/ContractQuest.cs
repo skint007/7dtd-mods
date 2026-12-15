@@ -127,7 +127,7 @@ namespace ContestedGround
                     QuestClass qc = q.QuestClass;
                     string how = outcome == ContractOutcome.Dropped ? "abandoned" : "called off";
                     GameManager.ShowTooltip(player, $"{qc.Category} {how}: {qc.Name}", string.Empty, "quest_failed");
-                    player.QuestJournal.ForceRemoveQuest(q);
+                    Remove(player.QuestJournal, q);
                     break;
             }
         }
@@ -161,13 +161,25 @@ namespace ContestedGround
         private static void Drop(QuestJournal journal)
         {
             ContractMarkers.Clear(quest);
-            if (journal.quests.Contains(quest))
-            {
-                journal.ForceRemoveQuest(quest);
-            }
-
+            Remove(journal, quest);
             quest = null;
             view = null;
+        }
+
+        // Takes a quest out of the journal, and off the HUD tracker: vanilla's forced removal
+        // leaves a tracked quest on the tracker.
+        private static void Remove(QuestJournal journal, Quest q)
+        {
+            if (journal.TrackedQuest == q)
+            {
+                journal.TrackedQuest = null;
+            }
+
+            q.Tracked = false;
+            if (journal.quests.Contains(q))
+            {
+                journal.ForceRemoveQuest(q);
+            }
         }
 
         // Copies a view's text and steps into the quest. Steps keep their objective while the
@@ -263,6 +275,8 @@ namespace ContestedGround
                 }
 
                 Requests.Send(RequestType.AbandonContract);
+                // As vanilla's remove does: the entry is about to go.
+                __instance.questList.SelectedEntry = null;
                 return false;
             }
         }
