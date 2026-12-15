@@ -13,7 +13,8 @@ namespace ContestedGround
         // Opens the contract window: the offers here, or the player's contract.
         Contract,
         AbandonContract,
-        // Arg: how many mutant samples the client took out of the player's inventory.
+        // Arg: the quartermaster's entity id. Hand in mutant samples; the server counts them
+        // itself (Samples.cs).
         TurnIn,
         // Args: the picked offer's contract type plus its giver's index times 256, and its target
         // base id.
@@ -26,13 +27,11 @@ namespace ContestedGround
 
     /// <summary>
     /// Things a player asks the server for, from the quartermaster dialog, a Bandit dead drop, a
-    /// job note, talking to an NPC, or the faction console command. The server works out the result and tells the
-    /// player. Inventory lives on the client, so turn-ins are taken on trust, the same as
-    /// vanilla quest rewards.
+    /// job note, talking to an NPC, or the faction console command. The server works out the
+    /// result and tells the player.
     /// </summary>
     internal static class Requests
     {
-        internal const int MaxTurnIn = 10;
 
         /// <summary>Sends a request for the local player, or handles it directly on a host.</summary>
         internal static void Send(RequestType type, int arg = 0, int arg2 = 0)
@@ -103,20 +102,7 @@ namespace ContestedGround
                     reply = NpcTalk.Handle(player, arg, arg2);
                     break;
                 case RequestType.TurnIn:
-                    // Only to a faction that would deal with the player.
-                    int counted = Mathf.Clamp(arg, 0, MaxTurnIn);
-                    if (here?.Owner != null && Standing.RankWith(player, here.Owner) != Rank.Hostile && counted > 0)
-                    {
-                        Standing.Change(player, here.Owner, counted * 3, $"{here.Owner.Name} took {counted} mutant sample{(counted == 1 ? "" : "s")}.");
-                    }
-                    else if (counted > 0)
-                    {
-                        // The base fell, changed hands, or the player moved off before this
-                        // arrived: the client already took the samples, so hand them back.
-                        GameManager.Instance.ItemDropServer(new ItemStack(ItemClass.GetItem(SpecialZombies.SampleItem), counted), player.GetPosition() + Vector3.up, Vector3.zero, _lifetime: 300f);
-                        reply = "Nobody here to take the samples. They're at your feet.";
-                    }
-
+                    reply = Samples.TurnIn(player, here, arg);
                     break;
             }
 

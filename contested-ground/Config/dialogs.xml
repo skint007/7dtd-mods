@@ -1,4 +1,105 @@
 <configs>
+  <!-- Scientists' dialogs (npc.xml dialog_id, Harmony/Story.cs): who they are, why their faction
+       wants the cure, and what they need. "research" closes the dialog and says how far the
+       faction's research has got (DialogActionCgStory). One per NPC faction; player factions'
+       scientists share cgScientist_player. -->
+  <append xpath="/dialogs">
+    <dialog id="cgScientist_whiteriver" startstatementid="start">
+      <statement id="start" text="cgScientistStart_whiteriver">
+        <response_entry id="who"/>
+        <response_entry id="why"/>
+        <response_entry id="need"/>
+        <response_entry id="research"/>
+        <response_entry id="done"/>
+      </statement>
+      <statement id="who" text="cgScientistWho_whiteriver" nextstatementid="start"/>
+      <statement id="why" text="cgScientistWhy_whiteriver" nextstatementid="start"/>
+      <statement id="need" text="cgScientistNeed_whiteriver" nextstatementid="start"/>
+      <response id="who" text="cgScientistAskWho" nextstatementid="who"/>
+      <response id="why" text="cgScientistAskWhy" nextstatementid="why"/>
+      <response id="need" text="cgScientistAskNeed" nextstatementid="need"/>
+      <response id="research" text="cgScientistAskResearch">
+        <action type="ContestedGround.CgStory, ContestedGround" id="research"/>
+      </response>
+      <response id="done" text="dialog_trader_response_nevermind"/>
+    </dialog>
+    <dialog id="cgScientist_duke" startstatementid="start">
+      <statement id="start" text="cgScientistStart_duke">
+        <response_entry id="who"/>
+        <response_entry id="why"/>
+        <response_entry id="need"/>
+        <response_entry id="research"/>
+        <response_entry id="done"/>
+      </statement>
+      <statement id="who" text="cgScientistWho_duke" nextstatementid="start"/>
+      <statement id="why" text="cgScientistWhy_duke" nextstatementid="start"/>
+      <statement id="need" text="cgScientistNeed_duke" nextstatementid="start"/>
+      <response id="who" text="cgScientistAskWho" nextstatementid="who"/>
+      <response id="why" text="cgScientistAskWhy" nextstatementid="why"/>
+      <response id="need" text="cgScientistAskNeed" nextstatementid="need"/>
+      <response id="research" text="cgScientistAskResearch">
+        <action type="ContestedGround.CgStory, ContestedGround" id="research"/>
+      </response>
+      <response id="done" text="dialog_trader_response_nevermind"/>
+    </dialog>
+    <dialog id="cgScientist_traders" startstatementid="start">
+      <statement id="start" text="cgScientistStart_traders">
+        <response_entry id="who"/>
+        <response_entry id="why"/>
+        <response_entry id="need"/>
+        <response_entry id="research"/>
+        <response_entry id="done"/>
+      </statement>
+      <statement id="who" text="cgScientistWho_traders" nextstatementid="start"/>
+      <statement id="why" text="cgScientistWhy_traders" nextstatementid="start"/>
+      <statement id="need" text="cgScientistNeed_traders" nextstatementid="start"/>
+      <response id="who" text="cgScientistAskWho" nextstatementid="who"/>
+      <response id="why" text="cgScientistAskWhy" nextstatementid="why"/>
+      <response id="need" text="cgScientistAskNeed" nextstatementid="need"/>
+      <response id="research" text="cgScientistAskResearch">
+        <action type="ContestedGround.CgStory, ContestedGround" id="research"/>
+      </response>
+      <response id="done" text="dialog_trader_response_nevermind"/>
+    </dialog>
+    <dialog id="cgScientist_bandits" startstatementid="start">
+      <statement id="start" text="cgScientistStart_bandits">
+        <response_entry id="who"/>
+        <response_entry id="why"/>
+        <response_entry id="need"/>
+        <response_entry id="research"/>
+        <response_entry id="done"/>
+      </statement>
+      <statement id="who" text="cgScientistWho_bandits" nextstatementid="start"/>
+      <statement id="why" text="cgScientistWhy_bandits" nextstatementid="start"/>
+      <statement id="need" text="cgScientistNeed_bandits" nextstatementid="start"/>
+      <response id="who" text="cgScientistAskWho" nextstatementid="who"/>
+      <response id="why" text="cgScientistAskWhy" nextstatementid="why"/>
+      <response id="need" text="cgScientistAskNeed" nextstatementid="need"/>
+      <response id="research" text="cgScientistAskResearch">
+        <action type="ContestedGround.CgStory, ContestedGround" id="research"/>
+      </response>
+      <response id="done" text="dialog_trader_response_nevermind"/>
+    </dialog>
+    <dialog id="cgScientist_player" startstatementid="start">
+      <statement id="start" text="cgScientistStart_player">
+        <response_entry id="who"/>
+        <response_entry id="why"/>
+        <response_entry id="need"/>
+        <response_entry id="research"/>
+        <response_entry id="done"/>
+      </statement>
+      <statement id="who" text="cgScientistWho_player" nextstatementid="start"/>
+      <statement id="why" text="cgScientistWhy_player" nextstatementid="start"/>
+      <statement id="need" text="cgScientistNeed_player" nextstatementid="start"/>
+      <response id="who" text="cgScientistAskWho" nextstatementid="who"/>
+      <response id="why" text="cgScientistAskWhy" nextstatementid="why"/>
+      <response id="need" text="cgScientistAskNeed" nextstatementid="need"/>
+      <response id="research" text="cgScientistAskResearch">
+        <action type="ContestedGround.CgStory, ContestedGround" id="research"/>
+      </response>
+      <response id="done" text="dialog_trader_response_nevermind"/>
+    </dialog>
+  </append>
   <!-- The quartermaster's dialog (npc.xml dialog_id). Each option runs DialogActionCg
        (Harmony/Quartermaster.cs), which asks the server; the server answers on screen. -->
   <append xpath="/dialogs">

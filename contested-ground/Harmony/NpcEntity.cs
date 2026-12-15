@@ -270,8 +270,8 @@ public class EntityCgNpc : EntitySurvivor
     public override bool canDespawn() => false;
 
     // Every NPC can be talked to: quartermasters about faction business (Quartermaster.cs),
-    // everyone else about the world and themselves (NpcTalk.cs). One who won't talk (Hostile,
-    // fighting) says why in a tooltip.
+    // scientists about the story (Story.cs), everyone else about the world and themselves
+    // (NpcTalk.cs). One who won't talk (Hostile, fighting) says why in a tooltip.
     public override void InitLocalActivationCommands(System.Action<EntityActivationCommand> _addCallback)
     {
         base.InitLocalActivationCommands(_addCallback);
@@ -300,7 +300,11 @@ public class EntityCgNpc : EntitySurvivor
             return;
         }
 
-        if (Role == NpcRole.Quartermaster)
+        if (Role == NpcRole.Scientist)
+        {
+            ContestedGround.Scientist.Talk(this, _playerFocusing);
+        }
+        else if (Role == NpcRole.Quartermaster)
         {
             ContestedGround.Quartermaster.Talk(this, _playerFocusing);
         }
@@ -817,7 +821,7 @@ public class EAICgShoot : EAIBase
     private void Step()
     {
         NpcRole role = ((EntityCgNpc)theEntity).Role;
-        if (role == NpcRole.Sentry || role == NpcRole.Quartermaster)
+        if (role == NpcRole.Sentry || role == NpcRole.Quartermaster || role == NpcRole.Scientist)
         {
             return;
         }

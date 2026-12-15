@@ -28,8 +28,10 @@ namespace ContestedGround
         // How close the server lets a talk start (the activation reach is about 3.5 m), and how
         // far a patrol or wanderer may have walked on while the player reads.
         private const float TalkRange = 6f, KeepTalkingRange = 30f, ArmsReach = 3f;
-        // Player entity id -> the NPC they last started talking to. Topics only go to that NPC.
-        private static readonly Dictionary<int, int> talkingTo = new Dictionary<int, int>();
+        // Player entity id -> the NPCs they last started talking to, newest last. Topics only go to
+        // those: a few, since on a slow link a player can start two talks before either opens.
+        private static readonly Dictionary<int, List<int>> talkingTo = new Dictionary<int, List<int>>();
+        private const int TalksKept = 3;
 
         // What a statement shows until the server's answer arrives (Localization cgTalkPending).
         private const string Pending = "...";
@@ -114,7 +116,7 @@ namespace ContestedGround
             // A topic only for the NPC the player started talking to; anything else is a client
             // that skipped the start, and gets no answer.
             bool starting = topic == 0 || topic == FactionBusiness;
-            if (!starting && (!talkingTo.TryGetValue(player.entityId, out int partner) || partner != npcId))
+            if (!starting && (!talkingTo.TryGetValue(player.entityId, out List<int> partners) || !partners.Contains(npcId)))
             {
                 return null;
             }
@@ -134,7 +136,23 @@ namespace ContestedGround
 
             if (starting)
             {
-                talkingTo[player.entityId] = npcId;
+                // Players who left are forgotten, so a reused entity id starts clean.
+                foreach (int gone in talkingTo.Keys.Where(id => !(GameManager.Instance.World.GetEntity(id) is EntityPlayer)).ToList())
+                {
+                    talkingTo.Remove(gone);
+                }
+
+                if (!talkingTo.TryGetValue(player.entityId, out List<int> recent))
+                {
+                    talkingTo[player.entityId] = recent = new List<int>();
+                }
+
+                recent.Remove(npcId);
+                recent.Add(npcId);
+                if (recent.Count > TalksKept)
+                {
+                    recent.RemoveAt(0);
+                }
             }
 
             string text;
