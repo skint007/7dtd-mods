@@ -242,16 +242,8 @@ namespace ContestedGround
                 }
             }
 
-            // A map built with more than one lab: contracts and the spawner use one (one the server placed first, then
-            // the most north-westerly), so there's one original strain to fetch.
-            List<StoryPoi> labs = pois.Where(p => p.Kind == StoryPoiKind.GroundZero).OrderByDescending(p => p.Placed)
-                .ThenBy(p => p.Position.x).ThenBy(p => p.Position.z).ToList();
-            foreach (StoryPoi extra in labs.Skip(1))
-            {
-                Debug.LogWarning($"[ContestedGround] This world has more than one {extra.Prefab}; using the one at {labs[0].Position}, not {extra.Position}.");
-                pois.Remove(extra);
-            }
-
+            // A map built with more than one lab keeps them all: each is a full ground zero (specials, thick air, a
+            // strain), and Nearest sends a contract to the closest.
             // Ground zero first: it needs the biggest clearing, and a smaller POI mustn't take the only one.
             foreach (var k in kinds.OrderBy(k => k.kind == StoryPoiKind.GroundZero ? 0 : 1))
             {
@@ -607,13 +599,22 @@ namespace ContestedGround
                 int day = GameUtils.WorldTimeToDays(world.worldTime);
                 System.Random rng = new System.Random(GamePrefs.GetString(EnumGamePrefs.GameWorld).GetHashCode()
                     ^ GamePrefs.GetString(EnumGamePrefs.GameName).GetHashCode() ^ name.GetHashCode() ^ (p * 7919) ^ (day * 104729));
-                int tries = p == passes.Length - 1 ? Candidates * 3 : Candidates;
+                // The last pass walks a chunk-aligned grid over the whole map rather than sampling, so a single
+                // clearing left on an explored map isn't missed (a coarser grid on maps over 6k keeps it quick).
+                bool last = p == passes.Length - 1;
+                int step = Math.Max(16, (max.x - min.x) / 384 / 16 * 16);
+                int across = (max.x - min.x - 2 * EdgeMargin) / step + 1;
+                int tries = last ? across * ((max.z - min.z - 2 * EdgeMargin) / step + 1) : Candidates;
                 for (int i = 0; i < tries; i++)
                 {
                     int rot = rng.Next(4);
                     Vector3i size = rot % 2 == 0 ? prefab.size : new Vector3i(prefab.size.z, prefab.size.y, prefab.size.x);
-                    int x = rng.Next(min.x + EdgeMargin, max.x - EdgeMargin - size.x);
-                    int z = rng.Next(min.z + EdgeMargin, max.z - EdgeMargin - size.z);
+                    int x = last ? World.toChunkXZ(min.x + EdgeMargin + i % across * step) * 16 : rng.Next(min.x + EdgeMargin, max.x - EdgeMargin - size.x);
+                    int z = last ? World.toChunkXZ(min.z + EdgeMargin + i / across * step) * 16 : rng.Next(min.z + EdgeMargin, max.z - EdgeMargin - size.z);
+                    if (x + size.x > max.x - EdgeMargin || z + size.z > max.z - EdgeMargin)
+                    {
+                        continue;
+                    }
                     if (Spot(world, provider, others, spawns, x, z, size, groundZero ? pass.spawnGz : pass.spawn, pass.poi, pass.trader, maxRise * pass.rise)
                         is (int ground, float score))
                     {
@@ -661,7 +662,7 @@ namespace ContestedGround
 
             if (!anyFound)
             {
-                Debug.LogWarning($"[ContestedGround] Found no open ground for {name} in {Candidates * (passes.Length + 2)} tries.");
+                Debug.LogWarning($"[ContestedGround] Found no open ground for {name}, sampled and scanned.");
                 return null;
             }
 
@@ -669,25 +670,13 @@ namespace ContestedGround
             return null;
         }
 
-        // The world's trees and rocks are put back into each chunk as it's made, over whatever a prefab put there:
-        // clear them from the lot's chunks that haven't been made yet. Call with the generation lock held.
+        // The world's trees and rocks are put back into each chunk as it's made (or lit from its saved records), over
+        // whatever a prefab put there: clear them from the whole lot. The tree records are saved apart from the chunks,
+        // so a lot whose chunks were saved can still have stale ones. This only edits those records. Call with the
+        // generation lock held.
         private static void ClearDecorations(World world, ChunkProviderGenerateWorld provider, Vector3i pos, Vector3i size)
         {
-            RegionFileManager saved = provider.m_RegionFileManager;
-            for (int cx = World.toChunkXZ(pos.x); cx <= World.toChunkXZ(pos.x + size.x - 1); cx++)
-            {
-                for (int cz = World.toChunkXZ(pos.z); cz <= World.toChunkXZ(pos.z + size.z - 1); cz++)
-                {
-                    if (world.GetChunkSync(cx, cz) != null || (saved != null && saved.ContainsChunkSync(WorldChunkCache.MakeChunkKey(cx, cz))))
-                    {
-                        continue;
-                    }
-
-                    int x0 = Math.Max(pos.x, cx * 16), x1 = Math.Min(pos.x + size.x, cx * 16 + 16);
-                    int z0 = Math.Max(pos.z, cz * 16), z1 = Math.Min(pos.z + size.z, cz * 16 + 16);
-                    DecoManager.Instance?.ClearDecoObjectsInArea(new Vector3i(x0, 0, z0), new Vector3i(x1 - x0, 256, z1 - z0));
-                }
-            }
+            DecoManager.Instance?.ClearDecoObjectsInArea(new Vector3i(pos.x, 0, pos.z), new Vector3i(size.x, 256, size.z));
         }
 
         // Whether a lot is open, flat ground nobody has seen; returns its ground height and how good it is (0..1).
@@ -719,6 +708,12 @@ namespace ContestedGround
                 }
             }
 
+            // Cheapest first: a lot someone has already seen is out.
+            if (!LotUntouched(world, provider, x, z, size))
+            {
+                return null;
+            }
+
             // Ground: every fourth block of the lot and a 4-block border, from the world's height map (no chunk
             // needed). No water, roads or other painted ground, and little rise.
             int lo = int.MaxValue, hi = int.MinValue;
@@ -740,11 +735,6 @@ namespace ContestedGround
                         return null;
                     }
                 }
-            }
-
-            if (!LotUntouched(world, provider, x, z, size))
-            {
-                return null;
             }
 
             // The floor goes at the middle of the range, so neither side is cut or filled by more than half of it.
