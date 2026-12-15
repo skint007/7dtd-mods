@@ -182,13 +182,21 @@ namespace ContestedGround
             watched = null;
         }
 
-        /// <summary>Days until the next blood moon: 0 on its day, before it starts; -1 while it's on.</summary>
+        /// <summary>
+        /// Days until the next blood moon: 0 on its day, before it starts; -1 while it's on;
+        /// int.MaxValue with blood moons off (the game then sets the day to 0).
+        /// </summary>
         internal static int DaysToBloodMoon()
         {
             World world = GameManager.Instance.World;
             int day = GameUtils.WorldTimeToDays(world.worldTime);
             int hour = GameUtils.WorldTimeToHours(world.worldTime);
             int bloodMoonDay = GameStats.GetInt(EnumGameStats.BloodMoonDay);
+            if (bloodMoonDay <= 0 && !BloodMoon.Active)
+            {
+                return int.MaxValue;
+            }
+
             if (BloodMoon.Active || (day == bloodMoonDay && hour >= world.DuskHour) || (day == bloodMoonDay + 1 && hour < world.DawnHour))
             {
                 return -1;
