@@ -334,9 +334,10 @@ namespace ContestedGround
             lastDrain = GameManager.Instance.World.worldTime;
             nextWave.Clear();
             float now = Time.time;
+            // After a restart the raiders already out are gone: the next waves come at once.
             foreach (Faction a in Attackers())
             {
-                nextWave[a] = now + Random.Range(15f, 45f);
+                nextWave[a] = resumed ? now : now + Random.Range(15f, 45f);
             }
 
             FactionServer.SaveSoon();

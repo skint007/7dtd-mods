@@ -238,6 +238,9 @@ namespace ContestedGround
                 }
                 else
                 {
+                    // A faction that was already full and has just lost its last member got there
+                    // first.
+                    CheckFull();
                     Win(faction);
                 }
             }
