@@ -18,6 +18,24 @@
         <property name="Sphere" value=".15"/>
       </property>
     </item>
+    <!-- A turned body's bare hands (cgTurned), on the same simple melee action as cgNpcClub. -->
+    <item name="cgTurnedHands">
+      <property name="Extends" value="meleeHandPlayer"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+      <property class="Action0">
+        <property name="Class" value="Melee"/>
+        <property name="Delay" value="1.1"/>
+        <property name="Range" value="1.8"/>
+        <property name="Block_range" value="2"/>
+        <property name="Sphere" value=".15"/>
+      </property>
+      <!-- Harder than a player's fists: about what a walker's claws do. -->
+      <effect_group name="cgTurnedHands" tiered="false">
+        <passive_effect name="EntityDamage" operation="base_set" value="15"/>
+        <passive_effect name="BlockDamage" operation="base_set" value="8"/>
+      </effect_group>
+    </item>
     <item name="cgNpcPipePistol">
       <property name="Extends" value="gunHandgunT0PipePistol"/>
       <property name="CreativeMode" value="None"/>

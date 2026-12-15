@@ -64,7 +64,19 @@ public class EntityCgNpc : EntitySurvivor
 
     internal NpcRole Role => Npcs.RoleFromClassName(EntityClass.list[entityClass].entityClassName);
 
-    internal NpcLook Look => look ??= NpcLooks.For(entityId, Faction, Role);
+    internal NpcLook Look => look ??= PickLook();
+
+    /// <summary>The look picked from the entity id. A turned body takes the one it had in life.</summary>
+    internal virtual NpcLook PickLook() => NpcLooks.For(entityId, Faction, Role);
+
+    /// <summary>What <see cref="EModelCgNpc"/> builds the body from.</summary>
+    internal virtual Archetype BodyArchetype() => NpcLooks.Body(Look);
+
+    /// <summary>Puts the armor on, before the model is built.</summary>
+    internal virtual void Dress() => NpcLooks.Dress(this, Look);
+
+    /// <summary>Whether it calls out (NpcVoices). The turned don't.</summary>
+    internal virtual bool Talks => true;
 
     internal NpcSkill Skill => skill ??= NpcSkill.For(entityId, Role);
 
@@ -127,7 +139,7 @@ public class EntityCgNpc : EntitySurvivor
     public override void InitCommon()
     {
         base.InitCommon();
-        NpcLooks.Dress(this, Look);
+        Dress();
     }
 
     // Open unlocked doors on the way, like vanilla bandits, so gates don't shut NPCs out.
@@ -199,7 +211,7 @@ public class EntityCgNpc : EntitySurvivor
                 rotation.x = Mathf.Atan2(look.y, new Vector2(look.x, look.z).magnitude) * Mathf.Rad2Deg;
             }
 
-            if (!Downed.IsDowned(entityId))
+            if (Talks && !Downed.IsDowned(entityId))
             {
                 NpcVoices.Update(this);
             }
@@ -219,10 +231,23 @@ public class EntityCgNpc : EntitySurvivor
 
     public override float GetMoveSpeedAggro() => moveSpeedAggro;
 
-    /// <summary>Same faction, or an ally. Neutral wanderers are friends with each other.</summary>
+    /// <summary>
+    /// Same faction, or an ally. Neutral wanderers are friends with each other, and the turned
+    /// (Turning.cs) only with each other.
+    /// </summary>
     internal bool IsFriend(Entity other)
     {
-        return other is EntityCgNpc npc && npc != this && (npc.Faction == Faction || (Faction != null && Faction.IsAllyOf(npc.Faction)));
+        if (!(other is EntityCgNpc npc) || npc == this)
+        {
+            return false;
+        }
+
+        if (this is EntityCgTurned || npc is EntityCgTurned)
+        {
+            return this is EntityCgTurned && npc is EntityCgTurned;
+        }
+
+        return npc.Faction == Faction || (Faction != null && Faction.IsAllyOf(npc.Faction));
     }
 
     // No friendly fire: a gunner's misses hit whoever stands in the way.
@@ -479,7 +504,7 @@ public class EAICgFactionTarget : EAITarget
         }
 
         // Standing can change mid-fight. Someone who attacked the NPC stays a target.
-        if (!revenge && !Npcs.IsEnemy((theEntity as EntityCgNpc)?.Faction, target))
+        if (!revenge && !Npcs.IsEnemyOf(theEntity, target))
         {
             dropReason = "no longer an enemy";
             return false;
@@ -547,7 +572,7 @@ public class EAICgFactionTarget : EAITarget
     private EntityAlive Hunted()
     {
         EntityPlayer player = (theEntity as EntityCgNpc)?.HuntTarget;
-        return player != null && player.IsAlive() && !player.IsIgnoredByAI() && Npcs.IsEnemy((theEntity as EntityCgNpc).Faction, player)
+        return player != null && player.IsAlive() && !player.IsIgnoredByAI() && Npcs.IsEnemyOf(theEntity, player)
             && theEntity.GetDistanceSq(player) <= FindRange * FindRange ? player : null;
     }
 
@@ -557,7 +582,8 @@ public class EAICgFactionTarget : EAITarget
         theEntity.world.GetEntitiesInBounds(typeof(EntityCgNpc), BoundsUtils.ExpandBounds(theEntity.boundingBox, AlertRange, 6f, AlertRange), nearby);
         foreach (Entity entity in nearby)
         {
-            if (entity is EntityCgNpc friend && friend != theEntity && friend.IsAlive() && friend.Faction == own && !Npcs.IsCaptive(friend) && friend.GetAttackTarget() == null)
+            if (entity is EntityCgNpc friend && friend != theEntity && friend.IsAlive() && friend.Faction == own && !Npcs.IsCaptive(friend) && friend.GetAttackTarget() == null
+                && (friend is EntityCgTurned) == (theEntity is EntityCgTurned))
             {
                 friend.SetRevengeTarget(attacker);
             }
@@ -573,7 +599,7 @@ public class EAICgFactionTarget : EAITarget
         CgFaction own = (theEntity as EntityCgNpc)?.Faction;
         bool lookout = (theEntity as EntityCgNpc)?.Role == NpcRole.Sentry;
         theEntity.world.GetEntitiesInBounds(typeof(EntityAlive), BoundsUtils.ExpandBounds(theEntity.boundingBox, FindRange, 12f, FindRange), nearby);
-        nearby.RemoveAll(e => !(e is EntityAlive alive) || alive == theEntity || !alive.IsAlive() || !Npcs.IsEnemy(own, alive));
+        nearby.RemoveAll(e => !(e is EntityAlive alive) || alive == theEntity || !alive.IsAlive() || !Npcs.IsEnemyOf(theEntity, alive));
         nearby.Sort((a, b) => theEntity.GetDistanceSq(a).CompareTo(theEntity.GetDistanceSq(b)));
 
         // Nearest first, so the first one the NPC can see wins and sight checks stop there.

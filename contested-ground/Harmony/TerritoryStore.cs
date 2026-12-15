@@ -35,6 +35,7 @@ namespace ContestedGround
                 doc.Load(path);
                 // The founded player factions first: players' memberships only count for those.
                 PlayerFactions.Read(doc.DocumentElement);
+                Turning.Read(doc.DocumentElement);
                 // Saves from before the server kept player state have no players section, so
                 // everyone keeps the import PlayerStore.Start set up.
                 if (doc.DocumentElement["Players"] is XmlElement players)
@@ -114,6 +115,7 @@ namespace ContestedGround
 
                 PlayerFactions.Write(doc, root);
                 PlayerStore.Write(doc, root);
+                Turning.Write(doc, root);
 
                 // Write next to the old file, then swap it in one step, so a crash at any point
                 // leaves a whole save behind.

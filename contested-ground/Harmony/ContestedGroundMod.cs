@@ -39,6 +39,7 @@ namespace ContestedGround
             {
                 FactionServer.Update();
                 Downed.Update();
+                Turning.Update();
             }
 
             if (!GameManager.IsDedicatedServer)
@@ -56,6 +57,7 @@ namespace ContestedGround
         {
             FactionServer.Stop();
             Downed.Clear();
+            Turning.Clear();
             ClientTerritory.Clear();
             // The next game's server says which player factions it has.
             Factions.ResetSlots();
@@ -74,6 +76,7 @@ namespace ContestedGround
             {
                 FactionServer.SendTo(data.ClientInfo);
                 Downed.SendSettings(data.ClientInfo);
+                Turning.SendLooks(data.ClientInfo);
             }
 
             if (!(GameManager.Instance.World.GetEntity(data.EntityId) is EntityPlayer player))
@@ -106,6 +109,7 @@ namespace ContestedGround
             {
                 KillRewards.OnKilled(data.KilledEntitiy as EntityAlive, data.KillingEntity as EntityAlive);
                 SpecialZombies.OnKilled(data.KilledEntitiy as EntityAlive);
+                Turning.OnKilled(data.KilledEntitiy as EntityAlive);
             }
         }
     }

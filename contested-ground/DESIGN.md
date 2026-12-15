@@ -180,6 +180,23 @@ The plan for the whole mod and how it's built. README.md describes what players 
   they die and is paid to whoever downed them (`Downed.CreditFor` in
   `KillRewards`), so picking someone up and downing them again earns nothing. Zombies
   leave the downed alone so that playing alone, a first aid kit can still save you.
+- **The dead rise as the turned.** A faction NPC that dies of anything but a
+  headshot, and a player who bleeds out or is finished off while down, gets up 5 to
+  10 seconds later as a turned body (`Turning.cs`, `EntityCgTurned`). It's an NPC
+  body like the living ones, not a vanilla zombie, so it keeps the dead one's look:
+  an NPC's face and uniform, or a player's own profile and the armor they died in.
+  The server picks the look and sends it to every client before the body spawns
+  (with a reserved entity id), since the body is built when it arrives; a client
+  joining later gets every live body's look. It moves with the player animations,
+  slower, and claws with bare hands. It targets every living player and NPC, NPCs
+  of every faction fight it, and zombies ignore it (`EAITarget.check` postfix, and
+  the zombie entity flag stops their stray hits). A player's pack: vanilla's death
+  backpack reaches the server as an entity to spawn; the server takes its items for
+  the body and removes it, and drops them as the player's backpack when the body
+  dies. Those bodies are saved in `ContestedGround.xml` with their look and pack,
+  and come back when a player is near. `Turning.Enabled` is the switch the cure
+  flips (`Turning.SetEnabled`): saved as `turning="false"` on the save's root, sent
+  to clients with the downed list, and with it off nobody goes down or rises.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
 
@@ -242,6 +259,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Snatcher drag | SnatchDrag.cs | The snatched player's client |
 | Headshot damage | CombatDamage.cs | Wherever the attack runs |
 | Downed and bleeding out, picking people up | Downed.cs, KillRewards.cs, Config/buffs.xml, Config/items.xml | Server decides; every machine applies the downing rule; the player's game crawls and stops weapons |
+| The dead rising, turned bodies, the cure's switch | Turning.cs, Config/entityclasses.xml, Config/items.xml, TerritoryStore.cs | Server; every machine builds the body from the look the server sends |
 | Traders open all day | Config/traders.xml, TraderHours.cs, map label in Config/XUi_InGame | Everywhere |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
 | Commands, self test | Commands.cs, SelfTest.cs | Server |
@@ -277,7 +295,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 
 ## Story
 
-Only the downed state is built so far (see Decisions). Vanilla has no ending, but this mod gets a beginning,
+Only the downed state and the dead rising are built so far (see Decisions). Vanilla has no ending, but this mod gets a beginning,
 a middle, and an end: help a faction's scientists make a cure. The cure is what the
 factions are really fighting over, as well as the land.
 

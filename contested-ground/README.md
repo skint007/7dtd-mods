@@ -604,7 +604,8 @@ what vanilla does and doesn't down it.)
 
 - **Players** who are down crawl slowly, can't use weapons, tools, ladders or
   vehicles, and see the world blur and grey. The Downed buff counts down the 60
-  seconds until they bleed out and die (vanilla death and backpack). Another player can pick them up by
+  seconds until they bleed out and die (see [The dead rise](#the-dead-rise)).
+  Another player can pick them up by
   holding the interact key on them for 5 seconds. Faction NPCs pick up players in
   their faction, an allied one, or Friendly with them. A first aid kit used on
   yourself while down stops the bleeding and gets you up 10 seconds later;
@@ -628,6 +629,27 @@ what vanilla does and doesn't down it.)
 
 The times are world settings (below). A downed prisoner who dies fails a Rescue
 contract, so pick them up.
+
+## The dead rise
+
+A player or faction NPC who dies of anything but a headshot gets back up 5 to 10
+seconds later as one of the turned. A turned body looks as it did in life, face,
+uniform and all, so a guard can rise inside its own base and you can tell whose
+it was. It moves slower than the living, claws with its bare hands, and goes after
+every player and NPC it sees, whatever their side. Zombies leave it alone. Killing
+it costs no standing, and it drops what the NPC would have.
+
+- **Players** who bleed out, or are finished off while down by anything but a
+  headshot, rise too, with their own face and the armor they died in. They respawn
+  as usual. The body carries the pack vanilla would have dropped: kill it and the
+  pack drops where it falls, as your backpack, marked on your map. Anyone can loot
+  it. If nobody is near, the body goes away and comes back with the pack when a
+  player is close again, across restarts too.
+- **Prisoners** who die still fail the Rescue contract. Their body is just another
+  turned.
+
+Once the cure is out, nobody goes down or turns any more: a body shot just kills.
+Bodies that already turned stay.
 
 ## Settings
 
@@ -678,8 +700,9 @@ Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg chest`,
 `cg deaddrops`, `cg rebuild`, `cg say`, and `cg selftest`.
 Run `help cg` for details. `cgdowned` lists who is down; `cgdowned hit <id>
-<damage> [head|body] [from id]` hits an entity as a blow would, and `cgdowned up
-<id>` picks someone up. To see NPCs in action:
+<damage> [head|body] [from id]` hits an entity as a blow would, `cgdowned up
+<id>` picks someone up, and `cgdowned turning [on|off]` lists who is rising and
+turns downing and rising on or off (what the cure will do). To see NPCs in action:
 
 - `cg raid` sends a rival squad at the faction base you're nearest (you need to be
   within 200 m of it, and it needs guards to fight).

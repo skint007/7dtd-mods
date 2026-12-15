@@ -1,0 +1,741 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Xml;
+using ContestedGround;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// What a turned body looks like: the faction NPC it was, or the player's own body and the
+    /// armor they died in. The server picks it when the body rises and sends it to every client
+    /// before the body spawns, so every machine builds it the same.
+    /// </summary>
+    internal sealed class TurnedLook
+    {
+        internal bool FromPlayer;
+        internal NpcLook Npc;
+        internal byte[] Profile;
+        internal readonly List<KeyValuePair<string, int>> Armor = new List<KeyValuePair<string, int>>();
+        internal string Name;
+
+        internal bool IsMale => FromPlayer ? ReadProfile()?.IsMale ?? true : Npc.IsMale;
+
+        internal PlayerProfile ReadProfile()
+        {
+            if (Profile == null || Profile.Length == 0)
+            {
+                return null;
+            }
+
+            try
+            {
+                using (BinaryReader reader = new BinaryReader(new MemoryStream(Profile)))
+                {
+                    return PlayerProfile.Read(reader);
+                }
+            }
+            catch (System.Exception)
+            {
+                return null;
+            }
+        }
+
+        internal static TurnedLook OfNpc(EntityCgNpc npc)
+        {
+            return new TurnedLook { Npc = npc.Look, Name = npc.LocalizedEntityName };
+        }
+
+        internal static TurnedLook OfPlayer(EntityPlayer player)
+        {
+            TurnedLook look = new TurnedLook { FromPlayer = true, Name = player.PlayerDisplayName ?? player.EntityName };
+            if (player.playerProfile != null)
+            {
+                using (MemoryStream stream = new MemoryStream())
+                {
+                    using (BinaryWriter writer = new BinaryWriter(stream))
+                    {
+                        player.playerProfile.Write(writer);
+                    }
+
+                    look.Profile = stream.ToArray();
+                }
+            }
+
+            for (int slot = 0; slot < player.equipment.GetSlotCount(); slot++)
+            {
+                ItemValue item = player.equipment.GetSlotItem(slot);
+                if (item != null && !item.IsEmpty() && item.ItemClass is ItemClassArmor)
+                {
+                    look.Armor.Add(new KeyValuePair<string, int>(item.ItemClass.Name, item.Quality));
+                }
+            }
+
+            return look;
+        }
+
+        internal void Write(BinaryWriter writer)
+        {
+            writer.Write(FromPlayer);
+            writer.Write(Name ?? "");
+            if (FromPlayer)
+            {
+                writer.Write(Profile?.Length ?? 0);
+                if (Profile != null)
+                {
+                    writer.Write(Profile);
+                }
+
+                writer.Write(Armor.Count);
+                foreach (KeyValuePair<string, int> piece in Armor)
+                {
+                    writer.Write(piece.Key);
+                    writer.Write(piece.Value);
+                }
+            }
+            else
+            {
+                writer.Write(Npc.Body ?? "");
+                writer.Write(Npc.IsMale);
+                writer.Write(Npc.Set ?? "");
+                writer.Write(Npc.Helmet);
+                writer.Write(Npc.Quality);
+            }
+        }
+
+        internal static TurnedLook Read(BinaryReader reader)
+        {
+            TurnedLook look = new TurnedLook { FromPlayer = reader.ReadBoolean(), Name = reader.ReadString() };
+            if (look.FromPlayer)
+            {
+                int length = reader.ReadInt32();
+                look.Profile = length > 0 ? reader.ReadBytes(length) : null;
+                int count = reader.ReadInt32();
+                for (int i = 0; i < count; i++)
+                {
+                    look.Armor.Add(new KeyValuePair<string, int>(reader.ReadString(), reader.ReadInt32()));
+                }
+            }
+            else
+            {
+                look.Npc = new NpcLook
+                {
+                    Body = reader.ReadString(),
+                    IsMale = reader.ReadBoolean(),
+                    Set = reader.ReadString(),
+                    Helmet = reader.ReadBoolean(),
+                    Quality = reader.ReadInt32(),
+                };
+            }
+
+            return look;
+        }
+    }
+
+    /// <summary>
+    /// The dead rise unless killed by a headshot (DESIGN.md, Story). A faction NPC that dies of
+    /// anything else gets back up 5 to 10 seconds later as a turned body (<see
+    /// cref="EntityCgTurned"/>) that keeps its look: face, uniform and all. A player who bleeds
+    /// out, or is finished off while down by anything but a headshot, rises the same way with
+    /// their own face and the armor they died in, and carries the pack vanilla would have
+    /// dropped: killing them drops it. The player respawns as usual.
+    ///
+    /// <see cref="Enabled"/> is the switch the cure turns off: with it off nobody goes down or
+    /// turns, and a body shot just kills. Bodies that already turned stay. It's saved with the
+    /// world in ContestedGround.xml. Server only, except the looks, which every machine keeps.
+    /// </summary>
+    internal static class Turning
+    {
+        internal const string ClassName = "cgTurned";
+        private const float RiseMin = 5f;
+        private const float RiseMax = 10f;
+        // A player's pack reaches the server a moment after their death; wait this long for it.
+        private const float PackWait = 30f;
+        // A carrier whose area unloaded comes back once a player is this close again.
+        private const float ReturnRange = 80f;
+
+        /// <summary>
+        /// Whether the dead rise, and whether a killing blow downs instead (Downed.Enabled).
+        /// On until the cure is out. Saved with the world; clients get it from the server.
+        /// </summary>
+        internal static bool Enabled { get; private set; } = true;
+
+        /// <summary>Entity id of each turned body to its look. Server and clients.</summary>
+        internal static readonly Dictionary<int, TurnedLook> Looks = new Dictionary<int, TurnedLook>();
+
+        private sealed class Rise
+        {
+            internal Vector3 Position;
+            internal float Yaw;
+            internal float At;
+            internal TurnedLook Look;
+            internal int CorpseId = -1;
+            internal int PlayerId = -1;
+        }
+
+        /// <summary>A turned player's body and pack, kept until it's killed. Saved.</summary>
+        private sealed class Carrier
+        {
+            internal int PlayerId = -1;
+            internal TurnedLook Look;
+            internal readonly List<ItemStack> Pack = new List<ItemStack>();
+            internal Vector3 Position;
+            internal int EntityId = -1;
+            internal float PackUntil;
+        }
+
+        private static readonly List<Rise> rising = new List<Rise>();
+        private static readonly List<Carrier> carriers = new List<Carrier>();
+        private static readonly List<EntityBackpack> packsToTake = new List<EntityBackpack>();
+
+        private static bool IsServer => SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true;
+
+        /// <summary>The cure's switch. Server: saves it and tells every client.</summary>
+        internal static void SetEnabled(bool enabled)
+        {
+            if (Enabled == enabled)
+            {
+                return;
+            }
+
+            Enabled = enabled;
+            if (IsServer)
+            {
+                if (!enabled)
+                {
+                    rising.Clear();
+                }
+
+                FactionServer.SaveSoon();
+                Downed.SendSettings(null);
+            }
+        }
+
+        /// <summary>Client: the server's switch.</summary>
+        internal static void Heard(bool enabled)
+        {
+            if (!IsServer)
+            {
+                Enabled = enabled;
+            }
+        }
+
+        internal static void Clear()
+        {
+            Enabled = true;
+            Looks.Clear();
+            rising.Clear();
+            carriers.Clear();
+            packsToTake.Clear();
+        }
+
+        // ---- Saving ----
+
+        internal static void Read(XmlElement root)
+        {
+            carriers.Clear();
+            Enabled = root.GetAttribute("turning") != "false";
+            foreach (XmlElement e in root.SelectNodes("Turned"))
+            {
+                try
+                {
+                    Carrier carrier = new Carrier
+                    {
+                        PlayerId = int.Parse(e.GetAttribute("player"), CultureInfo.InvariantCulture),
+                        Position = StringParsers.ParseVector3(e.GetAttribute("pos")),
+                    };
+                    using (BinaryReader reader = new BinaryReader(new MemoryStream(System.Convert.FromBase64String(e.GetAttribute("look")))))
+                    {
+                        carrier.Look = TurnedLook.Read(reader);
+                    }
+
+                    carrier.Pack.AddRange(ReadPack(e.GetAttribute("pack")));
+                    carriers.Add(carrier);
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogWarning($"[ContestedGround] Skipping a turned body in the save: {ex.Message}");
+                }
+            }
+        }
+
+        internal static void Write(XmlDocument doc, XmlElement root)
+        {
+            if (!Enabled)
+            {
+                root.SetAttribute("turning", "false");
+            }
+
+            World world = GameManager.Instance.World;
+            foreach (Carrier carrier in carriers)
+            {
+                Vector3 position = world?.GetEntity(carrier.EntityId) is EntityAlive alive && alive.IsAlive() ? alive.position : carrier.Position;
+                XmlElement e = doc.CreateElement("Turned");
+                e.SetAttribute("player", carrier.PlayerId.ToString(CultureInfo.InvariantCulture));
+                e.SetAttribute("pos", string.Format(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##},{2:0.##}", position.x, position.y, position.z));
+                using (MemoryStream stream = new MemoryStream())
+                {
+                    using (BinaryWriter writer = new BinaryWriter(stream))
+                    {
+                        carrier.Look.Write(writer);
+                    }
+
+                    e.SetAttribute("look", System.Convert.ToBase64String(stream.ToArray()));
+                }
+
+                e.SetAttribute("pack", WritePack(carrier.Pack));
+                root.AppendChild(e);
+            }
+        }
+
+        private static string WritePack(List<ItemStack> pack)
+        {
+            using (MemoryStream stream = new MemoryStream())
+            {
+                using (PooledBinaryWriter writer = MemoryPools.poolBinaryWriter.AllocSync(false))
+                {
+                    writer.SetBaseStream(stream);
+                    GameUtils.WriteItemStack(writer, pack);
+                }
+
+                return System.Convert.ToBase64String(stream.ToArray());
+            }
+        }
+
+        private static IEnumerable<ItemStack> ReadPack(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return new ItemStack[0];
+            }
+
+            using (MemoryStream stream = new MemoryStream(System.Convert.FromBase64String(text)))
+            {
+                using (PooledBinaryReader reader = MemoryPools.poolBinaryReader.AllocSync(false))
+                {
+                    reader.SetBaseStream(stream);
+                    return GameUtils.ReadItemStack(reader).Where(s => !s.IsEmpty()).ToList();
+                }
+            }
+        }
+
+        // ---- Server ----
+
+        /// <summary>Server: a faction NPC died. It rises unless a headshot killed it.</summary>
+        internal static void OnKilled(EntityAlive killed)
+        {
+            if (!Enabled || !(killed is EntityCgNpc npc) || npc is EntityCgTurned || Downed.IsHeadshot(killed.lastDamageResponse))
+            {
+                return;
+            }
+
+            rising.Add(new Rise
+            {
+                Position = npc.position,
+                Yaw = npc.rotation.y,
+                At = Time.time + Random.Range(RiseMin, RiseMax),
+                Look = TurnedLook.OfNpc(npc),
+                CorpseId = npc.entityId,
+            });
+        }
+
+        /// <summary>Server: a downed player died of something other than a headshot. They rise, with their pack.</summary>
+        internal static void OnPlayerDied(EntityPlayer player)
+        {
+            if (!Enabled || player == null || rising.Any(r => r.PlayerId == player.entityId))
+            {
+                return;
+            }
+
+            rising.Add(new Rise
+            {
+                Position = player.position,
+                Yaw = player.rotation.y,
+                At = Time.time + Random.Range(RiseMin, RiseMax),
+                Look = TurnedLook.OfPlayer(player),
+                PlayerId = player.entityId,
+            });
+
+            // Their pack comes from their game as they die; the carrier takes it.
+            carriers.Add(new Carrier
+            {
+                PlayerId = player.entityId,
+                Look = rising[rising.Count - 1].Look,
+                Position = player.position,
+                PackUntil = Time.time + PackWait,
+            });
+            FactionServer.SaveSoon();
+        }
+
+        internal static void Update()
+        {
+            World world = GameManager.Instance.World;
+            if (world == null)
+            {
+                return;
+            }
+
+            float now = Time.time;
+            for (int i = rising.Count - 1; i >= 0; i--)
+            {
+                Rise rise = rising[i];
+                if (now < rise.At)
+                {
+                    continue;
+                }
+
+                rising.RemoveAt(i);
+                if (rise.CorpseId != -1 && world.GetEntity(rise.CorpseId) is EntityAlive corpse)
+                {
+                    rise.Position = corpse.position;
+                    world.RemoveEntity(rise.CorpseId, EnumRemoveEntityReason.Despawned);
+                }
+
+                Carrier carrier = rise.PlayerId != -1 ? carriers.FirstOrDefault(c => c.PlayerId == rise.PlayerId && c.EntityId == -1) : null;
+                EntityCgTurned turned = Spawn(rise.Look, rise.Position, rise.Yaw);
+                if (carrier != null && turned != null)
+                {
+                    carrier.EntityId = turned.entityId;
+                }
+            }
+
+            foreach (EntityBackpack pack in packsToTake)
+            {
+                TakePack(pack);
+            }
+
+            packsToTake.Clear();
+
+            for (int i = carriers.Count - 1; i >= 0; i--)
+            {
+                Carrier carrier = carriers[i];
+                if (carrier.EntityId == -1)
+                {
+                    // Not risen yet, or its area unloaded: back once a player is near and the
+                    // ground there is loaded.
+                    if (!rising.Any(r => r.PlayerId == carrier.PlayerId) && PlayerNear(world, carrier.Position)
+                        && world.GetChunkFromWorldPos(World.worldToBlockPos(carrier.Position)) != null)
+                    {
+                        carrier.EntityId = Spawn(carrier.Look, carrier.Position, 0f)?.entityId ?? -1;
+                    }
+
+                    continue;
+                }
+
+                Entity entity = world.GetEntity(carrier.EntityId);
+                if (entity is EntityAlive alive && !Npcs.Gone(alive) && alive.IsAlive())
+                {
+                    carrier.Position = alive.position;
+                    continue;
+                }
+
+                if (entity is EntityAlive dead && dead.IsDead())
+                {
+                    carriers.RemoveAt(i);
+                    DropPack(carrier, dead.position);
+                }
+                else
+                {
+                    // Unloaded with its area. Its look goes with it until it comes back.
+                    Looks.Remove(carrier.EntityId);
+                    carrier.EntityId = -1;
+                }
+
+                FactionServer.SaveSoon();
+            }
+        }
+
+        private static bool PlayerNear(World world, Vector3 position)
+        {
+            foreach (EntityPlayer player in world.Players.list)
+            {
+                if (player.IsAlive() && (player.position - position).sqrMagnitude < ReturnRange * ReturnRange)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Every client learns the look first, so the body is built right when it arrives.
+        private static EntityCgTurned Spawn(TurnedLook look, Vector3 position, float yaw)
+        {
+            int classId = EntityClass.FromString(ClassName);
+            if (!EntityClass.list.ContainsKey(classId))
+            {
+                Debug.LogWarning($"[ContestedGround] Missing entity class {ClassName}");
+                return null;
+            }
+
+            int id = EntityFactory.nextEntityID++;
+            Looks[id] = look;
+            ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
+            if (!connections.IsSinglePlayer)
+            {
+                connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgTurnedLooks>().Setup(new Dictionary<int, TurnedLook> { [id] = look }), _onlyClientsAttachedToAnEntity: true);
+            }
+
+            if (!(EntityFactory.CreateEntity(classId, id, position + Vector3.up * 0.2f, new Vector3(0f, yaw, 0f)) is EntityCgTurned turned))
+            {
+                Looks.Remove(id);
+                return null;
+            }
+
+            turned.SetSpawnerSource(EnumSpawnerSource.Dynamic);
+            GameManager.Instance.World.SpawnEntityInWorld(turned);
+            NpcDebug.Log(turned, $"rises: {look.Name}");
+            return turned;
+        }
+
+        /// <summary>Server: every turned body's look, for a client joining.</summary>
+        internal static void SendLooks(ClientInfo client)
+        {
+            if (client == null)
+            {
+                return;
+            }
+
+            World world = GameManager.Instance.World;
+            Dictionary<int, TurnedLook> live = Looks.Where(l => world?.GetEntity(l.Key) != null).ToDictionary(l => l.Key, l => l.Value);
+            if (live.Count > 0)
+            {
+                client.SendPackage(NetPackageManager.GetPackage<NetPackageCgTurnedLooks>().Setup(live));
+            }
+        }
+
+        // Vanilla's death backpack reaches the server as an entity to spawn. A turned player's
+        // body carries it instead, so the pack is where the body goes.
+        [HarmonyPatch(typeof(World), nameof(World.SpawnEntityInWorld))]
+        private static class TakeDeathPack
+        {
+            private static void Postfix(Entity _entity)
+            {
+                if (_entity is EntityBackpack pack && pack.RefPlayerId != -1 && IsServer
+                    && carriers.Any(c => c.PlayerId == pack.RefPlayerId && Time.time < c.PackUntil))
+                {
+                    // Not from inside the spawn: next frame.
+                    packsToTake.Add(pack);
+                }
+            }
+        }
+
+        private static void TakePack(EntityBackpack pack)
+        {
+            Carrier carrier = carriers.LastOrDefault(c => c.PlayerId == pack.RefPlayerId && Time.time < c.PackUntil + 5f);
+            if (carrier == null || pack.bag == null || Npcs.Gone(pack))
+            {
+                return;
+            }
+
+            pack.bag.PerformActionOnSlots(stack =>
+            {
+                if (!stack.IsEmpty())
+                {
+                    carrier.Pack.Add(stack.Clone());
+                }
+            });
+            carrier.PackUntil = 0f;
+            pack.bag.Clear();
+            pack.removeBackpack("turned");
+            NpcDebug.Log(GameManager.Instance.World.GetEntity(carrier.EntityId), $"carries {carrier.Look.Name}'s pack: {carrier.Pack.Count} stacks");
+            FactionServer.SaveSoon();
+        }
+
+        // The pack drops where the body fell, as the player's backpack, marked on their map.
+        private static void DropPack(Carrier carrier, Vector3 position)
+        {
+            if (carrier.Pack.Count == 0)
+            {
+                return;
+            }
+
+            if (!(EntityFactory.CreateEntity("Backpack".GetHashCode(), position + Vector3.up) is EntityBackpack pack))
+            {
+                return;
+            }
+
+            foreach (ItemStack stack in carrier.Pack)
+            {
+                pack.bag.AddItem(stack);
+            }
+
+            pack.RefPlayerId = carrier.PlayerId;
+            pack.SetEntityName(string.Format(Localization.Get("playersBackpack"), carrier.Look.Name));
+            GameManager.Instance.World.SpawnEntityInWorld(pack);
+        }
+
+        /// <summary>Zombies leave the turned alone: the agent in them knows its own.</summary>
+        [HarmonyPatch(typeof(EAITarget), "check")]
+        private static class ZombiesIgnoreTurned
+        {
+            private static void Postfix(EAITarget __instance, EntityAlive _e, ref bool __result)
+            {
+                if (__result && _e is EntityCgTurned && __instance.theEntity is EntityZombie)
+                {
+                    __result = false;
+                }
+            }
+        }
+
+        /// <summary>Server: one line per turned player body, for the test command.</summary>
+        internal static string Report()
+        {
+            if (carriers.Count == 0 && rising.Count == 0)
+            {
+                return $"Turning is {(Enabled ? "on" : "off")}. Nobody is rising or carrying a pack.";
+            }
+
+            float now = Time.time;
+            IEnumerable<string> lines = rising.Select(r => $"{r.Look.Name} rises in {Mathf.Max(0f, r.At - now):0.0}s at {r.Position.x:0} {r.Position.y:0} {r.Position.z:0}")
+                .Concat(carriers.Select(c => $"{c.Look.Name}'s body ({(c.EntityId != -1 ? $"entity {c.EntityId}" : "not spawned")}) carries {c.Pack.Count} stacks at {c.Position.x:0} {c.Position.y:0} {c.Position.z:0}"));
+            return $"Turning is {(Enabled ? "on" : "off")}.\n" + string.Join("\n", lines);
+        }
+    }
+
+    /// <summary>Server to clients: turned bodies' looks, sent before the bodies spawn.</summary>
+    [Preserve]
+    public class NetPackageCgTurnedLooks : NetPackage
+    {
+        private readonly Dictionary<int, TurnedLook> looks = new Dictionary<int, TurnedLook>();
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
+
+        internal NetPackageCgTurnedLooks Setup(Dictionary<int, TurnedLook> _looks)
+        {
+            looks.Clear();
+            foreach (KeyValuePair<int, TurnedLook> entry in _looks)
+            {
+                looks[entry.Key] = entry.Value;
+            }
+
+            return this;
+        }
+
+        public override void read(PooledBinaryReader _reader)
+        {
+            looks.Clear();
+            int count = _reader.ReadInt32();
+            for (int i = 0; i < count; i++)
+            {
+                int id = _reader.ReadInt32();
+                looks[id] = TurnedLook.Read(_reader);
+            }
+        }
+
+        public override void write(PooledBinaryWriter _writer)
+        {
+            base.write(_writer);
+            BinaryWriter writer = _writer;
+            writer.Write(looks.Count);
+            foreach (KeyValuePair<int, TurnedLook> entry in looks)
+            {
+                writer.Write(entry.Key);
+                entry.Value.Write(writer);
+            }
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<int, TurnedLook> entry in looks)
+            {
+                Turning.Looks[entry.Key] = entry.Value;
+            }
+        }
+    }
+}
+
+/// <summary>
+/// A turned body: a dead faction NPC or player the agent got up again (Turning.cs). Built and
+/// moving like an NPC, with the look it had in life, but on nobody's side: it goes after every
+/// player and NPC it sees, and zombies leave it alone. Not a faction NPC for standing,
+/// contracts, voices, or picking people up, and it doesn't go down: it's already dead.
+/// In the global namespace because the game finds it by name from XML.
+/// </summary>
+[Preserve]
+public class EntityCgTurned : EntityCgNpc
+{
+    private TurnedLook turnedLook;
+
+    internal TurnedLook TurnedLook => turnedLook ??= Turning.Looks.TryGetValue(entityId, out TurnedLook look) ? look : null;
+
+    internal override NpcLook PickLook()
+    {
+        TurnedLook look = TurnedLook;
+        if (look == null)
+        {
+            return NpcLooks.For(entityId, null, NpcRole.Melee);
+        }
+
+        return look.FromPlayer ? new NpcLook { IsMale = look.IsMale } : look.Npc;
+    }
+
+    internal override Archetype BodyArchetype()
+    {
+        PlayerProfile profile = TurnedLook?.FromPlayer == true ? TurnedLook.ReadProfile() : null;
+        return profile != null ? profile.CreateTempArchetype() : base.BodyArchetype();
+    }
+
+    internal override void Dress()
+    {
+        TurnedLook look = TurnedLook;
+        if (look == null || !look.FromPlayer)
+        {
+            base.Dress();
+            return;
+        }
+
+        foreach (KeyValuePair<string, int> piece in look.Armor)
+        {
+            ItemClass item = ItemClass.GetItemClass(piece.Key, true);
+            if (item is ItemClassArmor armor)
+            {
+                equipment.SetSlotItem((int)armor.EquipSlot, new ItemValue(item.Id, piece.Value, piece.Value));
+            }
+        }
+    }
+
+    internal override bool Talks => false;
+
+    public override void CopyPropertiesFromEntityClass()
+    {
+        base.CopyPropertiesFromEntityClass();
+        // The dead don't call out in pain like the living.
+        soundHurt = IsMale ? "zombiemalepain" : "zombiefemalepain";
+        soundHurtSmall = soundHurt;
+        soundDeath = IsMale ? "zombiemaledeath" : "zombiefemaledeath";
+        soundRandom = IsMale ? "zombiemaleroam" : "zombiefemaleroam";
+        soundAlert = IsMale ? "zombiemalealert" : "zombiefemalealert";
+        soundAttack = IsMale ? "zombiemaleattack" : "zombiefemaleattack";
+    }
+
+    public override string LocalizedEntityName
+    {
+        get
+        {
+            string name = TurnedLook?.Name;
+            return string.IsNullOrEmpty(name) ? Localization.Get("cgTurned") : string.Format(Localization.Get("cgTurnedNamed"), name);
+        }
+    }
+
+    public override string EntityName => LocalizedEntityName;
+
+    // Gone when nobody's near, like a zombie. A player's body comes back with its pack later
+    // (Turning.Update).
+    public override bool canDespawn() => true;
+
+    public override void OnEntityUnload()
+    {
+        base.OnEntityUnload();
+        Turning.Looks.Remove(entityId);
+    }
+}
