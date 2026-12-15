@@ -37,10 +37,10 @@ namespace ContestedGround
     /// What NPCs have heard (server only): bases that changed hands, fell or were attacked,
     /// specials seen near bases, squad mates who died, and when the next blood moon is. It
     /// watches the territory itself, by comparing each base with how it was a few seconds ago, so
-    /// the war code doesn't have to report to it. NpcVoices and NpcTalk call <see cref="Update"/>,
-    /// so it only runs while there are NPCs or someone talking to one, and a change made while
-    /// nobody was around shows up at the next look, dated then. Nothing is saved: after a
-    /// restart, the news starts again.
+    /// the war code doesn't have to report to it: it looks after every FactionServer update and
+    /// round of the distant war (Harmony postfixes on both). In the distant war only changes of
+    /// owner are news; its raids cost the attacking base strength too, which would read as an
+    /// attack. Nothing is saved: after a restart, the news starts again.
     /// </summary>
     internal static class NpcNews
     {
@@ -68,8 +68,17 @@ namespace ContestedGround
 
         internal static void Update()
         {
+            if (Time.time >= nextPoll)
+            {
+                Poll(attacks: true);
+            }
+        }
+
+        // Compares the bases with the last look. attacks: whether a strength drop counts as one.
+        private static void Poll(bool attacks)
+        {
             float now = Time.time;
-            if (now < nextPoll || !FactionServer.Running)
+            if (!FactionServer.Running)
             {
                 return;
             }
@@ -93,7 +102,7 @@ namespace ContestedGround
                     {
                         Add(b.Owner != null ? NewsKind.Taken : NewsKind.Fell, b, b.Owner, was.Owner, world);
                     }
-                    else if (b.Owner != null && (b.Strength <= was.Strength - AttackDrop || (b.RaidingFaction != null && was.Raider == null)))
+                    else if (attacks && b.Owner != null && (b.Strength <= was.Strength - AttackDrop || (b.RaidingFaction != null && was.Raider == null)))
                     {
                         Attacked(b, b.RaidingFaction ?? was.Raider, world);
                     }
@@ -213,6 +222,34 @@ namespace ContestedGround
             return $"{days} days ago";
         }
 
+        [HarmonyPatch(typeof(FactionServer), nameof(FactionServer.Update))]
+        private static class AfterServerUpdate
+        {
+            private static void Postfix() => Update();
+        }
+
+        // A round of the distant war: what came before it is news as usual, and what it changed
+        // only by owner.
+        [HarmonyPatch(typeof(Territory), nameof(Territory.Tick))]
+        private static class AroundWarTick
+        {
+            private static void Prefix(Territory __instance)
+            {
+                if (__instance == watched)
+                {
+                    Poll(attacks: true);
+                }
+            }
+
+            private static void Postfix(Territory __instance)
+            {
+                if (__instance == watched)
+                {
+                    Poll(attacks: false);
+                }
+            }
+        }
+
         // Tells the dead NPC's friends nearby, so they can say something once their fight is over.
         // Runs on the server, where NPCs aren't remote.
         [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.OnEntityDeath))]
@@ -230,6 +267,22 @@ namespace ContestedGround
                 if (__state && __instance is EntityCgNpc npc && !npc.isEntityRemote && npc.Role != NpcRole.Captive)
                 {
                     NpcVoices.MateDied(npc);
+                }
+            }
+        }
+
+        // A prisoner despawned alive beside a player has just been freed (Contracts.CheckRescue).
+        [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ForceDespawn))]
+        private static class PrisonerFreed
+        {
+            private const float FreedRange = 4f;
+
+            private static void Prefix(EntityAlive __instance)
+            {
+                if (__instance is EntityCgNpc npc && !npc.isEntityRemote && npc.Role == NpcRole.Captive && npc.IsAlive()
+                    && npc.world.Players.list.Any(p => p.IsAlive() && npc.GetDistanceSq(p) <= FreedRange * FreedRange))
+                {
+                    NpcVoices.Freed(npc);
                 }
             }
         }

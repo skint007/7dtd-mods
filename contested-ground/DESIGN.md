@@ -153,7 +153,9 @@ The plan for the whole mod and how it's built. README.md describes what players 
   two personalities. Personality lines are recorded only in those two voices; lines
   everyone can say (roles, factions, news, the story, talking to each other) are in
   all six. The news comes from `NpcNews`, which compares the territory with how it was
-  a few seconds earlier, so the war code doesn't report to it and nothing is saved.
+  a few seconds earlier, so the war code doesn't report to it and nothing is saved. From
+  the distant war only changes of owner count, since its raids cost the attacker
+  strength as well as the target.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
 

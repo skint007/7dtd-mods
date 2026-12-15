@@ -112,8 +112,8 @@ namespace ContestedGround
         private static readonly List<(Entity who, float until)> talking = new List<(Entity, float)>();
         // (faction index, hunted player id) -> when that hunt squad may call out again.
         private static readonly Dictionary<(int, int), float> squadNext = new Dictionary<(int, int), float>();
-        // News key -> where and when someone last told it, and how many have told it there.
-        private static readonly Dictionary<string, (Vector3 where, float at, int count)> told = new Dictionary<string, (Vector3, float, int)>();
+        // News key -> where and when NPCs told it lately.
+        private static readonly Dictionary<string, List<(Vector3 where, float at)>> told = new Dictionary<string, List<(Vector3, float)>>();
 
         /// <summary>
         /// Call once at startup. Reads every clip in Voices/. Dedicated servers play no audio, so
@@ -236,8 +236,12 @@ namespace ContestedGround
             }
         }
 
-        // Its faction's war talk. Player-founded factions share one pool.
-        private static string WarPool(EntityCgNpc npc) => npc.Faction == null ? null : npc.Faction.PlayerMade ? "war_player" : "war_" + npc.Faction.Id;
+        // Its faction's war talk and greetings. Player-founded factions share one pool of each.
+        private static string WarPool(EntityCgNpc npc) => FactionPool(npc, "war_");
+
+        private static string GreetPool(EntityCgNpc npc) => FactionPool(npc, "greet_");
+
+        private static string FactionPool(EntityCgNpc npc, string prefix) => npc.Faction == null ? null : prefix + (npc.Faction.PlayerMade ? "player" : npc.Faction.Id);
 
         /// <summary>
         /// Server, every update of a live NPC: says a line when something happens (a new target,
@@ -248,7 +252,6 @@ namespace ContestedGround
         /// </summary>
         internal static void Update(EntityCgNpc npc)
         {
-            NpcNews.Update();
             if (Clips.Count == 0)
             {
                 return;
@@ -416,7 +419,7 @@ namespace ContestedGround
             }
 
             Personality personality = PersonalityOf(npc);
-            if (friendArrived && now >= s.NextFriend && Random.value < FriendChance && Say(npc, s, ("friend", 1f), (PersonalityPool(personality, "friend"), 0.6f)))
+            if (friendArrived && now >= s.NextFriend && Random.value < FriendChance && Say(npc, s, ("friend", 1f), (PersonalityPool(personality, "friend"), 0.6f), (GreetPool(npc), 0.4f)))
             {
                 s.NextFriend = now + FriendCooldown;
                 return;
@@ -547,10 +550,11 @@ namespace ContestedGround
 
             for (int i = NpcNews.Events.Count - 1; i >= 0; i--)
             {
+                // Not break: a renewed attack keeps its place in the list with a new time.
                 NewsEvent e = NpcNews.Events[i];
                 if (now - e.At > NewsSeconds)
                 {
-                    break;
+                    continue;
                 }
 
                 string pool = e.Kind == NewsKind.Taken && e.By == own ? "news_took"
@@ -570,30 +574,36 @@ namespace ContestedGround
         // Whether fewer than max NPCs within earshot of this one have told this lately.
         private static bool MayTell(EntityCgNpc npc, string key, int max)
         {
-            return !told.TryGetValue(key, out var t) || Time.time - t.at > NewsQuiet || (t.where - npc.position).sqrMagnitude > HearRange * HearRange || t.count < max;
+            float now = Time.time;
+            return !told.TryGetValue(key, out var list) || list.Count(t => now - t.at <= NewsQuiet && (t.where - npc.position).sqrMagnitude <= HearRange * HearRange) < max;
         }
 
         private static void Told(EntityCgNpc npc, string key)
         {
             float now = Time.time;
-            int count = told.TryGetValue(key, out var t) && now - t.at <= NewsQuiet && (t.where - npc.position).sqrMagnitude <= HearRange * HearRange ? t.count + 1 : 1;
-            told[key] = (npc.position, now, count);
+            if (!told.TryGetValue(key, out var list))
+            {
+                told[key] = list = new List<(Vector3, float)>();
+            }
+
+            list.RemoveAll(t => now - t.at > NewsQuiet);
+            list.Add((npc.position, now));
             if (told.Count > 200)
             {
-                foreach (string old in told.Where(kv => now - kv.Value.at > NewsQuiet).Select(kv => kv.Key).ToList())
+                foreach (string old in told.Where(kv => kv.Value.All(t => now - t.at > NewsQuiet)).Select(kv => kv.Key).ToList())
                 {
                     told.Remove(old);
                 }
             }
         }
 
-        /// <summary>Server: an NPC died. Its friends nearby will say something once their fight is over.</summary>
+        /// <summary>Server: an NPC died. Others of its side nearby will say something once their fight is over.</summary>
         internal static void MateDied(EntityCgNpc dead)
         {
             float now = Time.time;
             foreach (Entity entity in dead.world.Entities.list)
             {
-                if (entity is EntityCgNpc other && other != dead && other.IsAlive() && other.Role != NpcRole.Captive && other.IsFriend(dead)
+                if (entity is EntityCgNpc other && other != dead && other.IsAlive() && other.Role != NpcRole.Captive && other.Faction == dead.Faction
                     && other.GetDistanceSq(dead) <= MateRange * MateRange)
                 {
                     State s = states.GetOrCreateValue(other);
@@ -601,6 +611,23 @@ namespace ContestedGround
                     s.MateAt = now;
                 }
             }
+        }
+
+        /// <summary>
+        /// Server: a prisoner is going because a player freed them (Contracts despawns them the
+        /// moment the rescue pays). A word of thanks where they stood, since the NPC is gone before
+        /// a line on it would play.
+        /// </summary>
+        internal static void Freed(EntityCgNpc npc)
+        {
+            if (Clips.Count == 0 || !pools.TryGetValue(VoiceOf(npc) + ":role_freed", out List<string> clips))
+            {
+                return;
+            }
+
+            string clip = clips[Random.Range(0, clips.Count)];
+            GameManager.Instance.PlaySoundAtPositionServer(npc.position, NodePrefix + clip, AudioRolloffMode.Logarithmic, (int)HearRange);
+            NpcDebug.Log(npc, $"says {clip} (freed)");
         }
 
         // A prisoner calls out to a player who comes close, now and then.
@@ -702,8 +729,8 @@ namespace ContestedGround
         private static bool Say(EntityCgNpc npc, State s, string pool) => Say(npc, s, (pool, 1f));
 
         // Each pool gets its weight, shared among its lines, so a long pool doesn't drown out a
-        // short one. Lines the NPC said lately are left out while it has others; failing that, only
-        // its last line is.
+        // short one. Lines the NPC said lately are left out while it has others; failing that, it
+        // says the one it said longest ago.
         private static bool Say(EntityCgNpc npc, State s, params (string pool, float weight)[] choices)
         {
             float now = Time.time;
@@ -714,30 +741,35 @@ namespace ContestedGround
             }
 
             string voice = VoiceOf(npc);
-            string lastLine = s.Recent.Count > 0 ? s.Recent[s.Recent.Count - 1] : null;
             List<(string clip, float weight)> options = Options(npc, voice, choices, c => s.Recent.Contains(c));
-            if (options.Count == 0)
+            string clip;
+            if (options.Count > 0)
             {
-                options = Options(npc, voice, choices, c => c == lastLine);
-            }
-
-            if (options.Count == 0)
-            {
-                return false;
-            }
-
-            float roll = Random.value * options.Sum(o => o.weight);
-            string clip = options[options.Count - 1].clip;
-            foreach ((string name, float weight) in options)
-            {
-                roll -= weight;
-                if (roll <= 0f)
+                float roll = Random.value * options.Sum(o => o.weight);
+                clip = options[options.Count - 1].clip;
+                foreach ((string name, float weight) in options)
                 {
-                    clip = name;
-                    break;
+                    roll -= weight;
+                    if (roll <= 0f)
+                    {
+                        clip = name;
+                        break;
+                    }
                 }
             }
+            else
+            {
+                // Every line it could say is one of its last few: the one it said longest ago.
+                options = Options(npc, voice, choices, c => false);
+                if (options.Count == 0)
+                {
+                    return false;
+                }
 
+                clip = options.OrderBy(o => s.Recent.IndexOf(o.clip)).First().clip;
+            }
+
+            s.Recent.Remove(clip);
             s.Recent.Add(clip);
             if (s.Recent.Count > RecentLines)
             {

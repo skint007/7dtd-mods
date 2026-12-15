@@ -374,16 +374,17 @@ also has a personality: veteran, tired, bitter, joker, jumpy or cheerful. Its
 personality has lines of its own, so two guards side by side sound like different
 people. They don't talk over each other: no NPC starts a line while another within
 50 m, or one a player near it could also hear, is talking, and none of them says
-any of its last six lines again while it has others to say. None of it draws zombies.
+any of its last six lines again while it has others to say (when it hasn't, it picks
+the one it said longest ago). None of it draws zombies.
 
 | When | What they say |
 | --- | --- |
 | A guard, sentry, officer, patrol or wanderer with nothing to fight, every 45 to 120 seconds, with a player within 25 m | Fresh news if there is any (below). Otherwise their personality's own lines ("Check your corners. Then check them again."), their role's ("You can see the whole valley from up here. Nothing good in it."), their faction's war talk ("The Duke pays on time. That's more than Whiteriver ever did."), chatter anyone might say, or what people say about the lab leak ("They say it's in the air. Every breath, we're carrying it.") |
 | Two of them on the same side standing within 8 m (35% of idle lines) | One asks the other something ("You ever think about going home?") and the other answers once they've finished ("Try not to. It doesn't help.") |
-| News: a blood moon tonight, or one of their faction's bases attacked, lost or taken in the last 15 minutes | "Sky's going red tonight.", "We lost a base. Good people were in there." Each NPC tells a piece of news once, and nobody within earshot of them repeats it for 10 minutes. A friend nearby may answer ("Don't remind me.") |
-| A friend of theirs died within 25 m in the last 2 minutes | Once their fight is over, one or two of them say something: "Somebody put one in their head. They'd want that." |
-| You walk within 4 m of one that isn't fighting and doesn't treat you as an enemy (30% chance, at most every 2 minutes per NPC) | A greeting, sometimes in their personality's words: "Good to see you.", "Oh. Hey. Long day." |
-| A prisoner, when you walk within 4 m (60% chance, at most every minute) | "Hey! Over here! Get me out of here!" |
+| News: a blood moon tonight, or one of their faction's bases attacked, lost or taken in the last 15 minutes (in the distant war, only a base changing hands counts) | "Sky's going red tonight.", "We lost a base. Good people were in there." Each NPC tells a piece of news once, and nobody within earshot of them repeats it for 10 minutes. A friend nearby may answer ("Don't remind me.") |
+| An NPC of their own side died within 25 m in the last 2 minutes | Once their fight is over, one or two of them say something: "Somebody put one in their head. They'd want that." |
+| You walk within 4 m of one that isn't fighting and doesn't treat you as an enemy (30% chance, at most every 2 minutes per NPC) | A greeting, sometimes in their personality's or their faction's words: "Good to see you.", "Oh. Hey. Long day.", "Mind your manners. This is the Duke's ground." |
+| A prisoner, when you walk within 4 m (60% chance, at most every minute), and when you free them | "Hey! Over here! Get me out of here!", then "Thank you. I thought I'd die in there." |
 | A hunt squad searching for you, every 15 to 30 seconds, one of them at a time, also while closing in on you before they see you | "Do you see them?", "You can't hide forever!" |
 | A hunter that first sees you | "There you are!", "Nowhere left to run!" |
 | An NPC that starts a fight, and every 10 to 20 seconds in one | "Contact! Contact!", "Hold the line!" |

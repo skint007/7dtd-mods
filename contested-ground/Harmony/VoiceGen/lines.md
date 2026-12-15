@@ -22,6 +22,9 @@ A guard or patrol with nothing to fight, now and then, when a player is within e
 - idle_radio: "Found a working radio once. Nothing but static."
 - idle_job: "Keep your rifle clean and your head down. That's the whole job."
 - idle_insurance: "I used to sell insurance. Can you believe that?"
+- idle_generator: "If that generator quits again, I'm sleeping in the truck."
+- idle_rain: "Rain's the only thing that keeps the smell down."
+- idle_cards: "Anyone want to lose some dukes at cards later?"
 
 ## War talk (faction-specific idle chatter)
 - war_whiteriver_1: "Whiteriver holds this line. Nobody's taking it."
@@ -46,6 +49,15 @@ Player-founded factions share these.
 - war_player_1: "New flag, same dead. We'll hold."
 - war_player_2: "Nobody gave us this place. We took it."
 
+## Faction greetings
+Said now and then instead of a friendly greeting, by NPCs of that faction.
+
+- greet_whiteriver_own: "Whiteriver looks after its own. And its friends."
+- greet_duke_manners: "Mind your manners. This is the Duke's ground."
+- greet_traders_trade: "Got anything to trade? No? Next time, then."
+- greet_bandits_outsider: "You're all right. For an outsider."
+- greet_player_flag: "Good to see a friendly flag."
+
 ## Friendly, in passing
 An NPC that isn't fighting, when a player they don't treat as an enemy walks close by.
 
@@ -56,6 +68,9 @@ An NPC that isn't fighting, when a player they don't treat as an enemy walks clo
 - friend_side: "Glad you're on our side."
 - friend_qm: "Need anything, see the quartermaster."
 - friend_sharp: "Looking sharp."
+- friend_luck: "Good luck out there."
+- friend_live: "Nice to see a live one."
+- friend_canteen: "Keep your canteen full."
 
 ## Hunt squad, searching
 Hunters walking toward a player they haven't found yet.
@@ -90,6 +105,8 @@ Any NPC in a fight, when it opens fire and now and then during the fight.
 - fight_contact: "Contact! Contact!"
 - fight_reload: "Reloading! Cover me!"
 - fight_got: "Got one!"
+- fight_flank: "They're flanking! Watch the left!"
+- fight_firing: "Keep firing!"
 
 ## Special zombies
 When an NPC spots one.
@@ -167,7 +184,8 @@ Voices: m2 f3
 
 ## Roles
 Said as idle chatter by NPCs in that role: guards at a base, patrols on the road, sentries on a tower,
-officers, and neutral wanderers. Prisoners call out to a player who comes close.
+officers, and neutral wanderers. Prisoners call out to a player who comes close, and thank the
+one who frees them.
 
 - role_guard_walls: "Walls hold if we hold."
 - role_guard_gate: "Nobody comes through that gate without a word from me."
@@ -181,6 +199,8 @@ officers, and neutral wanderers. Prisoners call out to a player who comes close.
 - role_wanderer_counties: "Walked three counties last month. They're all the same now."
 - role_prisoner_help: "Hey! Over here! Get me out of here!"
 - role_prisoner_please: "Please. They're going to kill me."
+- role_freed_thanks: "Thank you. I thought I'd die in there."
+- role_freed_owe: "I owe you. I won't forget it."
 
 ## Talking to each other
 Two idle NPCs on the same side standing close: one asks, the other answers from the matching
