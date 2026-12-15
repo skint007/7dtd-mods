@@ -306,7 +306,7 @@ namespace ContestedGround
         private static string Strength(Talk t, FactionBase b) =>
             b.Strength >= 80f ? Pick(t, "strength:solid", new[] { "The walls are solid.", "Dug in tight." })
             : b.Strength >= 50f ? Pick(t, "strength:holding", new[] { "It's holding.", "Holding up all right." })
-            : b.Strength >= 25f ? Pick(t, "strength:thin", new[] { "It's stretched thin.", "They're short on hands there." })
+            : b.Strength >= 25f ? Pick(t, "strength:thin", new[] { "It's stretched thin.", "It's short on hands." })
             : Pick(t, "strength:low", new[] { "It's barely hanging on.", "One more push and it goes." });
 
         // ---- The war -------------------------------------------------------------------------
