@@ -80,18 +80,7 @@ namespace ContestedGround
                 target = null;
             }
 
-            // With a target to mark, the waypoint stays on the map only: the target's own marker
-            // gives its direction, and an on-screen pointer through walls would give away more.
             bool hasTarget = targetId >= 0;
-            if (waypoint != null)
-            {
-                string wanted = hasTarget ? AreaClass : WaypointClass;
-                if (waypoint.NavObjectClassList.Count == 0 || waypoint.NavObjectClassList[0].NavObjectClassName != wanted)
-                {
-                    waypoint.SetupNavObjectClass(wanted);
-                }
-            }
-
             if (!hasTarget)
             {
                 Remove(ref target);
@@ -146,7 +135,11 @@ namespace ContestedGround
             }
         }
 
-        // Makes sure the quest's waypoint exists and points where the view says.
+        // Makes sure the quest's waypoint exists, points where the view says, and has the right
+        // class. With a target to mark, it stays on the map only (cg_contract_area): the target's
+        // own marker gives its direction, and an on-screen pointer through walls would give away
+        // more. A class change registers it anew: vanilla's on-screen icon list only lets go of a
+        // nav object that still has on-screen settings when it's removed.
         private static void PlaceWaypoint(Quest quest)
         {
             NavObjectManager manager = NavObjectManager.Instance;
@@ -155,14 +148,27 @@ namespace ContestedGround
                 return;
             }
 
-            if (!OwnsWaypoint())
+            string wanted = targetId >= 0 ? AreaClass : WaypointClass;
+            bool owned = OwnsWaypoint();
+            if (owned && waypoint.NavObjectClassList[0].NavObjectClassName != wanted)
+            {
+                if (quest.NavObject == waypoint)
+                {
+                    quest.NavObject = null;
+                }
+
+                Remove(ref waypoint);
+                owned = false;
+            }
+
+            if (!owned)
             {
                 if (quest.NavObject == waypoint && waypoint != null)
                 {
                     quest.NavObject = null;
                 }
 
-                waypoint = manager.RegisterNavObject(WaypointClass, waypointAt);
+                waypoint = manager.RegisterNavObject(wanted, waypointAt);
                 if (waypoint == null)
                 {
                     return;
@@ -291,8 +297,8 @@ namespace ContestedGround
                 float at = Mathf.Sqrt(hit.hit.distanceSq);
                 if (hitTransform == null || !(hitTransform == player.transform || hitTransform.IsChildOf(player.transform)))
                 {
-                    // Something else is in the way, unless it's right at the person.
-                    return at >= left - 0.3f;
+                    // Something else is in the way, unless the ray had all but reached them.
+                    return at >= left - 0.05f;
                 }
 
                 // The player's own body: carry on from just past it.
