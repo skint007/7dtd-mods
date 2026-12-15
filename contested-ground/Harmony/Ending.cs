@@ -647,9 +647,10 @@ namespace ContestedGround
 
             foreach (Checkpoint c in checkpoints)
             {
-                bool manned = c.Guards.Count > 0;
+                // Killed counts; unloaded with its chunk (gone, not dead) doesn't.
+                bool killed = c.Guards.Any(id => world.GetEntity(id) is EntityAlive g && g.IsDead());
                 c.Guards.RemoveAll(id => !(world.GetEntity(id) is EntityAlive g) || g.IsDead() || Npcs.Gone(g));
-                if (manned && c.Guards.Count == 0)
+                if (killed && c.Guards.Count == 0)
                 {
                     c.Cleared = true;
                 }

@@ -644,8 +644,9 @@ own (see Decisions).
   - Free Traders (the cure sold): `TraderInfo.Spawn` makes a second pass over every
     trader's list and adds one draw of `cgCureMarket` (traders.xml: 3 to 6 picks of
     1 to 3 `cgCureDose`); a trader last stocked before the ending restocks when
-    next opened. The dose heals like a first aid kit, stops bleeding and cures
-    infection.
+    next opened. The dose heals like a first aid kit, stops bleeding and treats
+    infection with vanilla's antibiotic effect at full strength (100%, which the
+    Infection Rate setting scales, as it does vanilla's).
   - Bandits (the cure lost): turning stays on, specials keep coming (ground zero
     too), and blood moons grow by `BanditHardening` (15%) each, up to
     `BanditHardMax` (2x).

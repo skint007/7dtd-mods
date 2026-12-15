@@ -669,7 +669,7 @@
     <!-- A dose of the cure, sold by every trader once the Free Traders' ending has markets back
          (Harmony/Ending.cs adds the trader_item_group cgCureMarket to their stock). The cure is
          in the air already, so a dose heals: it stops bleeding, heals like a first aid kit and
-         clears infection. -->
+         treats infection (like a strong dose of antibiotics). -->
     <item name="cgCureDose">
       <property name="Extends" value="medicalFirstAidKit"/>
       <property name="CreativeMode" value="Player"/>

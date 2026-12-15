@@ -434,7 +434,7 @@ cgRoadPatrolsTooltip,UI,Menu,,,,"If Whiteriver's ending applies, how often its p
 cgToll,UI,Menu,,,,Duke ending: toll in dukes
 cgTollTooltip,UI,Menu,,,,"If the Duke's ending applies, what its checkpoints on the roads ask other players to pay. Default: 50."
 cgCureDose,Items,Item,,,,Dose of the Cure
-cgCureDoseDesc,Items,Item,,,,"A dose of the cure, from the Free Traders' markets. The cure is already in the air; a dose heals like a first aid kit, stops bleeding and clears infection."
+cgCureDoseDesc,Items,Item,,,,"A dose of the cure, from the Free Traders' markets. The cure is already in the air; a dose heals like a first aid kit, stops bleeding and treats infection like a strong dose of antibiotics."
 cgScientistVoteFree,Dialogs,Dialog,,,,"Give the cure out free, to everyone. (Whiteriver's way: settlements and safe roads.)"
 cgScientistVoteRule,Dialogs,Dialog,,,,"The cure goes to those loyal to us. (The Duke's way: checkpoints and tolls.)"
 cgScientistVoteMarkets,Dialogs,Dialog,,,,"Sell the cure. (The Free Traders' way: markets come back.)"
