@@ -150,15 +150,16 @@ namespace ContestedGround
 
             foreach (EntityPlayer player in players.ToList())
             {
+                // Nothing reaches a player on the loading screen: vanilla clears the messages.
+                if (!InWorld(player))
+                {
+                    continue;
+                }
+
                 PlayerRecord record = PlayerStore.Of(player);
                 switch (record.Story)
                 {
                     case StoryStep.None:
-                        if (!InWorld(player))
-                        {
-                            break;
-                        }
-
                         online.TryGetValue(record, out float played);
                         online[record] = played += elapsed;
                         if (played >= Settings.BroadcastMinutes * 60f && player.IsAlive())
@@ -841,7 +842,7 @@ namespace ContestedGround
 
                     int have = Samples.Count(player, out bool known);
                     CommandUtil.Out($"{player.EntityName} has {(known ? have.ToString() : "an unknown number of")} samples.");
-                    CommandUtil.Out(Samples.TurnIn(player, FactionServer.Territory.At(player.position, 30f)) ?? "Handed over (see the player's messages).");
+                    CommandUtil.Out(Samples.TurnIn(player, FactionServer.Territory.At(player.position, 30f), 0) ?? "Handed over (see the player's messages).");
                     break;
                 }
 

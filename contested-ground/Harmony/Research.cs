@@ -304,6 +304,11 @@ namespace ContestedGround
             WonDay = GameUtils.WorldTimeToDays(GameManager.Instance.World.worldTime);
             Debug.Log($"[ContestedGround] {faction.Name} won the race for the cure on day {WonDay}");
             Standing.Announce($"[{faction.Color}]{faction.Name}[-] has finished the cure research. The race for the cure is over.");
+            // On screen too: players can turn chat off.
+            foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
+            {
+                Standing.Notify(player, $"{faction.Name} has finished the cure research.");
+            }
             FactionServer.SaveSoon();
             try
             {
@@ -454,6 +459,14 @@ namespace ContestedGround
                 return;
             }
 
+            // The last off-screen research tick, so the part of an hour since then isn't lost.
+            ulong drip = ulong.TryParse(section.GetAttribute("drip"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong saved) ? saved : 0;
+            ulong time = GameManager.Instance.World.worldTime;
+            if (drip > 0 && drip <= time)
+            {
+                lastDrip = drip;
+            }
+
             if (section.HasAttribute("winnerName"))
             {
                 WinnerName = section.GetAttribute("winnerName");
@@ -483,6 +496,7 @@ namespace ContestedGround
         internal static void Write(XmlDocument doc, XmlElement root)
         {
             XmlElement section = doc.CreateElement("Research");
+            section.SetAttribute("drip", lastDrip.ToString(CultureInfo.InvariantCulture));
             if (Over)
             {
                 section.SetAttribute("winnerName", WinnerName);

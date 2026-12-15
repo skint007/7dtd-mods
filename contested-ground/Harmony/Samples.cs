@@ -107,15 +107,28 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Starts handing in the player's samples at a base: up to <see cref="MaxTurnIn"/> of
-        /// them. Returns why not, or null once it's under way (the player hears the result).
+        /// Starts handing in the player's samples to the quartermaster they're talking to (by
+        /// entity id, 0 for the nearest one, for the admin command): up to
+        /// <see cref="MaxTurnIn"/> of them. Returns why not, or null once it's under way (the
+        /// player hears the result).
         /// </summary>
-        internal static string TurnIn(EntityPlayer player, FactionBase here)
+        internal static string TurnIn(EntityPlayer player, FactionBase here, int quartermasterId)
         {
             Faction owner = here?.Owner;
             if (owner == null)
             {
                 return "Turn samples in at a faction base.";
+            }
+
+            // The one the player is talking to, so a base changing hands while their dialog was
+            // open doesn't send the samples to the new owner instead.
+            World world = GameManager.Instance.World;
+            EntityCgNpc quartermaster = quartermasterId != 0 ? world.GetEntity(quartermasterId) as EntityCgNpc
+                : world.Entities.list.OfType<EntityCgNpc>().Where(n => n.Role == NpcRole.Quartermaster && n.Faction == owner).OrderBy(n => (n.position - player.position).sqrMagnitude).FirstOrDefault();
+            if (quartermaster == null || quartermaster.Role != NpcRole.Quartermaster || quartermaster.Faction != owner || !quartermaster.IsAlive()
+                || (quartermaster.position - player.position).sqrMagnitude > QuartermasterRange * QuartermasterRange)
+            {
+                return $"Hand the samples to {Story.Possessive(owner.Name)} quartermaster.";
             }
 
             if (Standing.RankWith(player, owner) == Rank.Hostile)
@@ -126,13 +139,6 @@ namespace ContestedGround
             if (handovers.ContainsKey(player.entityId))
             {
                 return "You're already handing samples over.";
-            }
-
-            // The dialog needs one, so a turn-in from anywhere else in the base is refused.
-            if (!GameManager.Instance.World.Entities.list.OfType<EntityCgNpc>().Any(n => n.Role == NpcRole.Quartermaster && n.Faction == owner && n.IsAlive()
-                && (n.position - player.position).sqrMagnitude < QuartermasterRange * QuartermasterRange))
-            {
-                return $"Hand the samples to {Story.Possessive(owner.Name)} quartermaster.";
             }
 
             int have = Count(player, out bool known);

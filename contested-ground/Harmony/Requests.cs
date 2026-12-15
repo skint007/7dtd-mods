@@ -13,7 +13,8 @@ namespace ContestedGround
         // Opens the contract window: the offers here, or the player's contract.
         Contract,
         AbandonContract,
-        // Hand in mutant samples. The server counts them itself (Samples.cs).
+        // Arg: the quartermaster's entity id. Hand in mutant samples; the server counts them
+        // itself (Samples.cs).
         TurnIn,
         // Args: the picked offer's contract type plus its giver's index times 256, and its target
         // base id.
@@ -96,7 +97,7 @@ namespace ContestedGround
                     reply = BanditJobs.ReadNote(player);
                     break;
                 case RequestType.TurnIn:
-                    reply = Samples.TurnIn(player, here);
+                    reply = Samples.TurnIn(player, here, arg);
                     break;
             }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Scripting;
 
@@ -138,7 +139,18 @@ namespace ContestedGround
                 return;
             }
 
-            Requests.Send(RequestType.TurnIn);
+            // To this quartermaster, not whoever holds the base by the time the server hears: the
+            // one in the dialog, else the nearest one in reach.
+            EntityCgNpc quartermaster = local.PlayerUI?.xui?.Dialog?.Respondent as EntityCgNpc
+                ?? local.world.Entities.list.OfType<EntityCgNpc>().Where(n => n.Role == NpcRole.Quartermaster && n.IsAlive() && (n.position - local.position).sqrMagnitude < 25f)
+                    .OrderBy(n => (n.position - local.position).sqrMagnitude).FirstOrDefault();
+            if (quartermaster == null)
+            {
+                GameManager.ShowTooltip(local, "Hand samples to a quartermaster.", string.Empty, "ui_denied");
+                return;
+            }
+
+            Requests.Send(RequestType.TurnIn, quartermaster.entityId);
         }
 
         public override BaseDialogAction Clone()
