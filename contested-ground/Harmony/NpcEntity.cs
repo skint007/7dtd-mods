@@ -135,6 +135,30 @@ public class EntityCgNpc : EntitySurvivor
         }
     }
 
+    // How far the NPC sees: its class's SightRange, the way EntityAlive does it for zombies.
+    // EntityNPC, a trader's class, returns a fixed 80 m instead and never sets sightRange,
+    // which the light check for players (CanSeeStealth) divides by. Left at 0, every
+    // player failed that check at any distance in any light, so no NPC ever spotted a
+    // player and only fought back once hit (#130).
+    public override float GetSeeDistance()
+    {
+        senseScale = 1f;
+        if (IsSleeping)
+        {
+            sightRange = sleeperSightRange;
+            return sightRange;
+        }
+
+        sightRange = sightRangeBase;
+        if (aiManager != null)
+        {
+            senseScale = 1f + EAIManager.CalcSenseScale() * aiManager.feralSense;
+            sightRange = sightRangeBase * senseScale;
+        }
+
+        return sightRange;
+    }
+
     // Armor goes on before the model is built, so the model shows it.
     public override void InitCommon()
     {

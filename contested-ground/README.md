@@ -397,7 +397,9 @@ Faction NPCs fight zombies, their faction's rivals, and players who are Hostile
 with them or belong to a rival faction and aren't Friendly with them. A new player
 gets 5 minutes before NPCs treat them that way, and a player respawning after death
 gets 1 minute, in case the spawn point is next to a hostile base; no patrols or hunt
-squads come for them meanwhile. Attacking a faction NPC ends it. Anyone who attacks one gets fought back,
+squads come for them meanwhile. Attacking a faction NPC ends it. NPCs spot you the way
+zombies do: out to 60 m in good light, only closer in shadow or at night, and not through
+walls. Anyone who attacks one gets fought back,
 seen or not, and its friends nearby join in. Guards walk around their base,
 raiders run to their target, and hunters search their way toward you. NPCs walk
 and run slower than a player, and open unlocked doors. Gunners shoot at targets
