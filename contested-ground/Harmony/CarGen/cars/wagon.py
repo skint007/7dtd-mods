@@ -115,7 +115,7 @@ SPEC = dict(
     nose=dict(lean_up=0.03, lean_z=(0.60, 0.78), tuck=0.04, tuck_z=(0.32, 0.20), sweep=0.13, reach=0.8),
     tail=dict(lean_up=0.04, lean_z=(0.62, 0.82), tuck=0.06, tuck_z=(0.52, 0.30), sweep=0.09, reach=0.7),
     flare=0.014, pillar_black=True,
-    cabin=(1.50, 4.60), floor=0.30,
+    cabin=(1.50, 4.66), floor=0.30,  # the back wall behind the foot of the tailgate glass
     glass=dict(windshield=(1.64, 2.21), backlight=(4.43, 4.65), side=[(1.72, 2.575), (2.665, 3.52), (3.61, 3.92)]),
     exact=[1.48, 2.62, 3.57, 1.55, 4.40],
     fine=[(4.15, 4.36)],

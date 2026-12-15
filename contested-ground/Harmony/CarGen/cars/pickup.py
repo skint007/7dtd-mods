@@ -75,7 +75,8 @@ def end_path(sh, z, rear, far, n=24):
 
 def sweep(b, path, section, mats, flip, caps="chrome"):
     """A bar along `path`: section(i) gives its outline [(out, z)...] at path point i (out along the
-    normal), mats(i, k) the material of the stretch from outline point k to k + 1 (None for none).
+    normal; ending on its first point closes it), mats(i, k) the material of the stretch from outline
+    point k to k + 1 (None for none).
     Smooth along the bar, a hard edge at every outline point."""
     rings = [[(x + nx * o, y + ny * o, z) for o, z in section(i)] for i, (x, y, nx, ny) in enumerate(path)]
     m = len(rings[0])
@@ -94,8 +95,19 @@ def sweep(b, path, section, mats, flip, caps="chrome"):
             f.smooth = True
             f[b.texel] = 0.5
     if caps:
-        for ring, last in ((rings[0], False), (rings[-1], True)):
-            b.face(ring if last != flip else list(reversed(ring)), caps, texel=0.3)
+        # each end closed with a face looking along the bar, away from the ring before it
+        for ring, prev in ((rings[0], rings[1]), (rings[-1], rings[-2])):
+            if ring[0] == ring[-1]:  # a section that closes on itself
+                ring, prev = ring[:-1], prev[:-1]
+            c0 = [sum(q[a] for q in ring) / len(ring) for a in range(3)]
+            c1 = [sum(q[a] for q in prev) / len(prev) for a in range(3)]
+            nrm = [0.0, 0.0, 0.0]  # Newell's sum: the normal of the ring as it is listed
+            for (x0, y0, z0), (x1, y1, z1) in zip(ring, ring[1:] + ring[:1]):
+                nrm[0] += (y0 - y1) * (z0 + z1)
+                nrm[1] += (z0 - z1) * (x0 + x1)
+                nrm[2] += (x0 - x1) * (y0 + y1)
+            out = sum(nrm[a] * (c0[a] - c1[a]) for a in range(3)) > 0
+            b.face(ring if out else list(reversed(ring)), caps, texel=0.3)
 
 
 def slot_depth(x, spans, deep=0.03, taper=0.05):
@@ -138,7 +150,9 @@ def bumpers(b, sh):
     sweep(b, path, sec_f, mat_f, flip=True)
     # the air dam under it
     nose = [q for q in path if q[3] < -0.5]
-    sweep(b, nose, lambda i: [(-0.06, 0.40), (-0.015, 0.40), (-0.03, 0.315), (-0.06, 0.315)], lambda i, k: "trim", flip=True, caps="trim")
+    # it hangs below the body, so its back shows from the side: the section closes on itself
+    sweep(b, nose, lambda i: [(-0.06, 0.40), (-0.015, 0.40), (-0.03, 0.315), (-0.06, 0.315), (-0.06, 0.40)], lambda i, k: "trim",
+          flip=True, caps="trim")
     y0 = min(q[1] for q in path)
     plate(b, y0 - 0.05, 0.655, -1)
     for side in (1, -1):

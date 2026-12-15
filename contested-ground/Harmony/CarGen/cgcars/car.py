@@ -386,8 +386,9 @@ def build(spec):
             made.append([inside, on, name, repl, side])
         if ft["kind"] == "panel":
             # a panel drawn on both sides that doesn't join up over the centre line is two panels
-            # (a van's front doors), so one of them can be the odd one on its own
-            if len(made) == 2 and not ((made[0][0] | made[0][1]) & (made[1][0] | made[1][1])).any():
+            # (a van's front doors), so one of them can be the odd one on its own; not when it
+            # carries the name of a panel there already (a bumper's ends), which it joins
+            if ft["name"] not in painted and len(made) == 2 and not ((made[0][0] | made[0][1]) & (made[1][0] | made[1][1])).any():
                 for m in made:
                     m[2] = f"{ft['name']}_{'l' if m[4] > 0 else 'r'}"
             painted.update(m[2] for m in made)
@@ -528,6 +529,11 @@ def build(spec):
             sk = Skin(b, None)
             for cs in plist:
                 sk.face([P[k] + N[k] * ft.get("lift", 0.0) for k in cs], ft["mat"])
+            if ft["mat"].startswith("lens"):
+                # a lens laid on the body (a reflector) is see-through: bright metal under it
+                under = Skin(b, None)
+                for cs in plist:
+                    under.face([P[k] - N[k] * 0.002 for k in cs], "lamp", texel=0.3)
             continue
         depth = ft.get("depth", 0.04)
         push = np.array(ft["push"], float) if "push" in ft else None

@@ -118,7 +118,7 @@ def plate(b, cx, y, z, fwd):
     x0, x1 = (cx + 0.155, cx - 0.155) if fwd > 0 else (cx - 0.155, cx + 0.155)
     b.quad((x0, y, z - 0.078), (x1, y, z - 0.078), (x1, y, z + 0.078), (x0, y, z + 0.078), "plate", art=True, texel=1.6)
     b.box((cx - 0.17, min(y - fwd * 0.001, y - fwd * 0.02), z - 0.09), (cx + 0.17, max(y - fwd * 0.001, y - fwd * 0.02), z + 0.09), "trim",
-          skip="F" if fwd < 0 else "B", texel=0.4)
+          skip="B" if fwd < 0 else "F", texel=0.4)
 
 
 def after(b, spec, ctx):
