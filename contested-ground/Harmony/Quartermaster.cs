@@ -115,7 +115,8 @@ namespace ContestedGround
             }
         }
 
-        // Takes the mutant samples out of the local player's inventory and reports how many.
+        // Asks the server to take the mutant samples. It counts them in its copy of the
+        // player's inventory and has this game take them out (Samples.cs).
         private static void TurnIn()
         {
             EntityPlayerLocal local = GameManager.Instance.World.GetPrimaryPlayer();
@@ -131,17 +132,13 @@ namespace ContestedGround
                 return;
             }
 
-            // The server credits up to 10 at a time, so only hand over that many.
-            int count = Mathf.Min(Requests.MaxTurnIn, local.bag.GetItemCount(sample) + local.inventory.GetItemCount(sample));
-            if (count == 0)
+            if (local.bag.GetItemCount(sample) + local.inventory.GetItemCount(sample) == 0)
             {
                 GameManager.ShowTooltip(local, "You don't have any mutant samples.");
                 return;
             }
 
-            int fromBag = local.bag.DecItem(sample, count);
-            local.inventory.DecItem(sample, count - fromBag);
-            Requests.Send(RequestType.TurnIn, count);
+            Requests.Send(RequestType.TurnIn);
         }
 
         public override BaseDialogAction Clone()

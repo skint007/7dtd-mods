@@ -201,9 +201,12 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Base POIs, tiers, sentry posts and rounds | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
 | Quartermaster dialog | Quartermaster.cs, Requests.cs, Config/dialogs.xml, Config/npc.xml | Client, asks server |
 | Base list and markers | ClientTerritory.cs, BaseMarkers.cs | Server sends, clients draw |
-| Faction screen, HUD | FactionUi.cs, Config/XUi_* | Client |
+| Faction screen, HUD | FactionUi.cs, Config/XUi_* | Client (research from the server's copy) |
 | Blood moon tracking | BloodMoon.cs | Server |
 | Special zombies | SpecialZombies.cs, Config/entityclasses.xml | Server |
+| Research meters, the race for the cure | Research.cs, BloodMoon.cs, TerritoryStore.cs | Server (a copy for clients) |
+| Mutant sample turn-ins | Samples.cs, Quartermaster.cs, Requests.cs | Server checks its copy of the player's inventory; their game takes the samples out |
+| Story progress, the broadcast, scientists | Story.cs, PlayerStore.cs, NpcSpawner.cs, Config/npc.xml, Config/dialogs.xml, Config/items.xml | Server; the scientist's dialog and marker on the client |
 | Snatcher drag | SnatchDrag.cs | The snatched player's client |
 | Headshot damage | CombatDamage.cs | Wherever the attack runs |
 | Traders open all day | Config/traders.xml, TraderHours.cs, map label in Config/XUi_InGame | Everywhere |
@@ -220,8 +223,11 @@ server with `cg posts`, which prints what's under, at and above every point.
 - **NPC armor protects them.** NPCs wear real armor, so it reduces the damage they
   take. Headshots still hit hard.
 - **Trust in clients.** Standing, membership, and contracts are kept on the server,
-  and clients can't change them. Sample turn-ins are still reported by the client,
-  like vanilla quest rewards, and so is reading a Bandit job note, which only starts a
+  and clients can't change them. Sample turn-ins are counted on the server, from the
+  copy of the player's inventory their game sends (the one vanilla saves them from),
+  and paid only once a later copy shows the samples gone. Inventory itself is still
+  the client's in vanilla, so a modified client could make samples, as it could any
+  item. Reading a Bandit job note is still reported by the client, and only starts a
   job any dead drop hands out. On the first load of an older save, each player's
   state comes from their cvars, which vanilla saves from what the client sends, so
   anything a modified client set before the upgrade carries over once. If
@@ -342,6 +348,15 @@ POIs (#106), ground zero (#107), making the cure (#108) and the world after it
   research meters and each player's story progress are kept in
   `ContestedGround.xml`, and clients get a copy to show. Story steps are contracts,
   so they reuse the contract window, markers, and server-side checks.
+- **How the story code fits together.** `Research` keeps the meters: `Add` (or
+  `AddFromPlayers` for players' work, which also counts toward the next blood moon's
+  bonus), `Blocked` (why a faction can't gain research: no scientist, no base, or
+  the race is over), `GrantScientist` for a story contract that brings a player
+  faction its scientist, `ScientistBase`, and the saved `Winner` with a `RaceWon`
+  event that fires once. `Story` keeps each player's `StoryStep` (saved as a
+  number, with gaps for later steps) and the faction it's about, with `Advance` and
+  a `StepReached` event. Samples are paid through `Samples.TurnIn`. Story requests
+  and server-to-client orders have their own packages, apart from `RequestType`.
 
 ## Later
 

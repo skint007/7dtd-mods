@@ -47,6 +47,7 @@ namespace ContestedGround
                 FactionInfo.Update();
                 ContractPicker.Update();
                 FoundWindow.Update();
+                ClientStory.Update();
             }
         }
 
@@ -54,6 +55,7 @@ namespace ContestedGround
         {
             FactionServer.Stop();
             ClientTerritory.Clear();
+            ClientStory.Clear();
             // The next game's server says which player factions it has.
             Factions.ResetSlots();
         }

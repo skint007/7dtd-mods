@@ -3,7 +3,9 @@
 Factions hold fortified bases across the map and fight over them. You gain or lose
 standing with them, join one, run contracts against its rivals, and help it take
 and hold bases. Blood moons come at random with smaller hordes, and they hit
-faction bases too, along with new special zombies.
+faction bases too, along with new special zombies. Underneath it all is a race:
+every faction's scientist is working on a cure for what's in the air, and the
+first to finish it wins.
 
 [DESIGN.md](DESIGN.md) has the full plan and what's still to come.
 
@@ -124,6 +126,8 @@ top bar), or type `factions` in the console (F1). It shows:
 - Your standing with each faction, its allies and rivals, how many bases it holds,
   and what your rank means there (whether you can join, whether its NPCs shoot you).
   A faction with no bases left is marked broken.
+- How far each faction's cure research has got (see
+  [The race for the cure](#the-race-for-the-cure)).
 - How to get on with the Bandits, until you're Friendly with them.
 - Your contract: what to do, where, and the reward, with a button to abandon it.
 - Every base, nearest first, with its owner, tier, strength, distance, and direction,
@@ -143,7 +147,7 @@ option closes the dialog and shows their answer. Talk to them to:
 - Open the faction screen.
 - Pick a contract from the work they have on offer.
 - Hand over mutant samples (3 standing each, up to 10 at a time; the rest stay
-  in your pack).
+  in your pack). Each one also adds to the faction's cure research.
 - Join the faction (needs Friendly), or leave yours (costs 20 standing, or nothing
   if your faction has no bases left).
 - Drop your contract.
@@ -392,6 +396,34 @@ Matilda, and Lily. The clips are plain WAV files in `Voices/`
 (`<line id>_<voice>.wav`, 16-bit PCM), so you can swap in your own recordings with
 the same names.
 
+## The race for the cure
+
+What's in the air came out of a research lab, and the lab's scientists scattered
+when it leaked. Each faction took one in, and each wants the cure for its own
+reasons. The first to finish it decides what it's for.
+
+- **The broadcast.** A few minutes after you first spawn, your radio picks up a
+  message from the lab: a cure can be made, and the factions hold the pieces. A
+  **Lab Broadcast** note with the whole message goes in your pack.
+- **The scientist asks for you.** Once you join a faction, or reach Friendly with
+  one, its scientist wants to see you. They're marked on your map and compass until
+  you've talked to them. A player faction has no scientist until one is brought in
+  from a rival base, so its research can't start before then.
+- **Scientists** stand beside the quartermaster at their faction's tier 5 base, or
+  its highest tier base if it has none. Walk up and press the interact key to talk:
+  ask who they are, why their faction wants the cure, what they need, and how far
+  along the research is. If their base falls, they move to the faction's next best
+  base.
+- **Research.** Each faction has a cure research meter, 0 to 100%, shown on the
+  faction screen. Mutant samples handed to a quartermaster add to it (1% each). The
+  NPC factions also work on their own: left alone, one finishes in about 60 game
+  days. When a blood moon ends, every NPC faction gets 6% more, and every faction
+  gets half again of what players brought it since the last one. A faction with
+  no bases has its research on hold.
+- **The race.** The first faction to reach 100% finishes the cure, and everyone
+  hears about it, whether they joined a faction or not. After that nobody else's
+  research moves. What the cure does next is still to come.
+
 ## The Contested Ground preset
 
 New games default to the **Contested Ground** sandbox preset. It's vanilla
@@ -445,8 +477,9 @@ During a blood moon:
 | Spitter | Spits acid that eats through walls. |
 | Snatcher | Grabs a player and drags them away from their group for a few seconds. Kill it to break free. |
 
-Every special drops a **mutant sample** (a Tank drops 3). Traders buy them, and
-quartermasters take them for standing.
+On a blood moon every special drops a **mutant sample** (a Tank drops 3). On
+other nights only about 1 in 10 does. Traders buy them, and quartermasters take
+them for standing and cure research.
 
 ## Starter kit
 
@@ -603,6 +636,12 @@ world, and the server sends them to everyone who joins.
 | NPC patrols | 100% | 0% (none) to 200% |
 | Blood moon specials | 100% | 0% (none) to 200% |
 | Hunt squads | 100% | 0% (none) to 200% |
+| Rival research (game days) | 60 | 10 to 200 |
+| Blood moon research | 6 | 0 to 20 |
+| Blood moon bonus for players' work | 50% | 0% to 200% |
+| Research per sample | 1 | 0 to 5 |
+| Samples on other nights | 10% | 0% to 100% |
+| Lab broadcast delay (minutes) | 3 | 0 to 30 |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
 folder. Without Gears, the defaults apply.
@@ -627,7 +666,10 @@ Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg capture`, `cg strength`, `cg standing`, `cg member`, `cg found`, `cg disband`, `cg npc`, `cg npcs`,
 `cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg chest`,
 `cg deaddrops`, `cg rebuild`, `cg say`, and `cg selftest`.
-Run `help cg` for details. To see NPCs in action:
+Run `help cg` for details. The story has its own admin command, `cgstory`: on its
+own it lists every faction's research and where its scientist is, and
+`cgstory set`, `add`, `scientist`, `bloodmoon`, `player`, `broadcast`, `step`,
+`samples`, `turnin` and `meet` change or test it (`help cgstory`). To see NPCs in action:
 
 - `cg raid` sends a rival squad at the faction base you're nearest (you need to be
   within 200 m of it, and it needs guards to fight).

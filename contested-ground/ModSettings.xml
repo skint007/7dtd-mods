@@ -38,5 +38,38 @@
         <Description key="cgHuntsTooltip" />
       </Slider>
     </Category>
+    <!-- The story: the race for the cure and the lab's broadcast (Harmony/Research.cs, Story.cs, Samples.cs). -->
+    <Category name="Story" displayKey="cgStoryCategory">
+      <Slider name="RivalResearchDays" displayKey="cgRivalResearchDays" type="float" defaultValue="60">
+        <Incremental increment="5" minValue="10" maxValue="200" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgRivalResearchDaysTooltip" />
+      </Slider>
+      <Slider name="BloodMoonResearch" displayKey="cgBloodMoonResearch" type="float" defaultValue="6">
+        <Incremental increment="1" minValue="0" maxValue="20" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgBloodMoonResearchTooltip" />
+      </Slider>
+      <Slider name="BloodMoonPlayerBonus" displayKey="cgBloodMoonPlayerBonus" type="float" defaultValue="0.5">
+        <Incremental increment="0.1" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgBloodMoonPlayerBonusTooltip" />
+      </Slider>
+      <Slider name="SampleResearch" displayKey="cgSampleResearch" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="5" />
+        <Formatter ui="0.##" serialize="0.00" />
+        <Description key="cgSampleResearchTooltip" />
+      </Slider>
+      <Slider name="OffNightSampleChance" displayKey="cgOffNightSampleChance" type="float" defaultValue="0.1">
+        <Incremental increment="0.05" minValue="0" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgOffNightSampleChanceTooltip" />
+      </Slider>
+      <Slider name="BroadcastMinutes" displayKey="cgBroadcastMinutes" type="float" defaultValue="3">
+        <Incremental increment="1" minValue="0" maxValue="30" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgBroadcastMinutesTooltip" />
+      </Slider>
+    </Category>
   </World>
 </ModSettings>

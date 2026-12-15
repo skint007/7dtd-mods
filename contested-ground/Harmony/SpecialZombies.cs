@@ -313,10 +313,19 @@ namespace ContestedGround
             return sum / friends.Count;
         }
 
-        /// <summary>Specials drop a mutant sample that factions want.</summary>
+        /// <summary>
+        /// Specials drop mutant samples that factions want for standing and their cure research:
+        /// always on a blood moon, when the cloud is heavy, and only now and then on other
+        /// nights (<see cref="Settings.OffNightSampleChance"/>).
+        /// </summary>
         internal static void OnKilled(EntityAlive killed)
         {
             if (killed == null || !IsSpecial(killed) || KindOf(killed) < 0)
+            {
+                return;
+            }
+
+            if (!BloodMoon.Active && !killed.IsBloodMoon && Random.value >= Settings.OffNightSampleChance)
             {
                 return;
             }

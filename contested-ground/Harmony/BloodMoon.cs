@@ -4,8 +4,8 @@ namespace ContestedGround
 {
     /// <summary>
     /// Watches the vanilla blood moon on the server and runs the faction side of it: special
-    /// zombies head for live bases while it lasts, and bases nobody defended lose strength
-    /// when it ends.
+    /// zombies head for live bases while it lasts, and when it ends bases nobody defended lose
+    /// strength and every faction's cure research jumps (Research.cs).
     /// </summary>
     internal static class BloodMoon
     {
@@ -32,6 +32,7 @@ namespace ContestedGround
                 SpecialZombies.NightEnded();
                 FactionServer.BloodMoonEnded();
                 KillRewards.BloodMoonEnded();
+                Research.BloodMoonEnded();
             }
         }
 

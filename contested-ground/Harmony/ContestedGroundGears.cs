@@ -19,6 +19,20 @@ namespace ContestedGround
         internal static float BloodMoonSpecials = 1f;
         // Multiplies how often factions send hunt squads after players Hostile with them. 0 stops them.
         internal static float Hunts = 1f;
+
+        // The story (Research.cs, Story.cs, Samples.cs).
+        // Game days an NPC faction takes to finish its cure research on its own, blood moon jumps included.
+        internal static float RivalResearchDays = 60f;
+        // Research every NPC faction gets when a blood moon ends.
+        internal static float BloodMoonResearch = 6f;
+        // Share of what players brought a faction since the last blood moon that it gets again when one ends.
+        internal static float BloodMoonPlayerBonus = 0.5f;
+        // Research each mutant sample handed to a quartermaster adds.
+        internal static float SampleResearch = 1f;
+        // Chance a special killed outside a blood moon drops its sample.
+        internal static float OffNightSampleChance = 0.1f;
+        // Real minutes after a player first spawns before the lab's broadcast reaches them.
+        internal static float BroadcastMinutes = 3f;
     }
 
     /// <summary>
@@ -51,6 +65,14 @@ namespace ContestedGround
             Settings.Patrols = Mathf.Clamp(Read(factions, "Patrols", Settings.Patrols), 0f, 2f);
             Settings.BloodMoonSpecials = Mathf.Clamp(Read(factions, "BloodMoonSpecials", Settings.BloodMoonSpecials), 0f, 2f);
             Settings.Hunts = Mathf.Clamp(Read(factions, "Hunts", Settings.Hunts), 0f, 2f);
+
+            IWorldModSettingsCategory story = worldSettings.GetCategory("Story");
+            Settings.RivalResearchDays = Mathf.Clamp(Read(story, "RivalResearchDays", Settings.RivalResearchDays), 10f, 200f);
+            Settings.BloodMoonResearch = Mathf.Clamp(Read(story, "BloodMoonResearch", Settings.BloodMoonResearch), 0f, 20f);
+            Settings.BloodMoonPlayerBonus = Mathf.Clamp(Read(story, "BloodMoonPlayerBonus", Settings.BloodMoonPlayerBonus), 0f, 2f);
+            Settings.SampleResearch = Mathf.Clamp(Read(story, "SampleResearch", Settings.SampleResearch), 0f, 5f);
+            Settings.OffNightSampleChance = Mathf.Clamp(Read(story, "OffNightSampleChance", Settings.OffNightSampleChance), 0f, 1f);
+            Settings.BroadcastMinutes = Mathf.Clamp(Read(story, "BroadcastMinutes", Settings.BroadcastMinutes), 0f, 30f);
         }
 
         private static float Read(IWorldModSettingsCategory category, string name, float fallback)
