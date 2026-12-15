@@ -38,6 +38,10 @@ namespace ContestedGround
 
         internal static void Open(EntityPlayerLocal player, Vector3i pos)
         {
+            // any Look it over ends what an earlier report was waiting for
+            opened++;
+            jobTimer = false;
+            waitingFor = 0;
             World world = GameManager.Instance.World;
             if (!InReach(world, player, pos))
             {
@@ -53,9 +57,6 @@ namespace ContestedGround
             }
 
             Pos = pos;
-            opened++;
-            jobTimer = false;
-            waitingFor = 0;
             // after the radial menu (or the console) that asked has closed
             GameManager.Instance.StartCoroutine(OpenSoon(0f, false));
         }
@@ -395,8 +396,8 @@ namespace ContestedGround
             bool mayTake = CarReport.MayTake(world, player, pos);
             string stops = car.WhatStopsIt();
             bool ready = stops == null && mayTake;
-            Set("verdict", ready ? "Ready to drive" : stops == null ? "Can't take it here" : "Won't drive yet");
-            Set("verdictcolor", ready ? "102,220,102,255" : "235,128,96,255");
+            Set("verdict", ready ? (gas > 0 ? "Ready to drive" : "Starts, but no gas") : stops == null ? "Can't take it here" : "Won't drive yet");
+            Set("verdictcolor", ready && gas > 0 ? "102,220,102,255" : "235,128,96,255");
             string inTheWay = stops ?? "";
             if (!mayTake)
             {
