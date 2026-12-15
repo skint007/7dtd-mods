@@ -119,6 +119,9 @@ namespace ContestedGround
         private const float VerticalReach = 8f;
         // When each warned player first came within PassRange of the guards.
         private static readonly Dictionary<int, float> atGuards = new Dictionary<int, float>();
+        // Each warned player's last position and how close they've come to the post since the
+        // warning, along the path between checks (a car covers tens of metres between them).
+        private static readonly Dictionary<int, (Vector2 last, float closest)> track = new Dictionary<int, (Vector2, float)>();
         // Players told about the cure while a player faction votes, this session.
         private static readonly HashSet<int> toldVote = new HashSet<int>();
         private static readonly Dictionary<int, float> nextRoadPatrol = new Dictionary<int, float>();
@@ -283,6 +286,7 @@ namespace ContestedGround
             warned.Remove(player.entityId);
             approach.Remove(player.entityId);
             atGuards.Remove(player.entityId);
+            track.Remove(player.entityId);
             Tell(player);
 
             // Back during a player faction's vote: the cure is out already, whatever it's for.
@@ -345,7 +349,12 @@ namespace ContestedGround
             return $"Your vote is in: {Title(kind)}. {Tally()}";
         }
 
-        private static string Tally() => "Votes so far: " + string.Join(", ", new[] { EndingKind.Free, EndingKind.Rule, EndingKind.Markets }.Select(k => $"{Title(k)} {votes.Values.Count(v => v == k)}")) + ".";
+        private static string Tally()
+        {
+            Faction ruler = Research.Winner;
+            List<EndingKind> ballots = votes.Where(v => ruler != null && StillMember(v.Key, ruler)).Select(v => v.Value).ToList();
+            return "Votes so far: " + string.Join(", ", new[] { EndingKind.Free, EndingKind.Rule, EndingKind.Markets }.Select(k => $"{Title(k)} {ballots.Count(v => v == k)}")) + ".";
+        }
 
         private static bool AllVoted(Faction ruler)
         {
@@ -688,13 +697,22 @@ namespace ContestedGround
                 float distance = near != null && Mathf.Abs(player.position.y - near.Spot.y) <= VerticalReach ? Flat(near.Spot, player.position) : float.MaxValue;
                 bool owes = Owes(player, ruler, time);
                 bool away = !approach.TryGetValue(id, out (Checkpoint at, Vector2 from) came) || Flat(came.at.Spot, player.position) > ClearRange;
+                float closest = float.MaxValue;
+                if (came.at != null && track.TryGetValue(id, out (Vector2 last, float closest) path))
+                {
+                    Vector2 here = new Vector2(player.position.x, player.position.z);
+                    closest = Mathf.Min(path.closest, ToSegment(new Vector2(came.at.Spot.x, came.at.Spot.z), path.last, here));
+                    track[id] = (here, closest);
+                }
+
                 if (!owes || (distance > ClearRange && away))
                 {
                     // Warned, unpaid, and now clear on the far side of the checkpoint from where
                     // they came: they went through (on foot or in a car between checks). Leaving
                     // the way they came is turning back.
                     // A post whose guards are gone has nobody to open fire.
-                    if (owes && came.at != null && came.at.Guards.Count > 0 && !dodging.ContainsKey(id) && Vector2.Dot(came.from, Side(came.at, player.position)) < 0f)
+                    // ...having come up to the guards: someone on a road alongside never did.
+                    if (owes && came.at != null && came.at.Guards.Count > 0 && closest <= PassRange && !dodging.ContainsKey(id) && Vector2.Dot(came.from, Side(came.at, player.position)) < 0f)
                     {
                         Dodge(player, came.at, "You went through without paying the toll.");
                     }
@@ -707,6 +725,7 @@ namespace ContestedGround
                     warned.Remove(id);
                     approach.Remove(id);
                     atGuards.Remove(id);
+                    track.Remove(id);
                     continue;
                 }
 
@@ -722,6 +741,7 @@ namespace ContestedGround
                     bool driving = back.sqrMagnitude > 36f;
                     bool toward = Vector2.Dot(-back, -Side(near, player.position)) > 0f;
                     approach[id] = (near, driving || (back.sqrMagnitude > 4f && toward) ? back : Side(near, player.position));
+                    track[id] = (new Vector2(player.position.x, player.position.z), distance);
                     player.Buffs.SetCustomVar(TollDueCVar, 1f);
                     player.Buffs.SetCustomVar(TollXCVar, near.Spot.x);
                     player.Buffs.SetCustomVar(TollZCVar, near.Spot.z);
@@ -756,6 +776,14 @@ namespace ContestedGround
             }
         }
 
+        // How close a point comes to the line from a to b, flat.
+        private static float ToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float t = ab.sqrMagnitude > 0.0001f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+            return (a + ab * t - p).magnitude;
+        }
+
         // Which way from a checkpoint a position lies, flat.
         private static Vector2 Side(Checkpoint c, Vector3 pos) => new Vector2(pos.x - c.Spot.x, pos.z - c.Spot.z);
 
@@ -763,7 +791,7 @@ namespace ContestedGround
         // its NPCs shoot on sight anyway (Hostile, or a rival faction's member below Friendly, by
         // the standing rules everywhere).
         private static bool Owes(EntityPlayer player, Faction ruler, ulong time) =>
-            ruler != null && Settings.Toll > 0 && player.IsAlive() && Standing.MemberOf(player) != ruler && !(paidUntil.TryGetValue(player.entityId, out ulong until) && until > time)
+            ruler != null && Settings.Toll > 0 && player.IsAlive() && !SpawnGrace.Has(player) && Standing.MemberOf(player) != ruler && !(paidUntil.TryGetValue(player.entityId, out ulong until) && until > time)
             && !Standing.ShotOnSight(player, ruler);
 
         // The checkpoint whose living guard this is, if the player stands at it.
@@ -873,6 +901,7 @@ namespace ContestedGround
             warned.Remove(player.entityId);
             approach.Remove(player.entityId);
             atGuards.Remove(player.entityId);
+            track.Remove(player.entityId);
             player.Buffs.SetCustomVar(TollDueCVar, 0f);
             foreach (Checkpoint c in checkpoints)
             {
@@ -1056,6 +1085,7 @@ namespace ContestedGround
             paying.Clear();
             approach.Clear();
             atGuards.Clear();
+            track.Clear();
             toldVote.Clear();
             nextRoadPatrol.Clear();
             toldRoads.Clear();
