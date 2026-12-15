@@ -840,6 +840,7 @@ namespace ContestedGround
             {
                 // Bled out, but the word never reached their game before they left.
                 owedDeath.Add(player.entityId);
+                Turning.ExpectPackAgain(player);
                 SendEnd(player, DownedEnd.BledOut);
                 return;
             }

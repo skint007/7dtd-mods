@@ -218,6 +218,8 @@ namespace ContestedGround
         private static readonly List<Rise> rising = new List<Rise>();
         private static readonly List<Carrier> carriers = new List<Carrier>();
         private static readonly List<EntityBackpack> packsToTake = new List<EntityBackpack>();
+        // Packs this dropped from killed bodies: never a death pack to take.
+        private static readonly HashSet<int> droppedPacks = new HashSet<int>();
 
         private static bool IsServer => SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true;
 
@@ -265,6 +267,7 @@ namespace ContestedGround
             rising.Clear();
             carriers.Clear();
             packsToTake.Clear();
+            droppedPacks.Clear();
         }
 
         // ---- Saving ----
@@ -283,7 +286,8 @@ namespace ContestedGround
                         OwnerKey = e.GetAttribute("owner"),
                         Position = StringParsers.ParseVector3(e.GetAttribute("pos")),
                         // Saved before rising still rises: next time a player is near.
-                        Risen = true,
+                        // Older saves have no flag: those bodies had risen.
+                        Risen = e.GetAttribute("risen") != "false",
                     };
                     using (BinaryReader reader = new BinaryReader(new MemoryStream(System.Convert.FromBase64String(e.GetAttribute("look")))))
                     {
@@ -314,6 +318,10 @@ namespace ContestedGround
                 XmlElement e = doc.CreateElement("Turned");
                 e.SetAttribute("player", carrier.PlayerId.ToString(CultureInfo.InvariantCulture));
                 e.SetAttribute("owner", carrier.OwnerKey ?? "");
+                if (!carrier.Risen)
+                {
+                    e.SetAttribute("risen", "false");
+                }
                 e.SetAttribute("pos", string.Format(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##},{2:0.##}", position.x, position.y, position.z));
                 using (MemoryStream stream = new MemoryStream())
                 {
@@ -475,10 +483,12 @@ namespace ContestedGround
                 if (carrier.EntityId == -1)
                 {
                     // Its area unloaded: back once a player is near and the ground there is loaded.
-                    if (carrier.Risen && PlayerNear(world, carrier.Position)
+                    // A body still to rise when the world last stopped rises now, as one came back.
+                    if ((carrier.Risen || !rising.Any(r => r.Carrier == carrier)) && PlayerNear(world, carrier.Position)
                         && world.GetChunkFromWorldPos(World.worldToBlockPos(carrier.Position)) != null)
                     {
                         carrier.EntityId = Spawn(carrier.Look, carrier.Position, 0f)?.entityId ?? -1;
+                        carrier.Risen = true;
                     }
 
                     continue;
@@ -577,6 +587,20 @@ namespace ContestedGround
             }
         }
 
+        /// <summary>
+        /// Server: a player is being told again that they bled out (their game missed it before
+        /// they dropped). Their death pack comes now, so the newest carrier from them waits again.
+        /// </summary>
+        internal static void ExpectPackAgain(EntityPlayer player)
+        {
+            Carrier carrier = carriers.LastOrDefault(c => c.PlayerId == player.entityId && c.Pack.Count == 0);
+            if (carrier != null && DeathDropsPack)
+            {
+                carrier.PackUntil = Time.time + PackWait;
+                carrier.PackMinId = EntityFactory.nextEntityID;
+            }
+        }
+
         /// <summary>Server: every turned body's look, for a client joining.</summary>
         internal static void SendLooks(ClientInfo client)
         {
@@ -612,6 +636,11 @@ namespace ContestedGround
         // died, and a pack made after it.
         private static Carrier CarrierFor(EntityBackpack pack)
         {
+            if (droppedPacks.Contains(pack.entityId))
+            {
+                return null;
+            }
+
             return carriers.LastOrDefault(c => c.PlayerId == pack.RefPlayerId && Time.time < c.PackUntil + 5f
                 && pack.entityId >= c.PackMinId && (pack.position - c.Position).sqrMagnitude < PackReach * PackReach);
         }
@@ -664,10 +693,19 @@ namespace ContestedGround
                 entityName = string.Format(Localization.Get("playersBackpack"), carrier.Look.Name),
                 id = -1,
             };
+            int id = EntityFactory.nextEntityID;
+            droppedPacks.Add(id);
             Entity dropped = GameManager.Instance.SpawnEntityServer(data);
+            if (dropped != null && dropped.entityId != id)
+            {
+                droppedPacks.Add(dropped.entityId);
+            }
+
             pack.OnEntityUnload();
             PersistentPlayerList players = GameManager.Instance.persistentPlayers;
-            if (dropped != null && players != null && players.GetPlayerDataFromEntityID(carrier.PlayerId) == null && !string.IsNullOrEmpty(carrier.OwnerKey))
+            // Vanilla marks it for the persistent player whose live entity id matches; one who
+            // logged out has -1 there.
+            if (dropped != null && players != null && !players.Players.Values.Any(p => p.EntityId == carrier.PlayerId) && !string.IsNullOrEmpty(carrier.OwnerKey))
             {
                 // Vanilla only finds an owner who is online: mark it for an offline one too.
                 PersistentPlayerData owner = players.Players.Values.FirstOrDefault(p => p.PrimaryId?.CombinedString == carrier.OwnerKey);
