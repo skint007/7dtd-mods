@@ -102,7 +102,9 @@ namespace ContestedGround
         private static readonly Dictionary<int, float> dodging = new Dictionary<int, float>();
         // Players waiting for their game to say how many dukes it took for a toll. Kept until the
         // answer comes or the player leaves the game.
-        private static readonly HashSet<int> paying = new HashSet<int>();
+        private static readonly Dictionary<int, float> paying = new Dictionary<int, float>();
+        // A payment still unanswered after this long no longer holds off the lingering penalty.
+        private const float PayingGraceSeconds = 30f;
         // The checkpoint each warned player was warned at, and which side of it they came from:
         // leaving on the far side is going through, leaving the way they came is turning back.
         private static readonly Dictionary<int, (Checkpoint at, Vector2 from)> approach = new Dictionary<int, (Checkpoint, Vector2)>();
@@ -267,6 +269,12 @@ namespace ContestedGround
             }
 
             Tell(player);
+
+            // A member of the winning player faction back during its vote.
+            if (Kind == EndingKind.Vote && Research.Winner != null && Standing.MemberOf(player) == Research.Winner)
+            {
+                Standing.Tell(player, $"{Research.Winner.Name} made the cure, and its members are voting on what it's for. Talk to {Story.ScientistName(Research.Winner)} to vote: give it out free, hand it out for loyalty, or sell it.");
+            }
         }
 
         // ---- The vote ----
@@ -297,7 +305,7 @@ namespace ContestedGround
             }
 
             EntityCgNpc scientist = GameManager.Instance.World.Entities.list.OfType<EntityCgNpc>()
-                .FirstOrDefault(n => n.Role == NpcRole.Scientist && n.Faction == ruler && n.IsAlive() && (n.position - player.position).magnitude <= Story.TalkRange);
+                .FirstOrDefault(n => n.Role == NpcRole.Scientist && n.Faction == ruler && n.IsAlive() && !NpcSpawner.IsLeaving(n.entityId) && (n.position - player.position).magnitude <= Story.TalkRange);
             if (scientist == null)
             {
                 return $"Vote at {Story.ScientistName(ruler)}.";
@@ -606,7 +614,8 @@ namespace ContestedGround
                     continue;
                 }
 
-                if (FindRoad(world, player.position, 40f, 70f, player.GetVelocityPerSecond(), out Vector3 spot))
+                if (FindRoad(world, player.position, 40f, 70f, player.GetVelocityPerSecond(), out Vector3 spot)
+                    && !checkpoints.Any(c => Flat(c.Spot, spot) < CheckpointSpacing))
                 {
                     checkpoints.Add(new Checkpoint { Base = home, Spot = spot });
                     Debug.Log($"[ContestedGround] {ruler.Name} checkpoint for base #{home.Id} at {spot}");
@@ -669,14 +678,19 @@ namespace ContestedGround
                 if (distance <= WarnRange && !warned.ContainsKey(id))
                 {
                     warned[id] = now;
-                    approach[id] = (near, Side(near, player.position));
+                    // Where they came from: behind them as they move (a car can be past the guards
+                    // by the first check), else where they stand.
+                    Vector3 v = player.GetVelocityPerSecond();
+                    Vector2 back = new Vector2(-v.x, -v.z);
+                    approach[id] = (near, back.sqrMagnitude > 4f ? back : Side(near, player.position));
                     player.Buffs.SetCustomVar(TollDueCVar, 1f);
                     Standing.Notify(player, $"{ruler.Name} checkpoint: the toll is {Settings.Toll} dukes.");
                     Standing.Tell(player, $"{ruler.Name} checkpoint. The toll is {Settings.Toll} dukes: talk to a guard to pay, or turn back. Go through without paying and they open fire.");
                 }
                 else if (distance <= PassRange && warned.TryGetValue(id, out float at))
                 {
-                    if (now - at > TollGraceSeconds && !dodging.ContainsKey(id) && !paying.Contains(id))
+                    bool waiting = paying.TryGetValue(id, out float since) && now - since <= PayingGraceSeconds;
+                    if (now - at > TollGraceSeconds && !dodging.ContainsKey(id) && !waiting)
                     {
                         Dodge(player, near, "You didn't pay the toll.");
                     }
@@ -684,7 +698,10 @@ namespace ContestedGround
             }
 
             // A payment whose player left the game is never answered.
-            paying.RemoveWhere(id => !world.Players.list.Any(p => p.entityId == id));
+            foreach (int id in paying.Keys.Where(id => !world.Players.list.Any(p => p.entityId == id)).ToList())
+            {
+                paying.Remove(id);
+            }
         }
 
         // Which way from a checkpoint a position lies, flat.
@@ -771,19 +788,13 @@ namespace ContestedGround
                 return "There's no toll for you here.";
             }
 
-            if (paying.Contains(player.entityId))
+            if (paying.ContainsKey(player.entityId))
             {
                 return null;
             }
 
-            // The server's copy of their inventory, when it has one, must hold the toll.
-            int have = Samples.CountItem(player, PlayerFactions.DukesItem, out bool known);
-            if (known && have < Settings.Toll)
-            {
-                return $"You need {Settings.Toll} dukes for the toll. Turn back, or they'll shoot.";
-            }
-
-            paying.Add(player.entityId);
+            // Their game takes the toll whole or not at all, and says which.
+            paying[player.entityId] = Time.time;
 
             int taken = Story.Take(player, PlayerFactions.DukesItem, Settings.Toll, StoryOp.TakeToll);
             return taken < 0 ? null : TollTaken(player, taken);
@@ -873,7 +884,9 @@ namespace ContestedGround
         {
             private static void Prefix(TraderData trader, out bool __state)
             {
-                __state = Kind == EndingKind.Markets && trader != null && trader.lastInventoryUpdate != 0 && trader.lastInventoryUpdate < appliedAt;
+                // Traders only: vending machines and player-owned stock aren't part of the market.
+                TraderInfo info = trader != null && trader.TraderID >= 0 && TraderInfo.traderInfoList != null && trader.TraderID < TraderInfo.traderInfoList.Length ? TraderInfo.traderInfoList[trader.TraderID] : null;
+                __state = Kind == EndingKind.Markets && info != null && !info.IsVendingMachine && !info.PlayerOwned && trader.lastInventoryUpdate != 0 && trader.lastInventoryUpdate < appliedAt;
                 if (__state)
                 {
                     trader.lastInventoryUpdate = 0;
