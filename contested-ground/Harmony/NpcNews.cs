@@ -146,7 +146,12 @@ namespace ContestedGround
             {
                 last.At = Time.time;
                 last.WorldTime = world.worldTime;
-                last.By = last.By ?? by;
+                if (last.By == null && by != null)
+                {
+                    last.By = by;
+                    last.ByName = by.Name;
+                }
+
                 return;
             }
 
