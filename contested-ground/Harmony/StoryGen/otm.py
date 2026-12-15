@@ -1,5 +1,6 @@
 """Vendored from the Off the Map v2 build tools (~/Downloads/games/7dtd/pois/_tools/offmap/v2/otm.py, 2026-12-15)
-so the story POI scripts build from the repo; story.py subclasses Site. Unchanged apart from this line.
+so the story POI scripts build from the repo; story.py subclasses Site. Unchanged apart from this docstring and
+reading the kit checkout from KIT, as build.sh does.
 
 Off the Map v2: each POI is a hand-drawn plan, not a grid of identical cells.
 
@@ -19,7 +20,7 @@ import random
 import sys
 from pathlib import Path
 
-KIT = Path("/home/skint007/projects/games/7dtd-agent-kit/src/sdtdkit/poi/scripts")
+KIT = Path(os.environ.get("KIT", "/home/skint007/projects/games/7dtd-agent-kit")) / "src/sdtdkit/poi/scripts"
 sys.path.insert(0, str(KIT))
 os.environ.setdefault("SEVEN_DAYS_TO_DIE", "/spare/SteamLibrary/steamapps/common/7 Days To Die")
 

@@ -482,7 +482,7 @@ the lab was making, who paid for it, how it got out, and where the team went.
 **Ground zero.** The air is thickest at the lab. While anyone is inside its fence,
 the agent keeps changing the dead: specials (Tanks, Joggers, Spitters and
 Snatchers) turn up in its rooms every 30 to 60 seconds, a few at a time, and come
-looking for you. You'll see a green haze and a **Thick Air** note on the HUD while
+looking for you, as long as the server is under its zombie limit. You'll see a green haze and a **Thick Air** note on the HUD while
 you're there.
 
 ## Starter kit
@@ -677,7 +677,8 @@ Run `help cg` for details. To see NPCs in action:
 - `cg deaddrops` lists every trader compound with its Bandit dead drop, and places
   any missing in the compounds that are loaded.
 - `cg story` lists the story POIs with where they are and where their objective
-  is, and how many specials ground zero has going.
+  is, and how many specials ground zero has going. `cg story restock` puts the
+  data (or the strain) back in each loaded objective that lost it.
 - `cg chest <base>` shows the base's supply chest, what's in it that was
   donated and not used yet, and what the base needs, with costs. `cg chest <base> add resourceConcreteMix 50` stocks it,
   `cg chest <base> wreck 6` breaks blocks beside it, and `cg chest <base> repair`

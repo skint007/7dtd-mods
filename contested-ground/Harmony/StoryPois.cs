@@ -76,8 +76,13 @@ namespace ContestedGround
 
         // Placement: keep this far (blocks) from any other POI's lot, any trader's, and the world's spawn points,
         // first strictly, then (when nothing fits) closer. The flattest spot wins; its ground may rise by at most as
-        // many blocks as the prefab has terrain layers under its floor, since those fill a slope's low side.
-        private static readonly (int poi, int trader, int spawn, int spawnGz)[] passes = { (60, 300, 300, 800), (25, 150, 200, 400) };
+        // many blocks as the prefab has terrain layers under its floor, since those fill a slope's low side (twice
+        // that on the last pass: the floor sits mid-range, so neither side is cut or filled by more than the layers).
+        // A world explored so far that no lot is left untouched still gets none; each start tries again.
+        private static readonly (int poi, int trader, int spawn, int spawnGz, int rise)[] passes =
+        {
+            (60, 300, 300, 800, 1), (25, 150, 200, 400, 1), (10, 60, 100, 150, 2),
+        };
         private const int EdgeMargin = 160;
         private const int Candidates = 4000;
 
@@ -121,6 +126,46 @@ namespace ContestedGround
         internal static Vector3i? Objective(StoryPoi poi) => poi?.Objective;
 
         /// <summary>
+        /// Puts the kind's item (<see cref="DataItem"/>) back in the POI's objective container when it has none, so a
+        /// story contract always has something to recover even after players looted it and loot doesn't respawn. Needs
+        /// the chunk loaded and nobody with the container open; returns whether the item is there now. Server only.
+        /// </summary>
+        internal static bool Restock(StoryPoi poi)
+        {
+            World world = GameManager.Instance.World;
+            if (poi?.Objective is not Vector3i pos || world.GetChunkFromWorldPos(pos) == null
+                || world.GetBlock(pos).Block?.GetBlockName() != ObjectiveBlock(poi.Kind)
+                || !(world.GetTileEntity(pos) is TileEntityComposite te) || !(te.GetFeature<TEFeatureStorage>() is TEFeatureStorage storage))
+            {
+                return false;
+            }
+
+            ItemValue item = ItemClass.GetItem(DataItem(poi.Kind));
+            if (item.IsEmpty())
+            {
+                return false;
+            }
+
+            if (storage.HasItem(item))
+            {
+                return true;
+            }
+
+            if (LockManager.Instance.IsLockedServer(storage))
+            {
+                return false;
+            }
+
+            // An unopened container rolls its loot when first opened, the item included; opening it marks it touched.
+            if (!storage.ItemGrid.Touched)
+            {
+                return true;
+            }
+
+            return storage.AddItem(new ItemStack(item, 1));
+        }
+
+        /// <summary>
         /// Called when the faction server starts (the world is loaded): reads what earlier starts placed, finds the
         /// story POIs world generation placed, and places ground zero and any missing kind.
         /// </summary>
@@ -135,19 +180,18 @@ namespace ContestedGround
                 return;
             }
 
-            List<(string name, Vector3i pos, int rot)> saved = Load();
+            // RestoreSaved normally ran as the decorator loaded, before any chunk could be made; this catches a
+            // decorator loaded some other way.
+            RestoreSaved(deco);
             List<PrefabInstance> all = new List<PrefabInstance>();
             deco.GetAllPrefabs(all);
-            foreach ((string name, Vector3i pos, int rot) in saved)
+            foreach ((string name, Vector3i pos, int rot) in manifest)
             {
-                // Already known (a save from before the world got these in its own prefabs.xml)? Then just note it.
                 PrefabInstance pi = all.FirstOrDefault(p => p.boundingBoxPosition == pos && Name(p) == name);
-                if (pi == null && (pi = AddToDecorator(deco, name, pos, rot)) == null)
+                if (pi != null)
                 {
-                    continue;
+                    Register(pi, placed: true);
                 }
-
-                Register(pi, placed: true);
             }
 
             foreach (PrefabInstance pi in all)
@@ -168,6 +212,7 @@ namespace ContestedGround
                 if (PlaceNew(deco, k.prefab, k.kind == StoryPoiKind.GroundZero) is PrefabInstance pi)
                 {
                     Register(pi, placed: true);
+                    manifest.Add((Name(pi), pi.boundingBoxPosition, pi.rotation & 3));
                     Save();
                 }
                 else
@@ -181,11 +226,6 @@ namespace ContestedGround
 
         internal static void Stop()
         {
-            if (started)
-            {
-                Save();
-            }
-
             started = false;
             pois.Clear();
             GroundZeroSpawner.Clear();
@@ -200,6 +240,63 @@ namespace ContestedGround
         }
 
         private static string Name(PrefabInstance pi) => pi.prefab?.PrefabName ?? pi.location.Name;
+
+        // What earlier starts placed, as read from the save (kept whole, even entries whose prefab is missing now).
+        private static List<(string name, Vector3i pos, int rot)> manifest = new List<(string, Vector3i, int)>();
+
+        /// <summary>
+        /// Adds what earlier starts placed back to the world's decorator. Runs as soon as the decorator has loaded the
+        /// world's prefabs.xml (<see cref="RestoreOnLoad"/>), before the first chunk is made, so chunks of a lot nobody
+        /// reached yet still get the prefab. Safe to call again. Server only.
+        /// </summary>
+        internal static void RestoreSaved(DynamicPrefabDecorator deco)
+        {
+            manifest = Load();
+            List<PrefabInstance> all = new List<PrefabInstance>();
+            deco.GetAllPrefabs(all);
+            int added = 0;
+            foreach ((string name, Vector3i pos, int rot) in manifest)
+            {
+                if (!all.Any(p => p.boundingBoxPosition == pos && Name(p) == name) && AddToDecorator(deco, name, pos, rot) != null)
+                {
+                    added++;
+                }
+            }
+
+            if (added > 0)
+            {
+                Debug.Log($"[ContestedGround] Restored {added} server-placed story POIs to the world's prefabs.");
+            }
+        }
+
+        [HarmonyLib.HarmonyPatch(typeof(DynamicPrefabDecorator), nameof(DynamicPrefabDecorator.Load))]
+        private static class RestoreOnLoad
+        {
+            private static void Postfix(DynamicPrefabDecorator __instance, ref System.Collections.IEnumerator __result)
+            {
+                __result = Then(__result, __instance);
+            }
+
+            private static System.Collections.IEnumerator Then(System.Collections.IEnumerator load, DynamicPrefabDecorator deco)
+            {
+                while (load.MoveNext())
+                {
+                    yield return load.Current;
+                }
+
+                if (SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true)
+                {
+                    try
+                    {
+                        RestoreSaved(deco);
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning($"[ContestedGround] Could not restore the story POIs: {e}");
+                    }
+                }
+            }
+        }
 
         // Notes a POI, with its objective and sleeper volumes in world coordinates.
         private static void Register(PrefabInstance pi, bool placed)
@@ -317,7 +414,7 @@ namespace ContestedGround
                     Vector3i size = rot % 2 == 0 ? prefab.size : new Vector3i(prefab.size.z, prefab.size.y, prefab.size.x);
                     int x = rng.Next(min.x + EdgeMargin, max.x - EdgeMargin - size.x);
                     int z = rng.Next(min.z + EdgeMargin, max.z - EdgeMargin - size.z);
-                    if (Spot(world, provider, others, spawns, x, z, size, groundZero ? pass.spawnGz : pass.spawn, pass.poi, pass.trader, maxRise)
+                    if (Spot(world, provider, others, spawns, x, z, size, groundZero ? pass.spawnGz : pass.spawn, pass.poi, pass.trader, maxRise * pass.rise)
                         is (int ground, float score) && (best == null || score > best.Value.score))
                     {
                         best = (x, z, rot, ground, score);
@@ -509,18 +606,29 @@ namespace ContestedGround
                 XmlElement root = doc.CreateElement("storypois");
                 root.SetAttribute("version", "1");
                 doc.AppendChild(root);
-                foreach (StoryPoi p in pois.Where(p => p.Placed))
+                foreach ((string name, Vector3i pos, int rot) in manifest)
                 {
                     XmlElement e = doc.CreateElement("placed");
-                    e.SetAttribute("prefab", p.Prefab);
-                    e.SetAttribute("x", p.Position.x.ToString(CultureInfo.InvariantCulture));
-                    e.SetAttribute("y", p.Position.y.ToString(CultureInfo.InvariantCulture));
-                    e.SetAttribute("z", p.Position.z.ToString(CultureInfo.InvariantCulture));
-                    e.SetAttribute("rotation", p.Rotation.ToString(CultureInfo.InvariantCulture));
+                    e.SetAttribute("prefab", name);
+                    e.SetAttribute("x", pos.x.ToString(CultureInfo.InvariantCulture));
+                    e.SetAttribute("y", pos.y.ToString(CultureInfo.InvariantCulture));
+                    e.SetAttribute("z", pos.z.ToString(CultureInfo.InvariantCulture));
+                    e.SetAttribute("rotation", rot.ToString(CultureInfo.InvariantCulture));
                     root.AppendChild(e);
                 }
 
-                doc.Save(Path);
+                // Written beside it and moved over it, so a crash mid-write never leaves half a manifest (which
+                // would place a second lab while the first one's chunks are still on disk).
+                string temp = Path + ".tmp";
+                doc.Save(temp);
+                if (File.Exists(Path))
+                {
+                    File.Replace(temp, Path, null);
+                }
+                else
+                {
+                    File.Move(temp, Path);
+                }
             }
             catch (Exception ex)
             {
@@ -532,9 +640,19 @@ namespace ContestedGround
 
         // ---- the console ---------------------------------------------------------------------------------------------
 
-        /// <summary>"cg story": every story POI, how far away, and its objective.</summary>
-        internal static void Command(EntityPlayer caller)
+        /// <summary>"cg story [restock]": every story POI, how far away, and its objective; restock puts each loaded objective's item back.</summary>
+        internal static void Command(EntityPlayer caller, string sub)
         {
+            if (sub == "restock")
+            {
+                foreach (StoryPoi p in pois)
+                {
+                    CommandUtil.Out($"  {p.Prefab} at {p.Position}: {(Restock(p) ? "has its " + DataItem(p.Kind) : "not loaded, busy or missing its objective")}");
+                }
+
+                return;
+            }
+
             CommandUtil.Out($"{pois.Count} story POIs.");
             foreach (StoryPoi p in pois.OrderBy(p => p.Kind))
             {
@@ -583,7 +701,7 @@ namespace ContestedGround
         internal static void Update()
         {
             float now = Time.time;
-            if (now < nextUpdate || !(StoryPois.GroundZero is StoryPoi gz))
+            if (now < nextUpdate)
             {
                 return;
             }
@@ -591,14 +709,26 @@ namespace ContestedGround
             nextUpdate = now + UpdateSeconds;
             World world = GameManager.Instance.World;
             alive.RemoveWhere(id => !(world.GetEntity(id) is EntityAlive e) || e.IsDead() || Npcs.Gone(e));
-            List<EntityPlayer> players = world.Players.list.Where(p => p.IsAlive() && gz.Contains(p.position, Margin)).ToList();
-            inside = players.Count;
-            foreach (EntityPlayer p in players)
+            // Normally one; a world imported with more than one gets the same at each.
+            StoryPoi gz = null;
+            List<EntityPlayer> players = new List<EntityPlayer>();
+            foreach (StoryPoi lab in StoryPois.All.Where(p => p.Kind == StoryPoiKind.GroundZero))
             {
-                p.Buffs.AddBuff(StoryPois.ThickAirBuff);
+                List<EntityPlayer> here = world.Players.list.Where(p => p.IsAlive() && lab.Contains(p.position, Margin)).ToList();
+                if (here.Count > players.Count)
+                {
+                    gz = lab;
+                    players = here;
+                }
+
+                foreach (EntityPlayer p in here)
+                {
+                    p.Buffs.AddBuff(StoryPois.ThickAirBuff);
+                }
             }
 
-            if (players.Count == 0)
+            inside = players.Count;
+            if (gz == null)
             {
                 // The first special comes a little after someone walks in, not the moment they do.
                 nextSpawn = 0f;
@@ -612,7 +742,9 @@ namespace ContestedGround
 
             float setting = Settings.GroundZeroSpecials;
             int cap = Mathf.RoundToInt((BaseAlive + players.Count - 1) * setting);
-            if (setting <= 0f || now < nextSpawn || alive.Count >= cap || !GameStats.GetBool(EnumGameStats.IsSpawnEnemies))
+            // Within the server's own zombie budget, like any spawn.
+            bool full = GameStats.GetInt(EnumGameStats.EnemyCount) >= GamePrefs.GetInt(EnumGamePrefs.MaxSpawnedZombies);
+            if (setting <= 0f || now < nextSpawn || alive.Count >= cap || full || !GameStats.GetBool(EnumGameStats.IsSpawnEnemies))
             {
                 return;
             }

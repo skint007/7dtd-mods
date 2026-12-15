@@ -82,15 +82,20 @@ The plan for the whole mod and how it's built. README.md describes what players 
   nothing fits), every chunk of the lot never generated or saved. It adds the
   prefab to the world's decorator the way world generation's `prefabs.xml` does,
   and the game stamps it as players bring those chunks in. Spots are seeded by the
-  world and save names, so a test is repeatable. What it placed is saved in
-  `ContestedGroundStoryPois.xml` and added to the decorator again on each start, so
-  chunks made later still get it. The three smaller kinds come from world
+  world and save names, so a test is repeatable; a last pass allows twice the rise
+  and closer neighbours, and a world explored so far that no lot is left untouched
+  gets none (each start tries again). What it placed is saved in
+  `ContestedGroundStoryPois.xml` (written to a temporary file and moved into place)
+  and added back to the decorator as soon as it loads the world's prefabs, before any
+  chunk is made, so chunks made later still get it. The three smaller kinds come from world
   generation (two to four each on a 6k map), and the server places one of any kind a
   world has none of, the same way. Checked on Navezgane and a new generated world.
 - **Story POIs have no quest tags.** Quartermasters send players there through
   story contracts; vanilla traders never do. A contract checks the objective block
   (`StoryPois.Nearest(kind, pos)`, `.Objective`) and the item in it
   (`StoryPois.DataItem(kind)`; the strain is `StoryPois.StrainItem`).
+  `StoryPois.Restock(poi)` puts the item back when players took it and loot doesn't
+  respawn, so the last strain can't be lost.
 - **A faction with no bases is broken, not deleted.** It stays in `Factions.All` with
   its members and standing, sends no new NPCs, and its raids and hunts end
   (`NpcSpawner`). Its NPCs in a fight (a living attack or revenge target within 80 m;

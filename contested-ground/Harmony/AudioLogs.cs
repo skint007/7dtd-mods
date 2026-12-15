@@ -115,6 +115,10 @@ namespace ContestedGround
                 string id = System.Text.Encoding.ASCII.GetString(data, pos, 4);
                 int size = BitConverter.ToInt32(data, pos + 4);
                 int body = pos + 8;
+                if (size < 0 || size > data.Length - body)
+                {
+                    throw new InvalidDataException($"bad {id} chunk size {size}");
+                }
                 if (id == "fmt ")
                 {
                     if (BitConverter.ToInt16(data, body) != 1 || BitConverter.ToInt16(data, body + 14) != 16)
