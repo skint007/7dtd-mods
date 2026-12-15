@@ -289,7 +289,7 @@ namespace ContestedGround
             // Players and NPCs only: zombies and animals leave the downed be, and one that
             // still lands a blow (a vulture picks players without asking the AI) doesn't count.
             Entity attacker = entity.world.GetEntity(from);
-            return response.Source.BuffClass == null && from != -1 && from != entity.entityId && (attacker is EntityPlayer || attacker is EntityCgNpc);
+            return response.Source.BuffClass == null && from != -1 && from != entity.entityId && (attacker is EntityPlayer || (attacker is EntityCgNpc && !(attacker is EntityCgTurned)));
         }
 
         [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ProcessDamageResponseLocal))]

@@ -1018,6 +1018,10 @@ public class EntityCgTurned : EntityCgNpc
     // (Turning.Update).
     public override bool canDespawn() => true;
 
+    // Never saved with the chunk, alive or dead: a player's body comes back from the mod's own
+    // save with its look, and a chunk-saved one would load without it.
+    public override bool IsSavedToFile() => false;
+
     public override void OnEntityUnload()
     {
         base.OnEntityUnload();
