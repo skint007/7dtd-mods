@@ -192,6 +192,7 @@ namespace ContestedGround
 
         internal static void Clear()
         {
+            NpcVoices.ClearQueue();
             Events.Clear();
             bases.Clear();
             specialsSeen.Clear();

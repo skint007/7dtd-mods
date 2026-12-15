@@ -240,7 +240,10 @@ namespace ContestedGround
                 case NpcRole.Quartermaster:
                     return null;
                 default:
-                    return npc.Faction == null ? "role_wanderer" : NpcSpawner.GuardedBy(npc.entityId) != null ? "role_guard" : "role_patrol";
+                    // Inside a base counts as guarding it (a contract's jailers aren't in the garrison).
+                    return npc.Faction == null ? "role_wanderer"
+                        : NpcSpawner.GuardedBy(npc.entityId) != null || FactionServer.Territory?.At(npc.position) != null ? "role_guard"
+                        : "role_patrol";
             }
         }
 
@@ -483,7 +486,7 @@ namespace ContestedGround
             {
                 // A question for them, or now and then something people say about the leak, which
                 // they answer as they would news.
-                string topic = Topic(s);
+                string topic = Topic(npc, s);
                 bool story = Random.value < StoryChatShare;
                 if (story ? Say(npc, s, "story") : Say(npc, s, "ask_" + topic))
                 {
@@ -498,10 +501,11 @@ namespace ContestedGround
             Say(npc, s, (PersonalityPool(personality, "idle"), 4f), (RolePool(npc), 2f), (WarPool(npc), 2f), ("idle", 2f), ("story", 1f));
         }
 
-        // A topic it hasn't asked about in its last few lines, if there is one.
-        private static string Topic(State s)
+        // A topic with a question it hasn't asked in its last few lines, if there is one.
+        private static string Topic(EntityCgNpc npc, State s)
         {
-            List<string> fresh = ChatTopics.Where(topic => !s.Recent.Any(c => c.StartsWith("ask_" + topic + "_"))).ToList();
+            string voice = VoiceOf(npc);
+            List<string> fresh = ChatTopics.Where(topic => pools.TryGetValue(voice + ":ask_" + topic, out List<string> clips) && clips.Any(c => !s.Recent.Contains(c))).ToList();
             List<string> from = fresh.Count > 0 ? fresh : ChatTopics.ToList();
             return from[Random.Range(0, from.Count)];
         }
@@ -640,6 +644,13 @@ namespace ContestedGround
             NpcDebug.Log(npc, "is freed");
         }
 
+        /// <summary>Drops lines waiting for a turn, for a new world.</summary>
+        internal static void ClearQueue()
+        {
+            freedLines.Clear();
+            talking.Clear();
+        }
+
         /// <summary>Server, every update: plays freed prisoners' thanks once nobody near is talking.</summary>
         internal static void Tick()
         {
@@ -647,6 +658,12 @@ namespace ContestedGround
             for (int i = freedLines.Count - 1; i >= 0; i--)
             {
                 (string clip, Vector3 where, float from, float until) = freedLines[i];
+                if (now > until)
+                {
+                    freedLines.RemoveAt(i);
+                    continue;
+                }
+
                 if (now < from)
                 {
                     continue;
@@ -664,10 +681,6 @@ namespace ContestedGround
                     SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(NetPackageManager.GetPackage<NetPackageSoundAtPosition>().Setup(where, NodePrefix + clip, AudioRolloffMode.Logarithmic, (int)HearRange, -1, 1f));
                     talking.Add((null, where, now + Clips[clip] + LineMargin));
                     NpcDebug.Log(null, $"freed prisoner says {clip}");
-                    freedLines.RemoveAt(i);
-                }
-                else if (now > until)
-                {
                     freedLines.RemoveAt(i);
                 }
             }
@@ -767,7 +780,7 @@ namespace ContestedGround
             }
 
             EntityCgNpc partner = Partner(npc, Time.time);
-            string topic = Topic(s);
+            string topic = Topic(npc, s);
             if (partner == null || !Say(npc, s, "ask_" + topic))
             {
                 return false;
