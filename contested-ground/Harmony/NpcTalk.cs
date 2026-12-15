@@ -28,6 +28,9 @@ namespace ContestedGround
         // How close the server lets a talk start (the activation reach is about 3.5 m), and how
         // far a patrol or wanderer may have walked on while the player reads.
         private const float TalkRange = 6f, KeepTalkingRange = 30f, ArmsReach = 3f;
+        // Player entity id -> the NPC they last started talking to. Topics only go to that NPC.
+        private static readonly Dictionary<int, int> talkingTo = new Dictionary<int, int>();
+
         // What a statement shows until the server's answer arrives (Localization cgTalkPending).
         private const string Pending = "...";
 
@@ -108,8 +111,16 @@ namespace ContestedGround
                 return null;
             }
 
+            // A topic only for the NPC the player started talking to; anything else is a client
+            // that skipped the start, and gets no answer.
+            bool starting = topic == 0 || topic == FactionBusiness;
+            if (!starting && (!talkingTo.TryGetValue(player.entityId, out int partner) || partner != npcId))
+            {
+                return null;
+            }
+
             EntityCgNpc npc = GameManager.Instance.World.GetEntity(npcId) as EntityCgNpc;
-            string refusal = npc == null || Npcs.Gone(npc) ? "They've gone." : ServerRefusal(npc, player, topic == 0 || topic == FactionBusiness);
+            string refusal = npc == null || Npcs.Gone(npc) ? "They've gone." : ServerRefusal(npc, player, starting);
             if (refusal != null)
             {
                 // A tooltip doesn't show over an open dialog, so mid-talk the refusal is the answer.
@@ -119,6 +130,11 @@ namespace ContestedGround
                 }
 
                 return topic == 0 || topic == FactionBusiness ? refusal : null;
+            }
+
+            if (starting)
+            {
+                talkingTo[player.entityId] = npcId;
             }
 
             string text;
@@ -372,6 +388,13 @@ namespace ContestedGround
         {
             base.Update(_dt);
             EntityCgNpc npc = xui.Dialog?.Respondent as EntityCgNpc;
+            // Gone or dead: nobody left to talk to.
+            if (npc != null && (Npcs.Gone(npc) || !npc.IsAlive()))
+            {
+                xui.playerUI.windowManager.Close("dialog");
+                return;
+            }
+
             if (npc != null && NpcTalk.Fighting(npc))
             {
                 xui.playerUI.windowManager.Close("dialog");
