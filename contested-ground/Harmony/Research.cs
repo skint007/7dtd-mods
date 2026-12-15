@@ -208,9 +208,9 @@ namespace ContestedGround
             }
 
             ResearchState state = StateOf(faction);
-            // Done is done: a faction waiting to make the cure gains nothing more, though a rival
-            // can still set it back.
-            if (amount > 0f && state.Value >= Goal)
+            // Done is done: finished research neither grows nor is set back (by theft or a
+            // wrecked lab), so after a failed cure the strain alone unlocks another try.
+            if (state.Value >= Goal)
             {
                 return 0f;
             }

@@ -341,6 +341,15 @@ namespace ContestedGround
         /// row make one save, so a client sending request after request can't make the server
         /// write the file each time.
         /// </summary>
+        /// <summary>Saves right now: for a win or a loss a crash a moment later mustn't undo.</summary>
+        internal static void SaveNow()
+        {
+            if (Territory != null)
+            {
+                dirty = !TerritoryStore.Save(Territory);
+            }
+        }
+
         internal static void SaveSoon()
         {
             dirty = true;

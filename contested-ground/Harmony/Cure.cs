@@ -59,6 +59,13 @@ namespace ContestedGround
         // The blood moon day vanilla had planned before the cure took tonight: vanilla keeps it
         // only in memory (bmDayNextOverride), so it's saved here and put back after a restart.
         private static int nextMoonDay;
+        // The blood moon day the cure forced, kept with nextMoonDay until vanilla has moved past
+        // it, whether the cure is still on or not.
+        private static int moonDay;
+        // Per attacking faction: since when its waves can't be spawned (no loaded ground near
+        // the base), so the base loses strength to it as numbers instead.
+        private static readonly Dictionary<Faction, float> cantSpawnSince = new Dictionary<Faction, float>();
+        private const float CantSpawnSeconds = 45f;
         // World time the undefended base last lost strength.
         private static ulong lastDrain;
         // Read from a save with the night under way: it goes on rather than begins.
@@ -151,9 +158,14 @@ namespace ContestedGround
                 return "Talk to the scientist to make the cure.";
             }
 
-            if (!player.IsAlive())
+            if (!player.IsAlive() || Downed.IsDowned(player))
             {
                 return "You can't do that now.";
+            }
+
+            if (Downed.IsDowned(npc))
+            {
+                return $"{npc.LocalizedEntityName} is down and bleeding.";
             }
 
             Faction f = npc.Faction;
@@ -192,6 +204,7 @@ namespace ContestedGround
             // one that was due comes as planned.
             bool forced = moon.SetForToday(_keepNextDay: true);
             nextMoonDay = forced ? moon.bmDayNextOverride : 0;
+            moonDay = forced ? today : 0;
             phase = Phase.Waiting;
             faction = f;
             baseId = b.Id;
@@ -215,14 +228,46 @@ namespace ContestedGround
                     Standing.Notify(p, $"The cure: hold base #{b.Id} until morning.");
                     Standing.Tell(p, $"{who} asked {Story.ScientistName(f)} to make the cure. The blood moon comes {when}. Hold {b.Label} until morning and keep the scientist alive. Lose either and the strain is lost.");
                 }
-                else if (member != null && Attacks(member, f))
+                else
                 {
-                    Standing.Notify(p, $"{f.Name} is making the cure at base #{b.Id} tonight.");
-                    Standing.Tell(p, $"{f.Name} is making the cure at {b.Label} tonight. {member.Name} will send fighters at it all night: take the base or kill their scientist, and the cure is lost.");
+                    WarnRival(p, f, b);
                 }
             }
 
             return $"{Story.ScientistName(f)} starts on the cure. The blood moon comes {when}: hold the base until morning.";
+        }
+
+        // Tells a member of an attacking faction where the cure is being made.
+        private static void WarnRival(EntityPlayer p, Faction maker, FactionBase b)
+        {
+            Faction member = Standing.MemberOf(p);
+            if (member == null || !Attacks(member, maker))
+            {
+                return;
+            }
+
+            string fighters = FactionServer.IsBroken(member) ? $"{member.Name} has no base to send fighters from, but you can go yourself" : $"{member.Name} will send fighters at it all night";
+            Standing.Notify(p, $"{maker.Name} is making the cure at base #{b.Id} tonight.");
+            Standing.Tell(p, $"{maker.Name} is making the cure at {b.Label} tonight. {fighters}: take the base or kill their scientist, and the cure is lost.");
+        }
+
+        /// <summary>A player spawned: tells them about a cure being made, if it's theirs or they're against it. Server only.</summary>
+        internal static void Spawned(EntityPlayer player)
+        {
+            FactionBase b = Base;
+            if (phase == Phase.None || b == null)
+            {
+                return;
+            }
+
+            if (Standing.MemberOf(player) == faction)
+            {
+                Standing.Tell(player, $"{faction.Name} is making the cure at {b.Label}{(phase == Phase.Night ? " right now" : " tonight")}. Hold it until morning and keep {Story.ScientistName(faction)} alive.");
+            }
+            else
+            {
+                WarnRival(player, faction, b);
+            }
         }
 
         // Whether a faction sends raids at the cure: every other faction that isn't an ally.
@@ -316,6 +361,9 @@ namespace ContestedGround
             Debug.Log($"[ContestedGround] {maker.Name} held base #{b.Id} until morning: the cure is made");
             Standing.Announce($"[{maker.Color}]{maker.Name}[-] held {b.Label} until morning. The cure is made, and it's going into the air the way the virus came.");
             Research.FinishCure(maker);
+            // Now, not in a few seconds: vanilla may save the morning before a crash, and a cure
+            // read back as unfinished after its night would be called off.
+            FactionServer.SaveNow();
         }
 
         /// <summary>
@@ -325,7 +373,9 @@ namespace ContestedGround
         /// </summary>
         internal static void OnKilled(EntityAlive killed)
         {
-            if (phase != Phase.None && RedSky() && !Research.Over && killed is EntityCgNpc npc && npc.Role == NpcRole.Scientist && npc.Faction == faction)
+            // The one at the cure's base: not an old one still walking out of a base they left.
+            if (phase != Phase.None && RedSky() && !Research.Over && killed is EntityCgNpc npc && npc.Role == NpcRole.Scientist && npc.Faction == faction
+                && !NpcSpawner.IsLeaving(npc.entityId) && Base?.InCompound(npc.position, 10f) == true)
             {
                 Fail($"{Story.ScientistName(faction)} was killed");
             }
@@ -363,6 +413,7 @@ namespace ContestedGround
             FactionBase b = Base;
             End();
             Research.LoseStrain(maker);
+            FactionServer.SaveNow();
             // Back where it came from, for the next one to fetch. Not loaded now, it's put back
             // when a strain job's holder comes near (StoryContracts).
             StoryPois.Restock(StoryPois.GroundZero);
@@ -396,9 +447,9 @@ namespace ContestedGround
             faction = null;
             baseId = 0;
             starter = null;
-            nextMoonDay = 0;
             nextWave.Clear();
             announced.Clear();
+            cantSpawnSince.Clear();
             NpcSpawner.EndCureRaids();
             FactionServer.SaveSoon();
             Research.Broadcast();
@@ -407,12 +458,18 @@ namespace ContestedGround
         internal static void Update()
         {
             float now = Time.time;
-            if (phase == Phase.None || now < nextUpdate)
+            if (now < nextUpdate)
             {
                 return;
             }
 
             nextUpdate = now + UpdateSeconds;
+            KeepPlannedMoon();
+            if (phase == Phase.None)
+            {
+                return;
+            }
+
             if (Research.Over)
             {
                 CallOff($"{Research.WinnerName} finished the cure research first");
@@ -433,7 +490,6 @@ namespace ContestedGround
                 return;
             }
 
-            RestoreNextMoon();
 
             FactionBase b = Base;
             if (b == null || b.Owner != faction)
@@ -478,11 +534,24 @@ namespace ContestedGround
             ulong time = GameManager.Instance.World.worldTime;
             ulong elapsed = time > lastDrain ? time - lastDrain : 0;
             lastDrain = time;
+            float drain = UndefendedDrainPerHour * Settings.CureRaids * elapsed / 1000f;
             if (!b.Live)
             {
                 Faction taker = attackers[Random.Range(0, attackers.Count)];
-                FactionServer.AddStrength(b, -UndefendedDrainPerHour * attackers.Count * Settings.CureRaids * elapsed / 1000f, taker);
+                FactionServer.AddStrength(b, -drain * attackers.Count, taker);
                 return;
+            }
+
+            // Live, but a faction whose waves can't find loaded ground near the base (its players
+            // are about, just not close enough) attacks it as numbers.
+            List<Faction> absent = attackers.Where(a => cantSpawnSince.TryGetValue(a, out float since) && now - since >= CantSpawnSeconds && NpcSpawner.CureRaiders(a) == 0).ToList();
+            if (absent.Count > 0 && drain > 0f)
+            {
+                FactionServer.AddStrength(b, -drain * absent.Count, absent[Random.Range(0, absent.Count)]);
+                if (b.Owner != faction)
+                {
+                    return;
+                }
             }
 
             foreach (Faction a in attackers)
@@ -506,19 +575,41 @@ namespace ContestedGround
                 {
                     Debug.Log($"[ContestedGround] No cure raid from {a.Name} yet: {why}");
                     nextWave[a] = now + 15f;
+                    if (!cantSpawnSince.ContainsKey(a))
+                    {
+                        cantSpawnSince[a] = now;
+                    }
                 }
-                else if (announced.Add(a))
+                else
                 {
-                    Standing.Announce($"{a.Name} fighters are attacking {b.Label} to stop the cure!");
+                    cantSpawnSince.Remove(a);
+                    if (announced.Add(a))
+                    {
+                        Standing.Announce($"{a.Name} fighters are attacking {b.Label} to stop the cure!");
+                    }
                 }
             }
         }
 
-        // Puts back vanilla's planned blood moon day after a restart lost it (see nextMoonDay).
-        private static void RestoreNextMoon()
+        // Puts back vanilla's planned blood moon day after a restart lost it (see nextMoonDay),
+        // until vanilla has moved past the cure's forced night.
+        private static void KeepPlannedMoon()
         {
             AIDirectorBloodMoonComponent moon = GameManager.Instance.World.aiDirector?.BloodMoonComponent;
-            if (moon != null && nextMoonDay > day && moon.bmDayNextOverride == 0 && GameStats.GetInt(EnumGameStats.BloodMoonDay) == day)
+            if (moon == null || moonDay <= 0)
+            {
+                return;
+            }
+
+            if (GameStats.GetInt(EnumGameStats.BloodMoonDay) != moonDay && !moon.BloodMoonActive)
+            {
+                moonDay = 0;
+                nextMoonDay = 0;
+                FactionServer.SaveSoon();
+                return;
+            }
+
+            if (nextMoonDay > moonDay && moon.bmDayNextOverride == 0)
             {
                 moon.bmDayNextOverride = nextMoonDay;
                 Debug.Log($"[ContestedGround] Put back the blood moon planned for day {nextMoonDay}");
@@ -546,14 +637,22 @@ namespace ContestedGround
             starter = null;
             resumed = false;
             nextMoonDay = 0;
+            moonDay = 0;
             lastDrain = 0;
             nextWave.Clear();
             announced.Clear();
+            cantSpawnSince.Clear();
         }
 
         internal static void Read(XmlElement root)
         {
             Clear();
+            if (root["CureMoon"] is XmlElement m)
+            {
+                moonDay = int.TryParse(m.GetAttribute("day"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int md) ? md : 0;
+                nextMoonDay = int.TryParse(m.GetAttribute("next"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int mn) ? mn : 0;
+            }
+
             if (!(root["Cure"] is XmlElement e))
             {
                 return;
@@ -568,7 +667,6 @@ namespace ContestedGround
             faction = f;
             baseId = int.TryParse(e.GetAttribute("base"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int b) ? b : 0;
             day = int.TryParse(e.GetAttribute("day"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int d) ? d : 0;
-            nextMoonDay = int.TryParse(e.GetAttribute("next"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n : 0;
             starter = e.GetAttribute("by");
             // A night under way when the server stopped carries on when the red sky is back up.
             phase = Phase.Waiting;
@@ -578,6 +676,16 @@ namespace ContestedGround
 
         internal static void Write(XmlDocument doc, XmlElement root)
         {
+            // The blood moon vanilla had planned, which it only keeps in memory: put back after a
+            // restart before the forced night is over.
+            if (moonDay > 0 && nextMoonDay > 0)
+            {
+                XmlElement m = doc.CreateElement("CureMoon");
+                m.SetAttribute("day", moonDay.ToString(CultureInfo.InvariantCulture));
+                m.SetAttribute("next", nextMoonDay.ToString(CultureInfo.InvariantCulture));
+                root.AppendChild(m);
+            }
+
             if (phase == Phase.None || faction == null)
             {
                 return;
@@ -588,10 +696,6 @@ namespace ContestedGround
             e.SetAttribute("base", baseId.ToString(CultureInfo.InvariantCulture));
             e.SetAttribute("day", day.ToString(CultureInfo.InvariantCulture));
             e.SetAttribute("phase", phase == Phase.Night ? "night" : "waiting");
-            if (nextMoonDay > 0)
-            {
-                e.SetAttribute("next", nextMoonDay.ToString(CultureInfo.InvariantCulture));
-            }
             if (!string.IsNullOrEmpty(starter))
             {
                 e.SetAttribute("by", starter);

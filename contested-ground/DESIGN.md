@@ -557,7 +557,8 @@ scientists and Act 1 (#102, #105, #103), story contracts (#104), story POIs
 - **Who has to make the cure (#108, `Cure.cs`).** An NPC faction no player belongs
   to wins off-screen the moment its meter reaches 100, as the race always did. A
   faction with players (members, or a player faction) stops at 100: its research is
-  done, and reaching 100 unlocks making the cure, which also needs the strain. If
+  done (finished research neither grows nor can be stolen or wrecked back below
+  100), and reaching 100 unlocks making the cure, which also needs the strain. If
   its last member leaves, it wins off-screen too. A member asks the faction's
   scientist ("Make the cure"); only one faction can be making it at a time, and not
   during a blood moon.
@@ -582,7 +583,10 @@ scientists and Act 1 (#102, #105, #103), story contracts (#104), story POIs
   past it. The horde's alive caps (the spawn group's and the party's 30) scale with
   it, or a binding cap would hide the bigger quota. A base nobody is near can't be
   fought live, so it loses 15 strength per attacker per game hour, on the game
-  clock (a paused, empty server doesn't wear it down). The scientist stays at the
+  clock (a paused, empty server doesn't wear it down); so does a live base for each
+  attacker whose waves find no loaded ground near it for 45 s. An attacking
+  faction with no base sends nobody, and its members are told so; players who join
+  mid-night hear about the cure when they spawn. The scientist stays at the
   cure's base for the night even if the faction takes a higher tier one, and the
   raiders still out at dawn walk out of the base. Rival factions' members are told where it is. Holding the base when the
   red sky clears (before the blood moon's research jump) wins the race
