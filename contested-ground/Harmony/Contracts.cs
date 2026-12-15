@@ -207,6 +207,7 @@ namespace ContestedGround
             handing.Clear();
             cancelled.Clear();
             droppedFor.Clear();
+            researcherDown.Clear();
             recordOf.Clear();
             BanditJobs.Clear();
             DeadDrops.Clear();
@@ -634,6 +635,7 @@ namespace ContestedGround
             {
                 handing.Remove(player.entityId);
                 droppedFor.Remove(player.entityId);
+                researcherDown.Remove(player.entityId);
             }
 
             BanditJobs.End(player, slot);
@@ -814,12 +816,13 @@ namespace ContestedGround
 
             BanditJobs.ForgetAbsent(world);
             Escorts.Update(now);
-            foreach (int gone in arrived.Keys.Concat(handing.Keys).Concat(cancelled.Keys).Concat(droppedFor).Distinct().Where(id => !(world.GetEntity(id) is EntityPlayer p && Story.InWorld(p))).ToList())
+            foreach (int gone in arrived.Keys.Concat(handing.Keys).Concat(cancelled.Keys).Concat(droppedFor).Concat(researcherDown).Distinct().Where(id => !(world.GetEntity(id) is EntityPlayer p && Story.InWorld(p))).ToList())
             {
                 arrived.Remove(gone);
                 handing.Remove(gone);
                 cancelled.Remove(gone);
                 droppedFor.Remove(gone);
+                researcherDown.Remove(gone);
             }
 
             // Kept a little longer than arrived: until the left player's people are gone too (above).

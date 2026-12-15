@@ -53,6 +53,8 @@ namespace ContestedGround
         // Player entity id -> the item of a handover whose job ended before their game answered:
         // whatever it took goes back to them.
         private static readonly Dictionary<int, string> cancelled = new Dictionary<int, string>();
+        // Players whose researcher was down when last seen, so one gone with their chunk is lost.
+        private static readonly HashSet<int> researcherDown = new HashSet<int>();
         // Players whose story POI job dropped the item at the objective because it couldn't be
         // restocked there (someone built over it), so it's only done once per job.
         private static readonly HashSet<int> droppedFor = new HashSet<int>();
@@ -84,6 +86,17 @@ namespace ContestedGround
             // nearest rival base anywhere will do, not just one within the usual 4 km.
             FactionBase nearest = territory.Bases.Where(b => b.Owner != null && giver.IsRivalOf(b.Owner) && b.Owner != spare)
                 .OrderBy(b => b.DistanceTo(pos)).FirstOrDefault();
+            // A player faction's only rivals are the Bandits. If they hold nothing, its first rescue
+            // is from a fallen base, else from any base it and its allies don't hold.
+            FactionBase anyHeld = !scientist && giver.PlayerMade && nearest == null
+                ? territory.Bases.Where(b => b.Owner != giver && !(b.Owner != null && giver.IsAllyOf(b.Owner)) && b.Owner != spare)
+                    .OrderBy(b => b.Owner != null).ThenBy(b => b.DistanceTo(pos)).FirstOrDefault()
+                : null;
+            if (trusted && anyHeld != null)
+            {
+                yield return new ContractOffer { Type = ContractType.RescueScientist, BaseId = anyHeld.Id, Giver = giver };
+            }
+
             if (trusted && nearest != null)
             {
                 // A player faction's first: it has no scientist yet. NPC factions always have one
@@ -447,7 +460,11 @@ namespace ContestedGround
                         break;
                     }
 
-                    if (BaseChanged(player, slot, target, giver) || distance > SpawnRange)
+                    // A scientist can be held by anyone the giver doesn't side with (see StoryOffers), so
+                    // the rescue only ends early when the giver's side takes the base.
+                    bool thirdParty = type == ContractType.RescueScientist && target.Owner != null && !giver.IsRivalOf(target.Owner)
+                        && target.Owner != giver && !giver.IsAllyOf(target.Owner);
+                    if ((!thirdParty && BaseChanged(player, slot, target, giver)) || distance > SpawnRange)
                     {
                         break;
                     }
@@ -516,6 +533,14 @@ namespace ContestedGround
         {
             (int, ContractSlot) key = Key(player, ContractSlot.Story);
             EntityCgNpc researcher = TargetEntity(player, ContractSlot.Story) as EntityCgNpc;
+            if (researcher == null && researcherDown.Remove(player.entityId))
+            {
+                // Last seen bleeding out, then gone with their chunk: they'd come back whole.
+                targets.Remove(key);
+                Fail(player, ContractSlot.Story, "the researcher bled out.");
+                return;
+            }
+
             if (researcher == null)
             {
                 targets.Remove(key);
@@ -533,6 +558,15 @@ namespace ContestedGround
 
                 targets[key] = researcher.entityId;
                 Standing.Notify(player, "The researcher is waiting where you left them.");
+            }
+
+            if (Downed.IsDowned(researcher.entityId))
+            {
+                researcherDown.Add(player.entityId);
+            }
+            else
+            {
+                researcherDown.Remove(player.entityId);
             }
 
             Escorts.Follow(researcher, player);
