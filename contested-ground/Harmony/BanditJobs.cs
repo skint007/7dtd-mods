@@ -34,13 +34,13 @@ namespace ContestedGround
         private static readonly Dictionary<(int, ContractSlot), string> placedBlock = new Dictionary<(int, ContractSlot), string>();
         // Players told where their robbery's chest is.
         private static readonly HashSet<int> told = new HashSet<int>();
-        // Where a job's block was wrecked, and when: one wreck counts once for what it costs.
-        private static readonly Dictionary<Vector3i, float> wrecked = new Dictionary<Vector3i, float>();
-        private const float WreckMemorySeconds = 60f;
+        // Wrecked blocks whose loss has been counted, until a new one is placed there: one wreck
+        // costs its base once, however many players were after it.
+        private static readonly HashSet<Vector3i> counted = new HashSet<Vector3i>();
 
         internal static void Clear()
         {
-            wrecked.Clear();
+            counted.Clear();
             placed.Clear();
             placedBlock.Clear();
             told.Clear();
@@ -143,8 +143,9 @@ namespace ContestedGround
                 }
 
                 Forget(key);
-                first = !wrecked.TryGetValue(pos, out float at) || Time.time - at > WreckMemorySeconds;
-                wrecked[pos] = Time.time;
+                // Counted once for each block put there: a new one in the same spot counts again.
+                first = !counted.Contains(pos);
+                counted.Add(pos);
                 return true;
             }
 
@@ -173,6 +174,24 @@ namespace ContestedGround
             }
 
             return placed.TryGetValue(key, out pos) ? pos : Ensure(player, slot, target, block, atScientist, hint);
+        }
+
+        /// <summary>
+        /// A job's block was taken (a lab's research data): removes it and lets go of it for every
+        /// player after it, so each gets a new one rather than the same one again. Server only.
+        /// </summary>
+        internal static void Consume(Vector3i pos)
+        {
+            foreach ((int, ContractSlot) key in placed.Where(e => e.Value == pos).Select(e => e.Key).ToList())
+            {
+                Forget(key);
+            }
+
+            World world = GameManager.Instance.World;
+            if (BaseRepair.Loaded(world, pos) && !world.GetBlock(pos).isair)
+            {
+                GameManager.Instance.SetBlocksRPC(new List<BlockChangeInfo> { new BlockChangeInfo(pos, BlockValue.Air, MarchingCubes.DensityAir) });
+            }
         }
 
         /// <summary>The block a player's job placed or found, while they're near it, or null.</summary>
@@ -323,6 +342,7 @@ namespace ContestedGround
                 }
 
                 pos = spot;
+                counted.Remove(spot);
                 Debug.Log($"[ContestedGround] Placed {block} in base #{b.Id} at {spot}.");
                 return true;
             }

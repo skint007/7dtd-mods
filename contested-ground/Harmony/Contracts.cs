@@ -162,6 +162,8 @@ namespace ContestedGround
         // Player entity id -> when they were first in the world and alive, so news of contracts
         // that ended while they were away waits until the join messages are over.
         private static readonly Dictionary<int, float> arrived = new Dictionary<int, float>();
+        // Player entity id -> their record, for a death to be told after they left (FailAway).
+        private static readonly Dictionary<int, PlayerRecord> recordOf = new Dictionary<int, PlayerRecord>();
         private const float AwayNewsDelay = 6f;
         private static float nextUpdate;
 
@@ -203,6 +205,7 @@ namespace ContestedGround
             scouting.Clear();
             arrived.Clear();
             handing.Clear();
+            recordOf.Clear();
             BanditJobs.Clear();
             DeadDrops.Clear();
             ContractSync.Clear();
@@ -534,8 +537,9 @@ namespace ContestedGround
         // about it when they're back. Their record is found by the id they played under.
         private static void FailAway(int entityId, ContractSlot slot)
         {
-            string id = GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(entityId)?.PrimaryId?.CombinedString;
-            PlayerRecord record = PlayerStore.ById(id);
+            // Vanilla may have forgotten whose entity id it was already, so ours is kept.
+            PlayerRecord record = recordOf.TryGetValue(entityId, out PlayerRecord kept) ? kept
+                : PlayerStore.ById(GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(entityId)?.PrimaryId?.CombinedString);
             HeldContract job = record?.Job(slot);
             if (job == null || !(job.Type == ContractType.Rescue || job.Type == ContractType.RescueScientist || job.Type == ContractType.Researcher))
             {
@@ -590,10 +594,11 @@ namespace ContestedGround
         private static void End(EntityPlayer player, ContractSlot slot, ContractOutcome outcome, string why = null)
         {
             ContractType type = TypeOf(player, slot);
-            // Vanilla drops messages to the dead and to players still loading: they hear it later.
+            // Their game always hears it, so the journal entry closes. Vanilla drops messages to the
+            // dead and to players still loading, though, so they get the popup and reason again later.
+            ContractSync.Ended(player, slot, type, outcome);
             if (Story.InWorld(player) && player.IsAlive())
             {
-                ContractSync.Ended(player, slot, type, outcome);
                 if (why != null)
                 {
                     Standing.Notify(player, why);
@@ -601,8 +606,13 @@ namespace ContestedGround
             }
             else
             {
-                ContractSync.Ended(player, slot, type, outcome, tell: false);
                 EndAway(PlayerStore.Of(player), type, outcome, why);
+            }
+
+            // An item on its way to the scientist goes back to them.
+            if (slot == ContractSlot.Story && handing.TryGetValue(player.entityId, out Handover handover) && handover.Reported > 0)
+            {
+                Story.Give(player, handover.Item, handover.Reported);
             }
 
             bool freed = PlayerStore.Of(player).Job(slot).Freed;
@@ -792,6 +802,12 @@ namespace ContestedGround
                 handing.Remove(gone);
             }
 
+            // Kept a little longer than arrived: until the left player's people are gone too (above).
+            foreach (int gone in recordOf.Keys.Where(id => !(world.GetEntity(id) is EntityPlayer) && !targets.Keys.Any(k => k.Item1 == id)).ToList())
+            {
+                recordOf.Remove(gone);
+            }
+
             // Jailers whose faction lost its last base leave like its other stragglers. The job
             // goes on: the prisoner is just less guarded.
             foreach (List<int> ids in jailers.Values)
@@ -826,6 +842,7 @@ namespace ContestedGround
                 if (!arrived.TryGetValue(player.entityId, out float since))
                 {
                     arrived[player.entityId] = since = now;
+                    recordOf[player.entityId] = PlayerStore.Of(player);
                 }
 
                 if (now - since >= AwayNewsDelay)
@@ -1085,6 +1102,7 @@ namespace ContestedGround
                     // The holder left a moment ago, before the next update took their people away.
                     targets.Remove(entry.Key);
                     FailAway(entry.Key.Item1, entry.Key.Item2);
+                    recordOf.Remove(entry.Key.Item1);
                     continue;
                 }
 

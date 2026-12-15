@@ -52,7 +52,9 @@ namespace ContestedGround
                 return;
             }
 
-            waypointAt = view.Waypoint;
+            // A hair apart for the story contract: vanilla hands back the same marker for the same
+            // class and spot, and two contracts can point at the same base.
+            waypointAt = view.Waypoint + (view.Slot == ContractSlot.Story ? Vector3.up * 0.05f : Vector3.zero);
             targetId = view.Mark != TargetMark.None ? view.TargetId : -1;
             targetPos = view.TargetPos;
             mark = view.Mark;

@@ -143,22 +143,30 @@ namespace ContestedGround
             }
         }
 
-        /// <summary>
-        /// Takes someone out of the car they ride in. Vanilla's detach clears the car's movement
-        /// input for anyone the server simulates, which would leave a host's own player driving
-        /// a car that no longer responds until they got out and back in, so it's put back.
-        /// </summary>
+        /// <summary>Takes someone out of the car they ride in (see <see cref="KeepDriverInput"/>).</summary>
         internal static void GetOut(EntityAlive npc)
         {
-            if (!(npc.AttachedToEntity is EntityVehicle car))
+            if (npc.AttachedToEntity is EntityVehicle)
             {
-                return;
+                npc.SendDetach();
             }
+        }
 
-            npc.SendDetach();
-            if (car.AttachedMainEntity is EntityPlayerLocal && car.movementInput == null)
+        /// <summary>
+        /// Vanilla's detach clears a car's movement input whenever anyone this game simulates gets
+        /// out, so on a host a rider leaving (getting out, despawned, or killed in their seat) left
+        /// the host's own player driving a car that didn't respond until they got out and back in.
+        /// The driver keeps their input.
+        /// </summary>
+        [HarmonyLib.HarmonyPatch(typeof(EntityVehicle), nameof(EntityVehicle.DetachEntity))]
+        private static class KeepDriverInput
+        {
+            private static void Postfix(EntityVehicle __instance)
             {
-                car.movementInput = new MovementInput();
+                if (__instance.movementInput == null && __instance.AttachedMainEntity is EntityPlayerLocal)
+                {
+                    __instance.movementInput = new MovementInput();
+                }
             }
         }
 

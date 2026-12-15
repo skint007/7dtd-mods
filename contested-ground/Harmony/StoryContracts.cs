@@ -37,8 +37,19 @@ namespace ContestedGround
         private const float LastSeenStep = 4f;
         // How long a player's game has to say it handed a story POI job's item over.
         private const float HandoverSeconds = 60f;
-        // Player entity id -> the item a story POI job asked their game to hand over, and until when.
-        private static readonly Dictionary<int, (string item, float until)> handing = new Dictionary<int, (string, float)>();
+        // A story POI job's item on its way out of the player's inventory to their scientist.
+        private sealed class Handover
+        {
+            internal string Item;
+            internal float Until;
+            // How many the server's copy of their inventory held when it asked.
+            internal int Before;
+            // How many their game says it took, or -1 before it answers.
+            internal int Reported = -1;
+        }
+
+        // Player entity id -> their handover under way.
+        private static readonly Dictionary<int, Handover> handing = new Dictionary<int, Handover>();
         // A wrecked lab counts against the rival once, however many players were after it.
         private static bool wreckCounts;
 
@@ -189,18 +200,23 @@ namespace ContestedGround
             }
 
             string item = StoryPois.DataItem(poi.Kind);
-            if (handing.TryGetValue(player.entityId, out (string item, float until) waiting))
+            int have = Samples.CountItem(player, item, out bool known);
+            if (handing.TryGetValue(player.entityId, out Handover handover))
             {
-                // Their game hasn't said yet whether it handed it over; past the time limit, ask again.
-                if (Time.time < waiting.until)
+                // Paid once their game said it took the item and the server's copy of their
+                // inventory shows it gone. A game that never answers isn't paid.
+                if (handover.Reported > 0 && known && have < handover.Before)
                 {
-                    return;
+                    Settle(player, handover.Item, handover.Reported);
+                }
+                else if (Time.time >= handover.Until)
+                {
+                    handing.Remove(player.entityId);
                 }
 
-                handing.Remove(player.entityId);
+                return;
             }
 
-            int have = Samples.CountItem(player, item, out bool known);
             if (!job.Freed)
             {
                 if (!poi.Contains(player.position, 40f))
@@ -242,21 +258,43 @@ namespace ContestedGround
                 int taken = Story.Take(player, item, 1);
                 if (taken < 0)
                 {
-                    handing[player.entityId] = (item, Time.time + HandoverSeconds);
+                    handing[player.entityId] = new Handover { Item = item, Until = Time.time + HandoverSeconds, Before = have };
                 }
                 else
                 {
-                    ItemHandedOver(player, taken);
+                    Settle(player, item, taken);
                 }
             }
         }
 
         /// <summary>
         /// A player's game says how many of a story POI job's item it took out for the handover the
-        /// server asked for. The job pays if it took one and the player is still at the scientist's
-        /// base on that job. Server only.
+        /// server asked for. Only an answer to a handover the server started counts, and it pays
+        /// once the server's copy of their inventory shows the item gone (UpdatePoiJob), as with
+        /// samples. Server only.
         /// </summary>
         internal static void ItemHandedOver(EntityPlayer player, int count)
+        {
+            if (!handing.TryGetValue(player.entityId, out Handover handover) || handover.Reported >= 0)
+            {
+                return;
+            }
+
+            handover.Reported = Mathf.Clamp(count, 0, 1);
+            if (handover.Reported == 0)
+            {
+                handing.Remove(player.entityId);
+                HeldContract job = PlayerStore.Of(player).Job(ContractSlot.Story);
+                job.Freed = false;
+                PlayerStore.Changed(player);
+                Standing.Notify(player, "You don't have it any more. Go back and get another.");
+            }
+        }
+
+        // The scientist has the item in hand: pays, if the job still wants it. If it doesn't any
+        // more (the scientist moved, the race was won, or someone else brought the strain first),
+        // the player gets it back.
+        private static void Settle(EntityPlayer player, string item, int count)
         {
             const ContractSlot slot = ContractSlot.Story;
             handing.Remove(player.entityId);
@@ -264,16 +302,16 @@ namespace ContestedGround
             Faction giver = GiverOf(player, slot);
             HeldContract job = PlayerStore.Of(player).Job(slot);
             FactionBase home = Research.ScientistBase(giver);
-            if (!IsPoiJob(type) || giver == null || !job.Freed || home == null || !home.InCompound(player.position, 10f))
+            if (count <= 0)
             {
                 return;
             }
 
-            if (count <= 0)
+            if (!IsPoiJob(type) || giver == null || !job.Freed || home == null || !home.InCompound(player.position, 10f)
+                || RaceOverFor(type, giver) || (type == ContractType.Strain && Research.HasStrain(giver)))
             {
-                job.Freed = false;
-                PlayerStore.Changed(player);
-                Standing.Notify(player, "You don't have it any more. Go back and get another.");
+                Story.Give(player, item, count);
+                Standing.Notify(player, $"Nobody here needs the {ItemName(item)} now. It's back in your pack.");
                 return;
             }
 
@@ -377,22 +415,12 @@ namespace ContestedGround
                         break;
                     }
 
-                    // The giver's side took the base: the researcher is out, and waits there for
-                    // the holder to take them home. The job is done when they get there.
+                    // The giver's side took the base: the researcher walks out on their own, so there's
+                    // nobody left to bring home. Called off at no cost, and it can be taken again.
                     if (type == ContractType.Researcher && target.Owner != null && (target.Owner == giver || giver.IsAllyOf(target.Owner)))
                     {
-                        EntityCgNpc held = TargetEntity(player, slot) as EntityCgNpc;
-                        job.Freed = true;
-                        job.LastSeen = held != null ? held.position : target.Center;
-                        PlayerStore.Changed(player);
-                        if (held != null)
-                        {
-                            NpcVoices.Freed(held);
-                            Escorts.Follow(held, player);
-                        }
-
-                        ReleaseJailers(Key(player, slot));
-                        Standing.Notify(player, $"{target.Label} is {giver.Name}'s now: the researcher is free and waiting for you there.");
+                        Free(player, slot, target);
+                        End(player, slot, ContractOutcome.CalledOff, $"Your story contract was called off: {target.Label} is {giver.Name}'s now, and the researcher has walked out.");
                         break;
                     }
 
@@ -535,8 +563,10 @@ namespace ContestedGround
                 {
                     // Nothing moves if the giver can't take it (no base, say): the rival keeps it.
                     bool burns = giver == BanditJobs.Bandits;
-                    float taken = rival != null && (burns || Research.Blocked(giver) == null)
-                        ? -Research.Add(rival, -Settings.StealResearch, $"{player.EntityName} stole research for {giver.Name}") : 0f;
+                    // No more than the giver can take, so none is lost on the way near the finish.
+                    float slice = burns ? Settings.StealResearch : Mathf.Min(Settings.StealResearch, Research.Goal - Research.Get(giver));
+                    float taken = rival != null && slice > 0f && (burns || Research.Blocked(giver) == null)
+                        ? -Research.Add(rival, -slice, $"{player.EntityName} stole research for {giver.Name}") : 0f;
                     // The Bandits sell it on or burn it: they pay standing, not research.
                     float added = burns ? 0f : Research.AddFromPlayers(giver, taken, $"{player.EntityName} stole research from {rival?.Name}");
                     string lost = taken > 0f ? $" {rival.Name} lost {taken:0.#} research." : "";
@@ -609,6 +639,9 @@ namespace ContestedGround
             {
                 return "The race for the cure is over: nobody needs that data now.";
             }
+
+            // Taken: gone for everyone else after it too, who get new data on their next pass.
+            BanditJobs.Consume(at.Value);
 
             Complete(player, slot, target, giver);
             return null;
