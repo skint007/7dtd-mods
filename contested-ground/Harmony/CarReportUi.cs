@@ -32,6 +32,10 @@ namespace ContestedGround
         // true while a button of the window runs its command
         private static bool fromWindow;
 
+        // goes up with each Look it over, so an open or reopen still waiting to happen gives
+        // way to a newer one (which may be on another car)
+        private static int opened;
+
         internal static void Open(EntityPlayerLocal player, Vector3i pos)
         {
             World world = GameManager.Instance.World;
@@ -49,6 +53,7 @@ namespace ContestedGround
             }
 
             Pos = pos;
+            opened++;
             jobTimer = false;
             waitingFor = 0;
             // after the radial menu (or the console) that asked has closed
@@ -92,6 +97,7 @@ namespace ContestedGround
 
         private static IEnumerator OpenSoon(float delay, bool reopen)
         {
+            int asked = opened;
             if (delay > 0f)
             {
                 yield return new WaitForSeconds(delay);
@@ -104,7 +110,7 @@ namespace ContestedGround
             World world = GameManager.Instance.World;
             EntityPlayerLocal player = world?.GetPrimaryPlayer();
             GUIWindowManager windows = player?.PlayerUI?.windowManager;
-            if (windows == null || player.IsDead() || windows.IsWindowOpen(WindowGroup) || !InReach(world, player, Pos))
+            if (asked != opened || windows == null || player.IsDead() || windows.IsWindowOpen(WindowGroup) || !InReach(world, player, Pos))
             {
                 yield break;
             }
