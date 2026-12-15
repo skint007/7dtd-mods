@@ -350,7 +350,7 @@ def after(b, spec, ctx):
             cx = sx * (1.05 - 0.2 * k)
             with b.at(loc=(cx, ys + 0.012, 0.70), rot=(-90, 0, 0)):
                 b.lathe([(0.062, 0.0), (0.062, 0.008), (0.05, 0.012)], "rubber", 14, hard=30, texel=0.2)
-                b.lathe([(0.05, 0.004), (0.0, 0.004)], "lamp", 14, texel=0.2)
+                b.lathe([(0.05, 0.004), (0.0, 0.004)], "lamp_red" if mat == "lens_red" else "lamp", 14, texel=0.2)
                 b.lathe([(0.05, 0.012), (0.03, 0.018), (0.0, 0.02)], mat, 14, hard=60, texel=0.3)
             if k == 0:
                 meta["lights"]["tail"].append((cx * 0.8, ys, 0.70))

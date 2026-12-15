@@ -20,7 +20,8 @@ Shader "ContestedGround/CarGlass"
         ZWrite Off
 
         CGPROGRAM
-        #pragma surface surf Standard alpha:premul nolightmap nodynlightmap nodirlightmap nometa
+        // dithercrossfade: see CgCar.shader
+        #pragma surface surf Standard alpha:premul nolightmap nodynlightmap nodirlightmap nometa dithercrossfade
         #pragma target 3.5
 
         sampler2D _Wear;

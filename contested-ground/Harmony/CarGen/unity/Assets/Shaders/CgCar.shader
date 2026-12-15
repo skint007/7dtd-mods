@@ -48,7 +48,9 @@ Shader "ContestedGround/Car"
         LOD 300
 
         CGPROGRAM
-        #pragma surface surf Standard fullforwardshadows addshadow nolightmap nodynlightmap nodirlightmap nometa
+        // dithercrossfade: the game makes every block model's LOD group cross-fade, and without it
+        // the close and the distant body would both be drawn in full while they swap
+        #pragma surface surf Standard fullforwardshadows addshadow nolightmap nodynlightmap nodirlightmap nometa dithercrossfade
         #pragma target 3.5
 
         sampler2D _MainTex;

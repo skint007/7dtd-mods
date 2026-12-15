@@ -412,12 +412,19 @@ def build(spec):
                             else:
                                 nxt.append((cs, name))
                         elif any(ins):
+                            # the outline runs through the face between two corners it placed:
+                            # split there. Without two such corners (a vertex another outline
+                            # holds, or too far to move) there is no clean cut, and the whole
+                            # face goes to whichever side has more of its corners.
                             keep = [c for c, k in zip(cs, ins) if not k]
                             take = [c for c, k in zip(cs, inon) if k]
-                            if len(keep) >= 3:
+                            placed = sum(1 for k, a in zip(ins, inon) if a and not k)
+                            if placed >= 2 and len(keep) >= 3 and len(take) >= 3:
                                 nxt.append((keep, o))
-                            if len(take) >= 3:
                                 nxt.append((take, name))
+                            else:
+                                inner, outer = sum(ins), len(cs) - sum(inon)
+                                nxt.append((cs, name if inner >= outer else o))
                         else:
                             nxt.append((cs, o))
                     mine = nxt
