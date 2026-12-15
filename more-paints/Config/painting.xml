@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configs>
+  <!-- TextureId matches the id in Textures/textures.xml, which the mod adds to the block atlas. -->
+  <append xpath="/paints">
+    <paint id="200" name="txName_mp_maple">
+      <property name="TextureId" value="1000"/>
+      <property name="Group" value="txGroupWood"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="201" name="txName_mp_walnut">
+      <property name="TextureId" value="1001"/>
+      <property name="Group" value="txGroupWood"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="202" name="txName_mp_espresso">
+      <property name="TextureId" value="1002"/>
+      <property name="Group" value="txGroupWood"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="203" name="txName_mp_mahogany">
+      <property name="TextureId" value="1003"/>
+      <property name="Group" value="txGroupWood"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="204" name="txName_mp_whitepine">
+      <property name="TextureId" value="1004"/>
+      <property name="Group" value="txGroupWood"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="205" name="txName_mp_knottypine">
+      <property name="TextureId" value="1005"/>
+      <property name="Group" value="txGroupWood"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="206" name="txName_mp_parquet">
+      <property name="TextureId" value="1006"/>
+      <property name="Group" value="txGroupWood"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="207" name="txName_mp_cedar">
+      <property name="TextureId" value="1007"/>
+      <property name="Group" value="txGroupWood"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="208" name="txName_mp_aluminum">
+      <property name="TextureId" value="1008"/>
+      <property name="Group" value="txGroupMetal"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="209" name="txName_mp_copper">
+      <property name="TextureId" value="1009"/>
+      <property name="Group" value="txGroupMetal"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="210" name="txName_mp_verdigris">
+      <property name="TextureId" value="1010"/>
+      <property name="Group" value="txGroupMetal"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="211" name="txName_mp_brass">
+      <property name="TextureId" value="1011"/>
+      <property name="Group" value="txGroupMetal"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="212" name="txName_mp_galvanized">
+      <property name="TextureId" value="1012"/>
+      <property name="Group" value="txGroupMetal"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="213" name="txName_mp_gunmetal">
+      <property name="TextureId" value="1013"/>
+      <property name="Group" value="txGroupMetal"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="214" name="txName_mp_corten">
+      <property name="TextureId" value="1014"/>
+      <property name="Group" value="txGroupMetal"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="215" name="txName_mp_yellowsteel">
+      <property name="TextureId" value="1015"/>
+      <property name="Group" value="txGroupMetal"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="216" name="txName_mp_subway">
+      <property name="TextureId" value="1016"/>
+      <property name="Group" value="txGroupWallCovering"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="217" name="txName_mp_checker">
+      <property name="TextureId" value="1017"/>
+      <property name="Group" value="txGroupWallCovering"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="218" name="txName_mp_marble">
+      <property name="TextureId" value="1018"/>
+      <property name="Group" value="txGroupWallCovering"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+    <paint id="219" name="txName_mp_slate">
+      <property name="TextureId" value="1019"/>
+      <property name="Group" value="txGroupWallCovering"/>
+      <property name="PaintCost" value="1"/>
+    </paint>
+  </append>
+</configs>

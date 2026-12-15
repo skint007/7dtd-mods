@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="MorePaints" />
+  <DisplayName value="More Paints" />
+  <Description value="Twenty new paint textures for the paint brush: light and dark woods, copper, brass, aluminum and other metals, tiles, marble and slate." />
+  <Author value="skint007" />
+  <Version value="1.0.0" />
+  <Website value="https://github.com/skint007/7dtd-mods" />
+  <SkipWithAntiCheat value="true" />
+</xml>
