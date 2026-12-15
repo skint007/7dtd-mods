@@ -227,6 +227,13 @@ namespace ContestedGround
             response.Strength = Mathf.Max(0, entity.Health - 1);
             response.Stun = EnumEntityStunType.None;
             response.Dismember = false;
+            // Health already at 0 (thirst takes it straight off the stat): vanilla would kill
+            // them for that alone before this blow even counts.
+            if (entity.Health < 1)
+            {
+                entity.Health = 1;
+            }
+
             return true;
         }
 
@@ -849,7 +856,8 @@ namespace ContestedGround
                     if (player.IsAlive() && player.isEntityRemote)
                     {
                         // The blow that killed them here never killed this copy: catch up.
-                        player.Kill(DamageResponse.New(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide), true));
+                        // As a hit, so everyone who sees them gets the death too.
+                        player.ProcessDamageResponse(DamageResponse.New(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide), true));
                     }
 
                     break;
@@ -1514,6 +1522,8 @@ namespace ContestedGround
             theEntity.SetLookPosition(patient.getChestPosition());
             if (to.sqrMagnitude > (Downed.Reach - 0.7f) * (Downed.Reach - 0.7f))
             {
+                // Walking round to them: being stuck only counts while close and blocked.
+                closeSince = -1f;
                 theEntity.Crouching = false;
                 if (Time.time - pathAt >= RepathEvery && !PathFinderThread.Instance.IsCalculatingPath(theEntity.entityId))
                 {
