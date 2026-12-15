@@ -4,4 +4,10 @@
   <append xpath="/entitygroups/entitygroup[starts-with(@name,'feralHordeStageGS')]">
     <e n="cgZombieJogger" p="0.05"/>
   </append>
+  <!-- Now and then one runs with a wandering horde on other nights too: the agent mutates
+       most when the cloud is heavy, not only then. Those drop a sample only sometimes
+       (Settings.OffNightSampleChance). -->
+  <append xpath="/entitygroups/entitygroup[starts-with(@name,'wanderingHordeStageGS')]">
+    <e n="cgZombieJogger" p="0.02"/>
+  </append>
 </configs>

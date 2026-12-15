@@ -4,23 +4,41 @@ namespace ContestedGround
 {
     /// <summary>
     /// Watches the vanilla blood moon on the server and runs the faction side of it: special
-    /// zombies head for live bases while it lasts, and bases nobody defended lose strength
-    /// when it ends.
+    /// zombies head for live bases while it lasts, and when it ends bases nobody defended lose
+    /// strength and every faction's cure research jumps (Research.cs).
     /// </summary>
     internal static class BloodMoon
     {
         internal static bool Active { get; private set; }
 
+        // The red sky itself, enemy spawning or not: the cure research jumps when it clears.
+        private static bool sky;
+
         internal static void Update()
         {
+            bool red = GameManager.Instance.World.aiDirector?.BloodMoonComponent?.BloodMoonActive == true;
             // With enemy spawning off, vanilla still runs blood moon nights but sends nothing, so
             // neither does the faction side: no specials, no losses for undefended bases.
-            bool now = GameManager.Instance.World.aiDirector?.BloodMoonComponent?.BloodMoonActive == true && GameStats.GetBool(EnumGameStats.IsSpawnEnemies);
-            if (now == Active)
+            bool now = red && GameStats.GetBool(EnumGameStats.IsSpawnEnemies);
+            if (now != Active)
             {
-                return;
+                Night(now);
             }
 
+            // After the night's losses, so a faction whose last base fell at dawn is frozen
+            // before its jump.
+            if (red != sky)
+            {
+                sky = red;
+                if (!red)
+                {
+                    Research.BloodMoonEnded();
+                }
+            }
+        }
+
+        private static void Night(bool now)
+        {
             Active = now;
             if (now)
             {
@@ -38,6 +56,7 @@ namespace ContestedGround
         internal static void Reset()
         {
             Active = false;
+            sky = false;
         }
     }
 }

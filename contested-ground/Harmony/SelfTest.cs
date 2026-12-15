@@ -92,6 +92,16 @@ namespace ContestedGround
                 Check(NPCInfo.npcInfoList.ContainsKey("cgQuartermaster_" + faction.Id), $"npc.xml cgQuartermaster_{faction.Id}");
             }
 
+            // The story: scientists' dialogs, the broadcast note and the scientist marker.
+            foreach (Faction faction in Factions.All)
+            {
+                string scientist = "cgScientist_" + faction.Id;
+                Check(NPCInfo.npcInfoList.TryGetValue(scientist, out NPCInfo info) && Dialog.DialogList.ContainsKey(info.DialogID ?? ""), $"npc.xml {scientist} with its dialog");
+            }
+
+            Check(!ItemClass.GetItem(Story.NoteItem).IsEmpty(), $"item {Story.NoteItem}");
+            Check(NavObjectClass.GetNavObjectClass("cg_scientist") != null, "map marker cg_scientist");
+
             Check(BuffManager.GetBuff(SpecialZombies.SnatchedBuff) != null, $"buff {SpecialZombies.SnatchedBuff}");
             Check(BuffManager.GetBuff("cgBuffSnatchCooldown") != null, "buff cgBuffSnatchCooldown");
 

@@ -265,8 +265,8 @@ namespace ContestedGround
                 return;
             }
 
-            // Quartermasters greet people but don't chat; they have their dialog.
-            if (npc.Role == NpcRole.Quartermaster)
+            // Quartermasters and scientists greet people but don't chat; they have their dialog.
+            if (npc.Role == NpcRole.Quartermaster || npc.Role == NpcRole.Scientist)
             {
                 return;
             }
