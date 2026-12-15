@@ -32,7 +32,7 @@ SPEC = dict(
     name="cgCarBoxTruck", title="Box Truck", mass=4200,
     L=L, W=2 * BW, shell_L=SL,
     axles=(AX_F, AX_R), half_track=[TRACK_F, TRACK_R], wheel_r=TYRE_R, wheel_w=TYRE_W, arch_gap=0.07,
-    wheel_style="truck", wheel_styles=["truck"],
+    wheel_style="truck", wheel_styles=["truck"], dual=[1],
     livery=dict(kind="box", x=(BOX0 + 0.25, BOX1 - 0.25), z=(1.05, 2.75)),
     lines=dict(
         zt=[(0, 1.155), (0.10, 1.175), (0.7, 1.285), (1.27, 1.355, 0.03), (1.54, 1.955, 0.06), (2.0, 2.04, 0.25), (SL, 2.04)],
@@ -167,15 +167,6 @@ def solid(b, build, radius=0.0, segs=4, pick=None, round_mat=None, panel=0):
 def arc(cx, cy, r, a0, a1, n):
     return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * k / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * k / n)))
             for k in range(n + 1)]
-
-
-def tyre(b, x, y, z, r, w, segs=28):
-    """A plain tyre with its wheel blanked off, the axle along x (the inner one of a pair of duals)."""
-    hw = w / 2
-    with b.at(loc=(x, y, z), rot=(0, 90, 0)):
-        b.lathe([(0.0, -hw + 0.03), (r * 0.58, -hw + 0.03), (r * 0.6, -hw + 0.004), (r * 0.82, -hw - 0.008), (r * 0.95, -hw + 0.008),
-                 (r, -hw + 0.03), (r, hw - 0.03), (r * 0.95, hw - 0.008), (r * 0.82, hw + 0.008), (r * 0.6, hw - 0.004),
-                 (r * 0.58, hw - 0.03), (0.0, hw - 0.03)], "rubber", segs, hard=50, texel=0.5)
 
 
 def after(b, spec, ctx):
@@ -407,8 +398,8 @@ def after(b, spec, ctx):
             h0, h1 = sorted((sx * (RAIL_W + 0.04), xs + sx * 0.05))
             b.box((h0, ya + dy - 0.035, 0.49), (h1, ya + dy + 0.035, z1 - 0.04), "frame", texel=0.2)  # hangers
         b.tube([(sx * 0.50, ya + 0.10, TYRE_R - 0.03), (sx * (RAIL_W + 0.02), ya + 0.30, z1 - 0.03)], 0.028, "frame", 7, texel=0.25)
-        # the inner tyre of each pair, and the brake drum behind it
-        tyre(b, sx * (TRACK_R - TYRE_W - 0.045 - TYRE_W / 2), ya, TYRE_R, TYRE_R, TYRE_W)
+        # the brake drum behind the inner wheel (the inner wheels themselves are `dual`: the bundle
+        # hangs one off each rear wheel, so it rides and turns with it)
         with b.at(loc=(sx * 0.60, ya, TYRE_R), rot=(0, 90 * sx, 0)):
             b.cyl(0.17, 0.10, "under", 12, texel=0.3)
         # mud flaps behind the rear wheels

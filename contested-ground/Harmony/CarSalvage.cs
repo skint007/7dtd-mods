@@ -198,7 +198,7 @@ namespace ContestedGround
         /// </summary>
         internal int LookSeed()
         {
-            int seed = (int)(CarRolls.Bits(ToWorldPos(), 40) & 0x7FFF);
+            int seed = (int)(CarRolls.Bits(ToWorldPos(), 40) & CarLook.Rolled);
             if (Painted)
             {
                 seed = CarLook.PaintChosen | (seed & ~31) | CarLook.NearestPaint(Paint);
@@ -1392,9 +1392,9 @@ namespace ContestedGround
                 int seed = car.LookSeed();
                 if (args.Count > 1)
                 {
-                    if (!int.TryParse(args[1], out seed) || seed < 0 || seed > 0xFFFF)
+                    if (!int.TryParse(args[1], out seed) || seed < 0)
                     {
-                        CommandUtil.Out("cgcar look <number>: a number from 0 to 65535.");
+                        CommandUtil.Out("cgcar look <number>: a whole number, 0 or more.");
                         return;
                     }
 

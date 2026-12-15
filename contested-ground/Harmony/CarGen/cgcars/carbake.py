@@ -36,6 +36,7 @@ GLASS = {
     "lens_red": (0.55, 0.015, 0.015, 0.72),
     "lens_amber": (0.85, 0.36, 0.03, 0.65),
 }
+DUAL_GAP = 1.2  # an inner wheel sits this many tyre widths inboard of its outer one (CarBundle.cs too)
 DUST = (0.36, 0.31, 0.25)
 GRIME = (0.10, 0.075, 0.05)
 
@@ -314,6 +315,13 @@ def load_car(work, name, look=None, wheel=None):
         o.location = (bx, by, bz)
         o.scale = (sx * (1 if bx > 0 else -1), s, s)
         objs.append(o)
+        if str(i // 2) in car.get("dual_axles", "").split("+"):
+            # the inner wheel of a pair, as CarBundle.cs hangs it: one tyre's width and a gap inboard
+            inner = bpy.data.objects.new("wheel", wobj.data)
+            bpy.context.scene.collection.objects.link(inner)
+            inner.location = (bx - (1 if bx > 0 else -1) * DUAL_GAP * car["wheel_w"], by, bz)
+            inner.scale = o.scale
+            objs.append(inner)
     return objs, car
 
 

@@ -75,10 +75,10 @@ namespace ContestedGround
     /// <summary>
     /// How one car looks: its paint, how worn, dirty and faded it is, an odd panel from another
     /// car, a company's livery, which windows are broken, which wheels it wears. All of it comes
-    /// from a 16-bit seed, the same on every client: a roadside car's is rolled from where it
+    /// from one seed, the same on every client: a roadside car's is rolled from where it
     /// stands (TEFeatureCgCar.LookSeed), and the car you drive carries it in its item value
     /// (EntityCgCar.LookKey), which the game saves and sends. The low five bits are the paint;
-    /// the top bit says the paint was chosen (a block of that colour), so no livery replaces it.
+    /// bit 30 says the paint was chosen (a block of that colour), so no livery replaces it.
     /// </summary>
     internal struct CarLook
     {
@@ -106,7 +106,10 @@ namespace ContestedGround
         };
 
         /// <summary>Set in a seed whose paint was chosen, not rolled.</summary>
-        internal const int PaintChosen = 0x8000;
+        internal const int PaintChosen = 1 << 30;
+
+        /// <summary>The bits of a seed that are rolled: everything under <see cref="PaintChosen"/>.</summary>
+        internal const int Rolled = PaintChosen - 1;
 
         private static Color[] palette;
 

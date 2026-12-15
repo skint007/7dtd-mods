@@ -61,7 +61,8 @@ done
 
 livery=()
 if [[ -f "$here/art/liveries.png" && -f "$here/art/liveries.txt" ]]; then
-  # liveries.txt: the grid ("4x4") on the first line, then one "kind=chance|cell:paint,..." a line
+  # liveries.txt: the grid and each cell's clear margin ("4x4 0.03125") on the first line, then one
+  # "kind=chance|cell:paint,..." a line
   livery=(-cgLivery "$here/art/liveries.png" -cgLiveryGrid "$(head -1 "$here/art/liveries.txt")"
           -cgLiveries "$(tail -n +2 "$here/art/liveries.txt" | sed '/^$/d' | paste -sd';')")
 fi

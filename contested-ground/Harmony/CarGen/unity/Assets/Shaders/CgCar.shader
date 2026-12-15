@@ -35,7 +35,7 @@ Shader "ContestedGround/Car"
         _Gloss2 ("Gloss of the odd panels", Range(0, 1)) = 0.5
         _Fade ("Sun fade", Range(0, 1)) = 0.2
         _PaintMetal ("Paint flake", Range(0, 1)) = 0.25
-        _LiveryGrid ("Livery atlas columns and rows", Vector) = (4, 4, 0, 0)
+        _LiveryGrid ("Livery atlas columns, rows, and each cell's clear margin", Vector) = (4, 4, 0, 0)
         _LiveryCell ("Livery cell (-1 none)", Float) = -1
         _Broken ("Broken windows (a bit each)", Float) = 0
         _LightsOn ("Lamps lit", Range(0, 1)) = 0
@@ -100,8 +100,10 @@ Shader "ContestedGround/Car"
             float cell = max(_LiveryCell, 0.0);
             float2 at = float2(fmod(cell, _LiveryGrid.x), floor(cell / _LiveryGrid.x));
             float inside = step(0.0, _LiveryCell) * step(0.0, luv.x) * step(luv.x, 1.0) * step(0.0, luv.y) * step(luv.y, 1.0);
-            // cells count from the atlas's top left; v runs up from its bottom
-            fixed4 livery = tex2D(_Livery, float2(at.x + luv.x, _LiveryGrid.y - 1.0 - at.y + luv.y) / _LiveryGrid.xy);
+            // cells count from the atlas's top left; v runs up from its bottom. The picture sits
+            // inside a clear margin, so filtering at its edge never reaches the cell next door
+            float2 inner = lerp(_LiveryGrid.z, 1.0 - _LiveryGrid.z, saturate(luv));
+            fixed4 livery = tex2D(_Livery, float2(at.x + inner.x, _LiveryGrid.y - 1.0 - at.y + inner.y) / _LiveryGrid.xy);
             paint = lerp(paint, livery.rgb, livery.a * inside * IN.color.g);
 
             // sun fade where dust would lie: paler and greyer

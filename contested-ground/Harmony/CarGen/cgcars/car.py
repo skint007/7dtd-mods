@@ -14,6 +14,7 @@ Shape (see shell.py for how a section is put together):
   axles            x of the wheel centres; wheel_r, wheel_w the tyre; arch_gap between tyre and arch;
                    track_inset how far the tyre's face sits inside the body; half_track=[...] the
                    distance out to the tyre's face per axle, for axles the shell doesn't reach
+  dual             axles (0 the front) that wear a second wheel inboard of each one, turning with it
   wheel_style      "alloy", "multi", "steel" or "truck" (cars/wheel.py); wheel_styles=[...] the
                    ones a car of this type can turn up on (the first is the usual one)
   livery           where side graphics go: kind ("van", "box", "door", "taxi": which set of the
@@ -666,7 +667,9 @@ def build(spec):
         loop = [(ring[0][0], ring[0][1], zf)] + [tuple(p) for p in ring] + [(ring[-1][0], ring[-1][1], zf)]
         c = (0.0, y, zf)
         for p0, p1 in zip(loop[:-1], loop[1:]):
-            b.face([c, p1, p0] if facing > 0 else [c, p0, p1], "card", texel=0.25)
+            # facing the cabin: the firewall looks back (+y), the back wall forward
+            ny = (p0[2] - c[2]) * (p1[0] - c[0]) - (p0[0] - c[0]) * (p1[2] - c[2])
+            b.face([c, p0, p1] if ny * facing > 0 else [c, p1, p0], "card", texel=0.25)
 
     # ---- wheel wells and the underside ---------------------------------------------------------
     wu = float(sh.c["wu"](np.array([L / 2]))[0])
@@ -723,7 +726,7 @@ def build(spec):
                 odd_ok=sum(1 << i for i, n in enumerate(sorted(painted))
                            if n in has_faces and n.startswith(("door_", "hood", "trunk", "bumper_"))),
                 windows=max([int(o.split(":")[1]) for _, o in pieces if o.startswith("glass")] or [0]),
-                livery=spec.get("livery"))
+                livery=spec.get("livery"), dual=list(spec.get("dual", ())))
     track = spec.get("track_inset", 0.03)
     half_track = spec.get("half_track")  # to the outside of each axle's tyres, where the body doesn't say
     meta["wheels"] = []

@@ -125,6 +125,8 @@ if meta is not None:
                roof=round(info["hi"][2], 4), belt=meta["belt"], extra=meta.get("extra", {}),
                wheel_styles="+".join(meta.get("wheel_styles") or [meta.get("wheel_style", "alloy")]),
                panels=meta.get("panels", 0), odd_ok=meta.get("odd_ok", 0), windows=meta.get("windows", 0))
+    if meta.get("dual"):
+        car["dual_axles"] = "+".join(str(a) for a in meta["dual"])
     if meta.get("livery"):
         car["livery_kind"] = meta["livery"]["kind"]
     with open(layout + ".tmp", "w") as f:

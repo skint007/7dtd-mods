@@ -4,9 +4,10 @@ taxis wear (the car shader lays one on a car's sides, Harmony/CarLook.cs picks w
     python3 artgen/liveries.py [out_dir]     # writes liveries.png and liveries.txt into art/
 
 The atlas is a grid of square cells; each livery is drawn at the shape of the panel it goes on
-(a box truck's side is over twice as long as it is high) and squeezed into its cell, and the
-shader stretches it back out. liveries.txt lists, per kind of vehicle, how often one turns up and
-its cells with the body paint that goes with each. Fonts: Fira Sans and Liberation Serif.
+(a box truck's side is over twice as long as it is high) and squeezed into its cell, inside a
+clear margin, and the shader stretches it back out. liveries.txt gives the grid and the margin
+(as a fraction of a cell), then per kind of vehicle how often one turns up and its cells with the
+body paint that goes with each. Fonts: Fira Sans and Liberation Serif.
 """
 import math
 import os
@@ -17,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 here = os.path.dirname(os.path.abspath(__file__))
 out_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "art")
 CELL = 512
+PAD = 16  # clear pixels round each livery inside its cell, so filtering never reaches the next one
 COLS = ROWS = 4
 SS = 3  # drawn this many times larger, then scaled down
 
@@ -75,7 +77,10 @@ class Art:
         self.d.line([(x * self.k, y * self.k) for x, y in pts], fill=fill, width=int(width * self.k), joint="curve")
 
     def cell(self):
-        return self.img.resize((CELL, CELL), Image.LANCZOS)
+        inner = self.img.resize((CELL - 2 * PAD, CELL - 2 * PAD), Image.LANCZOS)
+        out = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+        out.paste(inner, (PAD, PAD))
+        return out
 
 
 def hx(s, a=255):
@@ -289,7 +294,7 @@ SETS = {
 
 def main():
     atlas = Image.new("RGBA", (CELL * COLS, CELL * ROWS), (0, 0, 0, 0))
-    lines = [f"{COLS}x{ROWS}"]
+    lines = [f"{COLS}x{ROWS} {PAD / CELL}"]
     cell = 0
     for kind, (chance, items) in SETS.items():
         parts = []

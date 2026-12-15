@@ -43,7 +43,7 @@ namespace ContestedGround
                 return;
             }
 
-            int seed = LookOf(value, entityId);
+            int seed = LookOf(value);
             if (seed == paintedSeed && IsHeadlightOn == paintedLights)
             {
                 return;
@@ -54,29 +54,54 @@ namespace ContestedGround
             CarPaint.Apply(ModelTransform, seed, IsHeadlightOn);
         }
 
+        // The nine paints a 0.14 roadside car came in. A car salvaged then has no look in its
+        // metadata: its item seed is one of these as RGB565.
+        private static readonly string[] OldPaints = { "E6E6E3", "A9ACAF", "62666B", "222326", "8C1C17", "1E3B66", "2E4733", "B8A88A", "4E1C20" };
+
+        private static System.Collections.Generic.Dictionary<int, int> oldPaintOf;
+
+        // the palette paint of a 0.14 car's item seed, or -1 when the seed isn't one of those
+        private static int OldPaint(int seed)
+        {
+            if (oldPaintOf == null)
+            {
+                oldPaintOf = new System.Collections.Generic.Dictionary<int, int>();
+                foreach (string hex in OldPaints)
+                {
+                    ColorUtility.TryParseHtmlString("#" + hex, out Color c);
+                    int r = Mathf.Clamp(Mathf.RoundToInt(c.r * 31f), 0, 31);
+                    int g = Mathf.Clamp(Mathf.RoundToInt(c.g * 63f), 0, 63);
+                    int b = Mathf.Clamp(Mathf.RoundToInt(c.b * 31f), 0, 31);
+                    int packed = (r << 11) | (g << 5) | b;
+                    oldPaintOf[packed == 0 ? 1 : packed] = CarLook.NearestPaint(c);
+                }
+            }
+
+            return oldPaintOf.TryGetValue(seed, out int paint) ? paint : -1;
+        }
+
         /// <summary>
-        /// The look seed a driven car carries. A car salvaged before looks existed (0.14) has
-        /// none: its item seed is its paint as RGB565, so it keeps that paint, as a chosen one,
-        /// and rolls the rest from the same number. A car that was never a roadside car (spawned
-        /// from the creative menu) rolls a look from its entity id.
+        /// The look seed a driven car carries. One with none in its metadata rolls a look from its
+        /// item seed, which the game saves and sends with the car (the entity id is no use: a
+        /// car unloaded and loaded again gets a new one). If that seed is one of 0.14's nine
+        /// paints, the car was salvaged then and keeps that paint, as a chosen one; otherwise it
+        /// was never a roadside car (placed from the creative menu) and rolls everything.
         /// </summary>
-        internal static int LookOf(ItemValue value, int entityId)
+        internal static int LookOf(ItemValue value)
         {
             if (value.TryGetMetadata(LookKey, out int look))
             {
-                return look & 0xFFFF;
+                return look;
             }
 
-            if (value.Seed == 0)
+            int rolled = (int)((((uint)value.Seed + 1u) * 2654435761u) >> 1) & CarLook.Rolled;
+            int paint = OldPaint(value.Seed);
+            if (paint >= 0)
             {
-                int rolled = (int)(((uint)entityId * 2654435761u) >> 12) & 0x7FFF;
-                return rolled == 0 ? 32 : rolled;
+                return CarLook.PaintChosen | (rolled & ~31) | paint;
             }
 
-            int old = value.Seed;
-            var paint = new Color(((old >> 11) & 31) / 31f, ((old >> 5) & 63) / 63f, (old & 31) / 31f, 1f);
-            int rest = (int)(((uint)old * 2654435761u) >> 12) & 0x7FE0;
-            return CarLook.PaintChosen | rest | CarLook.NearestPaint(paint);
+            return rolled == 0 ? 32 : rolled;
         }
 
         /// <summary>

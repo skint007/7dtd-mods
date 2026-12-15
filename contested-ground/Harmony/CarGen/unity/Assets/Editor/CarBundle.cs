@@ -52,6 +52,7 @@ public static class CarBundle
     }
     private const float WheelModelRadius = 0.33f;
     private const float WheelModelWidth = 0.22f;
+    private const float DualGap = 1.2f; // an inner wheel sits this many tyre widths inboard (carbake.py too)
 
     [Serializable]
     private class Seat
@@ -77,6 +78,7 @@ public static class CarBundle
         public float mass = 1400;
         public string[] wheel_styles = { "alloy" };
         public string livery_kind = "";
+        public int[] dual_axles = new int[0];
         public int panels;
         public int odd_ok;
         public int windows;
@@ -90,7 +92,7 @@ public static class CarBundle
     }
 
     private static Texture2D liveryAtlas;
-    private static Vector2 liveryGrid = new Vector2(4, 4);
+    private static Vector3 liveryGrid = new Vector3(4, 4, 0); // columns, rows, each cell's clear margin
     private static readonly Dictionary<string, string> LiveryCells = new Dictionary<string, string>();
 
     public static void Build()
@@ -157,8 +159,10 @@ public static class CarBundle
         if (livery != "" && File.Exists(livery))
         {
             File.Copy(livery, Root + "/liveries.png");
-            string[] grid = ArgOr("-cgLiveryGrid", "4x4").Split('x');
-            liveryGrid = new Vector2(int.Parse(grid[0]), int.Parse(grid[1]));
+            string[] layout = ArgOr("-cgLiveryGrid", "4x4 0").Split(' ');
+            string[] grid = layout[0].Split('x');
+            float margin = layout.Length > 1 ? float.Parse(layout[1], System.Globalization.CultureInfo.InvariantCulture) : 0f;
+            liveryGrid = new Vector3(int.Parse(grid[0]), int.Parse(grid[1]), margin);
             foreach (string part in ArgOr("-cgLiveries", "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string[] kv = part.Split('=');
@@ -253,6 +257,12 @@ public static class CarBundle
         if (styles != null)
         {
             info.wheel_styles = styles.Trim('"').Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        string dual = JsonMaybe(json, "dual_axles");
+        if (dual != null)
+        {
+            info.dual_axles = Array.ConvertAll(dual.Trim('"').Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries), int.Parse);
         }
 
         string kind = JsonMaybe(json, "livery_kind");
@@ -573,7 +583,7 @@ public static class CarBundle
         if (liveryAtlas != null && info != null && info.livery_kind != "")
         {
             material.SetTexture("_Livery", liveryAtlas);
-            material.SetVector("_LiveryGrid", new Vector4(liveryGrid.x, liveryGrid.y, 0f, 0f));
+            material.SetVector("_LiveryGrid", new Vector4(liveryGrid.x, liveryGrid.y, liveryGrid.z, 0f));
         }
 
         AssetDatabase.CreateAsset(material, folder + "/" + name + ".mat");
@@ -627,11 +637,23 @@ public static class CarBundle
             holder.transform.localScale = new Vector3(sx, s, s);
         }
 
+        // wheels are listed an axle at a time, left then right
+        bool dual = Array.IndexOf(info.dual_axles, i / 2) >= 0;
         for (int k = 0; k < wheels.Count; k++)
         {
             GameObject style = Renderer("s" + k, wheels[k], holder.transform, layer, tag);
             style.SetActive(k == 0);
             renderers?.Add(style.GetComponent<Renderer>());
+            if (dual)
+            {
+                // the inner wheel of a pair hangs off the outer one, so it rides, turns and goes
+                // flat with it. In Unity space the model's face is on -x (it is the one used
+                // unmirrored on the car's left), so inboard is +x; the holder's mirroring puts
+                // that toward the middle of the car on both sides.
+                GameObject inner = Renderer("inner", wheels[k], style.transform, layer, tag);
+                inner.transform.localPosition = new Vector3(DualGap * WheelModelWidth, 0f, 0f);
+                renderers?.Add(inner.GetComponent<Renderer>());
+            }
         }
 
         return holder;
