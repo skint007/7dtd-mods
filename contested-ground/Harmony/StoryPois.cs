@@ -978,7 +978,8 @@ namespace ContestedGround
                 lab.NextSpawn = now + UnityEngine.Random.Range(10f, 20f);
             }
 
-            float setting = Settings.GroundZeroSpecials;
+            // The cure is out: the agent no longer changes the dead (Ending.cs).
+            float setting = Settings.GroundZeroSpecials * Ending.OffNightSpecials();
             int cap = Mathf.RoundToInt((BaseAlive + players.Count - 1) * setting);
             // Within the server's own zombie budget, like any spawn.
             bool full = GameStats.GetInt(EnumGameStats.EnemyCount) >= GamePrefs.GetInt(EnumGamePrefs.MaxSpawnedZombies);

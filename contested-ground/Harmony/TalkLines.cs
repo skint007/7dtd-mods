@@ -167,6 +167,12 @@ namespace ContestedGround
                 parts.Add(sky);
             }
 
+            // The biggest news there is, once the race is won (Ending.cs).
+            if (Research.Over)
+            {
+                parts.Add(AfterCure(t));
+            }
+
             // The newest news first; only the latest about each base.
             World world = GameManager.Instance.World;
             int today = GameUtils.WorldTimeToDays(world.worldTime);
@@ -552,6 +558,12 @@ namespace ContestedGround
                 parts.Add(news);
             }
 
+            // The race is over: no more hints about helping make a cure.
+            if (Research.Over)
+            {
+                return string.Join(" ", parts);
+            }
+
             parts.Add(Random.value < 0.5f ? Pick(t, "hint", Hints) : Wants[t.Own == null ? Npcs.NeutralId : t.Own.PlayerMade ? "player" : t.Own.Id]);
             if (Random.value < 0.4f && t.Npc.Role != NpcRole.Captive)
             {
@@ -566,7 +578,7 @@ namespace ContestedGround
         {
             if (Research.Over)
             {
-                return $"{Research.WinnerName} finished the research for the cure, they say. What comes next is theirs.";
+                return AfterCure(t);
             }
 
             // The last night of the race (Cure.cs).
@@ -608,6 +620,31 @@ namespace ContestedGround
 
             Faction ahead = Factions.Active.Where(Research.HasScientist).OrderByDescending(Research.Get).FirstOrDefault();
             return ahead != null && Research.Get(ahead) > 0f ? $"They say {ahead.Name} {Verb(ahead, "is", "are")} furthest along with the cure." : null;
+        }
+
+        // The world after the cure (Ending.cs), as people see it.
+        private static string AfterCure(Talk t)
+        {
+            Faction ruler = Ending.Ruler;
+            string who = ruler?.Name ?? Research.WinnerName;
+            bool ours = ruler != null && ruler == t.Own;
+            switch (Ending.Kind)
+            {
+                case EndingKind.Vote:
+                    return ours ? "We made the cure. Now we decide what it's for. Have you voted?" : $"{who} made the cure. They're still arguing over what to do with it.";
+                case EndingKind.Free:
+                    return ours ? Pick(t, "end:free:ours", new[] { "We gave the cure away, to everyone. Folks are coming back to the settlements.", "The roads are ours to keep safe now. Fewer hordes out there every week." })
+                        : Pick(t, "end:free", new[] { $"{who} gave the cure away free. Nobody turns any more. Strange to say it.", $"The roads are safer, with {who} patrols on them. The hordes are thinning out." });
+                case EndingKind.Rule:
+                    return ours ? Pick(t, "end:rule:ours", new[] { "The cure is for the loyal. Everyone else pays the toll on our roads.", "Our checkpoints keep order. Pay, and you pass." })
+                        : Pick(t, "end:rule", new[] { $"{who} runs the roads now. Checkpoints everywhere, and a toll at each one.", $"Keep your dukes handy. {Possessive(who)} checkpoints don't take no for an answer." });
+                case EndingKind.Markets:
+                    return ours ? "The cure's for sale, and business is good. The traders have never been so stocked." : Pick(t, "end:markets", new[] { $"The traders sell the cure now. {who} made sure of that.", "Markets are back. Any trader will sell you a dose of the cure, if you can pay." });
+                case EndingKind.Lost:
+                    return ours ? "We burned the cure. Let them choke on it." : Pick(t, "end:lost", new[] { "The Bandits burned the cure. The air's getting worse, every blood moon.", "There was a cure. The Bandits burned it. We still turn when we die." });
+                default:
+                    return $"{who} finished the research for the cure, they say. What comes next is theirs.";
+            }
         }
 
         // ---- Helpers -------------------------------------------------------------------------

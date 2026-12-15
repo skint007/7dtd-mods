@@ -155,6 +155,51 @@
         <Formatter ui="0%" serialize="0.00" />
         <Description key="cgCureRaidsTooltip" />
       </Slider>
+      <Slider name="CloudThinning" displayKey="cgCloudThinning" type="float" defaultValue="0.2">
+        <Incremental increment="0.05" minValue="0" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgCloudThinningTooltip" />
+      </Slider>
+      <Slider name="ThinnedHordeFloor" displayKey="cgThinnedHordeFloor" type="float" defaultValue="0.4">
+        <Incremental increment="0.05" minValue="0" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgThinnedHordeFloorTooltip" />
+      </Slider>
+      <Slider name="ThinnedSpecialsFloor" displayKey="cgThinnedSpecialsFloor" type="float" defaultValue="0">
+        <Incremental increment="0.05" minValue="0" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgThinnedSpecialsFloorTooltip" />
+      </Slider>
+      <Slider name="BanditHardening" displayKey="cgBanditHardening" type="float" defaultValue="0.15">
+        <Incremental increment="0.05" minValue="0" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgBanditHardeningTooltip" />
+      </Slider>
+      <Slider name="BanditHardMax" displayKey="cgBanditHardMax" type="float" defaultValue="2">
+        <Incremental increment="0.25" minValue="1" maxValue="4" />
+        <Formatter ui="0.##x" serialize="0.00" />
+        <Description key="cgBanditHardMaxTooltip" />
+      </Slider>
+      <Slider name="FewerHordes" displayKey="cgFewerHordes" type="float" defaultValue="0.5">
+        <Incremental increment="0.05" minValue="0" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgFewerHordesTooltip" />
+      </Slider>
+      <Slider name="RoadPatrols" displayKey="cgRoadPatrols" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgRoadPatrolsTooltip" />
+      </Slider>
+      <Slider name="Toll" displayKey="cgToll" type="float" defaultValue="50">
+        <Incremental increment="10" minValue="0" maxValue="1000" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgTollTooltip" />
+      </Slider>
+      <Slider name="CheckpointGuards" displayKey="cgCheckpointGuards" type="float" defaultValue="3">
+        <Incremental increment="1" minValue="1" maxValue="6" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgCheckpointGuardsTooltip" />
+      </Slider>
     </Category>
   </World>
 </ModSettings>

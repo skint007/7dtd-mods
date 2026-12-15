@@ -519,6 +519,32 @@ namespace ContestedGround
         }
 
         /// <summary>
+        /// A patrol of <paramref name="faction"/> at <paramref name="pos"/> that walks over to
+        /// <paramref name="post"/> and looks around there, like the ones that turn up near
+        /// players: the road patrols of Whiteriver's ending (Ending.cs). Returns how many came.
+        /// </summary>
+        internal static int SpawnPatrol(Faction faction, Vector3 pos, Vector3 post, int size)
+        {
+            Group group = new Group { Kind = Kind.Patrol, Faction = faction, Started = Time.time };
+            for (int i = 0; i < size; i++)
+            {
+                EntityCgNpc npc = Npcs.Spawn(faction, i == 0 ? NpcRole.Ranged : (Random.value < 0.5f ? NpcRole.Ranged : NpcRole.Melee), pos + new Vector3(i, 0f, i % 2));
+                npc?.SetPost(post, 20f, false);
+                Add(group, npc);
+            }
+
+            if (group.Members.Count > 0)
+            {
+                groups.Add(group);
+            }
+
+            return group.Members.Count;
+        }
+
+        /// <summary>Patrol NPCs a faction has out.</summary>
+        internal static int PatrolNpcsOf(Faction faction) => groups.Where(g => g.Kind == Kind.Patrol && g.Faction == faction).Sum(g => g.Members.Count);
+
+        /// <summary>
         /// Sends a squad of <paramref name="attacker"/> at a live base. Their kills of its guards
         /// cost it strength, and if it drops to 0 while they're attacking, they take it. Returns
         /// why it couldn't, or null once the raid is on.

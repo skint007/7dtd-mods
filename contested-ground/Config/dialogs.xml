@@ -111,6 +111,9 @@
         <response_entry id="need"/>
         <response_entry id="research"/>
         <response_entry id="cure"/>
+        <response_entry id="vote_free"/>
+        <response_entry id="vote_rule"/>
+        <response_entry id="vote_markets"/>
         <response_entry id="done"/>
       </statement>
       <statement id="who" text="cgScientistWho_player" nextstatementid="start"/>
@@ -126,6 +129,19 @@
       <response id="cure" text="cgScientistAskCure">
         <requirement type="ContestedGround.CgStory, ContestedGround" id="cure" requirementtype="Hide"/>
         <action type="ContestedGround.CgStory, ContestedGround" id="cure"/>
+      </response>
+      <!-- After the race: a winning player faction's members vote on its ending (Harmony/Ending.cs). -->
+      <response id="vote_free" text="cgScientistVoteFree">
+        <requirement type="ContestedGround.CgStory, ContestedGround" id="vote" requirementtype="Hide"/>
+        <action type="ContestedGround.CgStory, ContestedGround" id="vote_free"/>
+      </response>
+      <response id="vote_rule" text="cgScientistVoteRule">
+        <requirement type="ContestedGround.CgStory, ContestedGround" id="vote" requirementtype="Hide"/>
+        <action type="ContestedGround.CgStory, ContestedGround" id="vote_rule"/>
+      </response>
+      <response id="vote_markets" text="cgScientistVoteMarkets">
+        <requirement type="ContestedGround.CgStory, ContestedGround" id="vote" requirementtype="Hide"/>
+        <action type="ContestedGround.CgStory, ContestedGround" id="vote_markets"/>
       </response>
       <response id="done" text="dialog_trader_response_nevermind"/>
     </dialog>
@@ -184,6 +200,8 @@
         <response_entry id="cg_talk_war"/>
         <response_entry id="cg_talk_self"/>
         <response_entry id="cg_talk_lore"/>
+        <response_entry id="cg_talk_toll"/>
+        <response_entry id="cg_talk_refuse"/>
         <response_entry id="cg_talk_bye"/>
       </statement>
       <statement id="more" text="cgTalkMore">
@@ -192,6 +210,8 @@
         <response_entry id="cg_talk_war"/>
         <response_entry id="cg_talk_self"/>
         <response_entry id="cg_talk_lore"/>
+        <response_entry id="cg_talk_toll"/>
+        <response_entry id="cg_talk_refuse"/>
         <response_entry id="cg_talk_bye"/>
       </statement>
       <statement id="news" text="cgTalkPending">
@@ -214,6 +234,16 @@
         <response_entry id="cg_talk_more"/>
         <response_entry id="cg_talk_bye"/>
       </statement>
+      <!-- A checkpoint guard of the Duke's ending, to a player who owes the toll (Harmony/Ending.cs).
+           The dialog closes and the server answers on screen. -->
+      <response id="cg_talk_toll" text="cgTalkPayToll">
+        <requirement type="ContestedGround.CgStory, ContestedGround" id="toll" requirementtype="Hide"/>
+        <action type="ContestedGround.CgStory, ContestedGround" id="toll"/>
+      </response>
+      <response id="cg_talk_refuse" text="cgTalkRefuseToll">
+        <requirement type="ContestedGround.CgStory, ContestedGround" id="toll" requirementtype="Hide"/>
+        <action type="ContestedGround.CgStory, ContestedGround" id="refuse"/>
+      </response>
       <response id="cg_talk_news" text="cgTalkNews" nextstatementid="news">
         <action type="ContestedGround.CgTalk, ContestedGround" id="news"/>
       </response>

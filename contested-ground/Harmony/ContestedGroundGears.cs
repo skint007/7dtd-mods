@@ -60,6 +60,24 @@ namespace ContestedGround
         internal static float CureSpecials = 3f;
         // and how many raiders rival factions send at it, as a multiple. 0 sends none.
         internal static float CureRaids = 1f;
+        // After the cure (Ending.cs): how much smaller each blood moon's horde and specials get
+        // as the cloud thins,
+        internal static float CloudThinning = 0.2f;
+        // and how small they get at most: the horde,
+        internal static float ThinnedHordeFloor = 0.4f;
+        // and the specials (0: none in the end).
+        internal static float ThinnedSpecialsFloor = 0f;
+        // The Bandits' ending: how much bigger each blood moon gets, up to BanditHardMax.
+        internal static float BanditHardening = 0.15f;
+        internal static float BanditHardMax = 2f;
+        // Whiteriver's ending: the share of wandering hordes that don't come, and how many
+        // road patrols there are as a multiple. 0 stops them.
+        internal static float FewerHordes = 0.5f;
+        internal static float RoadPatrols = 1f;
+        // The Duke's ending: dukes its checkpoints ask as a toll.
+        internal static int Toll = 50;
+        // and how many guards stand at each checkpoint.
+        internal static int CheckpointGuards = 3;
     }
 
     /// <summary>
@@ -118,6 +136,15 @@ namespace ContestedGround
             Settings.CureHorde = Mathf.Clamp(Read(story, "CureHorde", Settings.CureHorde), 1f, 4f);
             Settings.CureSpecials = Mathf.Clamp(Read(story, "CureSpecials", Settings.CureSpecials), 1f, 5f);
             Settings.CureRaids = Mathf.Clamp(Read(story, "CureRaids", Settings.CureRaids), 0f, 3f);
+            Settings.CloudThinning = Mathf.Clamp(Read(story, "CloudThinning", Settings.CloudThinning), 0f, 1f);
+            Settings.ThinnedHordeFloor = Mathf.Clamp(Read(story, "ThinnedHordeFloor", Settings.ThinnedHordeFloor), 0f, 1f);
+            Settings.ThinnedSpecialsFloor = Mathf.Clamp(Read(story, "ThinnedSpecialsFloor", Settings.ThinnedSpecialsFloor), 0f, 1f);
+            Settings.BanditHardening = Mathf.Clamp(Read(story, "BanditHardening", Settings.BanditHardening), 0f, 1f);
+            Settings.BanditHardMax = Mathf.Clamp(Read(story, "BanditHardMax", Settings.BanditHardMax), 1f, 4f);
+            Settings.FewerHordes = Mathf.Clamp(Read(story, "FewerHordes", Settings.FewerHordes), 0f, 1f);
+            Settings.RoadPatrols = Mathf.Clamp(Read(story, "RoadPatrols", Settings.RoadPatrols), 0f, 2f);
+            Settings.Toll = Mathf.Clamp(Mathf.RoundToInt(Read(story, "Toll", Settings.Toll)), 0, 1000);
+            Settings.CheckpointGuards = Mathf.Clamp(Mathf.RoundToInt(Read(story, "CheckpointGuards", Settings.CheckpointGuards)), 1, 6);
         }
 
         private static float Read(IWorldModSettingsCategory category, string name, float fallback)

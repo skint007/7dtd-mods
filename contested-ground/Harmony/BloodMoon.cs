@@ -32,6 +32,7 @@ namespace ContestedGround
                 sky = red;
                 if (red)
                 {
+                    Ending.SkyRed();
                     Cure.SkyRed();
                 }
                 else
@@ -43,6 +44,7 @@ namespace ContestedGround
             }
 
             Cure.Update();
+            Ending.Update();
         }
 
         private static void Night(bool now)
@@ -50,8 +52,8 @@ namespace ContestedGround
             Active = now;
             if (now)
             {
-                // The cure's night has its own announcement.
-                if (Cure.Faction == null)
+                // The cure's night, and the cloud after the race, have their own announcements.
+                if (Cure.Faction == null && Ending.Kind == EndingKind.None)
                 {
                     Standing.Announce("Blood moon. Every faction base needs defenders tonight.");
                 }
