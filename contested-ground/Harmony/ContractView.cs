@@ -216,6 +216,15 @@ namespace ContestedGround
             Client(player)?.SendPackage(NetPackageManager.GetPackage<NetPackageCgContract>().Setup(view, isNew));
         }
 
+        /// <summary>
+        /// Sends a player's view again at the next refresh even if it hasn't changed: they
+        /// (re)spawned, and a player who rejoined keeps their entity id but not their journal.
+        /// </summary>
+        internal static void Forget(int entityId)
+        {
+            sent.Remove(entityId);
+        }
+
         /// <summary>Refreshes every player's view and forgets players who left.</summary>
         internal static void Update(World world)
         {
@@ -241,16 +250,18 @@ namespace ContestedGround
             }
 
             int serial = SerialOf(player);
+            // The class the journal shows it under, so a client without the entry can still say how it ended.
+            string questId = Contracts.ViewOf(player)?.QuestId ?? ContractView.QuestIdOf(type);
             serials.Remove(player.entityId);
             sent.Remove(player.entityId);
             fresh.Remove(player.entityId);
             if (player is EntityPlayerLocal)
             {
-                ContractJournal.End(serial, outcome);
+                ContractJournal.End(serial, outcome, questId);
                 return;
             }
 
-            Client(player)?.SendPackage(NetPackageManager.GetPackage<NetPackageCgContract>().Setup(serial, outcome));
+            Client(player)?.SendPackage(NetPackageManager.GetPackage<NetPackageCgContract>().Setup(serial, outcome, questId));
         }
 
         private static ClientInfo Client(EntityPlayer player) => SingletonMonoBehaviour<ConnectionManager>.Instance.Clients.ForEntityId(player.entityId);
@@ -264,6 +275,7 @@ namespace ContestedGround
         private bool isNew;
         private int serial;
         private ContractOutcome outcome;
+        private string questId;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
@@ -274,11 +286,12 @@ namespace ContestedGround
             return this;
         }
 
-        internal NetPackageCgContract Setup(int _serial, ContractOutcome _outcome)
+        internal NetPackageCgContract Setup(int _serial, ContractOutcome _outcome, string _questId)
         {
             view = null;
             serial = _serial;
             outcome = _outcome;
+            questId = _questId ?? "";
             return this;
         }
 
@@ -294,6 +307,7 @@ namespace ContestedGround
                 view = null;
                 serial = _reader.ReadInt32();
                 outcome = (ContractOutcome)_reader.ReadByte();
+                questId = _reader.ReadString();
             }
         }
 
@@ -311,6 +325,7 @@ namespace ContestedGround
             {
                 writer.Write(serial);
                 writer.Write((byte)outcome);
+                writer.Write(questId ?? "");
             }
         }
 
@@ -327,7 +342,7 @@ namespace ContestedGround
             }
             else
             {
-                ContractJournal.End(serial, outcome);
+                ContractJournal.End(serial, outcome, questId);
             }
         }
     }

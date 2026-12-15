@@ -26,6 +26,15 @@ namespace ContestedGround
 
         private static NavObject waypoint;
         private static NavObject target;
+        // What the markers were registered for. Nav objects are pooled: vanilla unregisters one
+        // whose entity went away and may hand the same object to someone else in the same frame,
+        // so a marker only counts as ours while it still tracks what it was made for.
+        private static Vector3 waypointAt;
+        // Where the waypoint was last put, to know it's still ours.
+        private static Vector3 waypointSetAt;
+        private static string targetClass;
+        private static int targetEntity = -1;
+        private static Vector3 targetAt;
         private static int targetId = -1;
         private static Vector3 targetPos;
         private static TargetMark mark;
@@ -37,33 +46,17 @@ namespace ContestedGround
         /// <summary>Points the markers at a new or changed view of the contract.</summary>
         internal static void Apply(Quest quest, ContractView view)
         {
-            NavObjectManager manager = NavObjectManager.Instance;
-            if (manager == null || quest == null || view == null)
+            if (quest == null || view == null)
             {
                 return;
             }
 
-            if (!Registered(waypoint))
-            {
-                waypoint = manager.RegisterNavObject(WaypointClass, view.Waypoint);
-            }
-            else if (waypoint.TrackedPosition != view.Waypoint)
-            {
-                waypoint.TrackedPosition = view.Waypoint;
-            }
-
-            if (waypoint != null)
-            {
-                waypoint.name = $"{quest.QuestClass.Name}: {FactionInfo.Name(view.Giver)} contract";
-                // The quest switches it between active and inactive as it's tracked.
-                quest.NavObject = waypoint;
-                waypoint.IsActive = quest.Tracked;
-            }
-
+            waypointAt = view.Waypoint;
             targetId = view.Mark != TargetMark.None ? view.TargetId : -1;
             targetPos = view.TargetPos;
             mark = view.Mark;
             nextSight = 0f;
+            PlaceWaypoint(quest);
         }
 
         /// <summary>Follows the target and checks the line of sight to it. Every frame.</summary>
@@ -74,21 +67,17 @@ namespace ContestedGround
                 return;
             }
 
-            if (!Registered(waypoint))
-            {
-                waypoint = null;
-            }
-
-            if (!Registered(target))
-            {
-                target = null;
-            }
-
             EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
             NavObjectManager manager = NavObjectManager.Instance;
             if (player == null || manager == null)
             {
                 return;
+            }
+
+            PlaceWaypoint(quest);
+            if (!OwnsTarget())
+            {
+                target = null;
             }
 
             // With a target to mark, the waypoint stays on the map only: the target's own marker
@@ -111,26 +100,34 @@ namespace ContestedGround
 
             string navClass = ClassOf(mark);
             EntityAlive person = player.world.GetEntity(targetId) as EntityAlive;
+            bool fresh = false;
             if (person != null && person.IsAlive())
             {
-                if (target == null || target.TrackType != NavObject.TrackTypes.Entity || target.TrackedEntity != person || target.NavObjectClassList[0].NavObjectClassName != navClass)
+                if (target == null || targetEntity != person.entityId || targetClass != navClass)
                 {
                     Remove(ref target);
                     target = manager.RegisterNavObject(navClass, person);
+                    targetClass = navClass;
+                    targetEntity = person.entityId;
+                    fresh = true;
                 }
             }
             else
             {
-                if (target == null || target.TrackType != NavObject.TrackTypes.Position || target.NavObjectClassList[0].NavObjectClassName != navClass)
+                if (target == null || targetEntity != -1 || targetClass != navClass)
                 {
                     Remove(ref target);
                     target = manager.RegisterNavObject(navClass, targetPos);
+                    targetClass = navClass;
+                    targetEntity = -1;
+                    fresh = true;
                 }
                 else if (target.TrackedPosition != targetPos)
                 {
                     target.TrackedPosition = targetPos;
                 }
 
+                targetAt = targetPos;
                 person = null;
             }
 
@@ -140,12 +137,80 @@ namespace ContestedGround
             }
 
             target.name = mark == TargetMark.Kill ? "Contract target" : "Contract: bring them home";
-            if (Time.time >= nextSight)
+            // A new marker comes active from the pool: check the sight before it's ever drawn.
+            if (fresh || Time.time >= nextSight)
             {
                 nextSight = Time.time + SightSeconds;
                 // Active shows the icon over their head; inactive keeps just the compass marker.
                 target.IsActive = person != null && InSight(player, person);
             }
+        }
+
+        // Makes sure the quest's waypoint exists and points where the view says.
+        private static void PlaceWaypoint(Quest quest)
+        {
+            NavObjectManager manager = NavObjectManager.Instance;
+            if (manager == null)
+            {
+                return;
+            }
+
+            if (!OwnsWaypoint())
+            {
+                if (quest.NavObject == waypoint && waypoint != null)
+                {
+                    quest.NavObject = null;
+                }
+
+                waypoint = manager.RegisterNavObject(WaypointClass, waypointAt);
+                if (waypoint == null)
+                {
+                    return;
+                }
+
+                waypointSetAt = waypointAt;
+
+                waypoint.IsActive = quest.Tracked;
+            }
+            else if (waypoint.TrackedPosition != waypointAt)
+            {
+                waypoint.TrackedPosition = waypointAt;
+                waypointSetAt = waypointAt;
+            }
+
+            waypoint.name = $"{quest.QuestClass.Name} contract";
+            // The quest switches it between active and inactive as it's tracked.
+            if (quest.NavObject != waypoint)
+            {
+                quest.NavObject = waypoint;
+                waypoint.IsActive = quest.Tracked;
+            }
+        }
+
+        // Whether the waypoint is still the nav object we registered: listed, one of our two
+        // classes, and at a position we set.
+        private static bool OwnsWaypoint()
+        {
+            if (!Registered(waypoint) || waypoint.TrackType != NavObject.TrackTypes.Position || waypoint.TrackedPosition != waypointSetAt || waypoint.NavObjectClassList.Count == 0)
+            {
+                return false;
+            }
+
+            string name = waypoint.NavObjectClassList[0].NavObjectClassName;
+            return name == WaypointClass || name == AreaClass;
+        }
+
+        // Whether the target marker is still the nav object we registered, on the same entity or spot.
+        private static bool OwnsTarget()
+        {
+            if (!Registered(target) || target.NavObjectClassList.Count == 0 || target.NavObjectClassList[0].NavObjectClassName != targetClass)
+            {
+                return false;
+            }
+
+            return targetEntity >= 0
+                ? target.TrackType == NavObject.TrackTypes.Entity && target.EntityID == targetEntity
+                : target.TrackType == NavObject.TrackTypes.Position && target.TrackedPosition == targetAt;
         }
 
         /// <summary>Takes the markers down, for a contract that ended.</summary>
@@ -154,6 +219,16 @@ namespace ContestedGround
             if (quest != null && quest.NavObject == waypoint)
             {
                 quest.NavObject = null;
+            }
+
+            if (!OwnsWaypoint())
+            {
+                waypoint = null;
+            }
+
+            if (!OwnsTarget())
+            {
+                target = null;
             }
 
             Remove(ref waypoint);
@@ -184,38 +259,49 @@ namespace ContestedGround
                 return false;
             }
 
-            return Clear(player.world, from, person.getHeadPosition(), person) || Clear(player.world, from, person.getChestPosition(), person);
+            return Clear(player, from, person.getHeadPosition(), person) || Clear(player, from, person.getChestPosition(), person);
         }
 
-        // A ray from one point to another hits nothing on the way, or hits the person first. It
-        // starts just outside the player's own collider: vanilla moves the looker's model to the
+        // A ray from one point to another hits nothing on the way, or hits the person first. Hits on
+        // the player's own body are stepped past: vanilla moves the looker's model to the
         // ignore-raycast layer instead, which would flatten the local player's own model layers.
-        private static bool Clear(World world, Vector3 from, Vector3 to, EntityAlive person)
+        private static bool Clear(EntityPlayerLocal player, Vector3 from, Vector3 to, EntityAlive person)
         {
-            Vector3 direction = to - from;
-            float distance = direction.magnitude;
-            const float skip = 0.6f;
-            if (distance <= skip)
+            Vector3 direction = (to - from).normalized;
+            float left = Vector3.Distance(from, to);
+            for (int tries = 0; tries < 4 && left > 0.05f; tries++)
             {
-                return true;
+                if (!Voxel.Raycast(player.world, new Ray(from, direction), left, -1612492829, 64, 0f))
+                {
+                    return true;
+                }
+
+                WorldRayHitInfo hit = Voxel.voxelRayHitInfo;
+                Transform hitTransform = hit.transform;
+                if (hit.tag != null && hit.tag.StartsWith("E_BP_"))
+                {
+                    hitTransform = GameUtils.GetHitRootTransform(hit.tag, hitTransform);
+                }
+
+                if (hitTransform != null && (hitTransform == person.transform || hitTransform.IsChildOf(person.transform)))
+                {
+                    return true;
+                }
+
+                float at = Mathf.Sqrt(hit.hit.distanceSq);
+                if (hitTransform == null || !(hitTransform == player.transform || hitTransform.IsChildOf(player.transform)))
+                {
+                    // Something else is in the way, unless it's right at the person.
+                    return at >= left - 0.3f;
+                }
+
+                // The player's own body: carry on from just past it.
+                float step = Mathf.Max(at, 0f) + 0.05f;
+                from += direction * step;
+                left -= step;
             }
 
-            from += direction / distance * skip;
-            distance -= skip;
-            Ray ray = new Ray(from, direction);
-            if (!Voxel.Raycast(world, ray, distance, -1612492829, 64, 0f))
-            {
-                return true;
-            }
-
-            WorldRayHitInfo hit = Voxel.voxelRayHitInfo;
-            Transform hitTransform = hit.transform;
-            if (hit.tag != null && hit.tag.StartsWith("E_BP_"))
-            {
-                hitTransform = GameUtils.GetHitRootTransform(hit.tag, hitTransform);
-            }
-
-            return (hitTransform != null && hitTransform == person.transform) || hit.hit.distanceSq >= (distance - 0.3f) * (distance - 0.3f);
+            return left <= 0.05f;
         }
 
         private static bool Registered(NavObject nav) => nav != null && NavObjectManager.Instance != null && NavObjectManager.Instance.NavObjectList.Contains(nav);

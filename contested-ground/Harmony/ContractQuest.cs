@@ -90,8 +90,12 @@ namespace ContestedGround
             ContractMarkers.Apply(quest, view);
         }
 
-        /// <summary>Ends the contract the journal shows, with the vanilla popup for how it ended.</summary>
-        internal static void End(int serial, ContractOutcome outcome)
+        /// <summary>
+        /// Ends the contract the journal shows, with the vanilla popup for how it ended. A contract
+        /// that ended before it ever reached the journal (the target base changed hands while the
+        /// player was away) still gets its popup, from the quest class the server names.
+        /// </summary>
+        internal static void End(int serial, ContractOutcome outcome, string questId)
         {
             EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
             if (pending != null && pending.Serial == serial)
@@ -100,8 +104,19 @@ namespace ContestedGround
                 pendingNew = false;
             }
 
-            if (player?.QuestJournal == null || quest == null || view == null || view.Serial != serial || !quest.Active)
+            if (player == null)
             {
+                return;
+            }
+
+            if (player.QuestJournal == null || quest == null || view == null || view.Serial != serial || !quest.Active)
+            {
+                if ((quest == null || view == null || view.Serial != serial) && QuestClass.GetQuest(questId ?? "") is QuestClass shown)
+                {
+                    bool good = outcome == ContractOutcome.Completed;
+                    GameManager.ShowTooltip(player, $"{shown.Category} {Ending(outcome)}: {shown.Name}", string.Empty, good ? "quest_subtask_complete" : "quest_failed");
+                }
+
                 return;
             }
 
@@ -125,8 +140,7 @@ namespace ContestedGround
                 default:
                     // Vanilla's own drop says "failed"; a dropped or called-off contract isn't one.
                     QuestClass qc = q.QuestClass;
-                    string how = outcome == ContractOutcome.Dropped ? "abandoned" : "called off";
-                    GameManager.ShowTooltip(player, $"{qc.Category} {how}: {qc.Name}", string.Empty, "quest_failed");
+                    GameManager.ShowTooltip(player, $"{qc.Category} {Ending(outcome)}: {qc.Name}", string.Empty, "quest_failed");
                     Remove(player.QuestJournal, q);
                     break;
             }
@@ -156,6 +170,15 @@ namespace ContestedGround
             pending = null;
             pendingNew = false;
         }
+
+        // The word a popup uses for how a contract ended, like vanilla's "Quest completed".
+        private static string Ending(ContractOutcome outcome) => outcome switch
+        {
+            ContractOutcome.Completed => Localization.Get("completed"),
+            ContractOutcome.Failed => Localization.Get("failed"),
+            ContractOutcome.Dropped => "abandoned",
+            _ => "called off",
+        };
 
         // Removes the shown quest without a popup.
         private static void Drop(QuestJournal journal)
