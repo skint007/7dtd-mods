@@ -148,9 +148,11 @@ namespace ContestedGround
 
         public override void OnOpen()
         {
-            base.OnOpen();
+            // Before the base, which refreshes the bindings: the rows from the last time the
+            // window was open belong to other offers.
             page = 0;
             BuildRows();
+            base.OnOpen();
             RefreshBindings();
         }
 
@@ -159,6 +161,7 @@ namespace ContestedGround
             base.OnClose();
             // Offers are only good where they were made; the next ask brings new ones.
             ContractPicker.Offers.Clear();
+            rows.Clear();
         }
 
         public override void Update(float _dt)
@@ -281,6 +284,12 @@ namespace ContestedGround
             }
 
             Row row = at.Value;
+            // An offer from a list that has since been replaced or cleared.
+            if (row.Held == null && row.Offer >= ContractPicker.Offers.Count)
+            {
+                return field == "take" || field == "drop" ? "false" : "";
+            }
+
             if (field == "take")
             {
                 return (row.Held == null).ToString();

@@ -159,6 +159,10 @@ namespace ContestedGround
         private static readonly Dictionary<(int, ContractSlot), List<int>> jailers = new Dictionary<(int, ContractSlot), List<int>>();
         // Player entity id -> seconds spent scouting.
         private static readonly Dictionary<int, float> scouting = new Dictionary<int, float>();
+        // Player entity id -> when they were first in the world and alive, so news of contracts
+        // that ended while they were away waits until the join messages are over.
+        private static readonly Dictionary<int, float> arrived = new Dictionary<int, float>();
+        private const float AwayNewsDelay = 6f;
         private static float nextUpdate;
 
         private static (int, ContractSlot) Key(EntityPlayer player, ContractSlot slot) => (player.entityId, slot);
@@ -197,6 +201,8 @@ namespace ContestedGround
             targets.Clear();
             jailers.Clear();
             scouting.Clear();
+            arrived.Clear();
+            handing.Clear();
             BanditJobs.Clear();
             DeadDrops.Clear();
             ContractSync.Clear();
@@ -502,6 +508,7 @@ namespace ContestedGround
         internal static void DropGiver(Faction giver)
         {
             string why = $"{giver.Name} disbanded, so your contract with them is over.";
+            string whileAway = "While you were away: " + why;
             foreach (EntityPlayer player in GameManager.Instance.World.Players.list.ToList())
             {
                 foreach (ContractSlot slot in Slots)
@@ -517,10 +524,27 @@ namespace ContestedGround
             {
                 foreach (HeldContract job in record.Jobs.Where(j => j.Type != ContractType.None && j.Giver == giver))
                 {
-                    EndAway(record, job.Type, ContractOutcome.CalledOff, why);
+                    EndAway(record, job.Type, ContractOutcome.CalledOff, whileAway);
                     job.Clear();
                 }
             }
+        }
+
+        // A rescue or escort whose person died just after the holder left: it fails, and they hear
+        // about it when they're back. Their record is found by the id they played under.
+        private static void FailAway(int entityId, ContractSlot slot)
+        {
+            string id = GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(entityId)?.PrimaryId?.CombinedString;
+            PlayerRecord record = PlayerStore.ById(id);
+            HeldContract job = record?.Job(slot);
+            if (job == null || !(job.Type == ContractType.Rescue || job.Type == ContractType.RescueScientist || job.Type == ContractType.Researcher))
+            {
+                return;
+            }
+
+            EndAway(record, job.Type, ContractOutcome.Failed, $"While you were away: {(job.Type == ContractType.Researcher ? "the researcher" : "the prisoner")} you were after was killed, so your contract failed.");
+            job.Clear();
+            PlayerStore.Dirty = true;
         }
 
         /// <summary>
@@ -553,7 +577,7 @@ namespace ContestedGround
                 ContractSync.EndedAway(player, away.Type, away.Outcome);
                 if (!string.IsNullOrEmpty(away.Why))
                 {
-                    Standing.Tell(player, $"While you were away: {away.Why}");
+                    Standing.Tell(player, away.Why);
                 }
             }
 
@@ -566,7 +590,8 @@ namespace ContestedGround
         private static void End(EntityPlayer player, ContractSlot slot, ContractOutcome outcome, string why = null)
         {
             ContractType type = TypeOf(player, slot);
-            if (Story.InWorld(player))
+            // Vanilla drops messages to the dead and to players still loading: they hear it later.
+            if (Story.InWorld(player) && player.IsAlive())
             {
                 ContractSync.Ended(player, slot, type, outcome);
                 if (why != null)
@@ -585,6 +610,10 @@ namespace ContestedGround
             if (slot == ContractSlot.Regular)
             {
                 scouting.Remove(player.entityId);
+            }
+            else
+            {
+                handing.Remove(player.entityId);
             }
 
             BanditJobs.End(player, slot);
@@ -612,10 +641,7 @@ namespace ContestedGround
             if (GameManager.Instance.World.GetEntity(id) is EntityAlive npc && npc.IsAlive())
             {
                 Escorts.Forget(id);
-                if (npc.AttachedToEntity != null)
-                {
-                    npc.SendDetach();
-                }
+                Escorts.GetOut(npc);
 
                 npc.ForceDespawn();
             }
@@ -760,6 +786,11 @@ namespace ContestedGround
 
             BanditJobs.ForgetAbsent(world);
             Escorts.Update(now);
+            foreach (int gone in arrived.Keys.Concat(handing.Keys).Distinct().Where(id => !(world.GetEntity(id) is EntityPlayer p && Story.InWorld(p))).ToList())
+            {
+                arrived.Remove(gone);
+                handing.Remove(gone);
+            }
 
             // Jailers whose faction lost its last base leave like its other stragglers. The job
             // goes on: the prisoner is just less guarded.
@@ -792,7 +823,15 @@ namespace ContestedGround
                     continue;
                 }
 
-                TellAway(player);
+                if (!arrived.TryGetValue(player.entityId, out float since))
+                {
+                    arrived[player.entityId] = since = now;
+                }
+
+                if (now - since >= AwayNewsDelay)
+                {
+                    TellAway(player);
+                }
 
                 foreach (ContractSlot slot in Slots)
                 {
@@ -1036,8 +1075,16 @@ namespace ContestedGround
             Escorts.Forget(killed.entityId);
             foreach (KeyValuePair<(int, ContractSlot), int> entry in targets.ToList())
             {
-                if (entry.Value != killed.entityId || !(world.GetEntity(entry.Key.Item1) is EntityPlayer holder))
+                if (entry.Value != killed.entityId)
                 {
+                    continue;
+                }
+
+                if (!(world.GetEntity(entry.Key.Item1) is EntityPlayer holder))
+                {
+                    // The holder left a moment ago, before the next update took their people away.
+                    targets.Remove(entry.Key);
+                    FailAway(entry.Key.Item1, entry.Key.Item2);
                     continue;
                 }
 

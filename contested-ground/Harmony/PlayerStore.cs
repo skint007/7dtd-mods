@@ -294,7 +294,7 @@ namespace ContestedGround
                 Faction giver = Factions.ById(e.GetAttribute("contractGiver"));
                 if (giver != null && !giver.Active)
                 {
-                    Contracts.EndAway(record, record.Contract, ContractOutcome.CalledOff, "The faction that gave you your contract is gone, so the contract is over.");
+                    Contracts.EndAway(record, record.Contract, ContractOutcome.CalledOff, "While you were away: the faction that gave you your contract is gone, so the contract is over.");
                     record.Contract = ContractType.None;
                     record.ContractBase = 0;
                     giver = null;
@@ -311,7 +311,7 @@ namespace ContestedGround
                 Faction storyGiver = Factions.ById(e.GetAttribute("storyContractGiver"));
                 if (storyJob.Type != ContractType.None && (storyGiver == null || !storyGiver.Active))
                 {
-                    Contracts.EndAway(record, storyJob.Type, ContractOutcome.CalledOff, "The faction that gave you your story contract is gone, so the contract is over.");
+                    Contracts.EndAway(record, storyJob.Type, ContractOutcome.CalledOff, "While you were away: the faction that gave you your story contract is gone, so the contract is over.");
                     storyJob.Clear();
                 }
                 else

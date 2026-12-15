@@ -94,11 +94,7 @@ namespace ContestedGround
         /// <summary>Walks to a spot and leaves once nobody can see them: a researcher who got home.</summary>
         internal static void Dismiss(EntityCgNpc npc, Vector3 to)
         {
-            if (npc.AttachedToEntity != null)
-            {
-                npc.SendDetach();
-            }
-
+            GetOut(npc);
             escorts[npc.entityId] = new Escort { Mode = Mode.Leave, To = to, Since = Time.time };
         }
 
@@ -125,7 +121,7 @@ namespace ContestedGround
             {
                 if (riding != car)
                 {
-                    npc.SendDetach();
+                    GetOut(npc);
                 }
 
                 return;
@@ -144,6 +140,25 @@ namespace ContestedGround
                     npc.StartAttachToEntity(car, seat);
                     return;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Takes someone out of the car they ride in. Vanilla's detach clears the car's movement
+        /// input for anyone the server simulates, which would leave a host's own player driving
+        /// a car that no longer responds until they got out and back in, so it's put back.
+        /// </summary>
+        internal static void GetOut(EntityAlive npc)
+        {
+            if (!(npc.AttachedToEntity is EntityVehicle car))
+            {
+                return;
+            }
+
+            npc.SendDetach();
+            if (car.AttachedMainEntity is EntityPlayerLocal && car.movementInput == null)
+            {
+                car.movementInput = new MovementInput();
             }
         }
 
@@ -192,10 +207,7 @@ namespace ContestedGround
         {
             e.Mode = Mode.Leave;
             e.Leader = -1;
-            if (npc.AttachedToEntity != null)
-            {
-                npc.SendDetach();
-            }
+            GetOut(npc);
 
             Faction own = npc.Faction;
             FactionBase home = FactionServer.Territory?.Bases

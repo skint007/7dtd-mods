@@ -307,8 +307,8 @@ standing for it: the rival still loses the research. A player faction's quarterm
 only exists once it holds a base, so that's where its first story contract comes
 from. If you leave a freed researcher behind, or leave the game, they wait where
 you last saw them, marked on your compass. If you drop the contract they make their
-own way home. Story contracts stop once the race is won. The research amounts are
-world settings.
+own way home. When the race is won, story contracts stop: any you hold are called
+off, except the winner's strain. The research amounts are world settings.
 
 ### Bases and territory
 

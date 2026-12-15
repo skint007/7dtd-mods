@@ -34,9 +34,13 @@ namespace ContestedGround
         private static readonly Dictionary<(int, ContractSlot), string> placedBlock = new Dictionary<(int, ContractSlot), string>();
         // Players told where their robbery's chest is.
         private static readonly HashSet<int> told = new HashSet<int>();
+        // Where a job's block was wrecked, and when: one wreck counts once for what it costs.
+        private static readonly Dictionary<Vector3i, float> wrecked = new Dictionary<Vector3i, float>();
+        private const float WreckMemorySeconds = 60f;
 
         internal static void Clear()
         {
+            wrecked.Clear();
             placed.Clear();
             placedBlock.Clear();
             told.Clear();
@@ -113,8 +117,16 @@ namespace ContestedGround
         /// destroyed while the player was near. Away from the base the job lets go of it, so one
         /// destroyed meanwhile is put back rather than counted. Server only.
         /// </summary>
-        internal static bool UpdateWreck(EntityPlayer player, ContractSlot slot, FactionBase target, bool near, string block, bool atScientist, string hint)
+        internal static bool UpdateWreck(EntityPlayer player, ContractSlot slot, FactionBase target, bool near, string block, bool atScientist, string hint) =>
+            UpdateWreck(player, slot, target, near, block, atScientist, hint, out _);
+
+        /// <summary>
+        /// The same, also saying whether this player is the first to count this block going (several
+        /// players can be after the same one), so what its loss costs is only taken once.
+        /// </summary>
+        internal static bool UpdateWreck(EntityPlayer player, ContractSlot slot, FactionBase target, bool near, string block, bool atScientist, string hint, out bool first)
         {
+            first = false;
             (int, ContractSlot) key = (player.entityId, slot);
             World world = GameManager.Instance.World;
             if (!near)
@@ -131,6 +143,8 @@ namespace ContestedGround
                 }
 
                 Forget(key);
+                first = !wrecked.TryGetValue(pos, out float at) || Time.time - at > WreckMemorySeconds;
+                wrecked[pos] = Time.time;
                 return true;
             }
 

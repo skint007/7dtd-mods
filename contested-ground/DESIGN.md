@@ -512,12 +512,15 @@ Decisions).
   equipment, and fetch the original strain from ground zero. The POI's objective is
   restocked (`StoryPois.Restock`) when the holder comes near; the job counts the item
   once the holder has it while on the lot (the server's copy of their inventory, as
-  with samples), and pays when they walk into the giver's scientist's base, where
-  their game is told to hand it over. As with samples, inventories are the player's
-  game's, so a modified client could keep the item. The strain is recorded on the
+  with samples). When they walk into the giver's scientist's base, their game is
+  told to hand it over and says how many it took, and the job pays once it took one.
+  As with samples, inventories are the player's game's. The strain is recorded on the
   faction (`Research.HasStrain`, `StrainDelivered`, saved) for the cure (#108), is
-  offered once per faction, and after the race only by the winner. The amounts are
-  world settings.
+  offered once per faction, and after the race only by the winner; a second strain
+  job for a faction that has one is called off. When the race is won, story
+  contracts in progress are called off too, except the winner's strain. A theft
+  moves nothing while the giver can't gain research, and a lab wrecked for several
+  players at once costs the rival once.
 
   Rival NPC factions fill their meters off-screen, the way distant wars already run
   as numbers: on its own, an NPC faction finishes in about 60 game days. Every meter

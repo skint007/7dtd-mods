@@ -300,29 +300,27 @@ namespace ContestedGround
 
         /// <summary>
         /// Takes items out of a player's toolbelt and pack: through their own game for a remote
-        /// player, which keeps its inventory, directly for the host's own player (or a stand-in).
-        /// Server only.
+        /// player, which keeps its inventory and answers with how many it took (-1 here: wait for
+        /// it), directly for the host's own player (or a stand-in), returning how many. Server only.
         /// </summary>
-        internal static void Take(EntityPlayer player, string item, int count)
+        internal static int Take(EntityPlayer player, string item, int count)
         {
             ItemValue value = ItemClass.GetItem(item);
             if (value.IsEmpty() || count <= 0)
             {
-                return;
+                return 0;
             }
 
             ClientInfo client = Samples.ClientOf(player);
             if (client != null)
             {
+                // Their game answers with how many it took (StoryRequest.ItemRemoved).
                 client.SendPackage(NetPackageManager.GetPackage<NetPackageCgStoryToClient>().Setup(StoryOp.TakeItem, count, item));
-                return;
+                return -1;
             }
 
             int fromPack = player.bag.DecItem(value, count);
-            if (fromPack < count)
-            {
-                player.inventory.DecItem(value, count - fromPack);
-            }
+            return fromPack < count ? fromPack + player.inventory.DecItem(value, count - fromPack) : fromPack;
         }
 
         /// <summary>
@@ -603,10 +601,9 @@ namespace ContestedGround
                     if (!taken.IsEmpty() && count > 0)
                     {
                         int fromPack = local.bag.DecItem(taken, count);
-                        if (fromPack < count)
-                        {
-                            local.inventory.DecItem(taken, count - fromPack);
-                        }
+                        int fromToolbelt = fromPack < count ? local.inventory.DecItem(taken, count - fromPack) : 0;
+                        // The server pays for what was taken.
+                        StoryRequests.Send(StoryRequest.ItemRemoved, fromPack + fromToolbelt);
                     }
 
                     break;
@@ -677,6 +674,8 @@ namespace ContestedGround
         Met,
         // Arg: how many samples the player's game took out for the handover the server asked for.
         SamplesRemoved,
+        // Arg: how many of a story contract's item the player's game took out for the scientist.
+        ItemRemoved,
     }
 
     internal static class StoryRequests
@@ -709,6 +708,9 @@ namespace ContestedGround
                     break;
                 case StoryRequest.SamplesRemoved:
                     Samples.Removed(player, arg);
+                    break;
+                case StoryRequest.ItemRemoved:
+                    Contracts.ItemHandedOver(player, arg);
                     break;
             }
         }
