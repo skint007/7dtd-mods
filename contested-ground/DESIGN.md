@@ -164,9 +164,9 @@ The plan for the whole mod and how it's built. README.md describes what players 
   copy of what it sees hit. So every copy turns the same blow into a downing one and
   none shows a death the server didn't have. Someone down is ignored by AI
   (a patch on `IsIgnoredByAI`, and whatever targeted them drops them), dies to any
-  hit from a player or NPC after the first 1.5 seconds (zombies' and animals' hits
-  do nothing) (a blow already on its way doesn't
-  count), and shrugs off bleeding, falls and hunger. Whether a downed player is
+  hit from a player or NPC after the first 1.5 seconds (a blow already on its way
+  doesn't count; zombies' and animals' hits do nothing), and shrugs off bleeding,
+  falls and hunger. Whether a downed player is
   finished off is the server's call: their own game waits to be told, since a blow
   the server sent before it knew they were down would otherwise kill them on their
   game and not on the server. The server keeps who is down,
@@ -197,6 +197,24 @@ The plan for the whole mod and how it's built. README.md describes what players 
   and come back when a player is near. `Turning.Enabled` is the switch the cure
   flips (`Turning.SetEnabled`): saved as `turning="false"` on the save's root, sent
   to clients with the downed list, and with it off nobody goes down or rises.
+- **NPC personalities ride on their voices.** Every voice line is an ElevenLabs clip
+  per voice, so recording each personality in all six voices would multiply the cost.
+  Each voice carries two of the six personalities and each personality one male and
+  one female voice; an NPC gets its voice from its entity id, then one of that voice's
+  two personalities. Personality lines are recorded only in those two voices; lines
+  everyone can say (roles, factions, news, the story, talking to each other) are in
+  all six. The news comes from `NpcNews`, which compares the territory with how it was
+  a few seconds earlier, so the war code doesn't report to it and nothing is saved. From
+  the distant war only changes of owner count, since its raids cost the attacker
+  strength as well as the target.
+- **Talk is written by the server.** Talking to an NPC asks the server, which checks
+  they'll talk and fills the cgTalk dialog's statements from templates and what it
+  knows: the territory, `NpcNews`, the blood moon day, and the NPC's personality and
+  entity id. The client only shows it. The game's dialog window finds its dialog
+  through the NPC's `npcID`, which only quartermasters have from their entity class,
+  so the talk lends the NPC the `cgTalk` npc.xml entry for the moment the window
+  opens. Story lore and hints don't depend on the story code; they say what the
+  Story section decides and point at the kind of places to look, not at given POIs.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
 - **A salvage car's report is a window.** "Look it over" opens it on the car
@@ -251,7 +269,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | NPC bodies and outfits | NpcModel.cs, NpcLooks.cs | Everywhere, same result |
 | Guards, patrols, raids, hunts | NpcSpawner.cs | Server |
 | NPCs bandaging themselves | NpcBandage.cs, Config/entityclasses.xml | Server; clients see the hand, animation, sound and health through vanilla sync |
-| NPC voices | NpcVoices.cs, Config/sounds.xml and Voices/ (both from Harmony/VoiceGen) | Server picks the line, clients play it |
+| NPC voices, personalities, news they talk about | NpcVoices.cs, NpcNews.cs, Config/sounds.xml and Voices/ (both from Harmony/VoiceGen) | Server picks the line, clients play it |
 | Kills to standing and strength | KillRewards.cs | Server |
 | Claiming fallen bases | Claims.cs | Server |
 | Founding and disbanding player factions | PlayerFactions.cs, Factions.cs, Config/dialogs.xml, Config/XUi_* | Server; the founding window on the client |
@@ -264,6 +282,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Salvage car report window | CarReportUi.cs, CarSalvage.cs, CarLook.cs, Config/XUi_* | Client shows the car as the server sent it; buttons go through the car's own commands to the server |
 | Base POIs, tiers, sentry posts and rounds | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
 | Quartermaster dialog | Quartermaster.cs, Requests.cs, Config/dialogs.xml, Config/npc.xml | Client, asks server |
+| Talking to any NPC | NpcTalk.cs, TalkLines.cs, NpcNews.cs, Config/dialogs.xml, Config/npc.xml | Server writes the lines, the client shows them |
 | Base list and markers | ClientTerritory.cs, BaseMarkers.cs | Server sends, clients draw |
 | Faction screen, HUD | FactionUi.cs, Config/XUi_* | Client (research from the server's copy) |
 | Blood moon tracking | BloodMoon.cs | Server |

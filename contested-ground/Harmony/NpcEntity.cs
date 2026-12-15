@@ -314,17 +314,16 @@ public class EntityCgNpc : EntitySurvivor
     // is online, which on a server includes the moment a raid starts after everyone logs off.
     public override bool canDespawn() => false;
 
-    // Quartermasters (Quartermaster.cs) and scientists (Story.cs) can be talked to; nobody else answers.
+    // Every NPC can be talked to: quartermasters about faction business (Quartermaster.cs),
+    // scientists about the story (Story.cs), everyone else about the world and themselves
+    // (NpcTalk.cs). One who won't talk (Hostile, fighting) says why in a tooltip.
     public override void InitLocalActivationCommands(System.Action<EntityActivationCommand> _addCallback)
     {
         base.InitLocalActivationCommands(_addCallback);
-        if (Role == NpcRole.Quartermaster || Role == NpcRole.Scientist)
-        {
-            _addCallback(new EntityActivationCommand("talk", "talk"));
-        }
+        _addCallback(new EntityActivationCommand("talk", "talk"));
     }
 
-    // No talk prompt over a dead or downed quartermaster. Vanilla's AllowActivationCommand takes a
+    // No talk prompt over a dead or downed NPC. Vanilla's AllowActivationCommand takes a
     // ReadOnlySpan, which a net48 build can't name, so this is a postfix on EntityAlive's
     // version (ours inherits it) instead of an override. Talking is the NPCs' only command.
     [HarmonyLib.HarmonyPatch(typeof(EntityAlive), "AllowActivationCommand")]
@@ -332,7 +331,8 @@ public class EntityCgNpc : EntitySurvivor
     {
         private static void Postfix(EntityAlive __instance, ref bool __result)
         {
-            if (__instance is EntityCgNpc && (!__instance.IsAlive() || Downed.IsDowned(__instance.entityId)))
+            // Nor over the turned: there's nobody left to talk to.
+            if (__instance is EntityCgNpc && (!__instance.IsAlive() || Downed.IsDowned(__instance.entityId) || __instance is EntityCgTurned))
             {
                 __result = false;
             }
@@ -341,13 +341,22 @@ public class EntityCgNpc : EntitySurvivor
 
     public override void OnEntityActivated(EntityActivationCommand _command, EntityPlayerLocal _playerFocusing)
     {
-        if (_command.commandId == "talk" && Role == NpcRole.Scientist)
+        if (_command.commandId != "talk")
+        {
+            return;
+        }
+
+        if (Role == NpcRole.Scientist)
         {
             ContestedGround.Scientist.Talk(this, _playerFocusing);
         }
-        else if (_command.commandId == "talk")
+        else if (Role == NpcRole.Quartermaster)
         {
             ContestedGround.Quartermaster.Talk(this, _playerFocusing);
+        }
+        else
+        {
+            ContestedGround.NpcTalk.Talk(this, _playerFocusing);
         }
     }
 

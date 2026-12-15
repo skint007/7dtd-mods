@@ -21,12 +21,14 @@ namespace ContestedGround
         TakeContract,
         // The client took a Bandit job note out of the player's inventory to read it.
         ReadNote,
+        // Args: the entity id of an NPC the player talks to, and the topic (0 starts talking; NpcTalk.cs).
+        Talk,
     }
 
     /// <summary>
     /// Things a player asks the server for, from the quartermaster dialog, a Bandit dead drop, a
-    /// job note, or the faction console command. The server works out the result and tells the
-    /// player.
+    /// job note, talking to an NPC, or the faction console command. The server works out the
+    /// result and tells the player.
     /// </summary>
     internal static class Requests
     {
@@ -95,6 +97,9 @@ namespace ContestedGround
                     break;
                 case RequestType.ReadNote:
                     reply = BanditJobs.ReadNote(player);
+                    break;
+                case RequestType.Talk:
+                    reply = NpcTalk.Handle(player, arg, arg2);
                     break;
                 case RequestType.TurnIn:
                     reply = Samples.TurnIn(player, here, arg);

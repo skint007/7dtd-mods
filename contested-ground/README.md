@@ -63,7 +63,7 @@ Standing with each faction runs from -100 to 100:
 
 | Rank | Standing | At that faction's bases |
 | --- | --- | --- |
-| Hostile | -100 to -50 | The quartermaster won't talk to you, its NPCs shoot on sight, and it sends hunt squads after you near its land. |
+| Hostile | -100 to -50 | Its quartermaster and NPCs won't talk to you, its NPCs shoot on sight, and it sends hunt squads after you near its land. |
 | Unfriendly | -49 to -11 | No contracts. Its NPCs shoot on sight if you're a member of one of its rivals. |
 | Neutral | -10 to 24 | Contracts available. Its NPCs shoot on sight if you're a member of one of its rivals. |
 | Friendly | 25 to 59 | You can join. Its NPCs leave you alone even if you're a member of a rival, unless you attack them. |
@@ -90,7 +90,7 @@ leaving it.
 ### Getting on with the Bandits
 
 Everyone starts Hostile with the Bandits (-60), and they're rivals of everyone, so
-their quartermaster won't talk to you and their NPCs shoot on sight. They still
+their quartermaster and NPCs won't talk to you and their NPCs shoot on sight. They still
 deal with anyone through Bandit jobs, at any standing, Hostile included:
 
 - **Dead drops.** Every trader's yard has a Bandit dead drop: a dark mailbox near
@@ -158,6 +158,37 @@ another takes their place once the fighting stops. When a base changes hands, it
 old quartermaster walks out and leaves once nobody can see them, and won't talk
 to you on the way out. The new owner's quartermaster takes the desk once the old
 one has left it.
+
+### Talking to anyone
+
+Every NPC can be talked to, not only quartermasters and scientists: guards,
+sentries, officers, patrols, neutral wanderers and prisoners. (Scientists keep their
+own dialog.) Walk up and press the interact key. They
+won't talk if you're Hostile with their faction, while they're in a fight, on a hunt
+or a raid, or with another window open; a tooltip says which. A quartermaster's
+dialog has the same talk behind "Heard anything lately?".
+
+What they say is put together from what's going on in the world when you ask, so
+it changes as the war does:
+
+- **Heard anything lately?** The last few days' news: bases that changed hands,
+  fell or were attacked, specials seen near a base, and how close the next blood
+  moon is ("Sky's going red tonight").
+- **What's around here?** The three nearest bases, how far and which way, who
+  holds them and how strongly, and whether someone is attacking one right now.
+- **How's the war going?** Who holds the most bases, who's down to the fewest,
+  who has lost them all, how many changed hands since yesterday, and what this NPC
+  makes of it.
+- **Tell me about yourself.** Their name, what they did before, where they're
+  from, the first week, what they miss, and why they're with their side. The same
+  NPC always tells the same story, a little more each time you ask, in the words of
+  their personality.
+- **What do you know about the outbreak?** What people say about the lab leak and
+  the cure, what their faction wants the cure for, and hints at where to look.
+
+They greet you out loud as you start. They tell you things you haven't heard
+lately before repeating themselves. `cgtalk <npc id>` prints what an NPC would say
+to you, for testing.
 
 ### Founding a faction
 
@@ -381,14 +412,22 @@ The numbers are world settings (see [Settings](#settings)).
 ### NPC voices
 
 NPCs talk, out loud, for everyone nearby to hear. Each one has one of six voices,
-three men and three women, matching its body, and keeps it for every line. They
-don't talk over each other: no NPC starts a line while another within 50 m, or one
-a player near it could also hear, is talking. None of it draws zombies.
+three men and three women, matching its body, and keeps it for every line. Each one
+also has a personality: veteran, tired, bitter, joker, jumpy or cheerful. Its
+personality has lines of its own, so two guards side by side sound like different
+people. They don't talk over each other: no NPC starts a line while another within
+50 m, or one a player near it could also hear, is talking, and none of them says
+any of its last six lines again while it has others to say (when it hasn't, it picks
+the one it said longest ago). None of it draws zombies.
 
 | When | What they say |
 | --- | --- |
-| A guard or patrol with nothing to fight, every 45 to 120 seconds, with a player within 25 m | Idle chatter ("Quiet tonight. I don't trust quiet.") or talk about the war, in their own faction's words ("The Duke pays on time. That's more than Whiteriver ever did.") |
-| You walk within 4 m of one that isn't fighting and doesn't treat you as an enemy (30% chance, at most every 2 minutes per NPC) | A greeting: "Good to see you.", "Stay safe out there." |
+| A guard, sentry, officer, patrol or wanderer with nothing to fight, every 45 to 120 seconds, with a player within 25 m | Fresh news if there is any (below). Otherwise their personality's own lines ("Check your corners. Then check them again."), their role's ("You can see the whole valley from up here. Nothing good in it."), their faction's war talk ("The Duke pays on time. That's more than Whiteriver ever did."), chatter anyone might say, or what people say about the lab leak ("They say it's in the air. Every breath, we're carrying it.") |
+| Two of them on the same side standing within 8 m (35% of idle lines) | One asks the other something ("You ever think about going home?") and the other answers once they've finished ("Try not to. It doesn't help.") |
+| News: a blood moon tonight, or one of their faction's bases attacked, lost or taken in the last 15 minutes (in the distant war, only a base changing hands counts) | "Sky's going red tonight.", "We lost a base. Good people were in there." Each NPC tells a piece of news once, and nobody within earshot of them repeats it for 10 minutes. A friend nearby may answer ("Don't remind me.") |
+| An NPC of their own side died within 25 m in the last 2 minutes | Once their fight is over, one or two of them say something: "Somebody put one in their head. They'd want that." |
+| You walk within 4 m of one that isn't fighting and doesn't treat you as an enemy (30% chance, at most every 2 minutes per NPC) | A greeting, sometimes in their personality's or their faction's words: "Good to see you.", "Oh. Hey. Long day.", "Mind your manners. This is the Duke's ground." |
+| A prisoner, when you walk within 4 m (60% chance, at most every minute), and when you free them | "Hey! Over here! Get me out of here!", then "Thank you. I thought I'd die in there." |
 | A hunt squad searching for you, every 15 to 30 seconds, one of them at a time, also while closing in on you before they see you | "Do you see them?", "You can't hide forever!" |
 | A hunter that first sees you | "There you are!", "Nowhere left to run!" |
 | An NPC that starts a fight, and every 10 to 20 seconds in one | "Contact! Contact!", "Hold the line!" |
@@ -396,8 +435,9 @@ a player near it could also hear, is talking. None of it draws zombies.
 | Its target dies (50% chance) | "Got one!" |
 | It targets a special zombie | "Tank! Get back!", "Spitter! Watch the acid!" |
 
-Prisoners don't talk, and quartermasters only greet people and talk in a fight.
-`cg say <npc id> <line group>` makes an NPC say a line, for testing.
+Quartermasters only greet people, speak for one of their own who died near them, and talk in a fight.
+`cg say <npc id> <line group>` makes an NPC say a line from a group, for testing
+(`cg say <npc id> chat` has it ask a friend standing close a question).
 
 The voices are ElevenLabs premade voices: Callum, Adam, and Bill, and Sarah,
 Matilda, and Lily. The clips are plain WAV files in `Voices/`
@@ -880,11 +920,27 @@ Checked on a headless v3.4 dedicated server:
   save imports their standing, membership, and contract from their cvars once, and a
   client's change to those cvars is dropped while other cvars still go through.
 - With a placeholder clip for every line and voice, the server reads all 318
-  clips and `cg selftest` finds a sound node for each. NPC voice triggers fired
+  clips and `cg selftest` finds a sound node for each (756 clips since the
+  personalities, roles and news lines). NPC voice triggers fired
   when targets, reloads, and kills were forced on guards: a line when a fight
   starts and every 10 to 20 seconds in it, reloads and kills at about their
   chances, the right line for each special zombie, and only one of two guards
   4 m apart talking at once.
+- NPC personalities and news (v3.5 server, AI kept running by an anchor, a
+  stand-in player): two guards put 2 m apart traded a question and its answer, in
+  their own voices, three times running; a captured base, an attack and a blood moon
+  day turned into "We lost a base", "Patch the walls" and "Sky's going red tonight"
+  from guards on their own; a guard's friend 20 m away spoke up for them when they
+  died, and one 27 m away didn't; a prisoner called out when the player came close.
+- Talking to NPCs, with a v3.5 game client (the agent client) on a v3.5
+  dedicated server: pressing the interact key on a guard opened the talk with
+  their greeting shown above the topics; each topic brought the server's answer
+  (the three nearest bases with their holders and strength, the war, the
+  guard's own story, the outbreak), also after the guard had walked a few
+  metres off. A quartermaster's dialog opened after the server's check, showing
+  their opening line, and its "Heard anything lately?" went on to the talk. At
+  Hostile, the interact key gave "Whiteriver won't talk to you." A guard standing
+  in a broken window frame first answered "Get closer" at 2.5 m; it talks now.
 - Supply chests: each owned base got its chest beside the quartermaster the first
   time it was live, and after a restart the same chest, with its contents, was
   found instead of a new one. Each fort's prefab, read on the server and turned
