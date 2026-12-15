@@ -1143,6 +1143,18 @@ world, a stand-in player who was a member of the Duke, and the base kept live wi
   sky cleared made the cure and won the race for the Duke.
 - An NPC faction with no players (the Free Traders) won the moment it reached 100.
 
+Then with the v3.5 agent client as a Duke member on the same server:
+
+- The Duke scientist's dialog showed "We have the research and the strain. Make
+  the cure." only once both were in. Picking it started the cure: the chat
+  announcement, the member's instructions, the scientist's reply on screen, and
+  "Making the cure tonight" on the faction screen.
+- At dusk the red sky came up over the fort and the HUD read "under attack by
+  Whiteriver", then by the Bandits; specials' acid hit the yard. With the player
+  only watching, Whiteriver took the base mid-night and the cure failed. A
+  restart mid-night carried on, and on a night the base was kept at strength the
+  cure was made at dawn and the client got the win in chat.
+
 Bandit jobs were checked with a v3.5 game client on a v3.5 dedicated server:
 
 - Dead drops: every trader compound got one, 12 on a generated world and 15 on

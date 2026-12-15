@@ -555,6 +555,31 @@ namespace ContestedGround
         }
 
         /// <summary>
+        /// Vanilla runs full AI only for the 20 entities nearest each player and the rest at a
+        /// tenth, so with the garrison and the horde about, raiders out at the walls barely move.
+        /// On the cure's night its raiders always run full AI, so the attack comes.
+        /// </summary>
+        [HarmonyPatch(typeof(World), nameof(World.EntityActivityUpdate))]
+        private static class CureRaidersAwake
+        {
+            private static void Postfix(World __instance)
+            {
+                if (phase != Phase.Night)
+                {
+                    return;
+                }
+
+                foreach (int id in NpcSpawner.CureRaiderIds())
+                {
+                    if (__instance.GetEntity(id) is EntityAlive raider)
+                    {
+                        raider.aiActiveScale = 1f;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
         /// Scales the blood moon horde: each spawn group sends more (the cure's night) or fewer
         /// (Ending.cs) than vanilla's for the party's gamestage. The party's alive cap stays.
         /// </summary>

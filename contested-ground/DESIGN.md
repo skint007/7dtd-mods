@@ -570,7 +570,12 @@ scientists and Act 1 (#102, #105, #103), story contracts (#104), story POIs
   (`Settings.CureHorde`, 2x; everywhere, since the cloud is at its worst), the
   scientist's base draws more specials (`CureSpecials`, 3x, and a higher cap), and
   every other active faction that isn't an ally sends raid waves of 5 at it every
-  150 s, up to 8 alive each (`CureRaids` scales all three). Player factions have no
+  150 s, up to 8 alive each (`CureRaids` scales all three). The raiders head for the
+  scientist's spot, which is on the ground floor (a war raid aims at the base's
+  middle, which a prison fort has no floor near, so war raiders there stop at the
+  walls), and they run full AI all night: vanilla gives full AI only to the 20
+  entities nearest each player, and with the garrison and the horde about, raiders
+  at the walls otherwise barely move. Player factions have no
   rivals in the faction table, so this is the rule rather than `IsRivalOf`. A base
   nobody is near can't be fought live, so it loses 0.1 strength a second per
   attacker. Rival factions' members are told where it is. Holding the base when the

@@ -581,8 +581,13 @@ namespace ContestedGround
                 return $"{attacker.Name} has no bases left, so nobody to send.";
             }
 
-            return SpawnRaid(target, attacker, size, true);
+            // They go for the scientist: the cure is what they're after, and the spot is on the
+            // ground floor, which a base's middle may not have.
+            return SpawnRaid(target, attacker, size, true, ScientistAt(target, out Vector3 scientist) ? scientist : (Vector3?)null);
         }
+
+        /// <summary>Every cure raider's entity id.</summary>
+        internal static IEnumerable<int> CureRaiderIds() => groups.Where(g => g.Kind == Kind.Raid && g.Cure).SelectMany(g => g.Members);
 
         /// <summary>Raiders a faction has alive at the cure's base.</summary>
         internal static int CureRaiders(Faction attacker) => groups.Where(g => g.Kind == Kind.Raid && g.Cure && g.Faction == attacker).Sum(g => g.Members.Count);
@@ -596,7 +601,7 @@ namespace ContestedGround
             }
         }
 
-        private static string SpawnRaid(FactionBase target, Faction attacker, int size, bool cure)
+        private static string SpawnRaid(FactionBase target, Faction attacker, int size, bool cure, Vector3? goal = null)
         {
             if (!Npcs.FindGround(target.Center, target.Radius + 35f, target.Radius + 55f, out Vector3 pos))
             {
@@ -607,7 +612,15 @@ namespace ContestedGround
             for (int i = 0; i < size; i++)
             {
                 EntityCgNpc raider = Npcs.Spawn(attacker, i % 3 == 2 ? NpcRole.Melee : NpcRole.Ranged, pos + new Vector3(i % 3, 0f, i / 3));
-                raider?.SetPost(target.Center, Mathf.Max(5f, target.Radius * 0.6f), true);
+                if (goal.HasValue)
+                {
+                    raider?.SetPost(goal.Value, 10f, true);
+                }
+                else
+                {
+                    raider?.SetPost(target.Center, Mathf.Max(5f, target.Radius * 0.6f), true);
+                }
+
                 Add(group, raider);
             }
 
