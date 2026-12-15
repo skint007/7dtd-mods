@@ -810,6 +810,26 @@ Checked on a headless v3.4 dedicated server:
   gap was left alone, and nothing was built where an NPC stood. Repairs paused
   for a raid and a fallen base.
 
+The race for the cure was checked on a v3.5 dedicated server with the 12-base
+generated world, a stand-in player, and a v3.5 game client:
+
+- Each faction's scientist works at its tier 5 base (the Bandits, with none, at
+  their tier 4) and stood beside the quartermaster once the base was live.
+- The lab broadcast reached the client after 3 minutes of play, in chat with the
+  Lab Broadcast note in its pack, and only once, across a restart too. Reaching
+  Friendly with Whiteriver brought Dr. Okafor's summons and a marker that moved
+  onto her once her base loaded; talking to her cleared it. The step was saved
+  and came back after a restart.
+- The faction screen showed each faction's research. Samples handed to a
+  quartermaster paid standing and research, counted on the server from the
+  client's inventory and paid once the client had taken them out; naming another
+  NPC than the quartermaster was refused.
+- A forced blood moon: a special killed during it dropped a sample, and at dawn
+  every NPC faction gained 6 and Whiteriver half again of what players had
+  brought. Taking Whiteriver's prison moved its scientist to its next base, a
+  faction with no base froze, and a faction reaching 100 won the race for everyone.
+  Meters, the winner and scientists' bases came back after a restart.
+
 Bandit jobs were checked with a v3.5 game client on a v3.5 dedicated server:
 
 - Dead drops: every trader compound got one, 12 on a generated world and 15 on
