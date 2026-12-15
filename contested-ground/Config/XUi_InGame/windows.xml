@@ -37,7 +37,8 @@
           <sprite depth="4" pos="18,-42" width="602" height="14" sprite="menu_empty" color="0,0,0,255"/>
           <sprite depth="5" pos="18,-42" width="602" height="14" sprite="menu_empty" color="{f0rankcolor}" type="filled" fill="{f0fill}"/>
           <sprite depth="6" pos="318,-39" width="2" height="20" sprite="menu_empty" color="255,255,255,200"/>
-          <label depth="4" pos="18,-62" width="602" height="24" font_size="20" text="{f0relations}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-62" width="440" height="24" font_size="20" text="{f0relations}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <label depth="4" pos="462,-62" width="158" height="24" font_size="20" justify="right" text="{f0research}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-88" width="602" height="24" font_size="20" text="{f0info}" color="[lightGrey]" overflow="shrinkcontent"/>
         </rect>
         <rect pos="0,-172" width="630" height="118" visible="{f1visible}">
@@ -48,7 +49,8 @@
           <sprite depth="4" pos="18,-42" width="602" height="14" sprite="menu_empty" color="0,0,0,255"/>
           <sprite depth="5" pos="18,-42" width="602" height="14" sprite="menu_empty" color="{f1rankcolor}" type="filled" fill="{f1fill}"/>
           <sprite depth="6" pos="318,-39" width="2" height="20" sprite="menu_empty" color="255,255,255,200"/>
-          <label depth="4" pos="18,-62" width="602" height="24" font_size="20" text="{f1relations}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-62" width="440" height="24" font_size="20" text="{f1relations}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <label depth="4" pos="462,-62" width="158" height="24" font_size="20" justify="right" text="{f1research}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-88" width="602" height="24" font_size="20" text="{f1info}" color="[lightGrey]" overflow="shrinkcontent"/>
         </rect>
         <rect pos="0,-300" width="630" height="118" visible="{f2visible}">
@@ -59,7 +61,8 @@
           <sprite depth="4" pos="18,-42" width="602" height="14" sprite="menu_empty" color="0,0,0,255"/>
           <sprite depth="5" pos="18,-42" width="602" height="14" sprite="menu_empty" color="{f2rankcolor}" type="filled" fill="{f2fill}"/>
           <sprite depth="6" pos="318,-39" width="2" height="20" sprite="menu_empty" color="255,255,255,200"/>
-          <label depth="4" pos="18,-62" width="602" height="24" font_size="20" text="{f2relations}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-62" width="440" height="24" font_size="20" text="{f2relations}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <label depth="4" pos="462,-62" width="158" height="24" font_size="20" justify="right" text="{f2research}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-88" width="602" height="24" font_size="20" text="{f2info}" color="[lightGrey]" overflow="shrinkcontent"/>
         </rect>
         <rect pos="0,-428" width="630" height="118" visible="{f3visible}">
@@ -70,7 +73,8 @@
           <sprite depth="4" pos="18,-42" width="602" height="14" sprite="menu_empty" color="0,0,0,255"/>
           <sprite depth="5" pos="18,-42" width="602" height="14" sprite="menu_empty" color="{f3rankcolor}" type="filled" fill="{f3fill}"/>
           <sprite depth="6" pos="318,-39" width="2" height="20" sprite="menu_empty" color="255,255,255,200"/>
-          <label depth="4" pos="18,-62" width="602" height="24" font_size="20" text="{f3relations}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <label depth="4" pos="18,-62" width="440" height="24" font_size="20" text="{f3relations}" color="[lightGrey]" overflow="shrinkcontent"/>
+          <label depth="4" pos="462,-62" width="158" height="24" font_size="20" justify="right" text="{f3research}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-88" width="602" height="24" font_size="20" text="{f3info}" color="[lightGrey]" overflow="shrinkcontent"/>
         </rect>
           <label depth="3" pos="0,-562" width="630" height="28" font_size="22" text="{here}" overflow="shrinkcontent"/>

@@ -9,7 +9,8 @@ namespace ContestedGround
     ///
     /// - Guards walk around each live base, more of them the higher its tier and the stronger it
     ///   is, sentries walk its catwalk from watch tower to watch tower, and its quartermaster
-    ///   waits near the middle.
+    ///   waits near the middle. The faction's scientist works beside the quartermaster at the
+    ///   base Research picks for them.
     /// - Patrols of the local faction, or neutral wanderers, turn up near players in
     ///   faction territory.
     /// - Raid squads attack a live base when the war picks it as a target.
@@ -127,6 +128,9 @@ namespace ContestedGround
 
         internal static bool IsHunted(int playerId) => groups.Any(g => g.Kind == Kind.Hunt && g.Target == playerId);
 
+        /// <summary>Whether the NPC is walking out of a base its faction lost or moved them from.</summary>
+        internal static bool IsLeaving(int entityId) => leaving.ContainsKey(entityId);
+
         /// <summary>Number of NPCs this spawner has alive, for the status command.</summary>
         internal static string Summary()
         {
@@ -200,7 +204,7 @@ namespace ContestedGround
                     // the new owner. The old quartermaster walks out of the base, freeing the desk
                     // for the new one, and goes once out of the fight and out of sight
                     // (SendOffLeaving), never in front of a player.
-                    foreach (EntityCgNpc keeper in group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n?.Role == NpcRole.Quartermaster))
+                    foreach (EntityCgNpc keeper in group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n?.Role == NpcRole.Quartermaster || n?.Role == NpcRole.Scientist))
                     {
                         leaving[keeper.entityId] = (b, Time.time);
                         SendAway(keeper, b);
@@ -224,7 +228,8 @@ namespace ContestedGround
                 List<EntityCgNpc> members = group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n != null).ToList();
                 List<EntityCgNpc> sentries = members.Where(n => n.Role == NpcRole.Sentry).ToList();
                 bool quartermaster = members.Any(n => n.Role == NpcRole.Quartermaster);
-                int guards = group.Members.Count - sentries.Count - (quartermaster ? 1 : 0);
+                List<EntityCgNpc> scientists = members.Where(n => n.Role == NpcRole.Scientist).ToList();
+                int guards = group.Members.Count - sentries.Count - (quartermaster ? 1 : 0) - scientists.Count;
                 if (guards >= GuardsFor(b))
                 {
                     group.Manned = true;
@@ -273,6 +278,8 @@ namespace ContestedGround
                     keeper?.SetPost(desk, 1f, false);
                     Add(group, keeper);
                 }
+
+                UpdateScientist(b, group, scientists, now);
 
                 if (!contracted && sentries.Count < SentriesFor(b) && now - group.LastFight >= FightMemorySeconds)
                 {
@@ -332,6 +339,107 @@ namespace ContestedGround
             }
 
             spot = default;
+            return false;
+        }
+
+        // The faction's scientist stands beside the quartermaster at the base Research picks for
+        // them. One whose faction moved them to another base walks out like an old quartermaster.
+        // A dead one comes back once the fighting is over.
+        private static void UpdateScientist(FactionBase b, Group group, List<EntityCgNpc> scientists, float now)
+        {
+            bool home = Research.ScientistBase(b.Owner) == b;
+            foreach (EntityCgNpc scientist in scientists.Where(s => !home && !leaving.ContainsKey(s.entityId)))
+            {
+                leaving[scientist.entityId] = (b, now);
+                SendAway(scientist, b);
+            }
+
+            // This base is home again before they got away: back to work, once their spot can be
+            // found (its chunks may not be loaded yet).
+            foreach (EntityCgNpc scientist in scientists.Where(s => home && leaving.ContainsKey(s.entityId)))
+            {
+                if (ScientistSpot(b, out Vector3 post))
+                {
+                    leaving.Remove(scientist.entityId);
+                    scientist.SetPost(post, 1f, false);
+                }
+            }
+
+            // The new one waits while the old one is still about (at their old base, which sends
+            // them off on its own turn here, or on their way out), so there aren't two at once.
+            // One that can't get away holds them up for a minute at most.
+            World world = GameManager.Instance.World;
+            bool oldOneOut = world.Entities.list.OfType<EntityCgNpc>().Any(old => old.Role == NpcRole.Scientist && old.Faction == b.Owner && old.IsAlive()
+                && !group.Members.Contains(old.entityId) && (!leaving.TryGetValue(old.entityId, out (FactionBase from, float since) left) || now - left.since < LeavingDeskSeconds));
+            if (home && scientists.Count == 0 && !oldOneOut && now - group.LastFight >= FightMemorySeconds && ScientistSpot(b, out Vector3 spot) && !LeavingNear(spot))
+            {
+                EntityCgNpc scientist = Npcs.Spawn(b.Owner, NpcRole.Scientist, spot);
+                scientist?.SetPost(spot, 1f, false);
+                Add(group, scientist);
+            }
+        }
+
+        /// <summary>
+        /// Where the scientist at a base stands now: the post of the one there, or where one
+        /// would be put. False when neither is known yet.
+        /// </summary>
+        internal static bool ScientistAt(FactionBase b, out Vector3 spot)
+        {
+            World world = GameManager.Instance.World;
+            Group group = groups.Find(g => g.Kind == Kind.Guard && g.Base == b);
+            EntityCgNpc here = group?.Members.Select(id => world.GetEntity(id) as EntityCgNpc)
+                .FirstOrDefault(n => n != null && n.Role == NpcRole.Scientist && n.IsAlive() && !leaving.ContainsKey(n.entityId));
+            if (here != null)
+            {
+                spot = here.Post;
+                return true;
+            }
+
+            return ScientistSpot(b, out spot);
+        }
+
+        /// <summary>
+        /// Where a base's scientist stands: the ground-floor spot nearest the middle that's at
+        /// least 3 m from the quartermaster's, the same one every time.
+        /// </summary>
+        internal static bool ScientistSpot(FactionBase b, out Vector3 spot)
+        {
+            spot = default;
+            if (!QuartermasterSpot(b, out Vector3 desk))
+            {
+                return false;
+            }
+
+            World world = GameManager.Instance.World;
+            int cx = Mathf.FloorToInt(desk.x), cz = Mathf.FloorToInt(desk.z);
+            int reach = Mathf.Max(6, Mathf.FloorToInt(b.Radius * 0.5f));
+            for (int r = 3; r <= reach; r++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    for (int dz = -r; dz <= r; dz++)
+                    {
+                        if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) != r)
+                        {
+                            continue;
+                        }
+
+                        if (!world.IsChunkAreaLoaded(cx + dx, 0, cz + dz))
+                        {
+                            return false;
+                        }
+
+                        // On the ground floor, as the desk is.
+                        int y = Npcs.StandingHeight(world, cx + dx, cz + dz, b.GroundY - 2, b.GroundY + 2);
+                        if (y > 0 && b.InCompound(new Vector3(cx + dx + 0.5f, 0f, cz + dz + 0.5f)))
+                        {
+                            spot = new Vector3(cx + dx + 0.5f, y, cz + dz + 0.5f);
+                            return true;
+                        }
+                    }
+                }
+            }
+
             return false;
         }
 

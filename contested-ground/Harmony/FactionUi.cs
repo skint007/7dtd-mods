@@ -217,6 +217,32 @@ namespace ContestedGround
         /// </summary>
         internal static bool Broken(Faction faction) => ClientTerritory.Bases.Count > 0 && !ClientTerritory.Bases.Any(b => b.Owner == faction);
 
+        /// <summary>
+        /// A faction's cure research for the faction screen, from the copy the server sent:
+        /// "Cure 42%", on hold while it has no base, or no scientist yet.
+        /// </summary>
+        internal static string ResearchText(Faction faction)
+        {
+            ResearchView? view = ClientResearch.Of(faction);
+            if (!view.HasValue)
+            {
+                return "";
+            }
+
+            if (ClientResearch.Winner == faction)
+            {
+                return Colored("Cure finished", "FFD040");
+            }
+
+            if (!view.Value.Scientist)
+            {
+                return Colored("No scientist", "A0A0A0");
+            }
+
+            string value = $"Cure {Mathf.FloorToInt(view.Value.Value)}%";
+            return Broken(faction) ? Colored(value + " (on hold)", "E09040") : Colored(value, "80D0FF");
+        }
+
         internal static string RankText(EntityPlayer player, Faction faction)
         {
             int standing = Standing.Get(player, faction);
@@ -475,6 +501,8 @@ namespace ContestedGround
                     }
 
                     return $"Allies: {Names(faction.Allies)}.  Rivals: {Names(faction.Rivals)}.";
+                case "research":
+                    return FactionInfo.ResearchText(faction);
                 case "info":
                     if (FactionInfo.Broken(faction))
                     {
