@@ -2,7 +2,8 @@
 """Records Contested Ground's NPC voice lines with ElevenLabs and writes Config/sounds.xml.
 
 A dev tool: it lives under Harmony/, which doesn't ship. It reads lines.md next to it and,
-for every line and voice, writes Voices/<line id>_<voice>.wav in the mod folder: 16-bit PCM,
+for every line and each voice that records it (all six, unless a `Voices:` line under the
+line's heading names fewer), writes Voices/<line id>_<voice>.wav in the mod folder: 16-bit PCM,
 mono, 22050 Hz, silence trimmed and levelled to -15 LUFS with peaks at -1 dBFS (ffmpeg), like
 the Common Sense lines. Clips that already exist are skipped, so a stopped run can resume.
 
@@ -62,10 +63,25 @@ NODE_PREFIX = "cgvoice_"
 
 
 def read_lines():
-    """(id, text) for every `- id: "text"` line in lines.md."""
-    found = re.findall(r'^- (\w+): "(.+)"\s*$', LINES.read_text(encoding="utf-8"), re.MULTILINE)
+    """(id, text, voices) for every `- id: "text"` line in lines.md. A `Voices: m1 f2` line limits
+    the lines after it to those voices, up to the next heading."""
+    found = []
+    voices = list(VOICES)
+    for row in LINES.read_text(encoding="utf-8").splitlines():
+        if row.startswith("#"):
+            voices = list(VOICES)
+        elif row.startswith("Voices:"):
+            voices = row.split(":", 1)[1].split()
+            unknown = [v for v in voices if v not in VOICES]
+            if unknown or not voices:
+                sys.exit(f"Unknown voices {unknown} in {LINES}: {row}")
+        elif m := re.match(r'^- (\w+): "(.+)"\s*$', row):
+            found.append((m.group(1), m.group(2), voices))
     if not found:
         sys.exit(f"No lines found in {LINES}")
+    ids = [line_id for line_id, _, _ in found]
+    if len(ids) != len(set(ids)):
+        sys.exit(f"Duplicate line ids in {LINES}")
     return found
 
 
@@ -131,8 +147,8 @@ def master(pcm):
 
 def write_xml(lines):
     nodes = []
-    for line_id, _ in lines:
-        for voice in VOICES:
+    for line_id, _, voices in lines:
+        for voice in voices:
             clip = f"{line_id}_{voice}"
             nodes.append(
                 f'    <SoundDataNode name="{NODE_PREFIX}{clip}"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>\n'
@@ -167,15 +183,17 @@ def main():
         return
 
     todo = []
-    for index, (line_id, text) in enumerate(lines):
+    for index, (line_id, text, voices) in enumerate(lines):
         tag = TAGS.get(line_id.split("_")[0], "")
-        for voice, (voice_id, _) in VOICES.items():
+        for voice in voices:
+            voice_id = VOICES[voice][0]
             path = args.out / f"{line_id}_{voice}.wav"
             if not path.exists() or (not args.placeholder and is_placeholder(path)):
                 todo.append((index, path, voice_id, tag + text))
 
     characters = sum(len(text) for _, _, _, text in todo)
-    print(f"{len(lines)} lines x {len(VOICES)} voices: {len(todo)} clips to write, {characters} characters")
+    clips = sum(len(voices) for _, _, voices in lines)
+    print(f"{len(lines)} lines, {clips} clips: {len(todo)} to write, {characters} characters")
     if args.dry_run:
         for _, path, _, text in todo:
             print(f"  {path.name}: {text}")
