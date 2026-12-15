@@ -25,8 +25,9 @@ namespace ContestedGround
         // dialog through the NPC's npcID, which only quartermasters have, so it's lent to the NPC
         // while the window opens.
         internal const string NpcInfoId = "cgTalk";
-        // How close the server lets a talk go on; the activation reach is about 3.5 m.
-        private const float TalkRange = 6f;
+        // How close the server lets a talk start (the activation reach is about 3.5 m), and how
+        // far a patrol or wanderer may have walked on while the player reads.
+        private const float TalkRange = 6f, KeepTalkingRange = 30f;
         // What a statement shows until the server's answer arrives (Localization cgTalkPending).
         private const string Pending = "...";
 
@@ -108,7 +109,7 @@ namespace ContestedGround
             }
 
             EntityCgNpc npc = GameManager.Instance.World.GetEntity(npcId) as EntityCgNpc;
-            string refusal = npc == null || Npcs.Gone(npc) ? "They've gone." : ServerRefusal(npc, player);
+            string refusal = npc == null || Npcs.Gone(npc) ? "They've gone." : ServerRefusal(npc, player, topic == 0 || topic == FactionBusiness);
             if (refusal != null)
             {
                 // A tooltip doesn't show over an open dialog, so mid-talk the refusal is the answer.
@@ -151,8 +152,11 @@ namespace ContestedGround
             }
         }
 
-        /// <summary>Server: why the NPC won't talk to the player now, or null if they will.</summary>
-        internal static string ServerRefusal(EntityCgNpc npc, EntityPlayer player)
+        /// <summary>
+        /// Server: why the NPC won't talk to the player now, or null if they will. Starting a talk
+        /// needs the player close with nothing in the way; going on with one only within earshot.
+        /// </summary>
+        internal static string ServerRefusal(EntityCgNpc npc, EntityPlayer player, bool starting = true)
         {
             string name = npc.LocalizedEntityName;
             if (!npc.IsAlive())
@@ -181,9 +185,9 @@ namespace ContestedGround
                 return $"{name} is on a raid and won't stop to talk.";
             }
 
-            if (npc.GetDistanceSq(player) > TalkRange * TalkRange || !InView(npc, player))
+            if (starting ? npc.GetDistanceSq(player) > TalkRange * TalkRange || !InView(npc, player) : npc.GetDistanceSq(player) > KeepTalkingRange * KeepTalkingRange)
             {
-                return $"Get closer to {name} to talk.";
+                return starting ? $"Get closer to {name} to talk." : $"{name} has walked off.";
             }
 
             return null;

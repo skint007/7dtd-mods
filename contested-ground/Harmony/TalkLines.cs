@@ -181,9 +181,11 @@ namespace ContestedGround
                 }
             }
 
-            // Two the player hasn't heard, newest first; if they've heard them all, the newest.
+            // Two the player hasn't heard, newest first; if they've heard them all, the ones they
+            // heard longest ago.
             List<(string key, string text)> fresh = rumours.Where(r => !t.Heard.Contains(r.key)).ToList();
-            foreach ((string key, string text) in (fresh.Count > 0 ? fresh : rumours).Take(2))
+            IEnumerable<(string key, string text)> tell = fresh.Count > 0 ? fresh : rumours.OrderBy(r => t.Heard.IndexOf(r.key));
+            foreach ((string key, string text) in tell.Take(2).ToList())
             {
                 parts.Add(text);
                 Remember(t, key);
