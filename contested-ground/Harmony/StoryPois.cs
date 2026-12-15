@@ -146,6 +146,11 @@ namespace ContestedGround
             {
                 BlockValue bv = poi.ObjectiveValue;
                 bv.meta = 0;
+                if (!FreeFor(world, pos, bv))
+                {
+                    return false;
+                }
+
                 // One change, not air and then the block: the game can drop a block put back in the frame it went.
                 GameManager.Instance.SetBlocksRPC(new List<BlockChangeInfo> { new BlockChangeInfo(pos, bv, MarchingCubes.DensityAir) });
                 if (world.GetBlock(pos).Block?.GetBlockName() != ObjectiveBlock(poi.Kind))
@@ -489,6 +494,47 @@ namespace ContestedGround
             return pi;
         }
 
+        // Whether an objective can go back at pos without wrecking what players put there: its own cell empty or
+        // holding what's left of it (a container no player placed, with nothing in it), and the rest of its footprint
+        // empty or part of that same leftover.
+        private static bool FreeFor(World world, Vector3i pos, BlockValue bv)
+        {
+            BlockValue here = world.GetBlock(pos);
+            if (!here.isair)
+            {
+                if (here.ischild || !(world.GetTileEntity(pos) is TileEntityComposite te) || te.PlayerPlaced
+                    || (te.GetFeature<TEFeatureStorage>() is TEFeatureStorage storage && !storage.IsEmpty()))
+                {
+                    return false;
+                }
+            }
+
+            Block block = bv.Block;
+            if (block == null || !block.isMultiBlock)
+            {
+                return true;
+            }
+
+            for (int i = 0; i < block.multiBlockPos.Length; i++)
+            {
+                Vector3i cell = pos + block.multiBlockPos.Get(i, bv.type, bv.rotation);
+                if (cell == pos)
+                {
+                    continue;
+                }
+
+                BlockValue other = world.GetBlock(cell);
+                // A child of the leftover standing at pos is fine: it goes with it.
+                if (!other.isair && !(other.ischild && !here.isair && here.Block.isMultiBlock
+                    && here.Block.multiBlockPos.GetParentPos(cell, other) == pos))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         // ---- choosing a spot ---------------------------------------------------------------------------------------
 
         // Finds flat open ground for a new story POI and adds it to the decorator. Ground zero keeps further from the
@@ -514,11 +560,16 @@ namespace ContestedGround
             // Terrain layers under the floor (YOffset): a slope's low side fills up to them.
             int maxRise = Mathf.Max(2, -prefab.yOffset);
             (int x, int z, int rot, int ground, float score)? best = null;
-            foreach (var pass in passes)
+            for (int p = 0; p < passes.Length; p++)
             {
-                // The same world and save pick the same spot, so a test can be repeated.
-                System.Random rng = new System.Random(GamePrefs.GetString(EnumGamePrefs.GameWorld).GetHashCode() ^ GamePrefs.GetString(EnumGamePrefs.GameName).GetHashCode() ^ name.GetHashCode());
-                for (int i = 0; i < Candidates; i++)
+                var pass = passes[p];
+                // The same world, save and day pick the same spot, so a test can be repeated; each pass, and each
+                // in-game day a start tries again, looks at other spots.
+                int day = GameUtils.WorldTimeToDays(world.worldTime);
+                System.Random rng = new System.Random(GamePrefs.GetString(EnumGamePrefs.GameWorld).GetHashCode()
+                    ^ GamePrefs.GetString(EnumGamePrefs.GameName).GetHashCode() ^ name.GetHashCode() ^ (p * 7919) ^ (day * 104729));
+                int tries = p == passes.Length - 1 ? Candidates * 3 : Candidates;
+                for (int i = 0; i < tries; i++)
                 {
                     int rot = rng.Next(4);
                     Vector3i size = rot % 2 == 0 ? prefab.size : new Vector3i(prefab.size.z, prefab.size.y, prefab.size.x);
@@ -539,7 +590,7 @@ namespace ContestedGround
 
             if (best == null)
             {
-                Debug.LogWarning($"[ContestedGround] Found no open ground for {name} in {Candidates * passes.Length} tries.");
+                Debug.LogWarning($"[ContestedGround] Found no open ground for {name} in {Candidates * (passes.Length + 2)} tries.");
                 return null;
             }
 
