@@ -786,11 +786,13 @@ namespace ContestedGround
                     continue;
                 }
 
-                TellAway(player);
+                // Vanilla drops messages to the dead, so they hear it once they're back.
                 if (!player.IsAlive())
                 {
                     continue;
                 }
+
+                TellAway(player);
 
                 foreach (ContractSlot slot in Slots)
                 {

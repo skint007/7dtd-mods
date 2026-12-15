@@ -359,7 +359,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Supply chests and base repairs | SupplyChest.cs, BaseRepair.cs, Config/blocks.xml, Config/loot.xml | Server; the chest refuses outsiders on their own game too |
 | Standing for supply chest donations | Donations.cs, SupplyChest.cs, PlayerStore.cs | Server |
 | Contracts | Contracts.cs | Server |
-| Story contracts: rescues, researchers, theft and lab sabotage | StoryContracts.cs, BanditJobs.cs, Research.cs, Config/blocks.xml, Config/quests.xml | Server; the research data's Take on the player's game |
+| Story contracts: rescues, researchers, theft, lab sabotage, story POI finds and the strain | StoryContracts.cs, BanditJobs.cs, Research.cs, StoryPois.cs, Samples.cs, Config/blocks.xml, Config/quests.xml | Server; the research data's Take, and handing over what a story POI job brought, on the player's game |
 | Freed prisoners and escorts walking, riding and leaving | Escorts.cs, Config/entityclasses.xml | Server |
 | Contract objectives and sync | ContractSteps.cs, ContractView.cs | Server builds and sends, clients draw |
 | Contract journal, tracker, waypoint and target markers | ContractQuest.cs, ContractMarkers.cs, Config/quests.xml, Config/nav_objects.xml | The holder's client, from what the server sent |
