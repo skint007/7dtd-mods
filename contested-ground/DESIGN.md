@@ -167,6 +167,14 @@ The plan for the whole mod and how it's built. README.md describes what players 
   a few seconds earlier, so the war code doesn't report to it and nothing is saved. From
   the distant war only changes of owner count, since its raids cost the attacker
   strength as well as the target.
+- **Talk is written by the server.** Talking to an NPC asks the server, which checks
+  they'll talk and fills the cgTalk dialog's statements from templates and what it
+  knows: the territory, `NpcNews`, the blood moon day, and the NPC's personality and
+  entity id. The client only shows it. The game's dialog window finds its dialog
+  through the NPC's `npcID`, which only quartermasters have from their entity class,
+  so the talk lends the NPC the `cgTalk` npc.xml entry for the moment the window
+  opens. Story lore and hints don't depend on the story code; they say what the
+  Story section decides and point at the kind of places to look, not at given POIs.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
 - **A salvage car's report is a window.** "Look it over" opens it on the car
@@ -234,6 +242,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Salvage car report window | CarReportUi.cs, CarSalvage.cs, CarLook.cs, Config/XUi_* | Client shows the car as the server sent it; buttons go through the car's own commands to the server |
 | Base POIs, tiers, sentry posts and rounds | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
 | Quartermaster dialog | Quartermaster.cs, Requests.cs, Config/dialogs.xml, Config/npc.xml | Client, asks server |
+| Talking to any NPC | NpcTalk.cs, TalkLines.cs, NpcNews.cs, Config/dialogs.xml, Config/npc.xml | Server writes the lines, the client shows them |
 | Base list and markers | ClientTerritory.cs, BaseMarkers.cs | Server sends, clients draw |
 | Faction screen, HUD | FactionUi.cs, Config/XUi_* | Client (research from the server's copy) |
 | Blood moon tracking | BloodMoon.cs | Server |

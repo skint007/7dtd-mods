@@ -352,6 +352,14 @@
 
     <!-- HUD lines in the top left (Harmony/FactionUi.cs, XUiC_CgHud): the base or territory
          you're in, your contract, and any hunt squad after you. Empty lines show nothing. -->
+    <!-- The NPC's words in a talk or quartermaster dialog, over the response list
+         (windowResponses: pos -825,10, anchored right). Empty and hidden for traders. -->
+    <window name="cgDialogStatement" anchor="Right" pos="-825,224" width="775" height="206" depth="2" controller="ContestedGround.CgDialogStatement, ContestedGround">
+      <rect name="content" visible="{hasstatement}">
+        <sprite depth="1" name="background" sprite="ui_game_text_body_back"/>
+        <label depth="2" pos="14,-12" width="747" height="182" font_size="26" justify="left" text="{statement}" overflow="shrinkcontent"/>
+      </rect>
+    </window>
     <window name="cgHud" anchor="TopLeft" pos="12,-10" width="720" height="80" depth="-20" controller="ContestedGround.CgHud, ContestedGround">
       <label depth="2" pos="0,0" width="720" height="24" font_size="22" text="{territory}" overflow="shrinkcontent" effect="Outline8" effect_color="0,0,0,255" effect_distance="1,1"/>
       <label depth="2" pos="0,-25" width="720" height="24" font_size="22" text="{contract}" overflow="shrinkcontent" effect="Outline8" effect_color="0,0,0,255" effect_distance="1,1"/>

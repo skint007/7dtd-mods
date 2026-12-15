@@ -12,7 +12,11 @@ namespace ContestedGround
     /// </summary>
     internal static class Quartermaster
     {
-        /// <summary>Opens the quartermaster's dialog, or says in a tooltip why not.</summary>
+        /// <summary>
+        /// Asks the server whether the quartermaster will talk (it knows whether they're in a
+        /// fight; a client only hears of a target when it changes), or says in a tooltip why not.
+        /// The dialog opens on the server's answer (<see cref="Open"/>).
+        /// </summary>
         internal static void Talk(EntityCgNpc npc, EntityPlayerLocal player)
         {
             LocalPlayerUI ui = player?.PlayerUI;
@@ -26,6 +30,18 @@ namespace ContestedGround
             if (refusal != null)
             {
                 GameManager.ShowTooltip(player, refusal, string.Empty, "ui_denied");
+                return;
+            }
+
+            Requests.Send(RequestType.Talk, npc.entityId, NpcTalk.FactionBusiness);
+        }
+
+        /// <summary>Client: the server said yes. Opens the dialog unless something changed meanwhile.</summary>
+        internal static void Open(EntityCgNpc npc, EntityPlayerLocal player)
+        {
+            LocalPlayerUI ui = player?.PlayerUI;
+            if (ui == null || Refusal(npc, player, ui) != null)
+            {
                 return;
             }
 
@@ -71,15 +87,16 @@ namespace ContestedGround
                 return $"{npc.Faction.Name} won't talk to you.";
             }
 
-            return null;
+            return NpcTalk.Fighting(npc) ? NpcTalk.FightingText(npc) : null;
         }
     }
 
     /// <summary>
     /// The quartermaster's faction options in their dialog (Config/dialogs.xml), as
     /// type="ContestedGround.Cg, ContestedGround" with id = standing, join, leave, contract,
-    /// abandon or turnin, plus found in the trader's dialog. Runs on the client: standing opens
-    /// the faction screen, found the founding window, and the rest ask the server.
+    /// abandon, turnin or chat, plus found in the trader's dialog. Runs on the client: standing
+    /// opens the faction screen, found the founding window, chat the talk any NPC has
+    /// (NpcTalk.cs), and the rest ask the server.
     /// </summary>
     [Preserve]
     public class DialogActionCg : BaseDialogAction
@@ -112,6 +129,14 @@ namespace ContestedGround
                 case "found":
                     // From the trader's dialog, which closes on this option.
                     FoundWindow.OpenSoon();
+                    break;
+                case "chat":
+                    // The dialog closes on this option; the talk dialog opens once the server answers.
+                    if ((player as EntityPlayerLocal)?.PlayerUI?.xui?.Dialog?.Respondent is EntityCgNpc npc)
+                    {
+                        Requests.Send(RequestType.Talk, npc.entityId);
+                    }
+
                     break;
             }
         }
