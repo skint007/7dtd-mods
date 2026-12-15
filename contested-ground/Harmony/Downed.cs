@@ -206,6 +206,12 @@ namespace ContestedGround
                     response.Fatal = false;
                     response.Stun = EnumEntityStunType.None;
                     response.PainHit = false;
+                    // Thirst and the like take health straight off the stat, and vanilla kills
+                    // anyone it finds at 0 here: keep them at 1 until the bleed-out says otherwise.
+                    if (entity.Health < 1)
+                    {
+                        entity.Health = 1;
+                    }
                 }
 
                 return false;
@@ -752,7 +758,7 @@ namespace ContestedGround
         /// Server: the nearest downed one <paramref name="npc"/> would pick up, with no enemy of its
         /// own near them and nobody else already on the way. Null if there's none.
         /// </summary>
-        internal static EntityAlive FindPatient(EntityCgNpc npc, float range)
+        internal static EntityAlive FindPatient(EntityCgNpc npc, float range, Dictionary<int, float> skip = null)
         {
             if (down.Count == 0)
             {
@@ -770,7 +776,7 @@ namespace ContestedGround
 
                 float distance = (target.position - npc.position).sqrMagnitude;
                 if (distance < bestDistance && Helps(npc, target) && !EnemyNear(npc, target.position)
-                    && !Claimed(target.entityId, npc.entityId))
+                    && !Claimed(target.entityId, npc.entityId) && !(skip != null && skip.TryGetValue(target.entityId, out float until) && Time.time < until))
                 {
                     best = target;
                     bestDistance = distance;
@@ -1175,9 +1181,15 @@ namespace ContestedGround
                     player.Detach();
                 }
 
-                if (player.Health > 1)
+                if (player.Health != 1)
                 {
                     player.Health = 1;
+                }
+
+                if (player.Buffs.HasBuff(SpecialZombies.SnatchedBuff))
+                {
+                    // Nobody drags off a body that's down: a snatcher's downing grab lets go.
+                    player.Buffs.RemoveBuff(SpecialZombies.SnatchedBuff);
                 }
 
                 player.Buffs.SetCustomVar(LeftCVar, SecondsLeft(player.entityId), _netSync: false);
@@ -1443,6 +1455,7 @@ namespace ContestedGround
         private float startedAt;
         private float pathAt;
         private float closeSince = -1f;
+        private readonly Dictionary<int, float> couldNotReach = new Dictionary<int, float>();
 
         internal static void AddTo(EntityCgNpc npc)
         {
@@ -1472,7 +1485,7 @@ namespace ContestedGround
                 return false;
             }
 
-            patient = Downed.FindPatient(npc, Downed.LookRange);
+            patient = Downed.FindPatient(npc, Downed.LookRange, couldNotReach);
             return patient != null;
         }
 
@@ -1546,6 +1559,14 @@ namespace ContestedGround
             if (patient != null && OnTheWay.TryGetValue(patient.entityId, out int helper) && helper == theEntity.entityId)
             {
                 OnTheWay.Remove(patient.entityId);
+            }
+
+            // One it gave up on (couldn't get to) it leaves to others for a while, so it tries
+            // someone else down nearby instead of walking back to the same wall.
+            if (patient != null && Downed.IsDowned(patient) && !Downed.IsHelping(theEntity.entityId)
+                && (closeSince >= 0f || Time.time - startedAt >= GiveUpAfter))
+            {
+                couldNotReach[patient.entityId] = Time.time + 20f;
             }
 
             NpcDebug.Log(theEntity, $"stops picking up {NpcDebug.Name(patient)} ({(patient == null || !Downed.IsDowned(patient) ? "they're up or gone" : "interrupted")})");
