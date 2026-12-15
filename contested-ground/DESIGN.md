@@ -232,6 +232,26 @@ The plan for the whole mod and how it's built. README.md describes what players 
   they die and is paid to whoever downed them (`Downed.CreditFor` in
   `KillRewards`), so picking someone up and downing them again earns nothing. Zombies
   leave the downed alone so that playing alone, a first aid kit can still save you.
+- **The dead rise as the turned.** A faction NPC that dies of anything but a
+  headshot, and a player who bleeds out or is finished off while down, gets up 5 to
+  10 seconds later as a turned body (`Turning.cs`, `EntityCgTurned`). It's an NPC
+  body like the living ones, not a vanilla zombie, so it keeps the dead one's look:
+  an NPC's face and uniform, or a player's own profile and the armor they died in.
+  The server picks the look and sends it to every client before the body spawns
+  (with a reserved entity id), since the body is built when it arrives; a client
+  joining later gets every live body's look. It moves with the player animations,
+  slower, and claws with bare hands. It targets every living player and NPC, NPCs
+  of every faction fight it, and zombies ignore it (`EAITarget.check` postfix, and
+  the zombie entity flag stops their stray hits); turrets and motion sensors treat
+  it as a zombie. Its armor is only its look (no damage reduction or other
+  bonuses), it's never saved with the chunk, it can't finish off the downed, and it
+  isn't covered by faction spawn grace. Scientists don't rise. A player's pack: vanilla's death
+  backpack reaches the server as an entity to spawn; the server takes its items for
+  the body and removes it, and drops them as the player's backpack when the body
+  dies. Those bodies are saved in `ContestedGround.xml` with their look and pack,
+  and come back when a player is near. `Turning.Enabled` is the switch the cure
+  flips (`Turning.SetEnabled`): saved as `turning="false"` on the save's root, sent
+  to clients with the downed list, and with it off nobody goes down or rises.
 - **NPC personalities ride on their voices.** Every voice line is an ElevenLabs clip
   per voice, so recording each personality in all six voices would multiply the cost.
   Each voice carries two of the six personalities and each personality one male and
@@ -330,6 +350,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Snatcher drag | SnatchDrag.cs | The snatched player's client |
 | Headshot damage | CombatDamage.cs | Wherever the attack runs |
 | Downed and bleeding out, picking people up | Downed.cs, KillRewards.cs, Config/buffs.xml, Config/items.xml | Server decides; every machine applies the downing rule; the player's game crawls and stops weapons |
+| The dead rising, turned bodies, the cure's switch | Turning.cs, Config/entityclasses.xml, Config/items.xml, TerritoryStore.cs | Server; every machine builds the body from the look the server sends |
 | Traders open all day | Config/traders.xml, TraderHours.cs, map label in Config/XUi_InGame | Everywhere |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
 | Commands, self test | Commands.cs, SelfTest.cs | Server |
@@ -378,8 +399,8 @@ over, as well as the land. The user accepted the whole story on 2026-12-15. It's
 being built in pieces, tracked in issue #117: the research meters, samples, the
 scientists and Act 1 first (#102, #105, #103), then story contracts (#104), story
 POIs (#106), ground zero (#107), making the cure (#108) and the world after it
-(#109). Downed and turning (#100, #101) are built on their own; the downed state
-is in (see Decisions).
+(#109). Downed and turning (#100, #101) are built on their own and are in (see
+Decisions).
 
 ### Decided
 

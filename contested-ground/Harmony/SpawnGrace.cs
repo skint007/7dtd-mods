@@ -93,7 +93,7 @@ namespace ContestedGround
             private static bool Prefix(EntityPlayer __instance, DamageSource _damageSource, ref int __result)
             {
                 if (until.Count == 0 || !Has(__instance)
-                    || !(GameManager.Instance.World?.GetEntity(_damageSource.getEntityId()) is EntityCgNpc))
+                    || !(GameManager.Instance.World?.GetEntity(_damageSource.getEntityId()) is EntityCgNpc npc) || npc is EntityCgTurned)
                 {
                     return true;
                 }

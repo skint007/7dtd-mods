@@ -294,7 +294,8 @@ namespace ContestedGround
 
             private static void Postfix(EntityAlive __instance, bool __state)
             {
-                if (__state && __instance is EntityCgNpc npc && !npc.isEntityRemote && npc.Role != NpcRole.Captive)
+                // Nobody mourns the turned: whoever they were died already.
+                if (__state && __instance is EntityCgNpc npc && !npc.isEntityRemote && npc.Role != NpcRole.Captive && !(npc is EntityCgTurned))
                 {
                     NpcVoices.MateDied(npc);
                 }

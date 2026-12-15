@@ -105,13 +105,13 @@ namespace ContestedGround
         private static bool IsServer => SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true;
 
         /// <summary>Players and faction NPCs go down. Zombies, animals and vanilla NPCs just die.</summary>
-        internal static bool Applies(EntityAlive entity) => entity is EntityPlayer || entity is EntityCgNpc;
+        internal static bool Applies(EntityAlive entity) => entity is EntityPlayer || (entity is EntityCgNpc && !(entity is EntityCgTurned));
 
         /// <summary>
-        /// Whether a killing blow downs instead of killing. Always for now; the cure will turn
-        /// this off (DESIGN.md, Story). Clients get it from the server.
+        /// Whether a killing blow downs instead of killing: while the dead rise. The cure turns
+        /// both off (<see cref="Turning.Enabled"/>).
         /// </summary>
-        internal static bool Enabled { get; private set; } = true;
+        internal static bool Enabled => Turning.Enabled;
 
         internal static bool IsHeadshot(DamageResponse response) => (response.HitBodyPart & EnumBodyPartHit.Head) != EnumBodyPartHit.None;
 
@@ -145,7 +145,6 @@ namespace ContestedGround
             leftDowned.Clear();
             leftReviving.Clear();
             owedDeath.Clear();
-            Enabled = true;
             heard.Clear();
             heardSince.Clear();
             EAICgRevive.OnTheWay.Clear();
@@ -188,6 +187,10 @@ namespace ContestedGround
                     {
                         Debug.Log($"[ContestedGround] {NameOf(player)} is finished off by {NpcDebug.Name(entity.world.GetEntity(response.Source.getEntityId()))}{(IsHeadshot(response) ? " (headshot)" : "")}");
                         Forget(player.entityId, player);
+                        if (!IsHeadshot(response))
+                        {
+                            Turning.OnPlayerDied(player);
+                        }
 
                         if (player.isEntityRemote)
                         {
@@ -286,7 +289,7 @@ namespace ContestedGround
             // Players and NPCs only: zombies and animals leave the downed be, and one that
             // still lands a blow (a vulture picks players without asking the AI) doesn't count.
             Entity attacker = entity.world.GetEntity(from);
-            return response.Source.BuffClass == null && from != -1 && from != entity.entityId && (attacker is EntityPlayer || attacker is EntityCgNpc);
+            return response.Source.BuffClass == null && from != -1 && from != entity.entityId && (attacker is EntityPlayer || (attacker is EntityCgNpc && !(attacker is EntityCgTurned)));
         }
 
         [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ProcessDamageResponseLocal))]
@@ -375,7 +378,7 @@ namespace ContestedGround
 
             Visuals(entity, true);
             // The NPC that put them down calls it, the way it would a kill.
-            if (entity.world.GetEntity(downer) is EntityCgNpc caller && caller.IsAlive() && !IsDowned(caller.entityId))
+            if (entity.world.GetEntity(downer) is EntityCgNpc caller && caller.Talks && caller.IsAlive() && !IsDowned(caller.entityId))
             {
                 NpcVoices.Say(caller, "fight_got");
             }
@@ -526,6 +529,8 @@ namespace ContestedGround
             NpcDebug.Log(entity, "bled out");
             if (entity is EntityPlayer player)
             {
+                // Before the death: the body takes its look from the player as they were.
+                Turning.OnPlayerDied(player);
                 if (player is EntityPlayerLocal local)
                 {
                     LocalBleedOut(local);
@@ -883,6 +888,7 @@ namespace ContestedGround
             {
                 // Bled out, but the word never reached their game before they left.
                 owedDeath.Add(player.entityId);
+                Turning.ExpectPackAgain(player);
                 SendEnd(player, DownedEnd.BledOut);
                 return;
             }
@@ -972,7 +978,7 @@ namespace ContestedGround
                 return;
             }
 
-            Enabled = enabled;
+            Turning.Heard(enabled);
 
             HashSet<int> before = new HashSet<int>(heard.Keys);
             heard.Clear();
@@ -1462,7 +1468,7 @@ namespace ContestedGround
         internal static void AddTo(EntityCgNpc npc)
         {
             NpcRole role = npc.Role;
-            if (npc.aiManager == null || (role != NpcRole.Melee && role != NpcRole.Ranged && role != NpcRole.Officer))
+            if (npc.aiManager == null || npc is EntityCgTurned || (role != NpcRole.Melee && role != NpcRole.Ranged && role != NpcRole.Officer))
             {
                 return;
             }
@@ -1761,7 +1767,8 @@ namespace ContestedGround
             "cgdowned                          - who is down, and for how long\n" +
             "cgdowned hit <id> <damage> [head|body] [from id] - hits an entity as a blow from someone would\n" +
             "cgdowned up <id>                  - picks someone up\n" +
-            "cgdowned help <helper id> <id>    - starts a pick-up, as holding Activate would";
+            "cgdowned help <helper id> <id>    - starts a pick-up, as holding Activate would\n" +
+            "cgdowned turning [on|off]         - who is rising or carrying a pack; turns rising and downing on or off (the cure's switch)";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
         {
@@ -1815,6 +1822,14 @@ namespace ContestedGround
                     CommandUtil.Out(helper != null && Downed.IsHelping(helper.entityId) ? $"{NpcDebug.Name(helper)} is picking up {NpcDebug.Name(target)}." : "They can't pick them up.");
                     return;
                 }
+                case "turning":
+                    if (args.Count > 1)
+                    {
+                        Turning.SetEnabled(args[1].ToLowerInvariant() != "off");
+                    }
+
+                    CommandUtil.Out(Turning.Report());
+                    return;
                 default:
                     CommandUtil.Out(Downed.Report());
                     return;

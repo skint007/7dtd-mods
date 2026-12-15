@@ -71,6 +71,7 @@ namespace ContestedGround
             {
                 case EntityZombie _:
                 case EntityEnemyAnimal _:
+                case EntityCgTurned _:
                     return true;
                 case EntityCgNpc npc:
                     return own != null && !IsCaptive(npc) && own.IsRivalOf(npc.Faction);
@@ -79,6 +80,20 @@ namespace ContestedGround
                 default:
                     return false;
             }
+        }
+
+        /// <summary>
+        /// Whether <paramref name="self"/> should attack <paramref name="other"/>: by faction
+        /// (<see cref="IsEnemy"/>), or for the turned, every living player and NPC but their own.
+        /// </summary>
+        internal static bool IsEnemyOf(EntityAlive self, EntityAlive other)
+        {
+            if (self is EntityCgTurned)
+            {
+                return other is EntityPlayer player ? !player.IsIgnoredByAI() : other is EntityCgNpc && !(other is EntityCgTurned) && !other.IsIgnoredByAI();
+            }
+
+            return IsEnemy((self as EntityCgNpc)?.Faction, other);
         }
 
         /// <summary>Spawns an NPC at a position. Returns null if the class doesn't exist.</summary>

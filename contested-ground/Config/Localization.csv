@@ -36,6 +36,8 @@ cgBuffSnatchedName,buffs,Buff,,,,Snatched
 cgBuffSnatchedDesc,buffs,Buff,,,,"A snatcher has you. Kill it or get your friends to."
 cgBuffDownedName,buffs,Buff,,,,Downed
 cgBuffDownedDesc,buffs,Buff,,,,"You're bleeding out. You can crawl but not fight. Another player or a friendly NPC can pick you up, or use a first aid kit on yourself. Bandages aren't enough."
+cgTurned,entityclasses,Entity,,,,Turned
+cgTurnedNamed,entityclasses,Entity,,,,{0} (turned)
 cgZombieTank,entityclasses,Entity,,,,Tank
 cgZombieJogger,entityclasses,Entity,,,,Jogger
 cgZombieSpitter,entityclasses,Entity,,,,Spitter

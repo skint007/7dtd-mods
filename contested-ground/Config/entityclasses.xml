@@ -81,6 +81,38 @@
       </effect_group>
     </entity_class>
 
+    <!-- A turned body (Harmony/Turning.cs): a dead NPC or player the agent got up again, with
+         the look it had in life. Slower than the living, claws with bare hands, goes after every
+         player and NPC, and zombies leave it alone (EntityFlags zombie also stops their stray
+         hits on each other). Counts as a zombie kill. -->
+    <entity_class name="cgTurned" extends="cgNpcTemplate">
+      <property name="Class" value="EntityCgTurned, ContestedGround"/>
+      <property name="Tags" value="entity,zombie,walker,cgturned"/>
+      <property name="EntityFlags" value="zombie"/>
+      <property name="HandItem" value="cgTurnedHands"/>
+      <!-- Sees all round, like a zombie that's been disturbed: it doesn't stand with its back
+           to you. -->
+      <property name="MaxViewAngle" value="360"/>
+      <property name="MoveSpeed" value="0.4"/>
+      <property name="MoveSpeedAggro" value="1.1, 1.1"/>
+      <property name="MoveSpeedPanic" value="1.1"/>
+      <property name="LootList" value="traderNPC"/>
+      <property name="ExperienceGain" value="400"/>
+      <property name="TimeStayAfterDeath" value="30"/>
+      <property name="SoundRandomTime" value="30"/>
+      <property name="SoundAlertTime" value="25"/>
+      <property name="SoundRandom" value="zombiemaleroam"/>
+      <property name="SoundAlert" value="zombiemalealert"/>
+      <property name="SoundAttack" value="zombiemaleattack"/>
+      <property name="SoundHurt" value="zombiemalepain"/>
+      <property name="SoundDeath" value="zombiemaledeath"/>
+      <!-- Animals only when they bite first (revenge): a wolf can go for it. -->
+      <property name="AITask-1" value="ApproachAndAttackTarget" data="class=EntityPlayer,0,EntityNPC,0,EntityEnemyAnimal,0"/>
+      <property name="AITask-2" value="Wander"/>
+      <property name="AITask-3" value="Look"/>
+      <property name="AITask-4" value="Look"/>
+      <property name="AITarget-1" value="CgFactionTarget, ContestedGround"/>
+    </entity_class>
     <entity_class name="cgNpc_whiteriver_melee" extends="cgNpcTemplate">
       <property name="Faction" value="whiteriver"/>
       <property name="HandItem" value="cgNpcClub"/>

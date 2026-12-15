@@ -746,9 +746,10 @@ what vanilla does and doesn't down it.)
 
 - **Players** who are down crawl slowly, can't use weapons, tools, ladders or
   vehicles, and see the world blur and grey. The Downed buff counts down the 60
-  seconds until they bleed out and die (vanilla death and backpack). Another player can pick them up by
-  holding the interact key on them for 5 seconds. Faction NPCs pick up players in
-  their faction, an allied one, or Friendly with them. A first aid kit used on
+  seconds until they bleed out and die (see [The dead rise](#the-dead-rise)).
+  Another player can pick them up by holding the interact key on them for 5
+  seconds. Faction NPCs pick up players in their faction, an allied one, or
+  Friendly with them. A first aid kit used on
   yourself while down stops the bleeding and gets you up 10 seconds later;
   bandages don't. You get up with a quarter of your health.
 - **NPCs** who are down fall to the ground and bleed out in 30 seconds. Their own
@@ -770,6 +771,30 @@ what vanilla does and doesn't down it.)
 
 The times are world settings (below). A downed prisoner who dies fails a Rescue
 contract, so pick them up.
+
+## The dead rise
+
+A player or faction NPC who dies of anything but a headshot gets back up 5 to 10
+seconds later as one of the turned. A turned body looks as it did in life, face,
+uniform and all, so a guard can rise inside its own base and you can tell whose
+it was. It moves slower than the living, claws with its bare hands, and goes after
+every player and NPC it sees, whatever their side. Its armor is only for show.
+Zombies, turrets and motion sensors treat it as a zombie. Killing it costs no
+standing, and it drops what the NPC would have.
+
+- **Players** who bleed out, or are finished off while down by anything but a
+  headshot, rise too, with their own face and the armor they died in. They respawn
+  as usual. The body carries the pack vanilla would have dropped: kill it and the
+  pack drops where it falls, as your backpack, marked on your map. Anyone can loot
+  it. If nobody is near, the body goes away and comes back with the pack when a
+  player is close again, across restarts too.
+- **Prisoners** who die still fail the Rescue contract. Their body is just another
+  turned.
+- **Scientists** go down like anyone, but don't rise: they come back after a fight
+  as before.
+
+Once the cure is out, nobody goes down or turns any more: a body shot just kills.
+Bodies that already turned stay.
 
 ## Settings
 
@@ -831,7 +856,9 @@ own it lists every faction's research and where its scientist is, and
 `cgstory set`, `add`, `scientist`, `bloodmoon`, `player`, `broadcast`, `step`,
 `samples`, `turnin` and `meet` change or test it (`help cgstory`). `cgdowned` lists
 who is down; `cgdowned hit <id> <damage> [head|body] [from id]` hits an entity as a
-blow would, and `cgdowned up <id>` picks someone up. To see NPCs in action:
+blow would, `cgdowned up <id>` picks someone up, and `cgdowned turning [on|off]`
+lists who is rising and turns downing and rising on or off (what the cure will do).
+To see NPCs in action:
 
 - `cg raid` sends a rival squad at the faction base you're nearest (you need to be
   within 200 m of it, and it needs guards to fight).

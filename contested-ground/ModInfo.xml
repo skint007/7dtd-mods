@@ -4,7 +4,7 @@
   <DisplayName value="Contested Ground" />
   <Description value="Factions take over the trader compounds and fight over the map. Earn standing, run contracts, and help your faction take and hold bases. Blood moons come at random with smaller hordes and new special zombies." />
   <Author value="skint007" />
-  <Version value="0.22.0" />
+  <Version value="0.23.0" />
   <Website value="https://github.com/skint007/7dtd-mods" />
   <SkipWithAntiCheat value="true" />
 </xml>
