@@ -55,7 +55,11 @@ namespace ContestedGround
         private static readonly HashSet<int> inWorld = new HashSet<int>();
 
         /// <summary>A player finished spawning. Server only.</summary>
-        internal static void Spawned(EntityPlayer player) => inWorld.Add(player.entityId);
+        internal static void Spawned(EntityPlayer player)
+        {
+            inWorld.Add(player.entityId);
+            Research.Respawned(player);
+        }
 
         // The host's own player and test stand-ins have no client and no loading screen here.
         private static bool InWorld(EntityPlayer player) => inWorld.Contains(player.entityId) || Samples.ClientOf(player) == null;
@@ -150,8 +154,9 @@ namespace ContestedGround
 
             foreach (EntityPlayer player in players.ToList())
             {
-                // Nothing reaches a player on the loading screen: vanilla clears the messages.
-                if (!InWorld(player))
+                // Nothing reaches a player on the loading or death screen: vanilla clears the
+                // messages.
+                if (!InWorld(player) || !player.IsAlive())
                 {
                     continue;
                 }
@@ -394,8 +399,9 @@ namespace ContestedGround
 
             string frozen = FactionInfo.Broken(faction) ? " Everything's on hold until we hold a base again." : "";
             ResearchView? best = Factions.Active.Where(f => f != faction).Select(ClientResearch.Of).Where(v => v.HasValue && v.Value.Scientist).OrderByDescending(v => v.Value.Value).FirstOrDefault();
-            string race = best.HasValue ? $" {best.Value.Faction.Name} is at {best.Value.Value:0}%." : "";
-            return $"The cure research is {view.Value.Value:0}% done.{race}{frozen}";
+            // Rounded down, as the faction screen does: nobody reads 100% before someone has won.
+            string race = best.HasValue ? $" {best.Value.Faction.Name} is at {Mathf.FloorToInt(best.Value.Value)}%." : "";
+            return $"The cure research is {Mathf.FloorToInt(view.Value.Value)}% done.{race}{frozen}";
         }
     }
 

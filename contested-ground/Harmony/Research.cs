@@ -57,6 +57,8 @@ namespace ContestedGround
         // Where clients were last told each faction's scientist stands, so a spot found once the
         // base loads goes out without waiting for the next change.
         private static readonly Dictionary<Faction, Vector3> sentSpots = new Dictionary<Faction, Vector3>();
+        // Players who were dead when the race was won, to be told when they're back.
+        private static readonly HashSet<int> toldOnRespawn = new HashSet<int>();
         private static ulong lastDrip;
         private static float nextScientistCheck;
         private static bool sendPending;
@@ -297,6 +299,15 @@ namespace ContestedGround
         // Where a base's scientist stands, or its middle until the spot can be found; zero for none.
         private static Vector3 SpotOf(FactionBase b) => b == null ? Vector3.zero : NpcSpawner.ScientistAt(b, out Vector3 spot) ? spot : b.Center;
 
+        /// <summary>A player spawned: tells them about a win they missed while dead. Server only.</summary>
+        internal static void Respawned(EntityPlayer player)
+        {
+            if (toldOnRespawn.Remove(player.entityId) && Over)
+            {
+                Standing.Notify(player, $"{WinnerName} has finished the cure research.");
+            }
+        }
+
         private static void Win(Faction faction)
         {
             Winner = faction;
@@ -304,10 +315,18 @@ namespace ContestedGround
             WonDay = GameUtils.WorldTimeToDays(GameManager.Instance.World.worldTime);
             Debug.Log($"[ContestedGround] {faction.Name} won the race for the cure on day {WonDay}");
             Standing.Announce($"[{faction.Color}]{faction.Name}[-] has finished the cure research. The race for the cure is over.");
-            // On screen too: players can turn chat off.
+            // On screen too: players can turn chat off. Vanilla drops messages to the dead, so
+            // they get it when they're back.
             foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
             {
-                Standing.Notify(player, $"{faction.Name} has finished the cure research.");
+                if (player.IsAlive())
+                {
+                    Standing.Notify(player, $"{faction.Name} has finished the cure research.");
+                }
+                else
+                {
+                    toldOnRespawn.Add(player.entityId);
+                }
             }
             FactionServer.SaveSoon();
             try
@@ -384,6 +403,7 @@ namespace ContestedGround
         {
             states.Clear();
             sentSpots.Clear();
+            toldOnRespawn.Clear();
             Winner = null;
             WinnerName = null;
             WonDay = 0;
