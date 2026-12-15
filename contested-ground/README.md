@@ -31,24 +31,29 @@ the mod installed. Navezgane and the pregenerated maps have no bases.
 
 | Base | Tier | Size | Sentry towers |
 | --- | --- | --- | --- |
+| The Duke's Casino | 5 | 100 x 100 | 4 corner towers on the wall walk |
 | Prison Fort | 5 | 100 x 100 | 4 corner towers on the wall walk |
 | Crack-a-Book HQ | 4 | 60 x 60 | 4 roof lookouts (downtown only) |
 | Whiskey Outpost | 3 | 154 x 150 | 4 posts over the wall walk |
 | School Fort | 2 | 63 x 86 | 4 towers on the roof walk |
 | Pillbox | 1 | 25 x 25 | 4 corner towers |
 
-The higher a base's tier, the more guards it has. World generation aims for 4 or
-5 prison forts, one per faction, though a map can end up with fewer. When there
-aren't enough to go round, the factions left over start from the highest-tier
-bases that remain.
+The higher a base's tier, the more guards it has. World generation aims for one
+Duke's Casino and 4 or 5 prison forts, though a map can end up with fewer.
+The Duke starts from a casino when the world has one; the other factions start
+from the prisons. When there aren't enough to go round, the factions left over
+start from the highest-tier bases that remain.
 
 Players can also found factions of their own (see
 [Founding a faction](#founding-a-faction)).
 
-The forts are edited versions of community POIs from Nexus Mods: Prison Quarry
-(Tuax), Marrakesh Abandoned School (Hitman), Starship Troopers Whiskey Outpost,
-Pillbox Turtle, and Classic Crack-a-Book HQ. They have no zombies, traps,
-valuable loot, or locked doors, and quests never send players to them.
+The Duke's Casino was built for the mod: a walled roadside casino with a toll
+checkpoint at the gate, slot banks, a table pit, the cashier's cage, an arcade,
+the Duke's office upstairs and crew quarters in the hotel tower. The other forts
+are edited versions of community POIs from Nexus Mods: Prison Quarry (Tuax),
+Marrakesh Abandoned School (Hitman), Starship Troopers Whiskey Outpost, Pillbox
+Turtle, and Classic Crack-a-Book HQ. None of them have zombies, traps, valuable
+loot, or locked doors, and quests never send players to them.
 
 ### Standing
 
@@ -719,6 +724,12 @@ Checked on a headless v3.4 dedicated server:
 - Bases get their tier from their fort, and a rebuild seeds three factions from
   that world's three prisons and the fourth from the Crack-a-Book farthest from
   them.
+- The Duke's Casino (0.16.0): new 6k generated worlds placed one casino (two
+  before it was capped at one), and the Duke started from it. On the generated
+  casino at rotations 0 and 2 every sentry post and round point has a floor and
+  room to stand, the quartermaster's spot is the floor in front of the cashier's
+  cage, nothing in the lot would fall, and a live base filled with Duke guards,
+  sentries walking the wall, the quartermaster and the supply chest.
 - Bases near an observer fill up with guards, sentries on their towers, and a
   quartermaster.
 - War ticks capture bases, blood moon losses make bases fall, and admin

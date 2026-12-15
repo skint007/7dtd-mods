@@ -78,6 +78,7 @@ cg_base_pillbox,POI,POIName,,x,,Pillbox
 cg_base_outpost,POI,POIName,,x,,Whiskey Outpost
 cg_base_crackabook,POI,POIName,,x,,Crack-a-Book HQ
 cg_library_01,POI,POIName,,x,,Public Library
+cg_base_casino,POI,POIName,,x,,The Duke's Casino
 cgUiContracts,UI,XUI,,,,Contracts
 cgUiTake,UI,XUI,,,,Take
 cgUiNoOffers,UI,XUI,,,,"No work on offer right now. Ask again later."

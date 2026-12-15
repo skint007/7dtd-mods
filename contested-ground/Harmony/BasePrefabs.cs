@@ -58,6 +58,13 @@ namespace ContestedGround
                 T(12, 47, 19), W(21, 47, 19), W(26, 43, 19), W(33, 43, 22), W(40, 43, 22), W(44, 46, 22),
                 T(45, 46, 23), W(44, 46, 22), W(40, 43, 22), W(40, 43, 21), W(43, 43, 21), W(43, 43, 25), W(44, 43, 25), W(44, 47, 32), W(44, 47, 44),
                 T(44, 47, 46)),
+            // The Duke's casino: built for the Duke, who starts from it when a world has one. Its wall walk runs round
+            // the lot on a deck (feet y 8), each corner tower's deck (feet y 11) up three steps from both walks.
+            new BasePrefab("cg_base_casino", 5, true, "duke",
+                T(5, 11, 5), W(8, 11, 3), W(12, 8, 3), W(87, 8, 3), W(91, 11, 3),
+                T(94, 11, 5), W(96, 11, 8), W(96, 8, 12), W(96, 8, 87), W(96, 11, 91),
+                T(94, 11, 94), W(91, 11, 96), W(87, 8, 96), W(12, 8, 96), W(8, 11, 96),
+                T(5, 11, 94), W(3, 11, 91), W(3, 8, 87), W(3, 8, 12), W(3, 11, 8)),
         };
 
         // Longer straight stretches of walk get points in between, so each walk is a short path.
@@ -66,15 +73,24 @@ namespace ContestedGround
         internal readonly string Name;
         // 1 to 5. Sets the garrison size, and each faction's region grows from a tier 5 base.
         internal readonly int Tier;
+        // The faction this fort was built for (a Faction id), or null. That faction's first base is one of these
+        // when the world has one (Territory.Assign).
+        internal readonly string Seat;
         // Where sentries start, one per tower, in the order they're manned.
         internal readonly Vector3[] Posts;
         // The full round, ending where it starts.
         internal readonly RoundPoint[] Route;
 
         private BasePrefab(string name, int tier, bool loop, params RoundPoint[] route)
+            : this(name, tier, loop, null, route)
+        {
+        }
+
+        private BasePrefab(string name, int tier, bool loop, string seat, params RoundPoint[] route)
         {
             Name = name;
             Tier = tier;
+            Seat = seat;
             Posts = route.Where(w => w.Tower).Select(w => w.At).ToArray();
             List<RoundPoint> round = route.ToList();
             if (!loop)
