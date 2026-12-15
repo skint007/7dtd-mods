@@ -80,7 +80,10 @@ namespace ContestedGround
 
             bool scientist = Research.HasScientist(giver);
             Vector3 pos = here.Center;
-            FactionBase nearest = RivalBases(territory, giver, pos, spare).FirstOrDefault();
+            // At any distance: a player faction's research can't start without this one, so the
+            // nearest rival base anywhere will do, not just one within the usual 4 km.
+            FactionBase nearest = territory.Bases.Where(b => b.Owner != null && giver.IsRivalOf(b.Owner) && b.Owner != spare)
+                .OrderBy(b => b.DistanceTo(pos)).FirstOrDefault();
             if (trusted && nearest != null)
             {
                 // A player faction's first: it has no scientist yet. NPC factions always have one
