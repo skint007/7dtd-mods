@@ -43,6 +43,7 @@ namespace ContestedGround
             Factions.ResetSlots();
             PlayerStore.Start();
             Research.Start();
+            Cure.Clear();
             // Saves from before the base POIs held trader compounds, which have no prefab.
             if (!TerritoryStore.Load(Territory) || Territory.Bases.Count == 0 || Territory.Bases.Any(b => BasePrefab.Find(b.Prefab) == null))
             {
@@ -110,6 +111,7 @@ namespace ContestedGround
         {
             if (Territory != null)
             {
+                Cure.ShuttingDown();
                 TerritoryStore.Save(Territory);
             }
 
@@ -130,6 +132,7 @@ namespace ContestedGround
             Samples.Clear();
             Story.Stop();
             Research.Stop();
+            Cure.Clear();
             StoryPois.Stop();
         }
 
@@ -339,6 +342,15 @@ namespace ContestedGround
         /// row make one save, so a client sending request after request can't make the server
         /// write the file each time.
         /// </summary>
+        /// <summary>Saves right now: for a win or a loss a crash a moment later mustn't undo.</summary>
+        internal static void SaveNow()
+        {
+            if (Territory != null)
+            {
+                dirty = !TerritoryStore.Save(Territory);
+            }
+        }
+
         internal static void SaveSoon()
         {
             dirty = true;
@@ -410,6 +422,11 @@ namespace ContestedGround
         {
             foreach (BaseEvent e in events)
             {
+                if (e.Captured || e.Fell)
+                {
+                    Cure.BaseLost(e.Base, e.PreviousOwner);
+                }
+
                 if (e.LiveRaid)
                 {
                     NpcSpawner.StartRaid(e.Base, e.Attacker);

@@ -439,7 +439,7 @@ namespace ContestedGround
     /// <summary>
     /// The scientist's dialog options (Config/dialogs.xml), as type="ContestedGround.CgStory,
     /// ContestedGround": "research" closes the dialog and says how far the faction's research
-    /// has got. Client side.
+    /// has got; "cure" asks the server to make the cure (Cure.cs). Client side.
     /// </summary>
     [Preserve]
     public class DialogActionCgStory : BaseDialogAction
@@ -448,9 +448,19 @@ namespace ContestedGround
 
         public override void PerformAction(EntityPlayer player)
         {
-            if (ID == "research" && player is EntityPlayerLocal local && local.PlayerUI?.xui?.Dialog?.Respondent is EntityCgNpc npc)
+            if (!(player is EntityPlayerLocal local) || !(local.PlayerUI?.xui?.Dialog?.Respondent is EntityCgNpc npc))
             {
-                ClientStory.TipSoon(Scientist.Progress(npc.Faction));
+                return;
+            }
+
+            switch (ID)
+            {
+                case "research":
+                    ClientStory.TipSoon(Scientist.Progress(npc.Faction));
+                    break;
+                case "cure":
+                    StoryRequests.Send(StoryRequest.MakeCure, npc.entityId);
+                    break;
             }
         }
 
@@ -458,6 +468,40 @@ namespace ContestedGround
         {
             DialogActionCgStory copy = new DialogActionCgStory();
             CopyValues(copy);
+            return copy;
+        }
+    }
+
+    /// <summary>
+    /// Shows a scientist's dialog option only when it applies, as type="ContestedGround.CgStory,
+    /// ContestedGround" with requirementtype="Hide": "cure" while the player's own faction's
+    /// research is finished, it has the strain and nobody is making the cure. From the copy of
+    /// the research the server sent; the server checks again. Client side.
+    /// </summary>
+    [Preserve]
+    public class DialogRequirementCgStory : BaseDialogRequirement
+    {
+        public override bool CheckRequirement(EntityPlayer player, EntityNPC talkingTo)
+        {
+            if (!(talkingTo is EntityCgNpc npc) || npc.Faction == null || Standing.MemberOf(player) != npc.Faction)
+            {
+                return false;
+            }
+
+            switch (ID)
+            {
+                case "cure":
+                    ResearchView? view = ClientResearch.Of(npc.Faction);
+                    return ClientResearch.WinnerName == null && ClientResearch.Cure.Faction == null && view.HasValue
+                        && view.Value.Value >= Research.Goal && view.Value.Strain;
+                default:
+                    return false;
+            }
+        }
+
+        public override BaseDialogRequirement Clone()
+        {
+            DialogRequirementCgStory copy = new DialogRequirementCgStory { ID = ID, Value = Value, Tag = Tag, Owner = Owner, RequirementVisibilityType = RequirementVisibilityType };
             return copy;
         }
     }
@@ -676,6 +720,8 @@ namespace ContestedGround
         SamplesRemoved,
         // Arg: how many of a story contract's item the player's game took out for the scientist.
         ItemRemoved,
+        // Arg: the scientist's entity id. A member asked them to make the cure (Cure.cs).
+        MakeCure,
     }
 
     internal static class StoryRequests
@@ -711,6 +757,10 @@ namespace ContestedGround
                     break;
                 case StoryRequest.ItemRemoved:
                     Contracts.ItemHandedOver(player, arg);
+                    break;
+                case StoryRequest.MakeCure:
+                    string reply = Cure.Start(player, arg);
+                    Standing.Notify(player, reply);
                     break;
             }
         }
@@ -781,6 +831,10 @@ namespace ContestedGround
             "cgstory drop [player]            - drop a player's story contract\n" +
             "cgstory give <type> <base> <faction> [player] - give a player a contract anywhere (testing)\n" +
             "cgstory data [player]            - the player takes the research data beside them (testing)\n" +
+            "cgstory strain <faction>         - give a faction's scientist the original strain (testing)\n" +
+            "cgstory cure                     - the cure being made, if any\n" +
+            "cgstory cure start <faction>     - make the cure for a faction now, as its member asking would (testing)\n" +
+            "cgstory cure fail|finish         - fail the cure now, or end its night as if morning came (testing)\n" +
             "Players are an entity id or a name prefix; the default is you.";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
@@ -974,6 +1028,16 @@ namespace ContestedGround
                     break;
                 }
 
+                case "strain":
+                {
+                    Faction faction = FactionArg(1);
+                    CommandUtil.Out(faction == null ? "Usage: cgstory strain <faction>" : Research.DeliverStrain(faction) ? $"{faction.Name} has the strain now." : $"{faction.Name} already has it.");
+                    break;
+                }
+
+                case "cure":
+                    CommandUtil.Out(Cure.Command(CommandUtil.Caller(sender), Arg(1)?.ToLowerInvariant(), FactionArg(2)));
+                    break;
                 case "data":
                 {
                     EntityPlayer player = PlayerArg(1);

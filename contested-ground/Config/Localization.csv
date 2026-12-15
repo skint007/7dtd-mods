@@ -410,3 +410,10 @@ cgQuestRecoverData,Quest,Quest Info,,,,Recover research
 cgQuestStrain,Quest,Quest Info,,,,The original strain
 cgRecoverDataResearch,UI,Menu,x,,,Research per story site recovery
 cgRecoverDataResearchTooltip,UI,Menu,x,,,"Research the data or equipment from a field clinic, air monitoring station or evacuation site adds when it's brought to a faction's scientist, out of 100. Default: 6."
+cgScientistAskCure,Dialogs,Dialog,,,,"We have the research and the strain. Make the cure."
+cgCureHorde,UI,Menu,,,,Cure night horde
+cgCureHordeTooltip,UI,Menu,,,,"How big the blood moon horde is on the night a faction makes the cure, as a multiple of a normal blood moon's. Default: 2x."
+cgCureSpecials,UI,Menu,,,,Cure night specials
+cgCureSpecialsTooltip,UI,Menu,,,,"How many specials go for the base where the cure is being made, as a multiple of a normal blood moon's. Default: 3x."
+cgCureRaids,UI,Menu,,,,Cure night raids
+cgCureRaidsTooltip,UI,Menu,,,,"How many fighters rival factions send at the base where the cure is being made, all night. 0% sends none. Default: 100%."

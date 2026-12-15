@@ -44,6 +44,9 @@ namespace ContestedGround
             internal float NextReinforcement;
             // Guards: the garrison has been full once, so a contract here may stop the top-ups.
             internal bool Manned;
+            // Raids: sent at the base where the cure is being made (Cure.cs). It lasts the night,
+            // and several factions' may be at it at once.
+            internal bool Cure;
         }
 
         private const float UpdateSeconds = 3f;
@@ -547,17 +550,77 @@ namespace ContestedGround
                 return $"{attacker.Name} has no bases left, so nobody to send.";
             }
 
+            string why = SpawnRaid(target, attacker, 3 + Mathf.FloorToInt(Random.value * 3), false);
+            if (why == null)
+            {
+                Standing.Announce($"{attacker.Name} fighters are attacking {target.Label}!");
+            }
+
+            return why;
+        }
+
+        /// <summary>
+        /// Sends a wave of <paramref name="attacker"/> at the base where the cure is being made
+        /// (Cure.cs). Unlike a war raid, several factions can be at it at once and it lasts the
+        /// night. Returns why it couldn't, or null.
+        /// </summary>
+        internal static string StartCureRaid(FactionBase target, Faction attacker, int size)
+        {
+            if (!target.Live)
+            {
+                return $"Base #{target.Id} isn't live.";
+            }
+
+            if (target.Owner == null || target.Owner == attacker || attacker.IsAllyOf(target.Owner))
+            {
+                return $"{attacker.Name} has no reason to attack base #{target.Id}.";
+            }
+
+            if (FactionServer.IsBroken(attacker))
+            {
+                return $"{attacker.Name} has no bases left, so nobody to send.";
+            }
+
+            // They go for the scientist: the cure is what they're after, and the spot is on the
+            // ground floor, which a base's middle may not have.
+            return SpawnRaid(target, attacker, size, true, ScientistAt(target, out Vector3 scientist) ? scientist : (Vector3?)null);
+        }
+
+        /// <summary>Every cure raider's entity id.</summary>
+        internal static IEnumerable<int> CureRaiderIds() => groups.Where(g => g.Kind == Kind.Raid && g.Cure).SelectMany(g => g.Members);
+
+        /// <summary>Raiders a faction has alive at the cure's base.</summary>
+        internal static int CureRaiders(Faction attacker) => groups.Where(g => g.Kind == Kind.Raid && g.Cure && g.Faction == attacker).Sum(g => g.Members.Count);
+
+        /// <summary>The cure's night is over: its raiders are a raid no longer (UpdateRaids).</summary>
+        internal static void EndCureRaids()
+        {
+            foreach (Group group in groups.Where(g => g.Kind == Kind.Raid && g.Cure))
+            {
+                EndRaid(group, quietly: true);
+            }
+        }
+
+        private static string SpawnRaid(FactionBase target, Faction attacker, int size, bool cure, Vector3? goal = null)
+        {
             if (!Npcs.FindGround(target.Center, target.Radius + 35f, target.Radius + 55f, out Vector3 pos))
             {
                 return "No loaded ground near the base to spawn the raiders on.";
             }
 
-            Group group = new Group { Kind = Kind.Raid, Faction = attacker, Base = target, Started = Time.time };
-            int size = 3 + Mathf.FloorToInt(Random.value * 3);
+            Group group = new Group { Kind = Kind.Raid, Faction = attacker, Base = target, Started = Time.time, Cure = cure };
             for (int i = 0; i < size; i++)
             {
                 EntityCgNpc raider = Npcs.Spawn(attacker, i % 3 == 2 ? NpcRole.Melee : NpcRole.Ranged, pos + new Vector3(i % 3, 0f, i / 3));
-                raider?.SetPost(target.Center, Mathf.Max(5f, target.Radius * 0.6f), true);
+                if (goal.HasValue)
+                {
+                    raider?.SetPost(goal.Value, 10f, true);
+                }
+                else
+                {
+                    raider?.SetPost(target.Center, Mathf.Max(5f, target.Radius * 0.6f), true);
+                }
+
                 Add(group, raider);
             }
 
@@ -567,10 +630,15 @@ namespace ContestedGround
             }
 
             groups.Add(group);
-            target.RaidingFaction = attacker;
+            // Who takes the base if it drops to 0 with nobody else credited. On the cure's night,
+            // the first wave's faction until its raids are over.
+            if (target.RaidingFaction == null || !cure)
+            {
+                target.RaidingFaction = attacker;
+            }
+
             FactionServer.Changed();
-            Debug.Log($"[ContestedGround] {attacker.Name} raid on base #{target.Id}: {group.Members.Count} fighters at {pos}");
-            Standing.Announce($"{attacker.Name} fighters are attacking {target.Label}!");
+            Debug.Log($"[ContestedGround] {attacker.Name} {(cure ? "cure " : "")}raid on base #{target.Id}: {group.Members.Count} fighters at {pos}");
             return null;
         }
 
@@ -581,26 +649,50 @@ namespace ContestedGround
                 // Over once nobody the raiders could take it from holds it, or their own side has
                 // no base left to take it for.
                 Faction owner = group.Base.Owner;
-                bool over = group.Members.Count == 0 || now - group.Started > RaidSeconds || owner == null || owner == group.Faction || group.Faction.IsAllyOf(owner) || !group.Base.Live
+                bool timeUp = group.Cure ? !Cure.Tonight(group.Base) : now - group.Started > RaidSeconds;
+                // A cure raid whose base stops being live is despawned with it (DespawnFarAway),
+                // not left out as a patrol the cap doesn't count.
+                bool over = group.Members.Count == 0 || timeUp || owner == null || owner == group.Faction || group.Faction.IsAllyOf(owner) || (!group.Base.Live && !group.Cure)
                     || FactionServer.IsBroken(group.Faction);
-                if (!over)
+                if (over)
                 {
-                    continue;
+                    EndRaid(group, quietly: group.Cure);
                 }
+            }
+        }
 
-                if (group.Base.RaidingFaction == group.Faction)
+        private static void EndRaid(Group group, bool quietly)
+        {
+            // The cure's waves come and go all night: the base stays raided while another is on.
+            if (group.Base.RaidingFaction == group.Faction && !groups.Any(g => g != group && g.Kind == Kind.Raid && g.Base == group.Base && g.Faction == group.Faction && g.Members.Count > 0))
+            {
+                Group other = groups.FirstOrDefault(g => g != group && g.Kind == Kind.Raid && g.Base == group.Base && g.Members.Count > 0);
+                group.Base.RaidingFaction = other?.Faction;
+                FactionServer.Changed();
+                if (!quietly && group.Members.Count == 0 && group.Base.Owner != group.Faction)
                 {
-                    group.Base.RaidingFaction = null;
-                    FactionServer.Changed();
-                    if (group.Members.Count == 0 && group.Base.Owner != group.Faction)
+                    Standing.Announce($"The attack by {group.Faction.Name} on {group.Base.Label} was beaten back.");
+                }
+            }
+
+            // The cure's raiders were posted on the scientist: once its night is over they walk out
+            // of the base, then stay around as a patrol until players leave.
+            if (group.Cure)
+            {
+                World world = GameManager.Instance.World;
+                foreach (int id in group.Members)
+                {
+                    if (world.GetEntity(id) is EntityCgNpc raider)
                     {
-                        Standing.Announce($"The attack by {group.Faction.Name} on {group.Base.Label} was beaten back.");
+                        raider.HuntTarget = null;
+                        SendAway(raider, group.Base);
                     }
                 }
-
-                // Survivors stay around as a patrol until players leave.
-                group.Kind = Kind.Patrol;
             }
+
+            // Survivors stay around as a patrol until players leave.
+            group.Kind = Kind.Patrol;
+            group.Cure = false;
         }
 
         private static void SpawnHunts(float now)

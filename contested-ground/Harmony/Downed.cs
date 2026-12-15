@@ -1387,6 +1387,8 @@ namespace ContestedGround
                 {
                     down.Remove(__instance.entityId);
                     KillRewards.OnKilled(__instance, null);
+                    // A scientist making the cure who bleeds out this way is lost all the same.
+                    Cure.OnKilled(__instance);
                 }
             }
         }

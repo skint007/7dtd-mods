@@ -385,6 +385,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Blood moon tracking | BloodMoon.cs | Server |
 | Special zombies | SpecialZombies.cs, Config/entityclasses.xml | Server |
 | Research meters, the race for the cure | Research.cs, BloodMoon.cs, TerritoryStore.cs | Server (a copy for clients) |
+| Making the cure: the triggered blood moon, raids on the base, winning or losing the strain | Cure.cs, Research.cs, BloodMoon.cs, NpcSpawner.cs, SpecialZombies.cs, Story.cs, Config/dialogs.xml | Server; the scientist's "Make the cure" option on the client, from the server's copy |
 | Mutant sample turn-ins | Samples.cs, Quartermaster.cs, Requests.cs | Server checks its copy of the player's inventory; their game takes the samples out |
 | Story progress, the broadcast, scientists | Story.cs, PlayerStore.cs, NpcSpawner.cs, Config/npc.xml, Config/dialogs.xml, Config/items.xml | Server; the scientist's dialog and marker on the client |
 | Snatcher drag | SnatchDrag.cs | The snatched player's client |
@@ -436,11 +437,11 @@ server with `cg posts`, which prints what's under, at and above every point.
 Vanilla has no ending, but this mod gets a beginning, a middle, and an end: help a
 faction's scientists make a cure. The cure is what the factions are really fighting
 over, as well as the land. The user accepted the whole story on 2026-12-15. It's
-being built in pieces, tracked in issue #117: the research meters, samples, the
-scientists and Act 1 first (#102, #105, #103), then story contracts (#104), story
-POIs (#106), ground zero (#107), making the cure (#108) and the world after it
-(#109). Downed and turning (#100, #101) are built on their own and are in (see
-Decisions).
+built in pieces, tracked in issue #117: the research meters, samples, the
+scientists and Act 1 (#102, #105, #103), story contracts (#104), story POIs
+(#106), ground zero (#107) and making the cure (#108) are in; the world after it
+(#109) is next. Downed and turning (#100, #101) are built on their own and are in
+(see Decisions).
 
 ### Decided
 
@@ -527,9 +528,9 @@ Decisions).
   told to hand it over and says how many it took, and the job pays once it took one.
   As with samples, inventories are the player's game's. The strain is recorded on the
   faction (`Research.HasStrain`, `StrainDelivered`, saved) for the cure (#108), is
-  offered once per faction, and after the race only by the winner; a second strain
-  job for a faction that has one is called off. When the race is won, story
-  contracts in progress are called off too, except the winner's strain. A theft
+  offered once per faction (again if a failed cure loses it), and never after the
+  race; a second strain job for a faction that has one is called off. When the race
+  is won, story contracts in progress are called off too. A theft
   moves nothing while the giver can't gain research, and a lab wrecked for several
   players at once costs the rival once.
 
@@ -553,6 +554,57 @@ Decisions).
   the player triggers: the worst cloud yet, plus every rival faction. Holding out
   until morning finishes the cure, and it goes back the way the virus came, into
   the air.
+- **Who has to make the cure (#108, `Cure.cs`).** An NPC faction no player belongs
+  to wins off-screen the moment its meter reaches 100, as the race always did. A
+  faction with players (members, or a player faction) stops at 100: its research is
+  done (finished research neither grows nor can be stolen or wrecked back below
+  100), and reaching 100 unlocks making the cure, which also needs the strain. If
+  its last member leaves, it wins off-screen too. A member asks the faction's
+  scientist ("Make the cure"); only one faction can be making it at a time, and not
+  during a blood moon.
+- **The cure's night.** Starting the cure calls vanilla's own
+  `AIDirectorBloodMoonComponent.SetForToday(keepNextDay)`, what the game's "horde
+  night" event uses, so it's a real blood moon: the red sky, vanilla's horde, the
+  dusk-to-dawn timing, and the scheduled one still comes after it. Asked before
+  dusk, the sky goes red at dusk; after dusk, at once. The base is whichever
+  `ScientistBase` gives. That night the horde's spawn groups are bigger
+  (`Settings.CureHorde`, 2x; everywhere, since the cloud is at its worst), the
+  scientist's base draws more specials (`CureSpecials`, 3x, and a higher cap), and
+  every other active faction that isn't an ally sends raid waves of 5 at it every
+  150 s, up to 8 alive each (`CureRaids` scales all three). The raiders head for the
+  scientist's spot, which is on the ground floor (a war raid aims at the base's
+  middle, which a prison fort has no floor near, so war raiders there stop at the
+  walls), and they run full AI all night: vanilla gives full AI only to the 20
+  entities nearest each player, and with the garrison and the horde about, raiders
+  at the walls otherwise barely move. Player factions have no
+  rivals in the faction table, so this is the rule rather than `IsRivalOf`; for the
+  night, the maker's and the attackers' NPCs fight each other and each other's
+  members (`Cure.AtWar` in `Npcs.IsEnemy`). Waves top a faction up to its cap, never
+  past it. The horde's alive caps (the spawn group's and the party's 30) scale with
+  it, or a binding cap would hide the bigger quota. A base nobody is near can't be
+  fought live, so it loses 15 strength per attacker per game hour, on the game
+  clock (a paused, empty server doesn't wear it down); so does a live base for each
+  attacker whose waves find no loaded ground near it for 45 s. An attacking
+  faction with no base sends nobody, and its members are told so; players who join
+  mid-night hear about the cure when they spawn. The scientist stays at the
+  cure's base for the night even if the faction takes a higher tier one, and the
+  raiders still out at dawn walk out of the base. Rival factions' members are told where it is. Holding the base when the
+  red sky clears (before the blood moon's research jump) wins the race
+  (`Research.FinishCure`). The base falling or changing hands (even if
+  taken straight back), or the scientist dying under the cure's red sky, fails it: the strain is lost (`Research.LoseStrain`, and
+  `StoryPois.Restock` puts it back at ground zero) and the meter keeps its 100. The
+  base lost before the night calls it off with the strain kept.
+- **A restart mid-night carries on.** The cure is saved in `ContestedGround.xml`
+  (faction, base, day, phase, and the blood moon day vanilla had planned, which
+  vanilla keeps only in memory and is put back) and vanilla saves its blood moon
+  day, so the night goes on when the red sky is back up. NPCs aren't saved, so a
+  scientist still down when the server stops counts as bled out (the cure fails),
+  even if someone was picking them up; otherwise a restart would bring them back
+  whole. If the red sky never comes back (the world
+  wasn't saved since the cure set it), the cure is called off with the strain kept
+  once that night has passed.
+- **After the race** no story contract is offered or kept, the strain included: the
+  winner made the cure, or won off-screen with nobody to make it.
 - **After the cure.**
   - The dead stop rising, including players. No new specials appear. Zombies that
     already turned stay.

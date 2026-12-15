@@ -10,6 +10,7 @@
         <response_entry id="why"/>
         <response_entry id="need"/>
         <response_entry id="research"/>
+        <response_entry id="cure"/>
         <response_entry id="done"/>
       </statement>
       <statement id="who" text="cgScientistWho_whiteriver" nextstatementid="start"/>
@@ -21,6 +22,11 @@
       <response id="research" text="cgScientistAskResearch">
         <action type="ContestedGround.CgStory, ContestedGround" id="research"/>
       </response>
+      <!-- Only for a member, once the research is done and the strain is in (Harmony/Cure.cs). -->
+      <response id="cure" text="cgScientistAskCure">
+        <requirement type="ContestedGround.CgStory, ContestedGround" id="cure" requirementtype="Hide"/>
+        <action type="ContestedGround.CgStory, ContestedGround" id="cure"/>
+      </response>
       <response id="done" text="dialog_trader_response_nevermind"/>
     </dialog>
     <dialog id="cgScientist_duke" startstatementid="start">
@@ -29,6 +35,7 @@
         <response_entry id="why"/>
         <response_entry id="need"/>
         <response_entry id="research"/>
+        <response_entry id="cure"/>
         <response_entry id="done"/>
       </statement>
       <statement id="who" text="cgScientistWho_duke" nextstatementid="start"/>
@@ -40,6 +47,11 @@
       <response id="research" text="cgScientistAskResearch">
         <action type="ContestedGround.CgStory, ContestedGround" id="research"/>
       </response>
+      <!-- Only for a member, once the research is done and the strain is in (Harmony/Cure.cs). -->
+      <response id="cure" text="cgScientistAskCure">
+        <requirement type="ContestedGround.CgStory, ContestedGround" id="cure" requirementtype="Hide"/>
+        <action type="ContestedGround.CgStory, ContestedGround" id="cure"/>
+      </response>
       <response id="done" text="dialog_trader_response_nevermind"/>
     </dialog>
     <dialog id="cgScientist_traders" startstatementid="start">
@@ -48,6 +60,7 @@
         <response_entry id="why"/>
         <response_entry id="need"/>
         <response_entry id="research"/>
+        <response_entry id="cure"/>
         <response_entry id="done"/>
       </statement>
       <statement id="who" text="cgScientistWho_traders" nextstatementid="start"/>
@@ -59,6 +72,11 @@
       <response id="research" text="cgScientistAskResearch">
         <action type="ContestedGround.CgStory, ContestedGround" id="research"/>
       </response>
+      <!-- Only for a member, once the research is done and the strain is in (Harmony/Cure.cs). -->
+      <response id="cure" text="cgScientistAskCure">
+        <requirement type="ContestedGround.CgStory, ContestedGround" id="cure" requirementtype="Hide"/>
+        <action type="ContestedGround.CgStory, ContestedGround" id="cure"/>
+      </response>
       <response id="done" text="dialog_trader_response_nevermind"/>
     </dialog>
     <dialog id="cgScientist_bandits" startstatementid="start">
@@ -67,6 +85,7 @@
         <response_entry id="why"/>
         <response_entry id="need"/>
         <response_entry id="research"/>
+        <response_entry id="cure"/>
         <response_entry id="done"/>
       </statement>
       <statement id="who" text="cgScientistWho_bandits" nextstatementid="start"/>
@@ -78,6 +97,11 @@
       <response id="research" text="cgScientistAskResearch">
         <action type="ContestedGround.CgStory, ContestedGround" id="research"/>
       </response>
+      <!-- Only for a member, once the research is done and the strain is in (Harmony/Cure.cs). -->
+      <response id="cure" text="cgScientistAskCure">
+        <requirement type="ContestedGround.CgStory, ContestedGround" id="cure" requirementtype="Hide"/>
+        <action type="ContestedGround.CgStory, ContestedGround" id="cure"/>
+      </response>
       <response id="done" text="dialog_trader_response_nevermind"/>
     </dialog>
     <dialog id="cgScientist_player" startstatementid="start">
@@ -86,6 +110,7 @@
         <response_entry id="why"/>
         <response_entry id="need"/>
         <response_entry id="research"/>
+        <response_entry id="cure"/>
         <response_entry id="done"/>
       </statement>
       <statement id="who" text="cgScientistWho_player" nextstatementid="start"/>
@@ -96,6 +121,11 @@
       <response id="need" text="cgScientistAskNeed" nextstatementid="need"/>
       <response id="research" text="cgScientistAskResearch">
         <action type="ContestedGround.CgStory, ContestedGround" id="research"/>
+      </response>
+      <!-- Only for a member, once the research is done and the strain is in (Harmony/Cure.cs). -->
+      <response id="cure" text="cgScientistAskCure">
+        <requirement type="ContestedGround.CgStory, ContestedGround" id="cure" requirementtype="Hide"/>
+        <action type="ContestedGround.CgStory, ContestedGround" id="cure"/>
       </response>
       <response id="done" text="dialog_trader_response_nevermind"/>
     </dialog>

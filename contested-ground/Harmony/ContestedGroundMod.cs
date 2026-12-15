@@ -92,6 +92,7 @@ namespace ContestedGround
             Downed.OnPlayerSpawned(player, data.RespawnType);
             Turning.OnPlayerSpawned(player, data.RespawnType);
             Story.Spawned(player);
+            Cure.Spawned(player);
 
             // The client's copy of its faction state comes from its own save, which may be stale
             // or edited, so the server's goes out again.
@@ -138,6 +139,7 @@ namespace ContestedGround
                 KillRewards.OnKilled(data.KilledEntitiy as EntityAlive, data.KillingEntity as EntityAlive);
                 SpecialZombies.OnKilled(data.KilledEntitiy as EntityAlive);
                 Turning.OnKilled(data.KilledEntitiy as EntityAlive);
+                Cure.OnKilled(data.KilledEntitiy as EntityAlive);
             }
         }
     }

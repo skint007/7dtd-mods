@@ -59,22 +59,18 @@ namespace ContestedGround
         // A wrecked lab counts against the rival once, however many players were after it.
         private static bool wreckCounts;
 
-        // Story work that can't pay any more: the race is won. Only the winner's strain is still wanted.
-        private static bool RaceOverFor(ContractType type, Faction giver) => Research.Over && !(type == ContractType.Strain && giver == Research.Winner);
+        // Story work that can't pay any more: the race is won. The winner made the cure with its
+        // strain, or won off-screen with nobody to make it (Cure.cs), so nobody needs one now.
+        private static bool RaceOverFor(ContractType type, Faction giver) => Research.Over;
 
         // The story contracts a quartermaster has for a player, against the bases nearest its own.
         private static IEnumerable<ContractOffer> StoryOffers(Territory territory, EntityPlayer player, Faction giver, FactionBase here)
         {
             Faction spare = Standing.MemberOf(player);
             bool trusted = spare == giver || Standing.RankWith(player, giver) >= Rank.Friendly;
-            // The race is won: nothing left to research, but the winner's cure still needs the strain.
+            // The race is won: nothing left to research, and the cure is made.
             if (Research.Over)
             {
-                if (trusted && giver == Research.Winner && Research.ScientistBase(giver) != null && !Research.HasStrain(giver) && PoiFor(ContractType.Strain, here.Center) != null)
-                {
-                    yield return new ContractOffer { Type = ContractType.Strain, Giver = giver };
-                }
-
                 yield break;
             }
 
