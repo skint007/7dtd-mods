@@ -1249,10 +1249,9 @@ namespace ContestedGround
 
             if (isDown)
             {
-                if (!entity.emodel.IsRagdollActive)
-                {
-                    entity.emodel.DoRagdoll(EModelBase.RagdollMode.Default, 99999f, EnumBodyPartHit.None, Vector3.zero, Vector3.zero, true);
-                }
+                // Also over a ragdoll already running (a knockdown): vanilla stretches its time
+                // rather than letting it get up when that runs out.
+                entity.emodel.DoRagdoll(EModelBase.RagdollMode.Default, 99999f, EnumBodyPartHit.None, Vector3.zero, Vector3.zero, true);
             }
             else
             {
@@ -1295,6 +1294,25 @@ namespace ContestedGround
         }
 
         /// <summary>
+        /// A downed NPC the spawner tidies away (its base fell, its patrol left players behind)
+        /// bleeds out there and then instead, so whoever downed it still answers for it.
+        /// </summary>
+        [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ForceDespawn))]
+        private static class BleedOutInsteadOfDespawn
+        {
+            private static bool Prefix(EntityAlive __instance)
+            {
+                if (!IsServer || !(__instance is EntityCgNpc) || !__instance.IsAlive() || !down.TryGetValue(__instance.entityId, out State state))
+                {
+                    return true;
+                }
+
+                BleedOut(__instance, state);
+                return false;
+            }
+        }
+
+        /// <summary>
         /// What's already under way when they go down stops too: a burst's remaining rounds and a
         /// melee swing land from the holding update, not from a trigger press.
         /// </summary>
@@ -1313,7 +1331,17 @@ namespace ContestedGround
             [HarmonyPatch(typeof(ItemActionThrowAway), nameof(ItemActionThrowAway.OnHoldingUpdate))]
             private static bool Throw(ItemActionData _actionData) => !Stopped(_actionData);
 
-            private static bool Stopped(ItemActionData data) => localDown && data?.invData?.holdingEntity is EntityPlayerLocal;
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(ItemActionMelee), nameof(ItemActionMelee.OnHoldingUpdate))]
+            private static bool NpcMelee(ItemActionData _actionData) => !Stopped(_actionData);
+
+            // The local player while down, and a downed NPC (its club swing lands from here even
+            // with its AI stopped).
+            private static bool Stopped(ItemActionData data)
+            {
+                EntityAlive holder = data?.invData?.holdingEntity;
+                return (localDown && holder is EntityPlayerLocal) || (holder is EntityCgNpc && IsDowned(holder.entityId));
+            }
         }
 
         /// <summary>A downed player can't fight. Using a first aid kit on themselves is all they can do.</summary>
@@ -1343,7 +1371,8 @@ namespace ContestedGround
     [Preserve]
     public class EAICgRevive : EAIBase
     {
-        private const float GiveUpAfter = 40f;
+        // Long enough to walk 30 m, short enough that another NPC can try before a 30 s bleed-out.
+        private const float GiveUpAfter = 15f;
         private const float RepathEvery = 2f;
         // Close to them but blocked this long: someone else can try.
         private const float StuckGiveUp = 6f;
@@ -1401,7 +1430,8 @@ namespace ContestedGround
         public override bool Continue()
         {
             return theEntity is EntityCgNpc npc && Free(npc) && patient != null && !Npcs.Gone(patient) && patient.IsAlive()
-                && Downed.IsDowned(patient) && Time.time - startedAt < GiveUpAfter && !Downed.EnemyNear(npc, patient.position)
+                && Downed.IsDowned(patient) && (Time.time - startedAt < GiveUpAfter || Downed.IsHelping(theEntity.entityId))
+                && !Downed.EnemyNear(npc, patient.position)
                 && (closeSince < 0f || Time.time - closeSince < StuckGiveUp || Downed.IsHelping(theEntity.entityId));
         }
 
