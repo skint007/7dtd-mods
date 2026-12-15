@@ -1,6 +1,7 @@
 <configs>
   <!-- Map and compass markers. Harmony/BaseMarkers.cs registers one per base, using the class for
-       its owner, plus one for the local player's contract target. Colors match Harmony/Factions.cs. -->
+       its owner, and Harmony/ContractMarkers.cs the local player's contract waypoint and target.
+       Colors match Harmony/Factions.cs. -->
   <append xpath="/nav_object_classes">
     <nav_object_class name="cg_base_whiteriver">
       <map_settings>
@@ -122,7 +123,16 @@
         <property name="icon_clamped" value="false" />
       </compass_settings>
     </nav_object_class>
+    <!-- The contract waypoint (Harmony/ContractMarkers.cs), styled like vanilla's quest marker:
+         gold on the map and compass with a distance on screen while the contract is tracked,
+         grey while it isn't. -->
     <nav_object_class name="cg_contract">
+      <inactive_map_settings>
+        <property name="sprite_name" value="ui_game_symbol_quest" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="200,200,200,255" />
+      </inactive_map_settings>
       <map_settings>
         <property name="sprite_name" value="ui_game_symbol_quest" />
         <property name="min_distance" value="0" />
@@ -130,14 +140,130 @@
         <property name="color" value="255,200,0,255" />
         <property name="has_pulse" value="true" />
       </map_settings>
+      <inactive_compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_quest" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="200,200,200,255" />
+        <property name="icon_clamped" value="false" />
+      </inactive_compass_settings>
       <compass_settings>
         <property name="sprite_name" value="ui_game_symbol_quest" />
         <property name="min_distance" value="0" />
         <property name="max_distance" value="-1" />
         <property name="color" value="255,200,0,255" />
+        <property name="icon_clamped" value="true" />
+        <property name="has_pulse" value="true" />
+      </compass_settings>
+      <onscreen_settings>
+        <property name="sprite_name" value="ui_game_symbol_quest" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="255,200,0,255" />
+        <property name="has_pulse" value="true" />
+        <property name="text_type" value="Distance" />
+        <property name="show_offscreen" value="true" />
+      </onscreen_settings>
+    </nav_object_class>
+    <!-- The same waypoint once the contract's target has spawned: on the map only, since the
+         target's own marker takes over the compass. -->
+    <nav_object_class name="cg_contract_area">
+      <inactive_map_settings>
+        <property name="sprite_name" value="ui_game_symbol_quest" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="200,200,200,255" />
+      </inactive_map_settings>
+      <map_settings>
+        <property name="sprite_name" value="ui_game_symbol_quest" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="255,200,0,255" />
+        <property name="has_pulse" value="true" />
+      </map_settings>
+    </nav_object_class>
+    <!-- Contract targets, following the person (Harmony/ContractMarkers.cs). The compass always shows
+         them; the icon over their head (active) only while the holder can see them. No map marker.
+         The officer to kill: -->
+    <nav_object_class name="cg_target_kill">
+      <inactive_compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_skull" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="230,40,40,255" />
+        <property name="icon_clamped" value="false" />
+      </inactive_compass_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_skull" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="230,40,40,255" />
         <property name="icon_clamped" value="false" />
         <property name="has_pulse" value="true" />
       </compass_settings>
+      <onscreen_settings>
+        <property name="sprite_name" value="ui_game_symbol_skull" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="150" />
+        <property name="color" value="230,40,40,255" />
+        <property name="use_head_offset" value="true" />
+        <property name="offset" value="0,0.55,0" />
+        <property name="sprite_size" value="36" />
+      </onscreen_settings>
+    </nav_object_class>
+    <!-- The prisoner to free: -->
+    <nav_object_class name="cg_target_rescue">
+      <inactive_compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_unlock" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="80,220,90,255" />
+        <property name="icon_clamped" value="false" />
+      </inactive_compass_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_unlock" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="80,220,90,255" />
+        <property name="icon_clamped" value="false" />
+        <property name="has_pulse" value="true" />
+      </compass_settings>
+      <onscreen_settings>
+        <property name="sprite_name" value="ui_game_symbol_unlock" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="150" />
+        <property name="color" value="80,220,90,255" />
+        <property name="use_head_offset" value="true" />
+        <property name="offset" value="0,0.55,0" />
+        <property name="sprite_size" value="36" />
+      </onscreen_settings>
+    </nav_object_class>
+    <!-- Someone to bring home (story contracts' scientists and researchers): -->
+    <nav_object_class name="cg_target_escort">
+      <inactive_compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_allies" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="80,190,255,255" />
+        <property name="icon_clamped" value="false" />
+      </inactive_compass_settings>
+      <compass_settings>
+        <property name="sprite_name" value="ui_game_symbol_allies" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="-1" />
+        <property name="color" value="80,190,255,255" />
+        <property name="icon_clamped" value="false" />
+        <property name="has_pulse" value="true" />
+      </compass_settings>
+      <onscreen_settings>
+        <property name="sprite_name" value="ui_game_symbol_allies" />
+        <property name="min_distance" value="0" />
+        <property name="max_distance" value="150" />
+        <property name="color" value="80,190,255,255" />
+        <property name="use_head_offset" value="true" />
+        <property name="offset" value="0,0.55,0" />
+        <property name="sprite_size" value="36" />
+      </onscreen_settings>
     </nav_object_class>
     <!-- Over each base's quartermaster (entity class NavObject). -->
     <nav_object_class name="cg_quartermaster">

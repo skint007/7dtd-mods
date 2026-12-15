@@ -216,3 +216,11 @@ cgCarBoxTruckBeige,blocks,Block,,,,Salvage Box Truck (Beige)
 cgCarBoxTruckMaroon,blocks,Block,,,,Salvage Box Truck (Maroon)
 vehicleCgCarBoxTruck,entityclasses,Entity,,,,Box Truck
 vehicleCgCarBoxTruckPlaceable,items,Item,,,,Box Truck
+cgQuestCategory,Quest,Quest Info,,,,Contract
+cgQuestContract,Quest,Quest Info,,,,Contract
+cgQuestAssassinate,Quest,Quest Info,,,,Assassination
+cgQuestRescue,Quest,Quest Info,,,,Rescue
+cgQuestIntel,Quest,Quest Info,,,,Intel
+cgQuestRob,Quest,Quest Info,,,,Robbery
+cgQuestSabotage,Quest,Quest Info,,,,Sabotage
+cgQuestDescription,Quest,Quest Info,,,,A faction contract. The server keeps track of it.

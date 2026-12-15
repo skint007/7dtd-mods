@@ -29,7 +29,9 @@ namespace ContestedGround
 
     /// <summary>
     /// Faction contracts: jobs a quartermaster hands out against a rival base. Server only,
-    /// except that clients read the contract cvars to show a map marker.
+    /// except that clients read the contract cvars for the faction screen. The quest journal,
+    /// tracker and markers show what <see cref="ViewOf"/> builds (ContractSteps.cs), which
+    /// <see cref="ContractSync"/> sends to the holder.
     ///
     /// Bandit jobs (robbing a supply chest, sabotage, springing a Bandit prisoner) also come
     /// from the dead drops at traders and from job notes, at any Bandit rank, against rival
@@ -41,7 +43,7 @@ namespace ContestedGround
     /// or captive only spawns once the player is near the target, and respawns if the player
     /// leaves and comes back.
     /// </summary>
-    internal static class Contracts
+    internal static partial class Contracts
     {
         internal const string TypeCVar = "cgContract";
         internal const string BaseCVar = "cgContractBase";
@@ -108,6 +110,7 @@ namespace ContestedGround
             scouting.Clear();
             BanditJobs.Clear();
             DeadDrops.Clear();
+            ContractSync.Clear();
         }
 
         internal static ContractType TypeOf(EntityPlayer player) => PlayerStore.Active
@@ -164,6 +167,10 @@ namespace ContestedGround
             PlayerStore.Changed(player);
             // A robbery counts only what's taken from here on, even from a chest already open.
             SupplyChest.Rebase(player.entityId);
+            if (type != ContractType.None)
+            {
+                ContractSync.Begin(player);
+            }
         }
 
         /// <summary>Describes a player's contract, or says they have none.</summary>
@@ -325,7 +332,7 @@ namespace ContestedGround
                 return "You have no contract.";
             }
 
-            End(player);
+            End(player, ContractOutcome.Dropped);
             if (FactionServer.IsBroken(giver))
             {
                 return $"Contract dropped. {giver.Name} has no bases left, so it costs you nothing.";
@@ -349,7 +356,7 @@ namespace ContestedGround
             {
                 if (TypeOf(player) != ContractType.None && GiverOf(player) == giver)
                 {
-                    End(player);
+                    End(player, ContractOutcome.CalledOff);
                     Standing.Notify(player, $"{giver.Name} disbanded, so your contract with them is over.");
                 }
             }
@@ -363,8 +370,10 @@ namespace ContestedGround
             }
         }
 
-        private static void End(EntityPlayer player)
+        // Ends a player's contract and tells their client how it ended, for the journal's popup.
+        private static void End(EntityPlayer player, ContractOutcome outcome = ContractOutcome.CalledOff)
         {
+            ContractSync.Ended(player, TypeOf(player), outcome);
             SetContract(player, ContractType.None, 0, null);
             scouting.Remove(player.entityId);
             BanditJobs.End(player);
@@ -401,7 +410,7 @@ namespace ContestedGround
         private static void Complete(EntityPlayer player, FactionBase target, Faction giver)
         {
             ContractType type = TypeOf(player);
-            End(player);
+            End(player, ContractOutcome.Completed);
             switch (type)
             {
                 case ContractType.Assassinate:
@@ -440,7 +449,7 @@ namespace ContestedGround
         private static void Fail(EntityPlayer player, string why)
         {
             Faction giver = GiverOf(player);
-            End(player);
+            End(player, ContractOutcome.Failed);
             if (FactionServer.IsBroken(giver))
             {
                 Standing.Notify(player, $"Contract over: {why} {giver.Name} has no bases left, so it costs you nothing.");
@@ -588,6 +597,9 @@ namespace ContestedGround
                         break;
                 }
             }
+
+            // The journal and tracker on each holder's client follow what happened above.
+            ContractSync.Update(world);
         }
 
         private static void UpdateIntel(EntityPlayer player, FactionBase target, Faction giver, float distance)
@@ -668,10 +680,7 @@ namespace ContestedGround
                 return;
             }
 
-            World world = GameManager.Instance.World;
-            bool guarded = world.Entities.list.OfType<EntityCgNpc>()
-                .Any(n => n.IsAlive() && n != captive && n.Role != NpcRole.Quartermaster && n.Faction != null && n.Faction.IsRivalOf(giver) && (n.position - captive.position).sqrMagnitude < RescueClearRange * RescueClearRange);
-            if (guarded)
+            if (GuardsNear(captive, giver) > 0)
             {
                 Standing.Notify(player, "Guards are still too close to the prisoner.");
                 return;

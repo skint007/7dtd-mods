@@ -102,6 +102,19 @@ namespace ContestedGround
 
             Check(NavObjectClass.GetNavObjectClass("cg_base_fallen") != null, "map marker cg_base_fallen");
             Check(NavObjectClass.GetNavObjectClass("cg_contract") != null, "map marker cg_contract");
+            Check(NavObjectClass.GetNavObjectClass(ContractMarkers.AreaClass) != null, $"map marker {ContractMarkers.AreaClass}");
+            foreach (TargetMark mark in new[] { TargetMark.Kill, TargetMark.Rescue, TargetMark.Escort })
+            {
+                Check(NavObjectClass.GetNavObjectClass(ContractMarkers.ClassOf(mark)) != null, $"target marker {ContractMarkers.ClassOf(mark)}");
+            }
+
+            // Every contract type has its journal quest, which can't be shared or pay anything itself.
+            foreach (ContractType type in System.Enum.GetValues(typeof(ContractType)))
+            {
+                string id = type == ContractType.None ? ContractJournal.GenericQuest : ContractView.QuestIdOf(type);
+                QuestClass quest = QuestClass.GetQuest(id);
+                Check(quest != null && !quest.Shareable && quest.Rewards.Count == 0 && quest.Objectives.Count == 0, $"contract quest {id}");
+            }
             Check(NavObjectClass.GetNavObjectClass("cg_quartermaster") != null, "map marker cg_quartermaster");
 
             Check(EAIManager.GetType("CgFactionTarget, ContestedGround") == typeof(EAICgFactionTarget), "AI task CgFactionTarget");
