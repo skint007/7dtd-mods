@@ -79,6 +79,8 @@ namespace ContestedGround
             internal FactionBase Base;
             internal Vector3 Spot;
             internal readonly List<int> Guards = new List<int>();
+            // Its guards were all killed: it stays down until nobody is near, then is manned again.
+            internal bool Cleared;
         }
 
         internal static EndingKind Kind { get; private set; }
@@ -624,16 +626,24 @@ namespace ContestedGround
 
             foreach (Checkpoint c in checkpoints)
             {
+                bool manned = c.Guards.Count > 0;
                 c.Guards.RemoveAll(id => !(world.GetEntity(id) is EntityAlive g) || g.IsDead() || Npcs.Gone(g));
+                if (manned && c.Guards.Count == 0)
+                {
+                    c.Cleared = true;
+                }
+
                 bool someone = world.Players.list.Any(p => Flat(p.position, c.Spot) < GuardRange);
                 if (!someone)
                 {
                     Dismiss(c);
+                    c.Cleared = false;
                     continue;
                 }
 
-                // Manned whenever someone's about; the dead are replaced when nobody's looking on.
-                if (c.Guards.Count == 0)
+                // Manned whenever someone's about. A squad killed to the last man isn't replaced
+                // while anyone is still near: the way is open until they've gone.
+                if (c.Guards.Count == 0 && !c.Cleared)
                 {
                     for (int i = 0; i < Mathf.Max(1, Settings.CheckpointGuards); i++)
                     {
@@ -680,9 +690,12 @@ namespace ContestedGround
                     warned[id] = now;
                     // Where they came from: behind them as they move (a car can be past the guards
                     // by the first check), else where they stand.
+                    // Only when they're heading for it: someone already turning away came from where
+                    // they stand.
                     Vector3 v = player.GetVelocityPerSecond();
                     Vector2 back = new Vector2(-v.x, -v.z);
-                    approach[id] = (near, back.sqrMagnitude > 4f ? back : Side(near, player.position));
+                    bool toward = Vector2.Dot(-back, -Side(near, player.position)) > 0f;
+                    approach[id] = (near, back.sqrMagnitude > 4f && toward ? back : Side(near, player.position));
                     player.Buffs.SetCustomVar(TollDueCVar, 1f);
                     Standing.Notify(player, $"{ruler.Name} checkpoint: the toll is {Settings.Toll} dukes.");
                     Standing.Tell(player, $"{ruler.Name} checkpoint. The toll is {Settings.Toll} dukes: talk to a guard to pay, or turn back. Go through without paying and they open fire.");
@@ -772,8 +785,9 @@ namespace ContestedGround
         /// <summary>A player asked a checkpoint guard to take the toll. Returns the answer, or null while their game takes it. Server only.</summary>
         internal static string PayToll(EntityPlayer player, int npcId)
         {
+            // Only at the checkpoint that warned them, from a guard they can talk to.
             Checkpoint c = GuardAt(player, npcId);
-            if (Kind != EndingKind.Rule || Ruler == null || c == null)
+            if (Kind != EndingKind.Rule || Ruler == null || c == null || !approach.TryGetValue(player.entityId, out (Checkpoint at, Vector2 from) offer) || offer.at != c)
             {
                 return "There's no toll to pay here.";
             }
@@ -843,7 +857,8 @@ namespace ContestedGround
         internal static string RefuseToll(EntityPlayer player, int npcId)
         {
             Checkpoint c = GuardAt(player, npcId);
-            if (Kind != EndingKind.Rule || c == null || !Owes(player, Ruler, GameManager.Instance.World.worldTime))
+            if (Kind != EndingKind.Rule || c == null || !Owes(player, Ruler, GameManager.Instance.World.worldTime)
+                || !approach.TryGetValue(player.entityId, out (Checkpoint at, Vector2 from) offer) || offer.at != c)
             {
                 return "There's no toll here.";
             }
