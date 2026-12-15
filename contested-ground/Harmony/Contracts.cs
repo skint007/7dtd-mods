@@ -780,6 +780,7 @@ namespace ContestedGround
         internal static void Update()
         {
             float now = Time.time;
+            Escorts.SyncRiders();
             if (now < nextUpdate)
             {
                 return;

@@ -143,6 +143,28 @@ namespace ContestedGround
             }
         }
 
+        /// <summary>
+        /// Keeps riders where their car is. A rider's model goes with the car, but vanilla never
+        /// moves an attached NPC's own position, so the world would keep them in the chunk they got
+        /// in at and unload them with it on the drive home. Every frame. Server only.
+        /// </summary>
+        internal static void SyncRiders()
+        {
+            if (escorts.Count == 0)
+            {
+                return;
+            }
+
+            World world = GameManager.Instance.World;
+            foreach (int id in escorts.Keys)
+            {
+                if (world.GetEntity(id) is EntityAlive npc && npc.AttachedToEntity is EntityVehicle car)
+                {
+                    npc.SetPosition(car.position, false);
+                }
+            }
+        }
+
         /// <summary>Takes someone out of the car they ride in (see <see cref="KeepDriverInput"/>).</summary>
         internal static void GetOut(EntityAlive npc)
         {
