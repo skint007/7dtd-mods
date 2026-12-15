@@ -324,6 +324,12 @@ namespace ContestedGround
 
                 ResearchState state = StateOf(faction);
                 FactionBase current = ScientistBase(faction);
+                // Not while they're making the cure: it's tied to their base for the night.
+                if (current != null && Cure.Making(faction))
+                {
+                    continue;
+                }
+
                 FactionBase best = BestBase(faction);
                 // They stay put while the faction holds their base, unless it takes a higher tier one.
                 if (current != null && (best == null || best.Tier <= current.Tier))

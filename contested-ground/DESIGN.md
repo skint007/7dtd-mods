@@ -576,17 +576,24 @@ scientists and Act 1 (#102, #105, #103), story contracts (#104), story POIs
   walls), and they run full AI all night: vanilla gives full AI only to the 20
   entities nearest each player, and with the garrison and the horde about, raiders
   at the walls otherwise barely move. Player factions have no
-  rivals in the faction table, so this is the rule rather than `IsRivalOf`. A base
-  nobody is near can't be fought live, so it loses 0.1 strength a second per
-  attacker. Rival factions' members are told where it is. Holding the base when the
+  rivals in the faction table, so this is the rule rather than `IsRivalOf`; for the
+  night, the maker's and the attackers' NPCs fight each other and each other's
+  members (`Cure.AtWar` in `Npcs.IsEnemy`). Waves top a faction up to its cap, never
+  past it. The horde's alive caps (the spawn group's and the party's 30) scale with
+  it, or a binding cap would hide the bigger quota. A base nobody is near can't be
+  fought live, so it loses 15 strength per attacker per game hour, on the game
+  clock (a paused, empty server doesn't wear it down). The scientist stays at the
+  cure's base for the night even if the faction takes a higher tier one, and the
+  raiders still out at dawn walk out of the base. Rival factions' members are told where it is. Holding the base when the
   red sky clears (before the blood moon's research jump) wins the race
-  (`Research.FinishCure`). The base falling or changing hands, or the scientist
-  dying, on the night fails it: the strain is lost (`Research.LoseStrain`, and
+  (`Research.FinishCure`). The base falling or changing hands (even if
+  taken straight back), or the scientist dying under the cure's red sky, fails it: the strain is lost (`Research.LoseStrain`, and
   `StoryPois.Restock` puts it back at ground zero) and the meter keeps its 100. The
   base lost before the night calls it off with the strain kept.
 - **A restart mid-night carries on.** The cure is saved in `ContestedGround.xml`
-  (faction, base, day, phase) and vanilla saves its blood moon day, so the night
-  goes on when the red sky is back up. If the red sky never comes back (the world
+  (faction, base, day, phase, and the blood moon day vanilla had planned, which
+  vanilla keeps only in memory and is put back) and vanilla saves its blood moon
+  day, so the night goes on when the red sky is back up. If the red sky never comes back (the world
   wasn't saved since the cure set it), the cure is called off with the strain kept
   once that night has passed.
 - **After the race** no story contract is offered or kept, the strain included: the

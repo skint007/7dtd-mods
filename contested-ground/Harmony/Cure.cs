@@ -44,8 +44,9 @@ namespace ContestedGround
         private const float WaveSeconds = 150f;
         private const int WaveSize = 5;
         private const int MaxAlivePerFaction = 8;
-        // Strength a base nobody is near loses each real second of the night, per attacking faction.
-        private const float UndefendedDrain = 0.1f;
+        // Strength a base nobody is near loses each game hour of the night, per attacking faction:
+        // on the game clock, so a paused server (nobody on) doesn't wear it down.
+        private const float UndefendedDrainPerHour = 15f;
         // How close a member must be to the scientist they ask.
         private const float AskRange = 8f;
 
@@ -55,6 +56,11 @@ namespace ContestedGround
         // The game day whose night is the cure's.
         private static int day;
         private static string starter;
+        // The blood moon day vanilla had planned before the cure took tonight: vanilla keeps it
+        // only in memory (bmDayNextOverride), so it's saved here and put back after a restart.
+        private static int nextMoonDay;
+        // World time the undefended base last lost strength.
+        private static ulong lastDrain;
         // Read from a save with the night under way: it goes on rather than begins.
         private static bool resumed;
         private static readonly Dictionary<Faction, float> nextWave = new Dictionary<Faction, float>();
@@ -145,6 +151,11 @@ namespace ContestedGround
                 return "Talk to the scientist to make the cure.";
             }
 
+            if (!player.IsAlive())
+            {
+                return "You can't do that now.";
+            }
+
             Faction f = npc.Faction;
             if (f == null || Standing.MemberOf(player) != f)
             {
@@ -180,6 +191,7 @@ namespace ContestedGround
             // Already a blood moon day: the cure's night is that one. Otherwise tonight is, and the
             // one that was due comes as planned.
             bool forced = moon.SetForToday(_keepNextDay: true);
+            nextMoonDay = forced ? moon.bmDayNextOverride : 0;
             phase = Phase.Waiting;
             faction = f;
             baseId = b.Id;
@@ -216,6 +228,21 @@ namespace ContestedGround
         // Whether a faction sends raids at the cure: every other faction that isn't an ally.
         private static bool Attacks(Faction attacker, Faction maker) => attacker != maker && attacker.Active && !attacker.IsAllyOf(maker);
 
+        /// <summary>
+        /// Whether two factions fight each other tonight because of the cure: its maker and every
+        /// faction attacking it, whatever the faction table says (a player faction has no rivals
+        /// there). Their NPCs fight each other and each other's members (Npcs.IsEnemy).
+        /// </summary>
+        internal static bool AtWar(Faction a, Faction b)
+        {
+            if (phase != Phase.Night || a == null || b == null || faction == null)
+            {
+                return false;
+            }
+
+            return (a == faction && Attacks(b, faction)) || (b == faction && Attacks(a, faction));
+        }
+
         private static IEnumerable<Faction> Attackers() => Factions.Active.Where(a => Attacks(a, faction) && !FactionServer.IsBroken(a));
 
         private static (int dusk, int dawn) DuskDawn() => GameUtils.CalcDuskDawnHours(GameStats.GetInt(EnumGameStats.DayLightLength));
@@ -231,7 +258,7 @@ namespace ContestedGround
         /// <summary>The red sky came up. From BloodMoon.Update. Server only.</summary>
         internal static void SkyRed()
         {
-            if (phase != Phase.Waiting)
+            if (phase != Phase.Waiting || Research.Over)
             {
                 return;
             }
@@ -243,6 +270,7 @@ namespace ContestedGround
             }
 
             phase = Phase.Night;
+            lastDrain = GameManager.Instance.World.worldTime;
             nextWave.Clear();
             float now = Time.time;
             foreach (Faction a in Attackers())
@@ -269,6 +297,13 @@ namespace ContestedGround
                 return;
             }
 
+            // Someone won the race off-screen in the last seconds of the night.
+            if (Research.Over)
+            {
+                CallOff($"{Research.WinnerName} finished the cure research first");
+                return;
+            }
+
             FactionBase b = Base;
             if (b == null || b.Owner != faction)
             {
@@ -283,12 +318,38 @@ namespace ContestedGround
             Research.FinishCure(maker);
         }
 
-        /// <summary>An entity died: the cure fails if it was the scientist making it. Server only.</summary>
+        /// <summary>
+        /// An entity died: the cure fails if it was the scientist making it, under the cure's red
+        /// sky. Vanilla's sky is what counts: entities die in the frames before this mod sees it
+        /// change. Server only.
+        /// </summary>
         internal static void OnKilled(EntityAlive killed)
         {
-            if (phase == Phase.Night && killed is EntityCgNpc npc && npc.Role == NpcRole.Scientist && npc.Faction == faction)
+            if (phase != Phase.None && RedSky() && !Research.Over && killed is EntityCgNpc npc && npc.Role == NpcRole.Scientist && npc.Faction == faction)
             {
                 Fail($"{Story.ScientistName(faction)} was killed");
+            }
+        }
+
+        /// <summary>
+        /// A base was captured or fell (FactionServer's report). The cure's base changing hands
+        /// ends the cure even if its makers take it straight back. Server only.
+        /// </summary>
+        internal static void BaseLost(FactionBase b, Faction previousOwner)
+        {
+            if (phase == Phase.None || b == null || b.Id != baseId || previousOwner != faction)
+            {
+                return;
+            }
+
+            string why = Lost(b);
+            if (phase == Phase.Night || RedSky())
+            {
+                Fail(why);
+            }
+            else
+            {
+                CallOff(why);
             }
         }
 
@@ -335,6 +396,7 @@ namespace ContestedGround
             faction = null;
             baseId = 0;
             starter = null;
+            nextMoonDay = 0;
             nextWave.Clear();
             announced.Clear();
             NpcSpawner.EndCureRaids();
@@ -362,6 +424,16 @@ namespace ContestedGround
                 CallOff("the faction is gone");
                 return;
             }
+
+            // Its last member left: an NPC faction with nobody to make the cure wins off-screen
+            // (Research.CheckFull) once this is called off.
+            if (!MustMake(faction))
+            {
+                CallOff("it has nobody left to make it");
+                return;
+            }
+
+            RestoreNextMoon();
 
             FactionBase b = Base;
             if (b == null || b.Owner != faction)
@@ -403,10 +475,13 @@ namespace ContestedGround
                 return;
             }
 
+            ulong time = GameManager.Instance.World.worldTime;
+            ulong elapsed = time > lastDrain ? time - lastDrain : 0;
+            lastDrain = time;
             if (!b.Live)
             {
                 Faction taker = attackers[Random.Range(0, attackers.Count)];
-                FactionServer.AddStrength(b, -UndefendedDrain * attackers.Count * Settings.CureRaids * UpdateSeconds, taker);
+                FactionServer.AddStrength(b, -UndefendedDrainPerHour * attackers.Count * Settings.CureRaids * elapsed / 1000f, taker);
                 return;
             }
 
@@ -417,13 +492,15 @@ namespace ContestedGround
                     nextWave[a] = due = now + Random.Range(15f, 45f);
                 }
 
-                if (now < due || NpcSpawner.CureRaiders(a) >= Mathf.RoundToInt(MaxAlivePerFaction * Settings.CureRaids))
+                // Up to the cap: a wave tops the faction's raiders up, never past it.
+                int room = Mathf.RoundToInt(MaxAlivePerFaction * Settings.CureRaids) - NpcSpawner.CureRaiders(a);
+                if (now < due || room <= 0)
                 {
                     continue;
                 }
 
                 nextWave[a] = now + WaveSeconds / Mathf.Max(0.25f, Settings.CureRaids);
-                int size = Mathf.Max(1, Mathf.RoundToInt(WaveSize * Settings.CureRaids));
+                int size = Mathf.Min(room, Mathf.Max(1, Mathf.RoundToInt(WaveSize * Settings.CureRaids)));
                 string why = NpcSpawner.StartCureRaid(b, a, size);
                 if (why != null)
                 {
@@ -434,6 +511,17 @@ namespace ContestedGround
                 {
                     Standing.Announce($"{a.Name} fighters are attacking {b.Label} to stop the cure!");
                 }
+            }
+        }
+
+        // Puts back vanilla's planned blood moon day after a restart lost it (see nextMoonDay).
+        private static void RestoreNextMoon()
+        {
+            AIDirectorBloodMoonComponent moon = GameManager.Instance.World.aiDirector?.BloodMoonComponent;
+            if (moon != null && nextMoonDay > day && moon.bmDayNextOverride == 0 && GameStats.GetInt(EnumGameStats.BloodMoonDay) == day)
+            {
+                moon.bmDayNextOverride = nextMoonDay;
+                Debug.Log($"[ContestedGround] Put back the blood moon planned for day {nextMoonDay}");
             }
         }
 
@@ -457,6 +545,8 @@ namespace ContestedGround
             day = 0;
             starter = null;
             resumed = false;
+            nextMoonDay = 0;
+            lastDrain = 0;
             nextWave.Clear();
             announced.Clear();
         }
@@ -478,6 +568,7 @@ namespace ContestedGround
             faction = f;
             baseId = int.TryParse(e.GetAttribute("base"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int b) ? b : 0;
             day = int.TryParse(e.GetAttribute("day"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int d) ? d : 0;
+            nextMoonDay = int.TryParse(e.GetAttribute("next"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n : 0;
             starter = e.GetAttribute("by");
             // A night under way when the server stopped carries on when the red sky is back up.
             phase = Phase.Waiting;
@@ -497,6 +588,10 @@ namespace ContestedGround
             e.SetAttribute("base", baseId.ToString(CultureInfo.InvariantCulture));
             e.SetAttribute("day", day.ToString(CultureInfo.InvariantCulture));
             e.SetAttribute("phase", phase == Phase.Night ? "night" : "waiting");
+            if (nextMoonDay > 0)
+            {
+                e.SetAttribute("next", nextMoonDay.ToString(CultureInfo.InvariantCulture));
+            }
             if (!string.IsNullOrEmpty(starter))
             {
                 e.SetAttribute("by", starter);
@@ -602,6 +697,34 @@ namespace ContestedGround
                 int before = __instance.numToSpawn;
                 __instance.numToSpawn = Mathf.Max(1, Mathf.RoundToInt(before * scale));
                 Debug.Log($"[ContestedGround] Blood moon horde group {__instance.spawnGroup.groupName}: {before} -> {__instance.numToSpawn} (x{scale:0.##})");
+            }
+        }
+
+        // How many of a party's horde may be alive at once, scaled like the horde: vanilla caps it
+        // (the spawn group's maxAlive and the party's 30), and a cap that binds would keep a
+        // bigger or smaller quota from showing. Read for the party's spawner only.
+        [HarmonyPatch(typeof(AIDirectorGameStagePartySpawner), nameof(AIDirectorGameStagePartySpawner.maxAlive), MethodType.Getter)]
+        private static class ScaleHordeAlive
+        {
+            private static void Postfix(AIDirectorGameStagePartySpawner __instance, ref int __result)
+            {
+                if (__result > 0 && __instance.def?.name == "BloodMoonHorde" && (SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer ?? false))
+                {
+                    __result = Mathf.Max(1, Mathf.RoundToInt(__result * BloodMoonScale.Horde()));
+                }
+            }
+        }
+
+        [HarmonyPatch(typeof(AIDirectorBloodMoonParty), nameof(AIDirectorBloodMoonParty.InitParty))]
+        private static class ScalePartyAlive
+        {
+            private static void Postfix(AIDirectorBloodMoonParty __instance)
+            {
+                float scale = BloodMoonScale.Horde();
+                if (!Mathf.Approximately(scale, 1f))
+                {
+                    __instance.enemyActiveMax = Mathf.Clamp(Mathf.RoundToInt(__instance.enemyActiveMax * scale), 1, 60);
+                }
             }
         }
     }

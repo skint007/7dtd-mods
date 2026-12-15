@@ -412,6 +412,11 @@ namespace ContestedGround
         {
             foreach (BaseEvent e in events)
             {
+                if (e.Captured || e.Fell)
+                {
+                    Cure.BaseLost(e.Base, e.PreviousOwner);
+                }
+
                 if (e.LiveRaid)
                 {
                     NpcSpawner.StartRaid(e.Base, e.Attacker);

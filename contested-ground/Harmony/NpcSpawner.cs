@@ -673,6 +673,21 @@ namespace ContestedGround
                 }
             }
 
+            // The cure's raiders were posted on the scientist: once its night is over they walk out
+            // of the base, then stay around as a patrol until players leave.
+            if (group.Cure)
+            {
+                World world = GameManager.Instance.World;
+                foreach (int id in group.Members)
+                {
+                    if (world.GetEntity(id) is EntityCgNpc raider)
+                    {
+                        raider.HuntTarget = null;
+                        SendAway(raider, group.Base);
+                    }
+                }
+            }
+
             // Survivors stay around as a patrol until players leave.
             group.Kind = Kind.Patrol;
             group.Cure = false;
