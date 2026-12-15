@@ -895,13 +895,16 @@ namespace ContestedGround
         }
     }
 
-    /// <summary>How big tonight's blood moon is, as multiples of vanilla's: the cure's night (Cure.cs).</summary>
+    /// <summary>
+    /// How big tonight's blood moon is, as multiples of vanilla's: the cure's night (Cure.cs), or
+    /// the cloud thinning or thickening after the race (Ending.cs).
+    /// </summary>
     internal static class BloodMoonScale
     {
-        internal static float Horde() => Cure.HordeScale();
+        internal static float Horde() => Cure.Faction != null ? Cure.HordeScale() : Ending.HordeScale();
 
         /// <summary>Specials drawn by a base tonight, as a multiple.</summary>
-        internal static float Specials(FactionBase b) => Cure.SpecialScale(b);
+        internal static float Specials(FactionBase b) => Cure.Faction != null ? Cure.SpecialScale(b) : Ending.SpecialScale();
     }
 
     /// <summary>What a client knows about the cure being made.</summary>

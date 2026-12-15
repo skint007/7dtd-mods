@@ -266,7 +266,12 @@ namespace ContestedGround
 
             if (ClientResearch.Winner == faction)
             {
-                return Colored("Cure finished", "FFD040");
+                // What it did with the cure (Ending.cs).
+                EndingKind ending = ClientResearch.Ending.Kind;
+                return ending == EndingKind.Lost ? Colored("Cure burned", "E04040")
+                    : ending == EndingKind.Vote ? Colored("Cure made: voting", "FFD040")
+                    : ending != EndingKind.None ? Colored("Cure made: " + Ending.Title(ending), "FFD040")
+                    : Colored("Cure finished", "FFD040");
             }
 
             if (ClientResearch.Cure.Faction == faction)

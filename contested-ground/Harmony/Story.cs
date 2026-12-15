@@ -303,7 +303,7 @@ namespace ContestedGround
         /// player, which keeps its inventory and answers with how many it took (-1 here: wait for
         /// it), directly for the host's own player (or a stand-in), returning how many. Server only.
         /// </summary>
-        internal static int Take(EntityPlayer player, string item, int count)
+        internal static int Take(EntityPlayer player, string item, int count, StoryOp op = StoryOp.TakeItem)
         {
             ItemValue value = ItemClass.GetItem(item);
             if (value.IsEmpty() || count <= 0)
@@ -314,8 +314,8 @@ namespace ContestedGround
             ClientInfo client = Samples.ClientOf(player);
             if (client != null)
             {
-                // Their game answers with how many it took (StoryRequest.ItemRemoved).
-                client.SendPackage(NetPackageManager.GetPackage<NetPackageCgStoryToClient>().Setup(StoryOp.TakeItem, count, item));
+                // Their game answers with how many it took (StoryRequest.ItemRemoved, or TollTaken).
+                client.SendPackage(NetPackageManager.GetPackage<NetPackageCgStoryToClient>().Setup(op, count, item));
                 return -1;
             }
 
@@ -461,6 +461,21 @@ namespace ContestedGround
                 case "cure":
                     StoryRequests.Send(StoryRequest.MakeCure, npc.entityId);
                     break;
+                case "vote_free":
+                    StoryRequests.Send(StoryRequest.Vote, (int)EndingKind.Free);
+                    break;
+                case "vote_rule":
+                    StoryRequests.Send(StoryRequest.Vote, (int)EndingKind.Rule);
+                    break;
+                case "vote_markets":
+                    StoryRequests.Send(StoryRequest.Vote, (int)EndingKind.Markets);
+                    break;
+                case "toll":
+                    StoryRequests.Send(StoryRequest.PayToll, npc.entityId);
+                    break;
+                case "refuse":
+                    StoryRequests.Send(StoryRequest.RefuseToll, npc.entityId);
+                    break;
             }
         }
 
@@ -483,13 +498,26 @@ namespace ContestedGround
     {
         public override bool CheckRequirement(EntityPlayer player, EntityNPC talkingTo)
         {
-            if (!(talkingTo is EntityCgNpc npc) || npc.Faction == null || Standing.MemberOf(player) != npc.Faction)
+            if (!(talkingTo is EntityCgNpc npc) || npc.Faction == null)
+            {
+                return false;
+            }
+
+            // A checkpoint's guard, to a player the server says owes the toll (Ending.cs).
+            if (ID == "toll")
+            {
+                return player.Buffs.GetCustomVar(Ending.TollDueCVar) > 0f && Standing.MemberOf(player) != npc.Faction;
+            }
+
+            if (Standing.MemberOf(player) != npc.Faction)
             {
                 return false;
             }
 
             switch (ID)
             {
+                case "vote":
+                    return ClientResearch.Winner == npc.Faction && ClientResearch.Ending.Kind == EndingKind.Vote;
                 case "cure":
                     ResearchView? view = ClientResearch.Of(npc.Faction);
                     return ClientResearch.WinnerName == null && ClientResearch.Cure.Faction == null && view.HasValue
@@ -641,13 +669,16 @@ namespace ContestedGround
 
                     break;
                 case StoryOp.TakeItem:
+                case StoryOp.TakeToll:
                     ItemValue taken = ItemClass.GetItem(item);
                     if (!taken.IsEmpty() && count > 0)
                     {
-                        int fromPack = local.bag.DecItem(taken, count);
-                        int fromToolbelt = fromPack < count ? local.inventory.DecItem(taken, count - fromPack) : 0;
-                        // The server pays for what was taken.
-                        StoryRequests.Send(StoryRequest.ItemRemoved, fromPack + fromToolbelt);
+                        // Only take the toll whole: someone short keeps what they have.
+                        int have = op == StoryOp.TakeToll ? local.bag.GetItemCount(taken) + local.inventory.GetItemCount(taken) : count;
+                        int fromPack = have >= count ? local.bag.DecItem(taken, count) : 0;
+                        int fromToolbelt = have >= count && fromPack < count ? local.inventory.DecItem(taken, count - fromPack) : 0;
+                        // The server pays (or lets them through) for what was taken.
+                        StoryRequests.Send(op == StoryOp.TakeToll ? StoryRequest.TollTaken : StoryRequest.ItemRemoved, fromPack + fromToolbelt);
                     }
 
                     break;
@@ -663,6 +694,8 @@ namespace ContestedGround
         TakeSamples,
         // Take an item out of the player's inventory: what a story contract had them bring home.
         TakeItem,
+        // Take dukes out of the player's inventory for a checkpoint's toll (Ending.cs).
+        TakeToll,
     }
 
     /// <summary>Server to client: something the story needs done on the player's own game.</summary>
@@ -722,10 +755,26 @@ namespace ContestedGround
         ItemRemoved,
         // Arg: the scientist's entity id. A member asked them to make the cure (Cure.cs).
         MakeCure,
+        // Arg: the ending (EndingKind) a member of the winning player faction voted for at its scientist (Ending.cs).
+        Vote,
+        // Arg: the checkpoint guard's entity id. The player offered to pay the toll.
+        PayToll,
+        // Arg: the checkpoint guard's entity id. The player refused to pay.
+        RefuseToll,
+        // Arg: how many dukes the player's game took out for the toll.
+        TollTaken,
     }
 
     internal static class StoryRequests
     {
+        private static void Reply(EntityPlayer player, string text)
+        {
+            if (!string.IsNullOrEmpty(text))
+            {
+                Standing.Notify(player, text);
+            }
+        }
+
         /// <summary>Sends a request for the local player, or handles it directly on a host.</summary>
         internal static void Send(StoryRequest type, int arg)
         {
@@ -759,8 +808,19 @@ namespace ContestedGround
                     Contracts.ItemHandedOver(player, arg);
                     break;
                 case StoryRequest.MakeCure:
-                    string reply = Cure.Start(player, arg);
-                    Standing.Notify(player, reply);
+                    Reply(player, Cure.Start(player, arg));
+                    break;
+                case StoryRequest.Vote:
+                    Reply(player, Ending.Vote(player, arg));
+                    break;
+                case StoryRequest.PayToll:
+                    Reply(player, Ending.PayToll(player, arg));
+                    break;
+                case StoryRequest.RefuseToll:
+                    Reply(player, Ending.RefuseToll(player, arg));
+                    break;
+                case StoryRequest.TollTaken:
+                    Reply(player, Ending.TollTaken(player, arg));
                     break;
             }
         }

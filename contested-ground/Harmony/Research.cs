@@ -770,20 +770,20 @@ namespace ContestedGround
             List<ResearchView> views = Views(remember: true);
             if (!GameManager.IsDedicatedServer)
             {
-                ClientResearch.Set(views, Winner, WinnerName, Cure.View());
+                ClientResearch.Set(views, Winner, WinnerName, Cure.View(), Ending.View());
             }
 
             ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
             if (!connections.IsSinglePlayer)
             {
-                connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(views, Winner, WinnerName, Cure.View()), _onlyClientsAttachedToAnEntity: true);
+                connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(views, Winner, WinnerName, Cure.View(), Ending.View()), _onlyClientsAttachedToAnEntity: true);
             }
         }
 
         /// <summary>Sends the meters to one client, when its player spawns.</summary>
         internal static void SendTo(ClientInfo client)
         {
-            client?.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(Views(remember: false), Winner, WinnerName, Cure.View()));
+            client?.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(Views(remember: false), Winner, WinnerName, Cure.View(), Ending.View()));
         }
     }
 
@@ -814,7 +814,10 @@ namespace ContestedGround
         /// <summary>The cure being made, if any.</summary>
         internal static CureView Cure { get; private set; }
 
-        internal static void Set(List<ResearchView> list, Faction winner, string winnerName, CureView cure)
+        /// <summary>The ending, once the race is won.</summary>
+        internal static EndingView Ending { get; private set; }
+
+        internal static void Set(List<ResearchView> list, Faction winner, string winnerName, CureView cure, EndingView ending)
         {
             views.Clear();
             foreach (ResearchView view in list)
@@ -828,6 +831,7 @@ namespace ContestedGround
             Winner = winner;
             WinnerName = winnerName;
             Cure = cure;
+            Ending = ending;
         }
 
         internal static ResearchView? Of(Faction faction) => faction != null && views.TryGetValue(faction, out ResearchView view) ? view : (ResearchView?)null;
@@ -838,6 +842,7 @@ namespace ContestedGround
             Winner = null;
             WinnerName = null;
             Cure = default;
+            Ending = default;
         }
     }
 
@@ -849,11 +854,13 @@ namespace ContestedGround
         private Faction winner;
         private string winnerName;
         private CureView cure;
+        private EndingView ending;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        internal NetPackageCgResearch Setup(List<ResearchView> _views, Faction _winner, string _winnerName, CureView _cure)
+        internal NetPackageCgResearch Setup(List<ResearchView> _views, Faction _winner, string _winnerName, CureView _cure, EndingView _ending)
         {
+            ending = _ending;
             views.Clear();
             views.AddRange(_views);
             winner = _winner;
@@ -868,6 +875,7 @@ namespace ContestedGround
             winner = Factions.ByIndex(_reader.ReadByte());
             winnerName = _reader.ReadBoolean() ? _reader.ReadString() : null;
             cure = new CureView { Faction = Factions.ByIndex(_reader.ReadByte()), Base = _reader.ReadInt32(), Night = _reader.ReadBoolean() };
+            ending = new EndingView { Kind = (EndingKind)_reader.ReadByte(), Moons = _reader.ReadByte() };
             int count = _reader.ReadByte();
             for (int i = 0; i < count; i++)
             {
@@ -897,6 +905,8 @@ namespace ContestedGround
             writer.Write((byte)(cure.Faction?.Index ?? 0));
             writer.Write(cure.Base);
             writer.Write(cure.Night);
+            writer.Write((byte)ending.Kind);
+            writer.Write(ending.Moons);
             writer.Write((byte)views.Count);
             foreach (ResearchView view in views)
             {
@@ -915,7 +925,7 @@ namespace ContestedGround
         {
             if (_world != null && !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
             {
-                ClientResearch.Set(views, winner, winnerName, cure);
+                ClientResearch.Set(views, winner, winnerName, cure, ending);
             }
         }
     }

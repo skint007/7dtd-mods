@@ -543,7 +543,7 @@ reasons. The first to finish it decides what it's for.
   reaches 100%. A faction with players in it (members, or a player faction) has
   to make the cure itself first (below). Either way everyone hears about the win,
   whether they joined a faction or not, and after that nobody else's research
-  moves. What the cure does next is still to come.
+  moves. Then the world changes (see [After the cure](#after-the-cure)).
 
 ### Making the cure
 
@@ -573,6 +573,30 @@ and the strain. Make the cure." Only one faction can be making it at a time.
 
 The faction screen shows a faction whose research is done ("Research done: make
 the cure", or "needs the strain"), and the one making the cure tonight.
+
+### After the cure
+
+The world carries on after the race, changed by it. Everyone is told what changed
+(players who were away hear it when they're next in the world), the winner's row
+on the faction screen says which ending it chose, and NPCs and quartermasters talk
+about it.
+
+- **The cure is in the air** (unless the Bandits won). Nobody goes down or turns
+  any more, players included: a body shot just kills. The dead who already rose
+  stay. Ground zero stops breeding specials, and no special joins a horde outside
+  a blood moon.
+- **Blood moons thin out.** They keep coming, but each one after the cure has a
+  smaller horde and fewer specials than the last: 20% less each time, down to 40%
+  of a normal horde and no specials at all.
+- **The winner's ending:**
+
+  | Winner | What changes |
+  | --- | --- |
+  | Whiteriver | The cure is given out free and settlements come back: half the wandering hordes never come, and Whiteriver patrols walk the roads near its bases. |
+  | The Duke | The cure goes to the loyal. On roads near the Duke's bases, a checkpoint of three guards stops anyone who isn't the Duke's: talk to a guard and pay 50 dukes for a day's passage, or turn back. Go through without paying (or say you won't) and they open fire. |
+  | Free Traders | The cure is sold and markets come back: every trader stocks about twice as much and sells Doses of the Cure, which heal like a first aid kit, stop bleeding and clear infection. |
+  | Bandits | They burned the cure. The air never clears: the dead keep rising, specials keep coming, and every blood moon is 15% bigger than the last, up to twice a normal one. |
+  | Your player faction | Its members vote at its scientist, within a game day of the win, for one of the three peaceful endings above, which its own NPCs then run. A tie goes to free, then the Duke's way, then markets; with no votes, the cure is given out free. |
 
 ## The Contested Ground preset
 
@@ -912,6 +936,14 @@ world, and the server sends them to everyone who joins.
 | Cure night horde | 2x | 1x to 4x |
 | Cure night specials | 3x | 1x to 5x |
 | Cure night raids | 100% | 0% (none) to 300% |
+| Cloud thinning per blood moon (after the cure) | 20% | 0% to 100% |
+| Smallest horde after the cure | 40% | 0% to 100% |
+| Fewest specials after the cure | 0% | 0% to 100% |
+| Bandit ending: blood moons harder by | 15% | 0% to 100% |
+| Bandit ending: hardest blood moon | 2x | 1x to 4x |
+| Whiteriver ending: hordes that don't come | 50% | 0% to 100% |
+| Whiteriver ending: road patrols | 100% | 0% (none) to 200% |
+| Duke ending: toll in dukes | 50 | 0 to 1000 |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
 folder. Without Gears, the defaults apply.
@@ -943,7 +975,10 @@ own it lists every faction's research and where its scientist is, and
 `cgstory set`, `add`, `scientist`, `bloodmoon`, `player`, `broadcast`, `step`,
 `samples`, `turnin` and `meet` change or test it, `cgstory offers`, `take`,
 `give`, `drop` and `data` test story contracts, and `cgstory strain <faction>`
-and `cgstory cure [start <faction>|fail|finish]` test making the cure (`help cgstory`). `cgdowned` lists
+and `cgstory cure [start <faction>|fail|finish]` test making the cure (`help cgstory`).
+`cgending` shows the ending, how big blood moons are now, the Duke's checkpoints and
+where each player stands; `cgending set <free|rule|markets|lost|vote>`, `resolve`,
+`vote`, `moons` and `trader` (restock the nearest trader and count its doses) test it. `cgdowned` lists
 who is down; `cgdowned hit <id> <damage> [head|body] [from id]` hits an entity as a
 blow would, `cgdowned up <id>` picks someone up, and `cgdowned turning [on|off]`
 lists who is rising and turns downing and rising on or off (what the cure will do).

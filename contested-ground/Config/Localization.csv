@@ -417,3 +417,26 @@ cgCureSpecials,UI,Menu,,,,Cure night specials
 cgCureSpecialsTooltip,UI,Menu,,,,"How many specials go for the base where the cure is being made, as a multiple of a normal blood moon's. Default: 3x."
 cgCureRaids,UI,Menu,,,,Cure night raids
 cgCureRaidsTooltip,UI,Menu,,,,"How many fighters rival factions send at the base where the cure is being made, all night. 0% sends none. Default: 100%."
+cgCloudThinning,UI,Menu,,,,Cloud thinning per blood moon
+cgCloudThinningTooltip,UI,Menu,,,,"Once the cure is out, how much smaller each blood moon's horde and specials get, per blood moon since. Default: 20%."
+cgThinnedHordeFloor,UI,Menu,,,,Smallest horde after the cure
+cgThinnedHordeFloorTooltip,UI,Menu,,,,"How small blood moon hordes get once the cure is out, as a share of a normal one. Default: 40%."
+cgThinnedSpecialsFloor,UI,Menu,,,,Fewest specials after the cure
+cgThinnedSpecialsFloorTooltip,UI,Menu,,,,"How few specials blood moons bring once the cure is out, as a share of normal. 0% means none in the end. Default: 0%."
+cgBanditHardening,UI,Menu,,,,Bandit ending: blood moons harder by
+cgBanditHardeningTooltip,UI,Menu,,,,"If the Bandits win and burn the cure, how much bigger each blood moon's horde and specials get, per blood moon since. Default: 15%."
+cgBanditHardMax,UI,Menu,,,,Bandit ending: hardest blood moon
+cgBanditHardMaxTooltip,UI,Menu,,,,"How big blood moons get at most after the Bandits burn the cure, as a multiple of normal. Default: 2x."
+cgFewerHordes,UI,Menu,,,,Whiteriver ending: hordes that don't come
+cgFewerHordesTooltip,UI,Menu,,,,"If Whiteriver's ending applies, the share of wandering hordes that never turn up. Default: 50%."
+cgRoadPatrols,UI,Menu,,,,Whiteriver ending: road patrols
+cgRoadPatrolsTooltip,UI,Menu,,,,"If Whiteriver's ending applies, how often its patrols turn up on roads near its bases. 0% stops them. Default: 100%."
+cgToll,UI,Menu,,,,Duke ending: toll in dukes
+cgTollTooltip,UI,Menu,,,,"If the Duke's ending applies, what its checkpoints on the roads ask other players to pay. Default: 50."
+cgCureDose,Items,Item,,,,Dose of the Cure
+cgCureDoseDesc,Items,Item,,,,"A dose of the cure, from the Free Traders' markets. The cure is already in the air; a dose heals like a first aid kit, stops bleeding and clears infection."
+cgScientistVoteFree,Dialogs,Dialog,,,,"Give the cure out free, to everyone. (Whiteriver's way: settlements and safe roads.)"
+cgScientistVoteRule,Dialogs,Dialog,,,,"The cure goes to those loyal to us. (The Duke's way: checkpoints and tolls.)"
+cgScientistVoteMarkets,Dialogs,Dialog,,,,"Sell the cure. (The Free Traders' way: markets come back.)"
+cgTalkPayToll,Dialogs,Dialog,,,,Pay the toll.
+cgTalkRefuseToll,Dialogs,Dialog,,,,I'm not paying.

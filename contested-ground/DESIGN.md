@@ -386,6 +386,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Special zombies | SpecialZombies.cs, Config/entityclasses.xml | Server |
 | Research meters, the race for the cure | Research.cs, BloodMoon.cs, TerritoryStore.cs | Server (a copy for clients) |
 | Making the cure: the triggered blood moon, raids on the base, winning or losing the strain | Cure.cs, Research.cs, BloodMoon.cs, NpcSpawner.cs, SpecialZombies.cs, Story.cs, Config/dialogs.xml | Server; the scientist's "Make the cure" option on the client, from the server's copy |
+| The world after the cure: endings, the cloud thinning, road patrols, checkpoints and tolls, markets, a player faction's vote | Ending.cs, Cure.cs (blood moon scaling), Research.cs, NpcSpawner.cs, Npcs.cs, StoryPois.cs, Story.cs, TalkLines.cs, FactionUi.cs, Config/dialogs.xml, Config/items.xml, Config/traders.xml | Server; vote and toll options on the client from the server's copy and a cvar, the toll taken on the player's game |
 | Mutant sample turn-ins | Samples.cs, Quartermaster.cs, Requests.cs | Server checks its copy of the player's inventory; their game takes the samples out |
 | Story progress, the broadcast, scientists | Story.cs, PlayerStore.cs, NpcSpawner.cs, Config/npc.xml, Config/dialogs.xml, Config/items.xml | Server; the scientist's dialog and marker on the client |
 | Snatcher drag | SnatchDrag.cs | The snatched player's client |
@@ -439,9 +440,9 @@ faction's scientists make a cure. The cure is what the factions are really fight
 over, as well as the land. The user accepted the whole story on 2026-12-15. It's
 built in pieces, tracked in issue #117: the research meters, samples, the
 scientists and Act 1 (#102, #105, #103), story contracts (#104), story POIs
-(#106), ground zero (#107) and making the cure (#108) are in; the world after it
-(#109) is next. Downed and turning (#100, #101) are built on their own and are in
-(see Decisions).
+(#106), ground zero (#107), making the cure (#108) and the world after it (#109)
+are all in: the story is built. Downed and turning (#100, #101) were built on their
+own (see Decisions).
 
 ### Decided
 
@@ -605,6 +606,54 @@ scientists and Act 1 (#102, #105, #103), story contracts (#104), story POIs
   once that night has passed.
 - **After the race** no story contract is offered or kept, the strain included: the
   winner made the cure, or won off-screen with nobody to make it.
+- **The world after the cure (#109, `Ending.cs`).** `Research.RaceWon` starts the
+  winner's ending, saved in `ContestedGround.xml` (`<Ending kind moons counted day
+  applied/>`, with votes and who has been told). Unless the Bandits won,
+  `Turning.SetEnabled(false)`, ground zero stops breeding specials, and a special
+  that vanilla's horde groups pick (the jogger in `entitygroups.xml`) is picked
+  again unless tonight's special roll keeps it (never outside a blood moon). Each
+  blood moon after the cure is counted once, by vanilla's blood moon day (so a
+  restart mid-night doesn't count it twice, and a horde that starts in the frame the
+  sky goes red already uses tonight's count): hordes scale by `1 - CloudThinning x
+  moons` down to `ThinnedHordeFloor` (40%), specials at bases the same down to
+  `ThinnedSpecialsFloor` (0, so none in the end). Hordes are scaled where vanilla
+  sets each spawn group's count (`AIDirectorGameStagePartySpawner.SetupGroup`), so
+  the party's alive cap stays vanilla's.
+- **Endings, concrete and modest.** Each has an effect players can see:
+  - Whiteriver (the cure free): `FewerHordes` (half) of vanilla's wandering hordes
+    don't come (`AIDirectorWanderingHordeComponent.StartSpawning` skips and picks
+    the next time), and a player on a road (asphalt or gravel under their feet)
+    within 600 m of the ruler's base draws a patrol of its NPCs on the road 50 to
+    80 m off, up to 9 out at once (`RoadPatrols`).
+  - The Duke (the cure for loyalty): a non-member on a road within 500 m of the
+    ruler's base gets a checkpoint, three of its NPCs on the road 40 to 70 m ahead,
+    at most three per base and 250 m apart, manned while a player is within 180 m.
+    Within 30 m a player who isn't Hostile is told the toll (`Toll`, 50 dukes) and
+    a guard's talk has "Pay the toll" and "I'm not paying" (a server cvar,
+    `cgTollDue`, shows them). Paying takes the dukes through the player's game
+    (like samples) and buys a game day's passage; short of the toll, it's handed
+    back. Coming within 12 m unpaid 20 s after the warning, or refusing, makes the
+    ruler's NPCs treat the player as an enemy near its checkpoints for 5 minutes
+    (`Npcs.IsEnemy`) and the guards hunt them. Checkpoints, payments and grudges
+    aren't saved.
+  - Free Traders (the cure sold): `TraderInfo.Spawn` makes a second pass over every
+    trader's list and adds one draw of `cgCureMarket` (traders.xml: 3 to 6 picks of
+    1 to 3 `cgCureDose`); a trader last stocked before the ending restocks when
+    next opened. The dose heals like a first aid kit, stops bleeding and cures
+    infection.
+  - Bandits (the cure lost): turning stays on, specials keep coming (ground zero
+    too), and blood moons grow by `BanditHardening` (15%) each, up to
+    `BanditHardMax` (2x).
+  - A player faction's members vote at its scientist for one of the three peaceful
+    endings (`StoryRequest.Vote`), for one game day or until every member has
+    voted; most votes wins, a tie goes to free, the Duke's, markets in that order,
+    and no votes means free. The winner's own NPCs run the patrols or checkpoints.
+    Turning switches off as the vote opens.
+- **Everyone is told** once, in chat and on screen, and anyone away hears it on their
+  next spawn. The faction screen's winner row says which ending ("Cure made: the
+  Duke's roads", "Cure burned"), and NPC talk (quartermasters' "Heard anything
+  lately?" included) talks about the ending from the winner's side or the
+  outside.
 - **After the cure.**
   - The dead stop rising, including players. No new specials appear. Zombies that
     already turned stay.

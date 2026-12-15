@@ -24,6 +24,7 @@ namespace ContestedGround
             ModEvents.PlayerSpawning.RegisterHandler(OnPlayerSpawning);
             ModEvents.PlayerJoinedGame.RegisterHandler(OnPlayerJoinedGame);
             ModEvents.EntityKilled.RegisterHandler(OnEntityKilled);
+            Research.RaceWon += Ending.RaceWon;
         }
 
         private static bool IsServer => SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true;
@@ -93,6 +94,7 @@ namespace ContestedGround
             Turning.OnPlayerSpawned(player, data.RespawnType);
             Story.Spawned(player);
             Cure.Spawned(player);
+            Ending.Spawned(player);
 
             // The client's copy of its faction state comes from its own save, which may be stale
             // or edited, so the server's goes out again.

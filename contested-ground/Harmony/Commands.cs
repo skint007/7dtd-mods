@@ -95,7 +95,7 @@ namespace ContestedGround
             "cg strength <base> <0-100>         - set a base's strength\n" +
             "cg standing <faction> <value> [player] - set standing\n" +
             "cg member <faction|none> [player]  - set membership\n" +
-            "cg found <player1|player2|player3> <name> - found a player faction for yourself, free and anywhere (testing)\n" +
+            "cg found <player1|player2|player3> <name> [player=<id>] - found a player faction for yourself (or a player), free and anywhere (testing)\n" +
             "cg disband <id or whole name>      - disband a player faction: its bases fall and its slot is free\n" +
             "cg npc <faction|neutral> <melee|ranged|officer|captive> [base] - spawn an NPC near you, or guarding a base\n" +
             "cg npcs                            - list NPCs with health, target and AI tasks\n" +
@@ -211,8 +211,10 @@ namespace ContestedGround
                 case "found":
                 {
                     Faction slot = Factions.ById(Arg(1));
-                    string name = PlayerFactions.Clean(string.Join(" ", args.Skip(2)));
-                    EntityPlayer player = CommandUtil.Caller(sender);
+                    // A trailing player=<id or name> founds it for someone else, such as a stand-in (testing).
+                    string other = args.Count > 3 && args[args.Count - 1].StartsWith("player=") ? args[args.Count - 1].Substring(7) : null;
+                    string name = PlayerFactions.Clean(string.Join(" ", args.Skip(2).Take(args.Count - 2 - (other != null ? 1 : 0))));
+                    EntityPlayer player = other != null ? CommandUtil.Player(other, sender) : CommandUtil.Caller(sender);
                     string why = player == null ? "Run this as a player." : slot == null || !slot.PlayerMade ? "Usage: cg found <player1|player2|player3> <name>"
                         : slot.Active ? $"{slot.Name} has that slot." : Standing.MemberOf(player) != null ? $"Leave {Standing.MemberOf(player).Name} first."
                         : PlayerFactions.StillOut(slot) ? "That slot's last faction still has NPCs out." : PlayerFactions.NameProblem(name);

@@ -76,7 +76,8 @@ namespace ContestedGround
                 case EntityCgNpc npc:
                     return own != null && !IsCaptive(npc) && (own.IsRivalOf(npc.Faction) || Cure.AtWar(own, npc.Faction));
                 case EntityPlayer player:
-                    return own != null && !player.IsIgnoredByAI() && !SpawnGrace.Has(player) && (Standing.ShotOnSight(player, own) || Cure.AtWar(own, Standing.MemberOf(player)));
+                    return own != null && !player.IsIgnoredByAI() && !SpawnGrace.Has(player)
+                        && (Standing.ShotOnSight(player, own) || Cure.AtWar(own, Standing.MemberOf(player)) || Ending.Dodging(player, own));
                 default:
                     return false;
             }
