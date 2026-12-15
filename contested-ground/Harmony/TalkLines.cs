@@ -220,44 +220,49 @@ namespace ContestedGround
 
         private static string Rumour(Talk t, NewsEvent e, FactionBase b)
         {
+            // Names as they were: a player faction's slot may have been founded again since. Ours
+            // only if it's still the same faction.
+            string byName = e.ByName, fromName = e.FromName;
+            bool byUs = t.Own != null && e.By == t.Own && byName == t.Own.Name;
+            bool fromUs = t.Own != null && e.From == t.Own && fromName == t.Own.Name;
             string fort = Fort(b);
             string when = NpcNews.When(e.WorldTime);
             switch (e.Kind)
             {
                 case NewsKind.Taken:
-                    if (e.By == null)
+                    if (byName == null)
                     {
                         return null;
                     }
 
-                    if (e.By == t.Own)
+                    if (byUs)
                     {
-                        return e.From != null ? $"We took {fort} from {e.From.Name} {when}." : $"We claimed {fort} {when}. It had been standing empty.";
+                        return fromName != null ? $"We took {fort} from {fromName} {when}." : $"We claimed {fort} {when}. It had been standing empty.";
                     }
 
-                    if (e.From == t.Own && e.From != null)
+                    if (fromUs)
                     {
-                        return $"{e.By.Name} took {fort} from us {when}.";
+                        return $"{byName} took {fort} from us {when}.";
                     }
 
-                    return e.From != null ? $"{e.By.Name} took {fort} from {e.From.Name} {when}." : $"{e.By.Name} claimed {fort} {when}. It had been standing empty.";
+                    return fromName != null ? $"{byName} took {fort} from {fromName} {when}." : $"{byName} claimed {fort} {when}. It had been standing empty.";
                 case NewsKind.Fell:
-                    if (e.From == null)
+                    if (fromName == null)
                     {
                         return null;
                     }
 
                     string empty = b.Owner == null ? " Nobody holds it now." : "";
-                    return e.From == t.Own ? $"We lost {fort} {when}.{empty}" : $"{e.From.Name} lost {fort} {when}.{empty}";
+                    return fromUs ? $"We lost {fort} {when}.{empty}" : $"{fromName} lost {fort} {when}.{empty}";
                 case NewsKind.Attacked:
-                    if (e.From == null)
+                    if (fromName == null)
                     {
                         return null;
                     }
 
-                    string by = e.By != null ? $" by {e.By.Name}" : "";
-                    string held = b.Owner == e.From ? (e.From == t.Own ? " We held." : " It held.") : "";
-                    return e.From == t.Own ? $"{Cap(fort)} got hit {when}{by}.{held}" : $"{Possessive(e.From)} {Bare(fort)} got hit {when}{by}.{held}";
+                    string by = byName != null ? $" by {byName}" : "";
+                    string held = b.Owner == e.From && b.Owner?.Name == fromName ? (fromUs ? " We held." : " It held.") : "";
+                    return fromUs ? $"{Cap(fort)} got hit {when}{by}.{held}" : $"{Possessive(fromName)} {Bare(fort)} got hit {when}{by}.{held}";
                 case NewsKind.Special:
                     string tail = e.Special != null && SpecialTails.TryGetValue(e.Special, out string s) ? " " + s : "";
                     return $"Somebody saw a {e.Special ?? "special"} near {fort} {when}.{tail}";
@@ -547,7 +552,7 @@ namespace ContestedGround
         private static string Cap(string text) => text.Length > 0 ? char.ToUpperInvariant(text[0]) + text.Substring(1) : text;
 
         // "Whiteriver's", "Bandits'".
-        private static string Possessive(Faction faction) => faction.Name.EndsWith("s") ? faction.Name + "'" : faction.Name + "'s";
+        private static string Possessive(string name) => name.EndsWith("s") ? name + "'" : name + "'s";
 
         // A faction named as a group ("Bandits", "Free Traders") takes a plural verb.
         private static string Verb(Faction faction, string singular, string plural) => faction.Name.EndsWith("s") ? plural : singular;
