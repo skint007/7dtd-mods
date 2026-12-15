@@ -605,9 +605,9 @@ what vanilla does and doesn't down it.)
 - **Players** who are down crawl slowly, can't use weapons, tools, ladders or
   vehicles, and see the world blur and grey. The Downed buff counts down the 60
   seconds until they bleed out and die (see [The dead rise](#the-dead-rise)).
-  Another player can pick them up by
-  holding the interact key on them for 5 seconds. Faction NPCs pick up players in
-  their faction, an allied one, or Friendly with them. A first aid kit used on
+  Another player can pick them up by holding the interact key on them for 5
+  seconds. Faction NPCs pick up players in their faction, an allied one, or
+  Friendly with them. A first aid kit used on
   yourself while down stops the bleeding and gets you up 10 seconds later;
   bandages don't. You get up with a quarter of your health.
 - **NPCs** who are down fall to the ground and bleed out in 30 seconds. Their own
