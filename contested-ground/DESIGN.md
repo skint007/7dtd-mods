@@ -155,7 +155,8 @@ The plan for the whole mod and how it's built. README.md describes what players 
   through `Block.OnBlockActivated`, and only when the menu would offer it, so
   the checks, the timer and the request to the server are the same as from the
   menu. The game's timer is a modal window and closes the report, so the
-  server's answer to a button opens it again. The car shows as its icon, a paint
+  server's answer to a button opens it again: every car request carries a
+  ticket that the answer echoes, and the report waits for its own job's. The car shows as its icon, a paint
   swatch and a line of words; a live 3D view would need a render camera for one
   window.
 

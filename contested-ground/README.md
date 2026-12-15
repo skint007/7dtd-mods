@@ -548,8 +548,8 @@ Hold E on one for what you can do with it:
   how it has been kept, then a row each for the engine, battery, tyres, gas tank,
   gas and ignition: a bar for its condition, what fixing it takes, and whether
   you have that on you. At the bottom it says what still stops the car from
-  being driven. In a trader's compound or someone else's land claim it says you
-  can work on the car there but not take anything from it. Its buttons do what the hold-E menu does (repair, fit, take out,
+  being driven. In a trader's compound, a faction base or someone else's land
+  claim it says you can work on the car there but not take anything from it. Its buttons do what the hold-E menu does (repair, fit, take out,
   siphon, hotwire, drive it away). After a timed job the report opens again on the
   same car. It keeps up with changes while open, someone else's too, and closes
   when you walk away.

@@ -718,14 +718,19 @@ namespace ContestedGround
             var removed = new List<ItemStack>();
             player.PlayerUI.xui.PlayerInventory.RemoveItems(new[] { stack }, 1, removed);
             player.PlayerUI.xui.CollectedItemList.RemoveItemStack(stack);
+            ticket = NextTicket();
+            taken[ticket] = removed;
+            return true;
+        }
+
+        private static int NextTicket()
+        {
             if (++lastTicket <= 0)
             {
                 lastTicket = 1;
             }
 
-            ticket = lastTicket;
-            taken[ticket] = removed;
-            return true;
+            return lastTicket;
         }
 
         // what each Take removed, as it was (quality and all), until the server answers: a
@@ -793,6 +798,14 @@ namespace ContestedGround
 
         internal static void Send(Vector3i pos, CarAction action, int ticket = 0, int detail = 0)
         {
+            // every request gets a ticket, which the server's answer carries back: the report
+            // window knows its own job's answer by it
+            if (ticket == 0)
+            {
+                ticket = NextTicket();
+            }
+
+            CarReport.Sending(ticket);
             ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
             if (connections.IsServer)
             {
@@ -843,7 +856,7 @@ namespace ContestedGround
             }
 
             // a button in the report window started this: put the window back on the car
-            CarReport.Replied();
+            CarReport.Replied(ticket);
         }
     }
 

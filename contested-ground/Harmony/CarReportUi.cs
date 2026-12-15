@@ -22,11 +22,12 @@ namespace ContestedGround
         /// <summary>The car the window shows: its block's position.</summary>
         internal static Vector3i Pos;
 
-        // Set when a button starts a timed action: the game's timer is a modal window and closes
-        // this one, so the server's answer puts it back. Cleared when that timer is cancelled
-        // (no answer is coming) or another action starts from the radial menu, and good for
-        // 15 s at most.
-        private static float reopenUntil = -1f;
+        // A button's job: the game's timer is a modal window and closes this one, so the
+        // server's answer to that job puts it back. jobTimer is true while the job's timer runs;
+        // when it finishes, the job's request goes out and waitingFor is its ticket, which the
+        // answer carries back. A cancelled timer sends nothing.
+        private static bool jobTimer;
+        private static int waitingFor;
 
         // true while a button of the window runs its command
         private static bool fromWindow;
@@ -48,7 +49,8 @@ namespace ContestedGround
             }
 
             Pos = pos;
-            reopenUntil = -1f;
+            jobTimer = false;
+            waitingFor = 0;
             // after the radial menu (or the console) that asked has closed
             GameManager.Instance.StartCoroutine(OpenSoon(0f, false));
         }
@@ -56,35 +58,35 @@ namespace ContestedGround
         /// <summary>A car action's timer is opening (CarActions.Timed).</summary>
         internal static void TimerStarting(TimerEventData timer)
         {
-            if (!fromWindow)
+            // only a button's job; one from the radial menu isn't the report's to reopen on
+            jobTimer = fromWindow;
+            if (fromWindow)
             {
-                // started from the radial menu: its answer isn't the report's to reopen on
-                reopenUntil = -1f;
-                return;
+                // after the job's own finish handler, which sends the request (Sending)
+                timer.FullTimeFinishEvent += _ => jobTimer = false;
+                timer.CloseEvent += _ => jobTimer = false;
             }
+        }
 
-            reopenUntil = Time.time + 15f;
-            timer.CloseEvent += _ => reopenUntil = -1f;
+        /// <summary>A car action's request is going to the server (CarActions.Send).</summary>
+        internal static void Sending(int ticket)
+        {
+            if (jobTimer)
+            {
+                jobTimer = false;
+                waitingFor = ticket;
+            }
         }
 
         /// <summary>The server answered a car action (CarActions.Reply).</summary>
-        internal static void Replied()
+        internal static void Replied(int ticket)
         {
-            if (reopenUntil < 0f || Time.time > reopenUntil)
+            if (ticket == 0 || ticket != waitingFor)
             {
                 return;
             }
 
-            // a job's timer is still running: this is a late answer to an earlier job, and the
-            // running one's answer is the one to reopen on
-            EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
-            XUiC_Timer timer = player?.PlayerUI?.xui?.GetChildByType<XUiC_Timer>();
-            if (timer != null && player.PlayerUI.windowManager.IsWindowOpen(timer.windowGroup))
-            {
-                return;
-            }
-
-            reopenUntil = -1f;
+            waitingFor = 0;
             GameManager.Instance.StartCoroutine(OpenSoon(0.2f, true));
         }
 
@@ -168,7 +170,6 @@ namespace ContestedGround
             {
                 if (cmd.enabled && (cmd.text == command || cmd.text.EndsWith(":" + command)))
                 {
-                    reopenUntil = -1f;
                     fromWindow = true;
                     try
                     {
@@ -366,7 +367,7 @@ namespace ContestedGround
 
             int flats = car.Flats;
             Row("tyres", (4 - flats) / 4f, flats == 0, flats == 0 ? "all four good" : $"{4 - flats} of 4 good",
-                flats > 0 ? $"A car tyre for each flat ({Have(player, TEFeatureCgCar.Tyre, 1)}) and a wrench ({wrench})."
+                flats > 0 ? $"A car tyre for each flat ({Have(player, TEFeatureCgCar.Tyre, flats)}) and a wrench ({wrench})."
                     : $"All good. A wrench ({wrench}) takes a wheel off.");
 
             bool holds = car.Tank >= TEFeatureCgCar.TankHolds;
@@ -380,7 +381,7 @@ namespace ContestedGround
                 gas > 0 ? $"A siphon hose ({Have(player, TEFeatureCgFuel.HoseItem, 1)}) gets it out into gas cans; it goes with the car if you drive it." : "The tank is dry.");
 
             Row("start", car.CanStart ? 1f : 0f, car.CanStart, car.Keys ? "the keys are in it" : car.Hotwired ? "hotwired" : "no keys",
-                car.CanStart ? "It will start." : $"Hotwire it with a wire tool ({Have(player, TEFeatureCgCar.WireTool, 1)}). That needs a working battery.");
+                car.CanStart ? (battery ? "It will start." : "It will start once the battery works.") : $"Hotwire it with a wire tool ({Have(player, TEFeatureCgCar.WireTool, 1)}). That needs a working battery.");
 
             // taking gas, parts or the car: the server refuses it in a trader's compound or
             // someone else's land claim, so say so here and don't offer it
@@ -392,7 +393,7 @@ namespace ContestedGround
             string inTheWay = stops ?? "";
             if (!mayTake)
             {
-                inTheWay = (inTheWay + " It's in a trader's compound or someone else's land claim: you can work on it, but not take anything from it.").Trim();
+                inTheWay = (inTheWay + " You can't take anything from it here (a trader's compound, a faction base or someone else's land claim), only work on it.").Trim();
             }
 
             Set("stops", !ready ? inTheWay
