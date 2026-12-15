@@ -761,7 +761,7 @@ Checked on a headless v3.4 dedicated server:
   save imports their standing, membership, and contract from their cvars once, and a
   client's change to those cvars is dropped while other cvars still go through.
 - With a placeholder clip for every line and voice, the server reads all 318
-  clips and `cg selftest` finds a sound node for each (666 clips since the
+  clips and `cg selftest` finds a sound node for each (756 clips since the
   personalities, roles and news lines). NPC voice triggers fired
   when targets, reloads, and kills were forced on guards: a line when a fight
   starts and every 10 to 20 seconds in it, reloads and kills at about their

@@ -63,6 +63,9 @@ namespace ContestedGround
         private const float IdleMin = 45f, IdleMax = 120f, IdleRange = 25f;
         private const float FriendRange = 4f, FriendChance = 0.3f, FriendCooldown = 120f;
         private const float PleaChance = 0.6f, PleaCooldown = 60f;
+        // How long a freed prisoner's thanks may wait for others to finish: longer than any line,
+        // since it's their only one.
+        private const float FreedWait = 15f;
         private const float SearchMin = 15f, SearchMax = 30f;
         private const float FightMin = 10f, FightMax = 20f;
         private const float ReloadChance = 0.4f, GotChance = 0.5f;
@@ -633,7 +636,7 @@ namespace ContestedGround
             }
 
             float from = Mathf.Max(Time.time, states.GetOrCreateValue(npc).BusyUntil);
-            freedLines.Add((clips[Random.Range(0, clips.Count)], npc.position, from, from + RetrySeconds));
+            freedLines.Add((clips[Random.Range(0, clips.Count)], npc.position, from, from + FreedWait));
             NpcDebug.Log(npc, "is freed");
         }
 
