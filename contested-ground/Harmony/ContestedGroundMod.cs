@@ -21,6 +21,7 @@ namespace ContestedGround
             ModEvents.WorldShuttingDown.RegisterHandler(OnWorldShuttingDown);
             ModEvents.PlayerSpawnedInWorld.RegisterHandler(OnPlayerSpawnedInWorld);
             ModEvents.PlayerSpawning.RegisterHandler(OnPlayerSpawning);
+            ModEvents.PlayerJoinedGame.RegisterHandler(OnPlayerJoinedGame);
             ModEvents.EntityKilled.RegisterHandler(OnEntityKilled);
         }
 
@@ -102,8 +103,17 @@ namespace ContestedGround
             }
         }
 
-        // Fires on the server as a joining player's entity is added, before the game sends them
-        // any entities near it: turned bodies are built from looks they need first.
+        // Fires on the server as a player starts entering the game, before their world and any
+        // entity in it reach them: turned bodies are built from looks they need first.
+        private static void OnPlayerJoinedGame(ref ModEvents.SPlayerJoinedGameData data)
+        {
+            if (IsServer)
+            {
+                Turning.SendLooks(data.ClientInfo);
+            }
+        }
+
+        // Again as their player is added, for bodies that rose while they were loading.
         private static void OnPlayerSpawning(ref ModEvents.SPlayerSpawningData data)
         {
             if (IsServer)

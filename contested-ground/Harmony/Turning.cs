@@ -360,6 +360,17 @@ namespace ContestedGround
         /// <summary>Server: a faction NPC died. It rises unless a headshot killed it.</summary>
         internal static void OnKilled(EntityAlive killed)
         {
+            // A player's body dying: its pack drops here and now. The kill can remove the body
+            // at once (vanilla's Celebrate Kills), before Update would see it dead.
+            Carrier carrier = killed is EntityCgTurned ? carriers.FirstOrDefault(c => c.EntityId == killed.entityId) : null;
+            if (carrier != null)
+            {
+                carriers.Remove(carrier);
+                DropPack(carrier, killed.position);
+                FactionServer.SaveSoon();
+                return;
+            }
+
             if (!Enabled || !(killed is EntityCgNpc npc) || npc is EntityCgTurned || Downed.IsHeadshot(killed.lastDamageResponse))
             {
                 return;
@@ -389,7 +400,9 @@ namespace ContestedGround
                 PlayerId = player.entityId,
                 Look = TurnedLook.OfPlayer(player),
                 Position = player.position,
-                PackUntil = Time.time + PackWait,
+                // No death pack comes at all with Drop On Death set to nothing or delete: don't
+                // take the next one, which would be a pack dropped on quitting.
+                PackUntil = DeathDropsPack ? Time.time + PackWait : 0f,
                 PackMinId = EntityFactory.nextEntityID,
             };
             carriers.Add(carrier);
@@ -484,6 +497,15 @@ namespace ContestedGround
                 }
 
                 FactionServer.SaveSoon();
+            }
+        }
+
+        private static bool DeathDropsPack
+        {
+            get
+            {
+                EntityPlayerLocal.DropOption option = (EntityPlayerLocal.DropOption)GamePrefs.GetInt(EnumGamePrefs.DropOnDeath);
+                return option != EntityPlayerLocal.DropOption.None && option != EntityPlayerLocal.DropOption.DeleteAll;
             }
         }
 
@@ -619,6 +641,11 @@ namespace ContestedGround
             };
             GameManager.Instance.RequestToSpawnEntityServer(data);
             pack.OnEntityUnload();
+            // Vanilla refreshes the map of a host's own player itself.
+            if (GameManager.Instance.World?.GetEntity(carrier.PlayerId) is EntityPlayerLocal owner && GameManager.Instance.persistentLocalPlayer != null)
+            {
+                owner.SetDroppedBackpackPositions(GameManager.Instance.persistentLocalPlayer.GetDroppedBackpackPositions());
+            }
         }
 
         /// <summary>Zombies leave the turned alone: the agent in them knows its own.</summary>
