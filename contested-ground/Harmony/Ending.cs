@@ -115,6 +115,8 @@ namespace ContestedGround
         private static readonly Dictionary<int, (Checkpoint at, Vector2 from)> approach = new Dictionary<int, (Checkpoint, Vector2)>();
         // How close to a checkpoint guard a player must be to pay or refuse.
         private const float GuardTalkRange = 6f;
+        // How far above or below a checkpoint a player can be and still be at it.
+        private const float VerticalReach = 8f;
         private static readonly Dictionary<int, float> nextRoadPatrol = new Dictionary<int, float>();
         private static readonly HashSet<int> toldRoads = new HashSet<int>();
         private static float nextUpdate;
@@ -268,11 +270,14 @@ namespace ContestedGround
         /// <summary>A player spawned: tells them the ending if they haven't heard it. Server only.</summary>
         internal static void Spawned(EntityPlayer player)
         {
+            // A reconnect keeps the entity id: the toll starts over with a fresh warning.
             if (player.Buffs.GetCustomVar(TollDueCVar) > 0f)
             {
                 player.Buffs.SetCustomVar(TollDueCVar, 0f);
             }
 
+            warned.Remove(player.entityId);
+            approach.Remove(player.entityId);
             Tell(player);
 
             // A member of the winning player faction back during its vote.
@@ -454,7 +459,9 @@ namespace ContestedGround
                 Begin(Research.Winner);
             }
 
-            if (Kind == EndingKind.Vote && (world.worldTime >= voteUntil || Research.Winner == null))
+            // Closed when time's up, or as soon as every member still in the faction has voted
+            // (the last who hadn't may have left).
+            if (Kind == EndingKind.Vote && (world.worldTime >= voteUntil || Research.Winner == null || (votes.Count > 0 && AllVoted(Research.Winner))))
             {
                 Resolve();
             }
@@ -665,7 +672,8 @@ namespace ContestedGround
             {
                 int id = player.entityId;
                 Checkpoint near = checkpoints.Where(c => c.Guards.Count > 0).OrderBy(c => Flat(c.Spot, player.position)).FirstOrDefault();
-                float distance = near != null ? Flat(near.Spot, player.position) : float.MaxValue;
+                // Not someone well above or below the road (mining under it, on a bridge).
+                float distance = near != null && Mathf.Abs(player.position.y - near.Spot.y) <= VerticalReach ? Flat(near.Spot, player.position) : float.MaxValue;
                 bool owes = Owes(player, ruler, time);
                 bool away = !approach.TryGetValue(id, out (Checkpoint at, Vector2 from) came) || Flat(came.at.Spot, player.position) > ClearRange;
                 if (!owes || (distance > ClearRange && away))
