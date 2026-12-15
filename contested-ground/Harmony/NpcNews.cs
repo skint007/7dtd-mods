@@ -300,18 +300,19 @@ namespace ContestedGround
             }
         }
 
-        // A rescue that paid: CheckRescue despawned the prisoner, which it only does then.
-        [HarmonyPatch(typeof(Contracts), "CheckRescue")]
+        // A rescue that paid, by any road (the prisoner reached, or the base taken by the giver's
+        // side): Complete despawns the prisoner with the contract, so they speak first. When
+        // CheckRescue has just despawned them, they're still in the world until the next unload.
+        [HarmonyPatch(typeof(Contracts), "Complete")]
         private static class PrisonerFreed
         {
-            private static void Prefix(EntityAlive captive, out bool __state)
-            {
-                __state = captive != null && !captive.IsDespawned;
-            }
+            private static readonly System.Reflection.FieldInfo Targets = AccessTools.Field(typeof(Contracts), "targets");
 
-            private static void Postfix(EntityAlive captive, bool __state)
+            private static void Prefix(EntityPlayer player)
             {
-                if (__state && captive.IsDespawned && captive is EntityCgNpc npc && npc.IsAlive())
+                if (player != null && Contracts.TypeOf(player) == ContractType.Rescue && Targets?.GetValue(null) is Dictionary<int, int> targets
+                    && targets.TryGetValue(player.entityId, out int id) && GameManager.Instance.World.GetEntity(id) is EntityCgNpc npc
+                    && npc.Role == NpcRole.Captive && npc.IsAlive())
                 {
                     NpcVoices.Freed(npc);
                 }
