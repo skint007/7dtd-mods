@@ -543,6 +543,13 @@ namespace ContestedGround
                     // friendly fire, so it has to be without them.
                     entity.DamageEntity(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide), 99999, false);
                 }
+                else if (downer is EntityPlayer downerPlayer && downerPlayer.isEntityRemote)
+                {
+                    // Vanilla sends a hit to everyone but whoever dealt it, whose game is taken to
+                    // have shown it already. This one it never saw: tell it they died.
+                    SingletonMonoBehaviour<ConnectionManager>.Instance.Clients.ForEntityId(downerPlayer.entityId)?.SendPackage(
+                        NetPackageManager.GetPackage<NetPackageDamageEntity>().Setup(entity.entityId, DamageResponse.New(source, true)));
+                }
             }
         }
 
@@ -608,8 +615,8 @@ namespace ContestedGround
         // shut door.
         private static bool ClearLine(World world, Vector3 from, Vector3 to)
         {
-            // The game's own colliders, as a shot would see them: a plate floor or a table is
-            // no wall, a shut door is. Anyone's body in the way doesn't count.
+            // The game's own colliders: a plate floor or a table is no wall, a shut door or
+            // iron bars are. Anyone's body in the way doesn't count.
             Vector3 way = to - from;
             float distance = way.magnitude;
             if (distance < 0.5f)
@@ -617,8 +624,38 @@ namespace ContestedGround
                 return true;
             }
 
+            // Blocks you can see through (bars, glass) stop it too.
             Ray ray = new Ray(from + way / distance * 0.4f, way);
-            return !Voxel.Raycast(world, ray, distance - 0.4f, -1612492829, 64, 0f) || Voxel.voxelRayHitInfo.tag.StartsWith("E_");
+            if (Voxel.Raycast(world, ray, distance - 0.4f, true, false) && !Voxel.voxelRayHitInfo.tag.StartsWith("E_"))
+            {
+                return false;
+            }
+
+            // A ray slips between iron bars: any cell on the way that blocks walking and stands
+            // most of a block tall is a wall too. A plate floor or step is neither.
+            int steps = Mathf.CeilToInt(distance / 0.25f);
+            Vector3i last = new Vector3i(int.MinValue, 0, 0);
+            for (int i = 1; i < steps; i++)
+            {
+                Vector3i cell = World.worldToBlockPos(from + way * ((float)i / steps));
+                if (cell == last)
+                {
+                    continue;
+                }
+
+                last = cell;
+                BlockValue block = world.GetBlock(cell);
+                if (!block.isair && block.Block.IsMovementBlocked(world, cell, block, BlockFace.None))
+                {
+                    Bounds[] bounds = block.Block.shape.GetBounds(block);
+                    if (bounds == null || bounds.Length == 0 || bounds[0].size.y >= 0.9f)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
         /// <summary>
