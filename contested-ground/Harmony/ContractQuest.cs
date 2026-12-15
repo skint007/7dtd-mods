@@ -72,9 +72,10 @@ namespace ContestedGround
                 q.Position = next.Waypoint;
                 quest = q;
                 journal.AddQuest(q, Quest.QuestSource.QuestSystem, notify: isNew);
-                // Not new: the player had this contract already (they joined, or the host loaded
-                // the save). Track it like a new one would be if nothing else is.
-                if (!isNew && journal.TrackedQuest == null)
+                // A contract just taken is what the player wants to follow, so it's tracked even
+                // over a challenge. One they had already (they joined, or the host loaded the
+                // save) is tracked only if nothing else is, as vanilla does for new quests.
+                if (isNew || NothingTracked(player))
                 {
                     journal.TrackedQuest = q;
                     journal.RefreshTracked();
@@ -201,6 +202,13 @@ namespace ContestedGround
             }
 
             q.Position = v.Waypoint;
+        }
+
+        // No quest, challenge or recipe is tracked on the HUD.
+        private static bool NothingTracked(EntityPlayerLocal player)
+        {
+            XUi xui = LocalPlayerUI.GetUIForPlayer(player)?.xui;
+            return player.QuestJournal.TrackedQuest == null && (xui == null || (xui.QuestTracker?.TrackedChallenge == null && xui.Recipes?.TrackedRecipe == null));
         }
 
         internal static string DescriptionOf(Quest q) => q.DataVariables.TryGetValue(DescriptionVar, out string text) ? text : null;

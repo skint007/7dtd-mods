@@ -130,7 +130,8 @@ top bar), or type `factions` in the console (F1). It shows:
   and whether it's under attack.
 
 The HUD in the top left shows the base or territory you're in and your rank there,
-your contract, and a warning when a hunt squad is after you.
+and a warning when a hunt squad is after you. Your contract is in the quest tracker
+(see [Contracts](#contracts)).
 
 ### The quartermaster
 
@@ -199,9 +200,32 @@ down and you can ask again.
 If you already have a contract, the window shows it instead, with a button to
 abandon it.
 
-Your contract's target is marked on your map. If the target base falls you can
-still finish the job, and if the giver's side takes it first, the contract pays
-out. If the giver loses every base, see [A faction with no bases](#a-faction-with-no-bases).
+If the target base falls you can still finish the job, and if the giver's side
+takes it first, the contract pays out. If the giver loses every base, see
+[A faction with no bases](#a-faction-with-no-bases).
+
+#### Tracking a contract
+
+A contract you take goes in your quest journal (Contract started) and is tracked
+on the HUD like a vanilla quest. The
+journal entry has the job, its objectives and the reward. The tracker ticks the
+objectives off as they happen: the distance to the base, then for a rescue
+"Clear the guards near the prisoner: 2 left" and "Reach the prisoner", or for intel
+the seconds left to scout. Track and untrack it in the journal like any quest, and
+its **Remove** button abandons the contract, the same as the faction screen's
+button. When the contract ends you get the vanilla popup: Contract completed,
+Contract failed, Contract abandoned, or Contract called off when the target base
+changed hands or fell.
+
+The contract's waypoint is on the map and compass, with the distance on screen
+while it's tracked: the target base, or the supply chest or generator a Bandit job
+is about. Once the officer or prisoner has spawned, the compass points at them
+instead, and an icon over their head marks them while you can see them: a red
+skull for an officer to kill, a green open lock for a prisoner to free. Walls,
+floors and terrain hide it; glass doesn't. Only you see your contract's markers.
+
+Your contract isn't saved with your character: the server keeps it and puts it
+back in your journal when you join.
 
 | Contract | What to do | Reward |
 | --- | --- | --- |

@@ -184,23 +184,24 @@ namespace ContestedGround
                 return false;
             }
 
-            int layer = player.GetModelLayer();
-            player.SetModelLayer(2);
-            try
-            {
-                return Clear(player.world, from, person.getHeadPosition(), person) || Clear(player.world, from, person.getChestPosition(), person);
-            }
-            finally
-            {
-                player.SetModelLayer(layer);
-            }
+            return Clear(player.world, from, person.getHeadPosition(), person) || Clear(player.world, from, person.getChestPosition(), person);
         }
 
-        // A ray from one point to another hits nothing on the way, or hits the person first.
+        // A ray from one point to another hits nothing on the way, or hits the person first. It
+        // starts just outside the player's own collider: vanilla moves the looker's model to the
+        // ignore-raycast layer instead, which would flatten the local player's own model layers.
         private static bool Clear(World world, Vector3 from, Vector3 to, EntityAlive person)
         {
             Vector3 direction = to - from;
             float distance = direction.magnitude;
+            const float skip = 0.6f;
+            if (distance <= skip)
+            {
+                return true;
+            }
+
+            from += direction / distance * skip;
+            distance -= skip;
             Ray ray = new Ray(from, direction);
             if (!Voxel.Raycast(world, ray, distance, -1612492829, 64, 0f))
             {
