@@ -221,7 +221,8 @@ namespace ContestedGround
                 + "a cure can be made. The research team got out, and every faction out there took one of us in, or our data. "
                 + "Whoever puts the pieces together first decides what the cure is for. Help them. Bring them samples from the changed ones, "
                 + "the big ones that come with the red sky. And hurry. Nobody else is waiting.\"");
-            Standing.Tell(player, "Get on with a faction, Friendly or as a member, and its scientist will ask for you.");
+            Standing.Tell(player, "Get on with a faction, Friendly or as a member, and its scientist will ask for you. Every base's quartermaster has contracts "
+                + "against its rivals that earn standing, and takes the specials' mutant samples for standing too. The faction screen (Factions tab) shows where you stand.");
             Give(player, NoteItem, 1);
         }
 
