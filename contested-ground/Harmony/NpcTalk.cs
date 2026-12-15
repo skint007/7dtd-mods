@@ -39,8 +39,6 @@ namespace ContestedGround
         /// </summary>
         internal const int FactionBusiness = 255;
 
-        // When a talk dialog last opened, so a second greeting from a double press doesn't reopen it.
-        private static float openedAt = -10f;
 
         /// <summary>Client: asks the server to talk, or says in a tooltip why the NPC won't.</summary>
         internal static void Talk(EntityCgNpc npc, EntityPlayerLocal player)
@@ -251,12 +249,19 @@ namespace ContestedGround
             float until = Time.time + 1f;
             EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
             LocalPlayerUI ui = player?.PlayerUI;
+            // A second greeting from a double press, with the talk already open: nothing to do.
+            if (ui != null && ui.windowManager.IsWindowOpen("dialog") && ui.xui.Dialog.DialogWindowGroup?.CurrentDialog?.ID == DialogId
+                && (ui.xui.Dialog.Respondent as EntityCgNpc)?.entityId == npcId)
+            {
+                yield break;
+            }
+
             while (ui != null && ui.windowManager.IsWindowOpen("dialog") && Time.time < until)
             {
                 yield return null;
             }
 
-            if (ui == null || player.IsDead() || Time.time - openedAt < 2f || !(GameManager.Instance.World.GetEntity(npcId) is EntityCgNpc npc) || !npc.IsAlive()
+            if (ui == null || player.IsDead() || !(GameManager.Instance.World.GetEntity(npcId) is EntityCgNpc npc) || !npc.IsAlive()
                 || !Dialog.DialogList.TryGetValue(DialogId, out Dialog dialog) || (ui.windowManager.IsModalWindowOpen() && ui.windowManager.GetModalWindow().Id != "radial"))
             {
                 yield break;
@@ -280,7 +285,6 @@ namespace ContestedGround
             // The window reads the dialog id through the NPC's npcID as it opens.
             string own = npc.npcID;
             npc.npcID = NpcInfoId;
-            openedAt = Time.time;
             try
             {
                 XUiC_DialogWindowGroup.Open(ui.xui);

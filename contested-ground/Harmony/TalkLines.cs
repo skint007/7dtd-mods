@@ -263,9 +263,11 @@ namespace ContestedGround
                     }
 
                     string by = byName != null ? $" by {byName}" : "";
-                    // Held only once it's been quiet for a while: no raid, no new damage.
+                    // Still going while a raid or blood moon is on; held once it's been quiet a while;
+                    // in between, no word on it.
                     string held = b.Owner != e.From || b.Owner?.Name != fromName ? ""
-                        : b.RaidingFaction != null || Time.time - e.At < HeldQuiet || BloodMoon.Active ? " They're still at it."
+                        : b.RaidingFaction != null || BloodMoon.Active ? " They're still at it."
+                        : Time.time - e.At < HeldQuiet ? ""
                         : fromUs ? " We held." : " It held.";
                     return fromUs ? $"{Cap(fort)} got hit {when}{by}.{held}" : $"{Possessive(fromName)} {Bare(fort)} got hit {when}{by}.{held}";
                 case NewsKind.Special:
