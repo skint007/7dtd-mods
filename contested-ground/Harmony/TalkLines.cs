@@ -538,6 +538,12 @@ namespace ContestedGround
         private static string Lore(Talk t)
         {
             List<string> parts = new List<string> { Pick(t, "lore", LoreLines) };
+            string news = Race(t);
+            if (news != null)
+            {
+                parts.Add(news);
+            }
+
             parts.Add(Random.value < 0.5f ? Pick(t, "hint", Hints) : Wants[t.Own == null ? Npcs.NeutralId : t.Own.PlayerMade ? "player" : t.Own.Id]);
             if (Random.value < 0.4f && t.Npc.Role != NpcRole.Captive)
             {
@@ -545,6 +551,34 @@ namespace ContestedGround
             }
 
             return string.Join(" ", parts);
+        }
+
+        // What's true about the race for the cure (Research.cs) and the lab's broadcast (Story.cs).
+        private static string Race(Talk t)
+        {
+            if (Research.Over)
+            {
+                return $"{Research.WinnerName} made the cure. Whatever comes next, it's theirs.";
+            }
+
+            // Half the time, the broadcast: news to a player who hasn't heard it.
+            if (Random.value < 0.5f)
+            {
+                return Story.StepOf(t.Player) == StoryStep.None
+                    ? "There's a message going round from the lab itself, on the radio. Keep yours on."
+                    : Pick(t, "race:broadcast", new[] { "You heard the broadcast too, then? Everyone's talking about it.", "That radio message from the lab. Some think it's a trap. I don't." });
+            }
+
+            if (t.Own != null && Research.HasScientist(t.Own))
+            {
+                float ours = Research.Get(t.Own) / Research.Goal;
+                return ours >= 0.75f ? "Our scientist says the cure is close. Very close."
+                    : ours >= 0.4f ? "Our scientist is getting somewhere with the cure. Slowly."
+                    : "Our scientist has barely started on the cure. They need samples, and time.";
+            }
+
+            Faction ahead = Factions.Active.Where(Research.HasScientist).OrderByDescending(Research.Get).FirstOrDefault();
+            return ahead != null && Research.Get(ahead) > 0f ? $"They say {ahead.Name} {Verb(ahead, "is", "are")} furthest along with the cure." : null;
         }
 
         // ---- Helpers -------------------------------------------------------------------------
