@@ -83,6 +83,8 @@ namespace ContestedGround
         private static readonly Dictionary<int, int> credit = new Dictionary<int, int>();
         // Player id to seconds they had left when they logged off while down.
         private static readonly Dictionary<int, float> leftDowned = new Dictionary<int, float>();
+        // And seconds left on a first aid kit they'd already used, if any.
+        private static readonly Dictionary<int, float> leftReviving = new Dictionary<int, float>();
         // Players told they bled out whose death the server hasn't seen yet.
         private static readonly HashSet<int> owedDeath = new HashSet<int>();
         private static float nextSnapshot;
@@ -93,6 +95,7 @@ namespace ContestedGround
         private static readonly Dictionary<int, float> heard = new Dictionary<int, float>();
         private static readonly Dictionary<int, float> heardSince = new Dictionary<int, float>();
         private static bool localDown;
+        private static bool canClimbBefore = true;
         private static int helpingId = -1;
         private static int promptedFor = -1;
 
@@ -139,6 +142,7 @@ namespace ContestedGround
             helping.Clear();
             credit.Clear();
             leftDowned.Clear();
+            leftReviving.Clear();
             owedDeath.Clear();
             Enabled = true;
             heard.Clear();
@@ -239,8 +243,9 @@ namespace ContestedGround
             return heardSince.TryGetValue(entity.entityId, out float since) && Time.time - since >= FinishGrace;
         }
 
-        // Vanilla's Headshots Only setting (and its perk effect) zeroes a body hit on an enemy
-        // after this runs: such a hit doesn't down anyone (EntityAlive.ProcessDamageResponseLocal).
+        // Vanilla's Headshots Only and Headshot Finisher settings (and the perk effect) stop a body
+        // hit from killing an enemy after this runs: such a hit doesn't down anyone either
+        // (EntityAlive.ProcessDamageResponseLocal).
         private static bool HeadshotOnlyIgnores(EntityAlive entity, DamageResponse response)
         {
             if (entity is EntityPlayer || !entity.EntityClass.bIsEnemyEntity || entity.HasAnyTags(EntityAlive.noheadTag) || IsHeadshot(response))
@@ -249,7 +254,9 @@ namespace ContestedGround
             }
 
             EntityAlive attacker = entity.world.GetEntity(response.Source.getEntityId()) as EntityAlive;
-            return (EntityAlive.IsHeadshotOnly && attacker is EntityPlayer) || EffectManager.GetValue(PassiveEffects.HeadShotOnly, null, 0f, attacker) > 0f;
+            // Headshot Finisher keeps them standing at 1 health instead, until a headshot.
+            return ((EntityAlive.IsHeadshotOnly || EntityAlive.IsHeadshotFinisher) && attacker is EntityPlayer)
+                || EffectManager.GetValue(PassiveEffects.HeadShotOnly, null, 0f, attacker) > 0f;
         }
 
         // A blow from someone, or the bleed-out itself. Not a buff's damage over time.
@@ -404,6 +411,10 @@ namespace ContestedGround
                         if (state.IsPlayer && (entity == null || !entity.IsDead()))
                         {
                             leftDowned[id] = Mathf.Max(1f, state.Until - now);
+                            if (state.SelfReviveAt > 0f)
+                            {
+                                leftReviving[id] = Mathf.Max(0f, state.SelfReviveAt - now);
+                            }
                         }
 
                         if (entity == null || Npcs.Gone(entity))
@@ -832,6 +843,7 @@ namespace ContestedGround
             }
 
             leftDowned.Remove(player.entityId);
+            leftReviving.Remove(player.entityId);
             if (reason != RespawnType.Died && player.IsAlive() && Enabled)
             {
                 // With the time they had left, so logging off doesn't buy a fresh minute.
@@ -839,6 +851,12 @@ namespace ContestedGround
                 if (down.TryGetValue(player.entityId, out State state))
                 {
                     state.Until = Time.time + left;
+                    if (leftReviving.TryGetValue(player.entityId, out float reviving))
+                    {
+                        // The kit they used before they dropped still gets them up.
+                        state.SelfReviveAt = Time.time + reviving;
+                    }
+
                     SendSnapshot();
                 }
 
@@ -975,6 +993,9 @@ namespace ContestedGround
 
             localDown = true;
             helpingId = -1;
+            // No climbing ladders while down (vanilla climbs at its own speed, past the buff's).
+            canClimbBefore = player.bCanClimbLadders;
+            player.bCanClimbLadders = false;
             Debug.Log($"[ContestedGround] {NameOf(player)} is down");
             CancelHeld(player);
             if (player.AttachedToEntity != null)
@@ -1005,11 +1026,18 @@ namespace ContestedGround
                 if (actions[i] != null && data != null)
                 {
                     actions[i].CancelAction(data);
-                    // Melee swings don't cancel: their hit lands from the holding update.
+                    // Melee swings and bursts don't cancel: they go on from the holding update.
                     if (data is ItemActionDynamicMelee.ItemActionDynamicMeleeData melee)
                     {
                         melee.Attacking = false;
                         melee.HasFinished = true;
+                    }
+                    else if (actions[i] is ItemActionRanged ranged && data is ItemActionRanged.ItemActionDataRanged shooting)
+                    {
+                        ranged.ResetBurstShot(shooting);
+                        shooting.bPressed = false;
+                        shooting.bReleased = true;
+                        shooting.state = ItemActionFiringState.Off;
                     }
                 }
             }
@@ -1023,6 +1051,9 @@ namespace ContestedGround
             }
 
             localDown = false;
+            player.bCanClimbLadders = canClimbBefore;
+            // Whatever was held stays stopped: a burst left over from going down doesn't go on.
+            CancelHeld(player);
             player.Buffs.RemoveBuff(BuffName);
             player.CrouchingLocked = false;
         }

@@ -598,11 +598,13 @@ Headshot Multiplier option still multiplies headshots.
 ## Downed and bleeding out
 
 Everyone breathed in the agent, so only a headshot kills outright. Any other
-killing blow, on a player or a faction NPC, leaves them down instead:
+killing blow, on a player or a faction NPC, leaves them down instead. (With the
+game's Headshots Only or Headshot Finisher setting, a body shot on an NPC does
+what vanilla does and doesn't down it.)
 
-- **Players** who are down crawl slowly, can't use weapons or tools, and see the
-  world blur and grey. The Downed buff counts down the 60 seconds until they bleed
-  out and die (vanilla death and backpack). Another player can pick them up by
+- **Players** who are down crawl slowly, can't use weapons, tools, ladders or
+  vehicles, and see the world blur and grey. The Downed buff counts down the 60
+  seconds until they bleed out and die (vanilla death and backpack). Another player can pick them up by
   holding the interact key on them for 5 seconds. Faction NPCs pick up players in
   their faction, an allied one, or Friendly with them. A first aid kit used on
   yourself while down stops the bleeding and gets you up 10 seconds later;
