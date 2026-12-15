@@ -61,6 +61,7 @@ namespace ContestedGround
                 string.Join(", ", Factions.Active.Select(f => $"{f.Name} {Territory.Bases.Count(b => b.Owner == f)}")));
             Broadcast();
             Research.Broadcast();
+            StoryPois.Start();
         }
 
         private static void Build()
@@ -129,6 +130,7 @@ namespace ContestedGround
             Samples.Clear();
             Story.Stop();
             Research.Stop();
+            StoryPois.Stop();
         }
 
         internal static void Update()
@@ -158,6 +160,7 @@ namespace ContestedGround
             SpecialZombies.Update();
             Contracts.Update();
             DeadDrops.Update();
+            StoryPois.Update();
             NpcDebug.Update();
             SupplyChest.Update();
             Research.Update();

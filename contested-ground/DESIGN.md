@@ -106,6 +106,34 @@ The plan for the whole mod and how it's built. README.md describes what players 
   next to the trader's building. The world save keeps it, and the trader's
   protection keeps players from breaking it; a compound is looked at again every 10
   minutes in case one was lost. Checked on all five vanilla traders.
+- **Ground zero is placed by the server, on every world.** rwgmixer `min_count`
+  only makes world generation prefer a prefab, and pregenerated maps and Navezgane
+  never run it. So `cg_groundzero` has no `Tags` (world generation skips it), and
+  when the faction server starts on a world without one, `StoryPois` picks a spot
+  from the world's height and road/water maps, which exist before any chunk does:
+  the lot and a 4-block border within the prefab's terrain layers of flat (8 for
+  ground zero, which has 8 under its floor), no road or water, 60 blocks from any
+  other POI, 300 from a trader and 800 from a spawn point (25, 150 and 400 if
+  nothing fits), every chunk of the lot never generated or saved. It adds the
+  prefab to the world's decorator the way world generation's `prefabs.xml` does,
+  and the game stamps it as players bring those chunks in. Spots are seeded by the
+  world and save names, so a test is repeatable; a last pass allows twice the rise
+  and closer neighbours, and a world explored so far that no lot is left untouched
+  gets none (each start tries again). What it placed is saved in
+  `ContestedGroundStoryPois.xml` (written to a temporary file and moved into place)
+  and added back to the decorator as soon as the world's chunk provider has started
+  (after any terrain cache rebuild, which reads the map's own prefabs and is shared by
+  every save), before any chunk is made, so chunks made later still get it. Notes,
+  logs and objective items are added on a container's first opening if Loot
+  Abundance rounded them away. The three smaller kinds come from world
+  generation (two to four each on a 6k map), and the server places one of any kind a
+  world has none of, the same way. Checked on Navezgane and a new generated world.
+- **Story POIs have no quest tags.** Quartermasters send players there through
+  story contracts; vanilla traders never do. A contract checks the objective block
+  (`StoryPois.Nearest(kind, pos)`, `.Objective`) and the item in it
+  (`StoryPois.DataItem(kind)`; the strain is `StoryPois.StrainItem`).
+  `StoryPois.Restock(poi)` puts the item back when players took it and loot doesn't
+  respawn, so the last strain can't be lost.
 - **A faction with no bases is broken, not deleted.** It stays in `Factions.All` with
   its members and standing, sends no new NPCs, and its raids and hunts end
   (`NpcSpawner`). Its NPCs in a fight (a living attack or revenge target within 80 m;
@@ -281,6 +309,9 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Traders open all day | Config/traders.xml, TraderHours.cs, map label in Config/XUi_InGame | Everywhere |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
 | Commands, self test | Commands.cs, SelfTest.cs | Server |
+| Story POIs: placing ground zero and missing kinds, lookups for contracts, ground zero's specials | StoryPois.cs, Prefabs/POIs/cg_story_*, cg_groundzero, Config/rwgmixer.xml, Config/blocks.xml, Config/loot.xml, Config/buffs.xml | Server |
+| Story notes and audio logs | AudioLogs.cs, Config/items.xml, AudioLogs/ (from Harmony/StoryGen) | The player's client |
+| Story POI prefabs, notes and logs | Harmony/StoryGen (build scripts, lore.py, generate_logs.py) | Dev tools |
 | New character's starter kit | StarterKit.cs | The joining player's client |
 
 ## Known limits
