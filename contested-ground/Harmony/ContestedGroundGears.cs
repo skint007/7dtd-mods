@@ -19,6 +19,8 @@ namespace ContestedGround
         internal static float BloodMoonSpecials = 1f;
         // Multiplies how often factions send hunt squads after players Hostile with them. 0 stops them.
         internal static float Hunts = 1f;
+        // Multiplies how often specials breed at ground zero while players are inside. 0 stops them.
+        internal static float GroundZeroSpecials = 1f;
     }
 
     /// <summary>
@@ -51,6 +53,7 @@ namespace ContestedGround
             Settings.Patrols = Mathf.Clamp(Read(factions, "Patrols", Settings.Patrols), 0f, 2f);
             Settings.BloodMoonSpecials = Mathf.Clamp(Read(factions, "BloodMoonSpecials", Settings.BloodMoonSpecials), 0f, 2f);
             Settings.Hunts = Mathf.Clamp(Read(factions, "Hunts", Settings.Hunts), 0f, 2f);
+            Settings.GroundZeroSpecials = Mathf.Clamp(Read(factions, "GroundZeroSpecials", Settings.GroundZeroSpecials), 0f, 2f);
         }
 
         private static float Read(IWorldModSettingsCategory category, string name, float fallback)

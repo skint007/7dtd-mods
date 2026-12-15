@@ -13,6 +13,17 @@
         <triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="cgBuffSnatchCooldown"/>
       </effect_group>
     </buff>
+    <!-- At ground zero (Harmony/StoryPois.cs, GroundZeroSpawner): the air is thickest there. The server renews it
+         every few seconds while the player is inside; a haze, and a note on the HUD. -->
+    <buff name="cgBuffThickAir" name_key="cgStoryThickAirName" description_key="cgStoryThickAirDesc" icon="ui_game_symbol_infection" icon_color="140,220,90">
+      <stack_type value="replace"/>
+      <duration value="6"/>
+      <effect_group>
+        <triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Infected" intensity="0.35" fade="2"/>
+        <triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Infected" intensity="0" fade="2"/>
+        <triggered_effect trigger="onSelfDied" action="ModifyScreenEffect" effect_name="Infected" intensity="0" fade="0"/>
+      </effect_group>
+    </buff>
     <!-- Can't be grabbed again straight away. -->
     <buff name="cgBuffSnatchCooldown" hidden="true">
       <stack_type value="ignore"/>

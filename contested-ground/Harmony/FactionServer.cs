@@ -59,6 +59,7 @@ namespace ContestedGround
             Debug.Log($"[ContestedGround] {Territory.Bases.Count} faction bases: " +
                 string.Join(", ", Factions.Active.Select(f => $"{f.Name} {Territory.Bases.Count(b => b.Owner == f)}")));
             Broadcast();
+            StoryPois.Start();
         }
 
         private static void Build()
@@ -124,6 +125,7 @@ namespace ContestedGround
             Claims.Clear();
             KillRewards.Clear();
             SupplyChest.Clear();
+            StoryPois.Stop();
         }
 
         internal static void Update()
@@ -153,6 +155,7 @@ namespace ContestedGround
             SpecialZombies.Update();
             Contracts.Update();
             DeadDrops.Update();
+            StoryPois.Update();
             NpcDebug.Update();
             SupplyChest.Update();
 

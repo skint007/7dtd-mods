@@ -448,6 +448,43 @@ During a blood moon:
 Every special drops a **mutant sample** (a Tank drops 3). Traders buy them, and
 quartermasters take them for standing.
 
+## The lab and the story POIs
+
+The dead walk because of a lab leak: the Calder Ridge Laboratory was working on an
+inhaled treatment when a storm took out its power and the agent went up the
+exhaust stack. Four kinds of place out in the wilderness hold what the faction
+scientists need for a cure, and what the lab team left behind.
+
+| Place | Tier | What's there |
+| --- | --- | --- |
+| Calder Ridge Field Clinic | 2 | A grange hall turned field clinic, with triage tents out front. The clinic's case files are in the doctor's office. |
+| Air Monitoring Station 14 | 3 | A research station with a lattice weather tower. The filter cartridges from the day of the leak are on the lab's analysis bench. |
+| Evacuation Point C | 4 | A school gym where the lab staff were evacuated. The lab's hard drives are in an equipment case in the command post. |
+| Calder Ridge Laboratory (ground zero) | 5 | The lab itself, the biggest POI in the mod. The original strain is in Freezer 4, down in the core. |
+
+Quartermasters send you to them; vanilla traders don't. Each has drivable salvage
+cars or trucks parked outside, and loot of its own: medical supplies at the clinic,
+electronics at the station, ammo, car parts and repair kits at the evacuation point.
+
+Every world gets at least one of each, with ground zero exactly once. On a
+generated world they come from world generation, and the server places ground zero
+the first time the world starts. On Navezgane, pregenerated maps, or a world from
+before this version, the server places one of each kind on flat open ground away
+from towns, traders and roads, somewhere nobody has explored yet. It shows up once
+you get there.
+
+**Notes and audio logs.** Each place has a lab team member's case with notes and a
+pocket recorder in it. Read a note from your inventory (or use it in hand); it
+isn't used up. Play a recorder the same way, and play it again to stop it. Only
+you hear it, and its words are in the item's description. Together they tell what
+the lab was making, who paid for it, how it got out, and where the team went.
+
+**Ground zero.** The air is thickest at the lab. While anyone is inside its fence,
+the agent keeps changing the dead: specials (Tanks, Joggers, Spitters and
+Snatchers) turn up in its rooms every 30 to 60 seconds, a few at a time, and come
+looking for you. You'll see a green haze and a **Thick Air** note on the HUD while
+you're there.
+
 ## Starter kit
 
 A new character starts with a few extras on top of vanilla's starting items:
@@ -603,6 +640,7 @@ world, and the server sends them to everyone who joins.
 | NPC patrols | 100% | 0% (none) to 200% |
 | Blood moon specials | 100% | 0% (none) to 200% |
 | Hunt squads | 100% | 0% (none) to 200% |
+| Ground zero specials | 100% | 0% (none) to 200% |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
 folder. Without Gears, the defaults apply.
@@ -626,7 +664,7 @@ faction contract abandon drop your contract
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg capture`, `cg strength`, `cg standing`, `cg member`, `cg found`, `cg disband`, `cg npc`, `cg npcs`,
 `cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg chest`,
-`cg deaddrops`, `cg rebuild`, `cg say`, and `cg selftest`.
+`cg deaddrops`, `cg story`, `cg rebuild`, `cg say`, and `cg selftest`.
 Run `help cg` for details. To see NPCs in action:
 
 - `cg raid` sends a rival squad at the faction base you're nearest (you need to be
@@ -638,6 +676,8 @@ Run `help cg` for details. To see NPCs in action:
   anywhere; `cg disband <id or whole name>` ends one.
 - `cg deaddrops` lists every trader compound with its Bandit dead drop, and places
   any missing in the compounds that are loaded.
+- `cg story` lists the story POIs with where they are and where their objective
+  is, and how many specials ground zero has going.
 - `cg chest <base>` shows the base's supply chest, what's in it that was
   donated and not used yet, and what the base needs, with costs. `cg chest <base> add resourceConcreteMix 50` stocks it,
   `cg chest <base> wreck 6` breaks blocks beside it, and `cg chest <base> repair`

@@ -1207,4 +1207,119 @@
   <append xpath="/blocks/block[@name='cntSedan01White']"><drop event="Harvest" name="cgCarTyre" count="0,2" tag="salvageHarvest"/></append>
   <append xpath="/blocks/block[@name='cntSedan3Wide01White']"><drop event="Harvest" name="cgCarTyre" count="0,2" tag="salvageHarvest"/></append>
   <append xpath="/blocks/block[@name='cntSemiTruck01White']"><drop event="Harvest" name="cgCarTyre" count="0,2" tag="salvageHarvest"/></append>
+  <!-- Story POIs (Harmony/StoryPois.cs). Each cg_story_* POI has one objective block holding
+       what the faction's research needs, and ground zero has the strain freezer. Story contracts
+       look for these blocks (StoryPois.Objective) and the items in them. A team member's case in
+       each POI holds that place's notes and audio log. -->
+  <append xpath="/blocks">
+    <!-- The field clinic's case files (cgStoryPatientFiles), in a green file cabinet. -->
+    <block name="cgStoryClinicRecords">
+      <property name="Extends" value="cntFileCabinetTallClosedGreen"/>
+      <property name="CreativeMode" value="Dev"/>
+      <property class="CompositeFeatures">
+        <property class="TEFeatureStorage">
+          <property name="LootList" value="cgStoryClinicRecords"/>
+        </property>
+      </property>
+      <property name="DescriptionKey" value="cgStoryClinicRecordsDesc"/>
+      <property name="CanPickup" value="false"/>
+      <property name="Tags" value="cgStoryObjective"/>
+      <property name="FilterTags" value="MC_building,SC_loot"/>
+    </block>
+    <!-- The monitoring station's filter cartridges (cgStoryAirFilters), on its analysis bench. -->
+    <block name="cgStoryAirSampler">
+      <property name="Extends" value="cntCollapsedChemistryStation"/>
+      <property name="CreativeMode" value="Dev"/>
+      <property class="CompositeFeatures">
+        <property class="TEFeatureStorage">
+          <property name="LootList" value="cgStoryAirSampler"/>
+        </property>
+      </property>
+      <property name="DescriptionKey" value="cgStoryAirSamplerDesc"/>
+      <property name="CanPickup" value="false"/>
+      <property name="Tags" value="cgStoryObjective"/>
+      <property name="FilterTags" value="MC_building,SC_loot"/>
+    </block>
+    <!-- The lab's hard drives (cgStoryLabDrives), in a hard case at the evacuation site. -->
+    <block name="cgStoryEvacCase">
+      <property name="Extends" value="cntHardenedChestInsecure"/>
+      <property name="CreativeMode" value="Dev"/>
+      <property class="CompositeFeatures">
+        <property class="TEFeatureStorage">
+          <property name="LootList" value="cgStoryEvacCase"/>
+        </property>
+      </property>
+      <property name="DescriptionKey" value="cgStoryEvacCaseDesc"/>
+      <property name="CanPickup" value="false"/>
+      <property name="Tags" value="cgStoryObjective"/>
+      <property name="FilterTags" value="MC_building,SC_loot"/>
+    </block>
+    <!-- The original strain (cgStoryOriginalStrain), in ground zero's freezer. -->
+    <block name="cgStoryStrainFreezer">
+      <property name="Extends" value="cntFridgeStainlessSteel"/>
+      <property name="CreativeMode" value="Dev"/>
+      <property class="CompositeFeatures">
+        <property class="TEFeatureStorage">
+          <property name="LootList" value="cgStoryStrainFreezer"/>
+        </property>
+      </property>
+      <property name="DescriptionKey" value="cgStoryStrainFreezerDesc"/>
+      <property name="CanPickup" value="false"/>
+      <property name="Tags" value="cgStoryObjective"/>
+      <property name="FilterTags" value="MC_building,SC_loot"/>
+    </block>
+    <!-- A lab team member's case: the notes and audio log left at that place. -->
+    <block name="cgStoryCaseMaster">
+      <property name="Extends" value="cntSuitcase"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="Tags" value="cgStoryCase"/>
+      <property name="DescriptionKey" value="cgStoryCaseDesc"/>
+      <property name="CanPickup" value="false"/>
+    </block>
+    <block name="cgStoryCaseClinic">
+      <property name="Extends" value="cgStoryCaseMaster"/>
+      <property name="CreativeMode" value="Dev"/>
+      <property class="CompositeFeatures">
+        <property class="TEFeatureStorage">
+          <property name="LootList" value="cgStoryCaseClinic"/>
+        </property>
+      </property>
+    </block>
+    <block name="cgStoryCaseAir">
+      <property name="Extends" value="cgStoryCaseMaster"/>
+      <property name="CreativeMode" value="Dev"/>
+      <property class="CompositeFeatures">
+        <property class="TEFeatureStorage">
+          <property name="LootList" value="cgStoryCaseAir"/>
+        </property>
+      </property>
+    </block>
+    <block name="cgStoryCaseEvac">
+      <property name="Extends" value="cgStoryCaseMaster"/>
+      <property name="CreativeMode" value="Dev"/>
+      <property class="CompositeFeatures">
+        <property class="TEFeatureStorage">
+          <property name="LootList" value="cgStoryCaseEvac"/>
+        </property>
+      </property>
+    </block>
+    <block name="cgStoryCaseLab">
+      <property name="Extends" value="cgStoryCaseMaster"/>
+      <property name="CreativeMode" value="Dev"/>
+      <property class="CompositeFeatures">
+        <property class="TEFeatureStorage">
+          <property name="LootList" value="cgStoryCaseLab"/>
+        </property>
+      </property>
+    </block>
+    <block name="cgStoryCaseCore">
+      <property name="Extends" value="cgStoryCaseMaster"/>
+      <property name="CreativeMode" value="Dev"/>
+      <property class="CompositeFeatures">
+        <property class="TEFeatureStorage">
+          <property name="LootList" value="cgStoryCaseCore"/>
+        </property>
+      </property>
+    </block>
+  </append>
 </configs>
