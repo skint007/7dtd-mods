@@ -558,7 +558,7 @@ namespace ContestedGround
         {
             if (Research.Over)
             {
-                return $"{Research.WinnerName} made the cure. Whatever comes next, it's theirs.";
+                return $"{Research.WinnerName} finished the research for the cure, they say. What comes next is theirs.";
             }
 
             // Half the time, the broadcast: news to a player who hasn't heard it.
@@ -571,6 +571,12 @@ namespace ContestedGround
 
             if (t.Own != null && Research.HasScientist(t.Own))
             {
+                // No base, no lab: the research waits.
+                if (FactionServer.Territory?.Bases.Any(b => b.Owner == t.Own) != true)
+                {
+                    return "Our scientist's work is on hold. No base, no lab.";
+                }
+
                 float ours = Research.Get(t.Own) / Research.Goal;
                 return ours >= 0.75f ? "Our scientist says the cure is close. Very close."
                     : ours >= 0.4f ? "Our scientist is getting somewhere with the cure. Slowly."
