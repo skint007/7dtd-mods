@@ -53,8 +53,6 @@ namespace ContestedGround
         // Player entity id -> the item of a handover whose job ended before their game answered:
         // whatever it took goes back to them.
         private static readonly Dictionary<int, string> cancelled = new Dictionary<int, string>();
-        // Players whose researcher was down when last seen, so one gone with their chunk is lost.
-        private static readonly HashSet<int> researcherDown = new HashSet<int>();
         // Players whose story POI job dropped the item at the objective because it couldn't be
         // restocked there (someone built over it), so it's only done once per job.
         private static readonly HashSet<int> droppedFor = new HashSet<int>();
@@ -533,7 +531,7 @@ namespace ContestedGround
         {
             (int, ContractSlot) key = Key(player, ContractSlot.Story);
             EntityCgNpc researcher = TargetEntity(player, ContractSlot.Story) as EntityCgNpc;
-            if (researcher == null && researcherDown.Remove(player.entityId))
+            if (researcher == null && job.Down)
             {
                 // Last seen bleeding out, then gone with their chunk: they'd come back whole.
                 targets.Remove(key);
@@ -560,13 +558,11 @@ namespace ContestedGround
                 Standing.Notify(player, "The researcher is waiting where you left them.");
             }
 
-            if (Downed.IsDowned(researcher.entityId))
+            bool down = Downed.IsDowned(researcher.entityId);
+            if (down != job.Down)
             {
-                researcherDown.Add(player.entityId);
-            }
-            else
-            {
-                researcherDown.Remove(player.entityId);
+                job.Down = down;
+                PlayerStore.Dirty = true;
             }
 
             Escorts.Follow(researcher, player);

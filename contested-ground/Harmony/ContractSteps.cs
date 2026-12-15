@@ -102,9 +102,13 @@ namespace ContestedGround
         internal static EntityAlive TargetEntity(EntityPlayer player, ContractSlot slot = ContractSlot.Regular) =>
             targets.TryGetValue(Key(player, slot), out int id) && GameManager.Instance.World.GetEntity(id) is EntityAlive e && e.IsAlive() ? e : null;
 
-        /// <summary>How many rivals of the giver are close enough to a prisoner to stop the rescue.</summary>
+        /// <summary>
+        /// How many of anyone not on the giver's side (not the giver, nor an ally) are close enough
+        /// to a prisoner to stop the rescue. Not just rivals: a scientist can be held at any base
+        /// the giver doesn't side with (StoryOffers).
+        /// </summary>
         internal static int GuardsNear(EntityAlive captive, Faction giver) => GameManager.Instance.World.Entities.list.OfType<EntityCgNpc>()
-            .Count(n => n.IsAlive() && n != captive && n.Role != NpcRole.Quartermaster && n.Role != NpcRole.Scientist && n.Role != NpcRole.Captive && n.Faction != null && n.Faction.IsRivalOf(giver)
+            .Count(n => n.IsAlive() && n != captive && n.Role != NpcRole.Quartermaster && n.Role != NpcRole.Scientist && n.Role != NpcRole.Captive && n.Faction != null && n.Faction != giver && !giver.IsAllyOf(n.Faction)
                 && (n.position - captive.position).sqrMagnitude < RescueClearRange * RescueClearRange);
 
         // Points the view's target marker at a spawned person.
