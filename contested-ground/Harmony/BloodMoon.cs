@@ -11,11 +11,24 @@ namespace ContestedGround
     {
         internal static bool Active { get; private set; }
 
+        // The red sky itself, enemy spawning or not: the cure research jumps when it clears.
+        private static bool sky;
+
         internal static void Update()
         {
+            bool red = GameManager.Instance.World.aiDirector?.BloodMoonComponent?.BloodMoonActive == true;
+            if (red != sky)
+            {
+                sky = red;
+                if (!red)
+                {
+                    Research.BloodMoonEnded();
+                }
+            }
+
             // With enemy spawning off, vanilla still runs blood moon nights but sends nothing, so
             // neither does the faction side: no specials, no losses for undefended bases.
-            bool now = GameManager.Instance.World.aiDirector?.BloodMoonComponent?.BloodMoonActive == true && GameStats.GetBool(EnumGameStats.IsSpawnEnemies);
+            bool now = red && GameStats.GetBool(EnumGameStats.IsSpawnEnemies);
             if (now == Active)
             {
                 return;
@@ -32,13 +45,13 @@ namespace ContestedGround
                 SpecialZombies.NightEnded();
                 FactionServer.BloodMoonEnded();
                 KillRewards.BloodMoonEnded();
-                Research.BloodMoonEnded();
             }
         }
 
         internal static void Reset()
         {
             Active = false;
+            sky = false;
         }
     }
 }

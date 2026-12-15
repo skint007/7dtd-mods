@@ -327,11 +327,11 @@ namespace ContestedGround
 
         // How many blood moons to expect in so many game days. They come every
         // BloodMoonFrequency days plus 0 to BloodMoonRange more (AIDirectorBloodMoonComponent),
-        // and bring no jump with enemy spawning off.
+        // whether or not enemies spawn (BloodMoon.cs jumps on the red sky).
         private static float BloodMoonsIn(float days)
         {
             int frequency = GamePrefs.GetInt(EnumGamePrefs.BloodMoonFrequency);
-            if (frequency <= 0 || !GameStats.GetBool(EnumGameStats.IsSpawnEnemies))
+            if (frequency <= 0)
             {
                 return 0f;
             }

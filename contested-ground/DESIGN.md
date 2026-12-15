@@ -225,7 +225,8 @@ server with `cg posts`, which prints what's under, at and above every point.
 - **Trust in clients.** Standing, membership, and contracts are kept on the server,
   and clients can't change them. Sample turn-ins are counted on the server, from the
   copy of the player's inventory their game sends (the one vanilla saves them from),
-  and paid only once a later copy shows the samples gone. Inventory itself is still
+  and paid for what the player's game reports taking out, at most what the server
+  asked for, once the next copy (from after the removal) arrives. Inventory itself is still
   the client's in vanilla, so a modified client could make samples, as it could any
   item. Reading a Bandit job note is still reported by the client, and only starts a
   job any dead drop hands out. On the first load of an older save, each player's

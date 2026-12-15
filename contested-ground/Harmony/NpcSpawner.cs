@@ -354,12 +354,13 @@ namespace ContestedGround
                 SendAway(scientist, b);
             }
 
-            // This base is home again before they got away: back to work.
+            // This base is home again before they got away: back to work, once their spot can be
+            // found (its chunks may not be loaded yet).
             foreach (EntityCgNpc scientist in scientists.Where(s => home && leaving.ContainsKey(s.entityId)))
             {
-                leaving.Remove(scientist.entityId);
                 if (ScientistSpot(b, out Vector3 post))
                 {
+                    leaving.Remove(scientist.entityId);
                     scientist.SetPost(post, 1f, false);
                 }
             }
@@ -428,9 +429,8 @@ namespace ContestedGround
                             return false;
                         }
 
-                        // On the same floor as the desk.
-                        int floor = Mathf.FloorToInt(desk.y);
-                        int y = Npcs.StandingHeight(world, cx + dx, cz + dz, floor, floor);
+                        // On the ground floor, as the desk is.
+                        int y = Npcs.StandingHeight(world, cx + dx, cz + dz, b.GroundY - 2, b.GroundY + 2);
                         if (y > 0 && b.InCompound(new Vector3(cx + dx + 0.5f, 0f, cz + dz + 0.5f)))
                         {
                             spot = new Vector3(cx + dx + 0.5f, y, cz + dz + 0.5f);
