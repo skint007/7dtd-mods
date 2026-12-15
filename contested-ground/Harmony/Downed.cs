@@ -97,6 +97,7 @@ namespace ContestedGround
         private static bool localDown;
         private static bool canClimbBefore = true;
         private static int helpingId = -1;
+        private static float nextHelpSend;
         private static int promptedFor = -1;
 
         private static readonly List<Entity> nearby = new List<Entity>();
@@ -225,7 +226,8 @@ namespace ContestedGround
         // for players, whose own game waits to hear it (DownedEnd). Clients go by when they heard.
         private static bool FinishCounts(EntityAlive entity, DamageResponse response)
         {
-            if (response.Source.damageType == EnumDamageTypes.Suicide)
+            // Once the cure is out a body shot just kills, including on someone already down.
+            if (response.Source.damageType == EnumDamageTypes.Suicide || !Enabled)
             {
                 return true;
             }
@@ -842,6 +844,7 @@ namespace ContestedGround
                 return;
             }
 
+            bool wasReviving = leftReviving.TryGetValue(player.entityId, out float reviving);
             leftDowned.Remove(player.entityId);
             leftReviving.Remove(player.entityId);
             if (reason != RespawnType.Died && player.IsAlive() && Enabled)
@@ -851,7 +854,7 @@ namespace ContestedGround
                 if (down.TryGetValue(player.entityId, out State state))
                 {
                     state.Until = Time.time + left;
-                    if (leftReviving.TryGetValue(player.entityId, out float reviving))
+                    if (wasReviving)
                     {
                         // The kit they used before they dropped still gets them up.
                         state.SelfReviveAt = Time.time + reviving;
@@ -1032,6 +1035,13 @@ namespace ContestedGround
                         melee.Attacking = false;
                         melee.HasFinished = true;
                     }
+                    else if (data is ItemActionThrowAway.MyInventoryData throwing)
+                    {
+                        // A throw released just before going down launches from the holding update.
+                        throwing.m_bActivated = false;
+                        throwing.m_bReleased = false;
+                        throwing.m_bCanceled = true;
+                    }
                     else if (actions[i] is ItemActionRanged ranged && data is ItemActionRanged.ItemActionDataRanged shooting)
                     {
                         ranged.ResetBurstShot(shooting);
@@ -1180,9 +1190,13 @@ namespace ContestedGround
             bool held = target != null && input != null && (input.Activate.IsPressed || input.PermanentActions.Activate.IsPressed);
             if (held)
             {
-                if (helpingId != target.entityId)
+                // Again every second while held: the server drops a pick-up the moment the line
+                // between them breaks, and this picks it up again once it's clear (it ignores a
+                // repeat of one that's running).
+                if (helpingId != target.entityId || Time.time >= nextHelpSend)
                 {
                     helpingId = target.entityId;
+                    nextHelpSend = Time.time + 1f;
                     Send(DownedRequest.HelpStart, target.entityId);
                 }
             }
@@ -1294,6 +1308,10 @@ namespace ContestedGround
             [HarmonyPrefix]
             [HarmonyPatch(typeof(ItemActionDynamicMelee), nameof(ItemActionDynamicMelee.OnHoldingUpdate))]
             private static bool Melee(ItemActionData _actionData) => !Stopped(_actionData);
+
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(ItemActionThrowAway), nameof(ItemActionThrowAway.OnHoldingUpdate))]
+            private static bool Throw(ItemActionData _actionData) => !Stopped(_actionData);
 
             private static bool Stopped(ItemActionData data) => localDown && data?.invData?.holdingEntity is EntityPlayerLocal;
         }

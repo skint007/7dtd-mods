@@ -677,7 +677,9 @@ namespace ContestedGround
                 float range = stale ? StalePatrolRange : DespawnRange;
                 foreach (int id in group.Members.ToList())
                 {
-                    if (!leaving.ContainsKey(id) && world.GetEntity(id) is EntityAlive npc && !players.Any(p => (p.position - npc.position).sqrMagnitude < range * range))
+                    // Not while down: that one bleeds out (and costs whoever downed it) or gets up.
+                    if (!leaving.ContainsKey(id) && world.GetEntity(id) is EntityAlive npc && !Downed.IsDowned(npc)
+                        && !players.Any(p => (p.position - npc.position).sqrMagnitude < range * range))
                     {
                         npc.ForceDespawn();
                         group.Members.Remove(id);
