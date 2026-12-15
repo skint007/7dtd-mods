@@ -651,7 +651,14 @@ namespace ContestedGround
 
                 if (!Talking(where, null))
                 {
-                    GameManager.Instance.PlaySoundAtPositionServer(where, NodePrefix + clip, AudioRolloffMode.Logarithmic, (int)HearRange);
+                    // Here (a host) and once to every client. GameManager.PlaySoundAtPositionServer
+                    // would reach a host's guests twice (a broadcast and a sound package).
+                    if (!GameManager.IsDedicatedServer)
+                    {
+                        Audio.Manager.Play(where, NodePrefix + clip, -1, false, 1f);
+                    }
+
+                    SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(NetPackageManager.GetPackage<NetPackageSoundAtPosition>().Setup(where, NodePrefix + clip, AudioRolloffMode.Logarithmic, (int)HearRange, -1, 1f));
                     talking.Add((null, where, now + Clips[clip] + LineMargin));
                     NpcDebug.Log(null, $"freed prisoner says {clip}");
                     freedLines.RemoveAt(i);

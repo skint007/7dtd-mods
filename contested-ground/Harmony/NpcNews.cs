@@ -119,11 +119,13 @@ namespace ContestedGround
 
             foreach (Entity entity in world.Entities.list)
             {
-                if (entity is EntityAlive alive && alive.IsAlive() && SpecialZombies.IsSpecial(alive) && specialsSeen.Add(alive.entityId))
+                // Seen once it's near a base, not before.
+                if (entity is EntityAlive alive && alive.IsAlive() && SpecialZombies.IsSpecial(alive) && !specialsSeen.Contains(alive.entityId))
                 {
                     FactionBase near = territory.Nearest(alive.position);
                     if (near != null && near.DistanceTo(alive.position) <= near.Radius + 150f)
                     {
+                        specialsSeen.Add(alive.entityId);
                         NewsEvent e = Add(NewsKind.Special, near, null, near.Owner, world);
                         e.Special = SpecialZombies.NameOf(alive);
                         e.Where = alive.position;
