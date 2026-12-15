@@ -319,7 +319,8 @@ namespace ContestedGround
         /// <summary>The red sky came up. From BloodMoon.Update. Server only.</summary>
         internal static void SkyRed()
         {
-            if (phase != Phase.Waiting || Research.Over)
+            // Only the cure's own night: after a crash vanilla may reload an earlier red sky.
+            if (phase != Phase.Waiting || Research.Over || GameStats.GetInt(EnumGameStats.BloodMoonDay) != day)
             {
                 return;
             }
@@ -590,7 +591,10 @@ namespace ContestedGround
             }
 
             float drain = UndefendedDrainPerHour * Settings.CureRaids * elapsed / 1000f;
-            if (!b.Live)
+            // Not live, or live with its compound not loaded (a player at the edge of the live
+            // range): raiders couldn't get at it, so it loses strength as numbers.
+            World world = GameManager.Instance.World;
+            if (!b.Live || !world.IsChunkAreaLoaded(Mathf.FloorToInt(b.Center.x), 0, Mathf.FloorToInt(b.Center.z)))
             {
                 Faction taker = attackers[Random.Range(0, attackers.Count)];
                 FactionServer.AddStrength(b, -drain * attackers.Count, taker);

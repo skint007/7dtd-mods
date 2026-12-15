@@ -597,7 +597,10 @@ scientists and Act 1 (#102, #105, #103), story contracts (#104), story POIs
 - **A restart mid-night carries on.** The cure is saved in `ContestedGround.xml`
   (faction, base, day, phase, and the blood moon day vanilla had planned, which
   vanilla keeps only in memory and is put back) and vanilla saves its blood moon
-  day, so the night goes on when the red sky is back up. If the red sky never comes back (the world
+  day, so the night goes on when the red sky is back up. NPCs aren't saved, so a
+  scientist still down when the server stops counts as bled out (the cure fails),
+  even if someone was picking them up; otherwise a restart would bring them back
+  whole. If the red sky never comes back (the world
   wasn't saved since the cure set it), the cure is called off with the strain kept
   once that night has passed.
 - **After the race** no story contract is offered or kept, the strain included: the
