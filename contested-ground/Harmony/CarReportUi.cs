@@ -109,8 +109,9 @@ namespace ContestedGround
                 yield break;
             }
 
-            // the player has opened something else meanwhile (their pack, the map): leave it
-            if (reopen && windows.IsModalWindowOpen())
+            // the player has opened something else meanwhile (their pack, the map), or it is
+            // queued to open this frame: leave it
+            if (reopen && (windows.IsModalWindowOpen() || windows.windowsToOpen.Exists(w => w.isModal)))
             {
                 yield break;
             }
@@ -381,7 +382,7 @@ namespace ContestedGround
                 gas > 0 ? $"A siphon hose ({Have(player, TEFeatureCgFuel.HoseItem, 1)}) gets it out into gas cans; it goes with the car if you drive it." : "The tank is dry.");
 
             Row("start", car.CanStart ? 1f : 0f, car.CanStart, car.Keys ? "the keys are in it" : car.Hotwired ? "hotwired" : "no keys",
-                car.CanStart ? (battery ? "It will start." : "It will start once the battery works.") : $"Hotwire it with a wire tool ({Have(player, TEFeatureCgCar.WireTool, 1)}). That needs a working battery.");
+                car.CanStart ? "Nothing to fix." : $"Hotwire it with a wire tool ({Have(player, TEFeatureCgCar.WireTool, 1)}). That needs a working battery.");
 
             // taking gas, parts or the car: the server refuses it in a trader's compound or
             // someone else's land claim, so say so here and don't offer it
