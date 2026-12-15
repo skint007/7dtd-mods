@@ -197,7 +197,23 @@ namespace ContestedGround
         internal static Personality PersonalityOf(EntityCgNpc npc)
         {
             Personality[] two = VoicePersonalities[VoiceOf(npc)];
-            return two[new System.Random(npc.entityId ^ 0x2c1b3c6d).Next(two.Length)];
+            return two[new System.Random(Seed(npc.entityId, 0x2c1b3c6d)).Next(two.Length)];
+        }
+
+        /// <summary>
+        /// A seed for picking something about an NPC from its entity id. System.Random's first
+        /// numbers follow its seed closely, so NPCs with ids next to each other picked alike;
+        /// mixing the bits first spreads them.
+        /// </summary>
+        internal static int Seed(int entityId, int salt)
+        {
+            uint h = (uint)(entityId ^ salt);
+            h ^= h >> 16;
+            h *= 0x85ebca6b;
+            h ^= h >> 13;
+            h *= 0xc2b2ae35;
+            h ^= h >> 16;
+            return (int)(h & 0x7fffffff);
         }
 
         private static string PersonalityPool(Personality personality, string kind) => personality.ToString().ToLowerInvariant() + "_" + kind;
