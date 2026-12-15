@@ -54,6 +54,30 @@ The plan for the whole mod and how it's built. README.md describes what players 
   which would let a client grant itself anything. Contracts run on the server, keep
   their state there, and spawn their officer or prisoner only when the
   player gets close.
+- **Contracts show as display-only vanilla quests.** The server builds what the
+  holder should see, a `ContractView` (description, reward, objectives, waypoint,
+  and the person to mark), from the contract's live state every update, and sends
+  it when it changes (`ContractSync`). The client puts it in the journal as a
+  quest of class `cg_contract_<type>` (`Config/quests.xml`) whose objectives
+  (`ObjectiveCgStep`) only display the server's steps: they have no hooks, the
+  client never completes them, the quest has no rewards of its own, can't be
+  shared, and isn't saved with the character. The server's end message closes it
+  with vanilla's completed or failed popup, or removes it with an abandoned or
+  called-off one, and the journal's remove button asks the server to abandon.
+  This beat our own tracker and journal tab: vanilla's journal, HUD tracker,
+  Track button, waypoint styling and popups come for free and look right, and
+  nothing in them can pay out. A new contract type adds a case to
+  `Contracts.ViewOf` (ContractSteps.cs) and a quest class; story contracts can
+  name their own quest class in the view.
+- **Contract targets are marked only while you can see them.** The officer,
+  prisoner, or anyone a contract is about gets a compass marker once spawned,
+  and an icon over their head (kill, rescue, or escort) only while the holder has
+  a clear line of sight: the test vanilla AI uses to see someone, from the
+  player's eyes to the person's head or chest, which glass doesn't block. Through
+  walls would make an assassination too easy. There's no map marker for the
+  person, and the contract's on-screen waypoint drops to the map once they've
+  spawned, so nothing on screen points through walls. Only the holder sees them;
+  the party doesn't.
 - **Bandit jobs are the way back from Hostile with the Bandits.** Players start at -60
   with them, and every other standing source is closed at Hostile. Bandit dead drops
   at traders and job notes hand out Bandit jobs at any rank (`BanditJobs.cs`): rob a
@@ -236,7 +260,9 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
 | Supply chests and base repairs | SupplyChest.cs, BaseRepair.cs, Config/blocks.xml, Config/loot.xml | Server; the chest refuses outsiders on their own game too |
 | Standing for supply chest donations | Donations.cs, SupplyChest.cs, PlayerStore.cs | Server |
-| Contracts | Contracts.cs | Server, markers on clients |
+| Contracts | Contracts.cs | Server |
+| Contract objectives and sync | ContractSteps.cs, ContractView.cs | Server builds and sends, clients draw |
+| Contract journal, tracker, waypoint and target markers | ContractQuest.cs, ContractMarkers.cs, Config/quests.xml, Config/nav_objects.xml | The holder's client, from what the server sent |
 | Bandit jobs: dead drops, job notes, robbery and sabotage targets | BanditJobs.cs, Config/blocks.xml, Config/items.xml, Config/loot.xml, Config/traders.xml | Server; the dead drop and the note's Read option on the player's game |
 | Contract window | ContractUi.cs, Config/XUi_* | Server sends offers, client picks, server re-checks the pick |
 | Salvage car report window | CarReportUi.cs, CarSalvage.cs, CarLook.cs, Config/XUi_* | Client shows the car as the server sent it; buttons go through the car's own commands to the server |

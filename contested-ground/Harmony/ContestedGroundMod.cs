@@ -13,7 +13,7 @@ namespace ContestedGround
     {
         public void InitMod(Mod mod)
         {
-            Debug.Log("[ContestedGround] Loading 0.20.0");
+            Debug.Log("[ContestedGround] Loading 0.21.0");
             new Harmony("com.skint007.contestedground").PatchAll(Assembly.GetExecutingAssembly());
             NpcVoices.Load(mod.Path);
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
@@ -88,6 +88,9 @@ namespace ContestedGround
             {
                 PlayerStore.Push(player);
             }
+
+            // Likewise the contract's journal entry: a rejoining player keeps their entity id.
+            ContractSync.Forget(player.entityId);
 
             // A hunt ends on death and doesn't survive a restart, so neither should its HUD
             // warning. Teleports also count as spawning, so leave it while a hunt is on.

@@ -134,7 +134,8 @@ top bar), or type `factions` in the console (F1). It shows:
   and whether it's under attack.
 
 The HUD in the top left shows the base or territory you're in and your rank there,
-your contract, and a warning when a hunt squad is after you.
+and a warning when a hunt squad is after you. Your contract is in the quest tracker
+(see [Contracts](#contracts)).
 
 ### The quartermaster
 
@@ -234,9 +235,32 @@ down and you can ask again.
 If you already have a contract, the window shows it instead, with a button to
 abandon it.
 
-Your contract's target is marked on your map. If the target base falls you can
-still finish the job, and if the giver's side takes it first, the contract pays
-out. If the giver loses every base, see [A faction with no bases](#a-faction-with-no-bases).
+If the target base falls you can still finish the job, and if the giver's side
+takes it first, the contract pays out. If the giver loses every base, see
+[A faction with no bases](#a-faction-with-no-bases).
+
+#### Tracking a contract
+
+A contract you take goes in your quest journal (Contract started) and is tracked
+on the HUD like a vanilla quest. The
+journal entry has the job, its objectives and the reward. The tracker ticks the
+objectives off as they happen: the distance to the base, then for a rescue
+"Clear the guards near the prisoner: 2 left" and "Reach the prisoner", or for intel
+the seconds left to scout. Track and untrack it in the journal like any quest, and
+its **Remove** button abandons the contract, the same as the faction screen's
+button. When the contract ends you get the vanilla popup: Contract completed,
+Contract failed, Contract abandoned, or Contract called off when the target base
+changed hands or fell.
+
+The contract's waypoint is on the map and compass, with the distance on screen
+while it's tracked: the target base, or the supply chest or generator a Bandit job
+is about. Once the officer or prisoner has spawned, the compass points at them
+instead, and an icon over their head marks them while you can see them: a red
+skull for an officer to kill, a green open lock for a prisoner to free. Walls,
+floors and terrain hide it; glass doesn't. Only you see your contract's markers.
+
+Your contract isn't saved with your character: the server keeps it and puts it
+back in your journal when you join.
 
 | Contract | What to do | Reward |
 | --- | --- | --- |
@@ -926,6 +950,35 @@ Bandit jobs were checked with a v3.5 game client on a v3.5 dedicated server:
   3. With the Bandits broken, a dead drop still gives jobs, the faction screen says
   so, and dropping one costs nothing.
 - The faction screen shows how to get on with the Bandits.
+
+Contract tracking was checked with a v3.5 game client joined to a v3.5 dedicated
+server, as a remote player:
+
+- Taking an intel, rescue or assassination contract from a quartermaster showed
+  "Contract started", put it in the quest journal with the server's description,
+  objectives and reward, and tracked it on the HUD with the distance counting down.
+  The old one-line HUD contract went away.
+- The tracker followed the server: the walk to the base ticked off on arrival, intel
+  counted its seconds down, and a rescue showed "Clear the guards near the prisoner:
+  2 left" until both jailers were gone.
+- Finishing intel and a rescue showed "Contract completed" and kept them in the
+  journal as completed; a prisoner killed with `kill` showed "Contract failed"; the
+  journal's Remove button and the faction request showed "Contract abandoned"; a
+  target base that fell showed "Contract called off". Each took the entry off the
+  tracker, and the officer or prisoner and jailers went with it.
+- The prisoner's green lock and the officer's red skull showed over their heads in
+  view and on the compass, and only on the compass from outside a closed vault door.
+- A contract held through a server restart came back in the journal when the player
+  rejoined, tracked, without a "Contract started" popup, and so did one after a quick
+  rejoin that kept the player's entity id.
+- Once the prisoner spawned, the on-screen waypoint gave way to the map-only marker,
+  and the lock showed over them in view but not from behind the outpost's wall.
+
+Not checked in-game: killing the officer yourself (the payout is the same code as
+before; the journal side is the same "completed" path as intel and rescue), robbery
+and sabotage in the journal, a host's own contract on a listen server (the server
+calls the journal directly instead of sending it), and two players with contracts
+at once.
 
 Not checked in-game: breaking the generator with a weapon, the job note in a
 trader's window, and picking the work option in the quartermaster's dialog (the

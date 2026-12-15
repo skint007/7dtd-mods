@@ -294,3 +294,11 @@ cgUiCarTakeOne,UI,XUI,,,,Take one
 cgUiCarSiphon,UI,XUI,,,,Siphon
 cgUiCarHotwire,UI,XUI,,,,Hotwire
 cgUiCarDrive,UI,XUI,,,,Drive it away
+cgQuestCategory,Quest,Quest Info,,,,Contract
+cgQuestContract,Quest,Quest Info,,,,Contract
+cgQuestAssassinate,Quest,Quest Info,,,,Assassination
+cgQuestRescue,Quest,Quest Info,,,,Rescue
+cgQuestIntel,Quest,Quest Info,,,,Intel
+cgQuestRob,Quest,Quest Info,,,,Robbery
+cgQuestSabotage,Quest,Quest Info,,,,Sabotage
+cgQuestDescription,Quest,Quest Info,,,,A faction contract. The server keeps track of it.
