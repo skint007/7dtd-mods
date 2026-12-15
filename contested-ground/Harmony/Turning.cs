@@ -592,7 +592,12 @@ namespace ContestedGround
             ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
             if (!connections.IsSinglePlayer)
             {
-                connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgTurnedLooks>().Setup(new Dictionary<int, TurnedLook> { [id] = look }), _onlyClientsAttachedToAnEntity: true);
+                // Every logged-in client, not just those already in the world: one still loading gets
+                // the body with its first entities.
+                foreach (ClientInfo client in connections.Clients.List.Where(c => c.loginDone))
+                {
+                    client.SendPackage(NetPackageManager.GetPackage<NetPackageCgTurnedLooks>().Setup(new Dictionary<int, TurnedLook> { [id] = look }));
+                }
             }
 
             if (!(EntityFactory.CreateEntity(classId, id, position + Vector3.up * 0.2f, new Vector3(0f, yaw, 0f)) is EntityCgTurned turned))
@@ -836,10 +841,17 @@ namespace ContestedGround
         /// The armor a turned body wears is only its look: it doesn't soak up damage, so a
         /// player's wardrobe (or what they happened to wear) can't make their body harder to kill.
         /// </summary>
-        [HarmonyPatch(typeof(Equipment), nameof(Equipment.CalcDamage))]
+        [HarmonyPatch]
         private static class TurnedArmorIsJustALook
         {
-            private static bool Prefix(Equipment __instance) => !(__instance.m_entity is EntityCgTurned);
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(Equipment), nameof(Equipment.CalcDamage))]
+            private static bool Damage(Equipment __instance) => !(__instance.m_entity is EntityCgTurned);
+
+            // Nor anything else it would give (more health, speed...).
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(Equipment), nameof(Equipment.ModifyValue))]
+            private static bool Effects(Equipment __instance) => !(__instance.m_entity is EntityCgTurned);
         }
 
         /// <summary>Zombies leave the turned alone: the agent in them knows its own.</summary>
