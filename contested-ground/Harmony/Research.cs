@@ -468,6 +468,8 @@ namespace ContestedGround
                     toldOnRespawn.Add(player.entityId);
                 }
             }
+            // Clients see the race is over (a win off-screen may come with no other change).
+            Changed();
             FactionServer.SaveSoon();
             try
             {

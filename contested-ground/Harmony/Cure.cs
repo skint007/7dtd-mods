@@ -404,7 +404,7 @@ namespace ContestedGround
         internal static void OnKilled(EntityAlive killed)
         {
             // The one at the cure's base: not an old one still walking out of a base they left.
-            if (phase != Phase.None && RedSky() && !Research.Over && killed is EntityCgNpc npc && npc.Role == NpcRole.Scientist && npc.Faction == faction
+            if (phase != Phase.None && CureSky() && !Research.Over && killed is EntityCgNpc npc && npc.Role == NpcRole.Scientist && npc.Faction == faction
                 && !NpcSpawner.IsLeaving(npc.entityId) && Base?.InCompound(npc.position, 10f) == true)
             {
                 Fail($"{Story.ScientistName(faction)} was killed");
@@ -425,7 +425,7 @@ namespace ContestedGround
             FactionBase b = Base;
             bool bleeding = b != null && GameManager.Instance.World.Entities.list.OfType<EntityCgNpc>()
                 .Any(n => n.Role == NpcRole.Scientist && n.Faction == faction && n.IsAlive() && Downed.IsDowned(n) && !NpcSpawner.IsLeaving(n.entityId) && b.InCompound(n.position, 10f));
-            if (bleeding && RedSky())
+            if (bleeding && CureSky())
             {
                 // No block changes while the world shuts down: a strain job's holder restocks it.
                 Fail($"{Story.ScientistName(faction)} bled out", restock: false);
@@ -444,7 +444,7 @@ namespace ContestedGround
             }
 
             string why = Lost(b);
-            if (phase == Phase.Night || RedSky())
+            if (phase == Phase.Night || CureSky())
             {
                 Fail(why);
             }
@@ -679,10 +679,13 @@ namespace ContestedGround
         internal static float SpecialScale(FactionBase b) => Tonight(b) ? Mathf.Max(1f, Settings.CureSpecials) : 1f;
 
         /// <summary>How big blood moon hordes are tonight, as a multiple of vanilla's.</summary>
-        internal static float HordeScale() => phase == Phase.Night || (phase == Phase.Waiting && RedSky()) ? Mathf.Max(1f, Settings.CureHorde) : 1f;
+        internal static float HordeScale() => phase == Phase.Night || (phase == Phase.Waiting && CureSky()) ? Mathf.Max(1f, Settings.CureHorde) : 1f;
 
         // Vanilla's blood moon is up. Its parties start in the frame it does, before SkyRed runs.
         private static bool RedSky() => GameManager.Instance.World?.aiDirector?.BloodMoonComponent?.BloodMoonActive == true;
+
+        // The cure's own red sky, not an earlier blood moon vanilla reloaded after a crash.
+        private static bool CureSky() => RedSky() && GameStats.GetInt(EnumGameStats.BloodMoonDay) == day;
 
         /// <summary>What clients are told about the cure.</summary>
         internal static CureView View() => new CureView { Faction = Faction, Base = phase != Phase.None ? baseId : 0, Night = phase == Phase.Night };
