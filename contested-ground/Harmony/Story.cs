@@ -161,11 +161,13 @@ namespace ContestedGround
 
                         break;
                     case StoryStep.Summoned:
-                        // Joining another faction before seeing the first one's scientist: the
-                        // new one asks instead.
-                        if (record.Member != null && record.Member != record.StoryFaction)
+                        // Joining another faction before seeing the first one's scientist, or
+                        // the first one having nowhere to keep theirs while another Friendly
+                        // faction does: the other one asks instead.
+                        Faction better = ActOneFaction(player, record);
+                        if (better != null && better != record.StoryFaction && (record.Member == better || (record.Member == null && Research.ScientistBase(record.StoryFaction) == null && Research.ScientistBase(better) != null)))
                         {
-                            Summon(player, record.Member);
+                            Summon(player, better);
                         }
 
                         break;
@@ -174,7 +176,8 @@ namespace ContestedGround
         }
 
         // The faction that ends Act 1 for the player: the one they joined, else the one they're
-        // on best terms with at Friendly or better. Null while there's none.
+        // on best terms with at Friendly or better, preferring one whose scientist has a base to
+        // work at. Null while there's none.
         private static Faction ActOneFaction(EntityPlayer player, PlayerRecord record)
         {
             if (record.Member != null && record.Member.Active)
@@ -183,7 +186,7 @@ namespace ContestedGround
             }
 
             return Factions.Active.Where(f => Factions.RankOf(record.StandingWith(f)) >= Rank.Friendly)
-                .OrderByDescending(f => record.StandingWith(f)).ThenBy(f => f.Index).FirstOrDefault();
+                .OrderByDescending(f => Research.ScientistBase(f) != null).ThenByDescending(f => record.StandingWith(f)).ThenBy(f => f.Index).FirstOrDefault();
         }
 
         /// <summary>The lab's broadcast reaches the player: a message and a note in their pack. Server only.</summary>
@@ -204,12 +207,16 @@ namespace ContestedGround
         {
             Advance(player, StoryStep.Summoned, faction);
             string who = ScientistName(faction);
-            if (Research.HasScientist(faction))
+            FactionBase b = Research.ScientistBase(faction);
+            if (b != null)
             {
-                FactionBase b = Research.ScientistBase(faction);
-                string where = b != null ? $" at their tier {b.Tier} base, #{b.Id}" : "";
                 Standing.Notify(player, $"{Story.Possessive(faction.Name)} scientist wants to see you. They're marked on your map.");
-                Standing.Tell(player, $"{who}, {Story.Possessive(faction.Name)} scientist, has heard about you and wants to see you{where}. They're marked on your map and compass.");
+                Standing.Tell(player, $"{who}, {Story.Possessive(faction.Name)} scientist, has heard about you and wants to see you at their tier {b.Tier} base, #{b.Id}. They're marked on your map and compass.");
+            }
+            else if (Research.HasScientist(faction))
+            {
+                Standing.Notify(player, $"{Story.Possessive(faction.Name)} scientist wants to see you.");
+                Standing.Tell(player, $"{who}, {Story.Possessive(faction.Name)} scientist, wants to see you, but {faction.Name} holds no base to keep them in. They'll be marked on your map once it takes one.");
             }
             else
             {
@@ -226,6 +233,13 @@ namespace ContestedGround
         {
             if (!(GameManager.Instance.World.GetEntity(npcId) is EntityCgNpc npc) || npc.Role != NpcRole.Scientist || !npc.IsAlive()
                 || (npc.position - player.position).sqrMagnitude > TalkRange * TalkRange)
+            {
+                return;
+            }
+
+            // Not one on their way out of a base the scientist has moved from.
+            FactionBase home = Research.ScientistBase(npc.Faction);
+            if (home == null || NpcSpawner.GuardedBy(npc.entityId) != home || NpcSpawner.IsLeaving(npc.entityId))
             {
                 return;
             }
@@ -485,9 +499,15 @@ namespace ContestedGround
         /// <summary>Into the toolbelt or pack, or at the player's feet when both are full.</summary>
         internal static void AddToPack(EntityPlayer player, ItemStack stack)
         {
+            string name = stack.itemValue.ItemClass?.GetLocalizedItemName() ?? "item";
             if (!player.bag.AddItem(stack) && !player.inventory.AddItem(stack))
             {
-                GameManager.Instance.ItemDropServer(stack, player.GetPosition() + Vector3.up, Vector3.zero, player.entityId);
+                // An hour, not vanilla's minute: it may be the only one the player gets.
+                GameManager.Instance.ItemDropServer(stack, player.GetPosition() + Vector3.up, Vector3.zero, player.entityId, _lifetime: 3600f);
+                if (player is EntityPlayerLocal local)
+                {
+                    GameManager.ShowTooltip(local, $"Your pack is full: the {name} is on the ground at your feet.");
+                }
             }
         }
 

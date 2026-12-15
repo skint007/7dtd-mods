@@ -22,8 +22,9 @@ namespace ContestedGround
         internal const int MaxTurnIn = 10;
         // Standing each sample pays.
         internal const int StandingPerSample = 3;
-        // How long the player's game has to take the samples out.
-        private const float HandoverSeconds = 15f;
+        // How long the player's game has to take the samples out. Long, so a game that stalls
+        // still gets paid when it catches up, since by then it has taken them.
+        private const float HandoverSeconds = 120f;
         // How close a living quartermaster of the base's faction must be.
         private const float QuartermasterRange = 10f;
 

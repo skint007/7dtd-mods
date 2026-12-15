@@ -128,6 +128,9 @@ namespace ContestedGround
 
         internal static bool IsHunted(int playerId) => groups.Any(g => g.Kind == Kind.Hunt && g.Target == playerId);
 
+        /// <summary>Whether the NPC is walking out of a base its faction lost or moved them from.</summary>
+        internal static bool IsLeaving(int entityId) => leaving.ContainsKey(entityId);
+
         /// <summary>Number of NPCs this spawner has alive, for the status command.</summary>
         internal static string Summary()
         {
@@ -351,7 +354,11 @@ namespace ContestedGround
                 SendAway(scientist, b);
             }
 
-            if (home && scientists.Count == 0 && now - group.LastFight >= FightMemorySeconds && ScientistSpot(b, out Vector3 spot) && !LeavingNear(spot))
+            // The new one waits a little for the old one to leave, so there aren't two at once.
+            World world = GameManager.Instance.World;
+            bool oldOneOut = leaving.Any(entry => now - entry.Value.since < LeavingDeskSeconds && world.GetEntity(entry.Key) is EntityCgNpc old
+                && old.Role == NpcRole.Scientist && old.Faction == b.Owner && old.IsAlive());
+            if (home && scientists.Count == 0 && !oldOneOut && now - group.LastFight >= FightMemorySeconds && ScientistSpot(b, out Vector3 spot) && !LeavingNear(spot))
             {
                 EntityCgNpc scientist = Npcs.Spawn(b.Owner, NpcRole.Scientist, spot);
                 scientist?.SetPost(spot, 1f, false);

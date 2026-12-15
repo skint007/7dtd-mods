@@ -120,14 +120,6 @@ namespace ContestedGround
             bloodMoonBorn.RemoveWhere(id => !(world.GetEntity(id) is EntityAlive alive) || alive.IsDead());
             if (BloodMoon.Active)
             {
-                foreach (Entity entity in world.Entities.list)
-                {
-                    if (entity is EntityZombie zombie && zombie.IsBloodMoon && KindOf(zombie) >= 0)
-                    {
-                        bloodMoonBorn.Add(zombie.entityId);
-                    }
-                }
-
                 SpawnWaves(now);
                 DrainBases(world);
             }
@@ -353,6 +345,25 @@ namespace ContestedGround
             {
                 int count = KindOf(killed) == 0 ? 3 : 1;
                 GameManager.Instance.ItemDropServer(new ItemStack(sample, count), killed.position + Vector3.up, Vector3.zero, _lifetime: SampleLifetime);
+            }
+        }
+
+        /// <summary>
+        /// Vanilla clears IsBloodMoon on every enemy still out when the blood moon ends. Specials
+        /// among them are remembered first, so they still drop their sample after dawn.
+        /// </summary>
+        [HarmonyLib.HarmonyPatch(typeof(AIDirectorBloodMoonComponent), nameof(AIDirectorBloodMoonComponent.EndBloodMoon))]
+        private static class RememberBloodMoonSpecials
+        {
+            private static void Prefix()
+            {
+                foreach (Entity entity in GameManager.Instance.World?.Entities.list ?? new List<Entity>())
+                {
+                    if (entity is EntityZombie zombie && zombie.IsBloodMoon && zombie.IsAlive() && KindOf(zombie) >= 0)
+                    {
+                        bloodMoonBorn.Add(zombie.entityId);
+                    }
+                }
             }
         }
 
