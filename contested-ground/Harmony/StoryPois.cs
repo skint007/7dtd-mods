@@ -242,6 +242,16 @@ namespace ContestedGround
                 }
             }
 
+            // A map built with more than one lab: contracts and the spawner use one (one the server placed first, then
+            // the most north-westerly), so there's one original strain to fetch.
+            List<StoryPoi> labs = pois.Where(p => p.Kind == StoryPoiKind.GroundZero).OrderByDescending(p => p.Placed)
+                .ThenBy(p => p.Position.x).ThenBy(p => p.Position.z).ToList();
+            foreach (StoryPoi extra in labs.Skip(1))
+            {
+                Debug.LogWarning($"[ContestedGround] This world has more than one {extra.Prefab}; using the one at {labs[0].Position}, not {extra.Position}.");
+                pois.Remove(extra);
+            }
+
             // Ground zero first: it needs the biggest clearing, and a smaller POI mustn't take the only one.
             foreach (var k in kinds.OrderBy(k => k.kind == StoryPoiKind.GroundZero ? 0 : 1))
             {
@@ -492,6 +502,17 @@ namespace ContestedGround
             }
 
             deco.AddWorldPrefab(pi, prefab.HasQuestTag());
+            // A chunk reset treats a POI's chunks as one group (RebuildChunkGroupsFromPOIs ran before this was added),
+            // so the lab never comes back half new.
+            if (GameManager.Instance.World?.ChunkCache?.ChunkProvider is ChunkProviderGenerateWorld provider && provider.m_RegionFileManager != null)
+            {
+                HashSetLong chunks = pi.GetOccupiedChunks();
+                if (chunks.Count > 1)
+                {
+                    provider.m_RegionFileManager.AddGroupedChunks(chunks);
+                }
+            }
+
             return pi;
         }
 
@@ -532,6 +553,12 @@ namespace ContestedGround
                     continue;
                 }
 
+                // An unloaded cell reads as air, and the game would leave that part of the block out.
+                if (world.GetChunkFromWorldPos(cell) == null)
+                {
+                    return false;
+                }
+
                 BlockValue other = world.GetBlock(cell);
                 // A child of the leftover standing at pos is fine: it goes with it.
                 if (!other.isair && !(other.ischild && !here.isair && here.Block.isMultiBlock
@@ -568,12 +595,13 @@ namespace ContestedGround
             List<Vector3> spawns = (provider.GetSpawnPointList() ?? new SpawnPointList()).Select(s => s.spawnPosition.position).ToList();
             // Terrain layers under the floor (YOffset): a slope's low side fills up to them.
             int maxRise = Mathf.Max(2, -prefab.yOffset);
-            // Every lot that passed, best first: if a chunk of the best one starts generating meanwhile, the next one
-            // goes in instead.
-            List<(int x, int z, int rot, int ground, float score)> found = new List<(int, int, int, int, float)>();
+            // Each pass's passing lots, best first: if a chunk of one starts generating meanwhile, the next one goes in
+            // instead, and when every one of them was reached the next pass looks further.
+            bool anyFound = false;
             for (int p = 0; p < passes.Length; p++)
             {
                 var pass = passes[p];
+                List<(int x, int z, int rot, int ground, float score)> found = new List<(int, int, int, int, float)>();
                 // The same world, save and day pick the same spot, so a test can be repeated; each pass, and each
                 // in-game day a start tries again, looks at other spots.
                 int day = GameUtils.WorldTimeToDays(world.worldTime);
@@ -593,52 +621,48 @@ namespace ContestedGround
                     }
                 }
 
-                if (found.Count > 0)
+                anyFound |= found.Count > 0;
+                foreach (var b in found.OrderByDescending(f => f.score))
                 {
-                    break;
+                    Prefab turned = LoadRotated(name, b.rot);
+                    Vector3i pos = new Vector3i(b.x, b.ground + turned.yOffset, b.z);
+                    PrefabInstance pi;
+                    // GenerateChunksThread holds this lock while it makes a chunk: the decorator must know about the
+                    // prefab before any chunk of its lot starts. A chunk made or under way there since the search
+                    // makes the lot unusable.
+                    lock (provider.diagnosticLock)
+                    {
+                        if (!LotUntouched(world, provider, b.x, b.z, turned.size))
+                        {
+                            continue;
+                        }
+
+                        // In the save first: a lab the world gets but the save forgot would be placed again
+                        // elsewhere once its chunks exist.
+                        manifest.Add((name, pos, b.rot));
+                        if (!Save())
+                        {
+                            manifest.RemoveAt(manifest.Count - 1);
+                            return null;
+                        }
+
+                        ClearDecorations(world, provider, pos, turned.size);
+                        pi = AddToDecorator(deco, name, pos, b.rot);
+                    }
+
+                    if (pi != null)
+                    {
+                        Debug.Log($"[ContestedGround] Placed {name} at {pos} (rotation {b.rot}, ground {b.ground}, score {b.score:0.00}).");
+                    }
+
+                    return pi;
                 }
             }
 
-            if (found.Count == 0)
+            if (!anyFound)
             {
                 Debug.LogWarning($"[ContestedGround] Found no open ground for {name} in {Candidates * (passes.Length + 2)} tries.");
                 return null;
-            }
-
-            foreach (var b in found.OrderByDescending(f => f.score))
-            {
-                Prefab turned = LoadRotated(name, b.rot);
-                Vector3i pos = new Vector3i(b.x, b.ground + turned.yOffset, b.z);
-                PrefabInstance pi;
-                // GenerateChunksThread holds this lock while it makes a chunk: the decorator must know about the
-                // prefab before any chunk of its lot starts. A chunk made or under way there since the search makes
-                // the lot unusable; the next lot is tried.
-                lock (provider.diagnosticLock)
-                {
-                    if (!LotUntouched(world, provider, b.x, b.z, turned.size))
-                    {
-                        continue;
-                    }
-
-                    // In the save first: a lab the world gets but the save forgot would be placed again elsewhere
-                    // once its chunks exist.
-                    manifest.Add((name, pos, b.rot));
-                    if (!Save())
-                    {
-                        manifest.RemoveAt(manifest.Count - 1);
-                        return null;
-                    }
-
-                    ClearDecorations(world, provider, pos, turned.size);
-                    pi = AddToDecorator(deco, name, pos, b.rot);
-                }
-
-                if (pi != null)
-                {
-                    Debug.Log($"[ContestedGround] Placed {name} at {pos} (rotation {b.rot}, ground {b.ground}, score {b.score:0.00}).");
-                }
-
-                return pi;
             }
 
             Debug.LogWarning($"[ContestedGround] Every open lot for {name} was reached by players during the search; trying again on the next start.");
