@@ -20,6 +20,7 @@ namespace ContestedGround
             ModEvents.GameUpdate.RegisterHandler(OnGameUpdate);
             ModEvents.WorldShuttingDown.RegisterHandler(OnWorldShuttingDown);
             ModEvents.PlayerSpawnedInWorld.RegisterHandler(OnPlayerSpawnedInWorld);
+            ModEvents.PlayerSpawning.RegisterHandler(OnPlayerSpawning);
             ModEvents.EntityKilled.RegisterHandler(OnEntityKilled);
         }
 
@@ -76,7 +77,6 @@ namespace ContestedGround
             {
                 FactionServer.SendTo(data.ClientInfo);
                 Downed.SendSettings(data.ClientInfo);
-                Turning.SendLooks(data.ClientInfo);
             }
 
             if (!(GameManager.Instance.World.GetEntity(data.EntityId) is EntityPlayer player))
@@ -99,6 +99,16 @@ namespace ContestedGround
             if (!NpcSpawner.IsHunted(player.entityId))
             {
                 player.Buffs.SetCustomVar(NpcSpawner.HuntedCVar, 0f);
+            }
+        }
+
+        // Fires on the server as a joining player's entity is added, before the game sends them
+        // any entities near it: turned bodies are built from looks they need first.
+        private static void OnPlayerSpawning(ref ModEvents.SPlayerSpawningData data)
+        {
+            if (IsServer)
+            {
+                Turning.SendLooks(data.ClientInfo);
             }
         }
 

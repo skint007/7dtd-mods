@@ -17,6 +17,9 @@ namespace ContestedGround
     /// </summary>
     internal sealed class TurnedLook
     {
+        private const int MaxProfileBytes = 16 * 1024;
+        private const int MaxArmorPieces = 16;
+
         internal bool FromPlayer;
         internal NpcLook Npc;
         internal byte[] Profile;
@@ -112,9 +115,21 @@ namespace ContestedGround
             TurnedLook look = new TurnedLook { FromPlayer = reader.ReadBoolean(), Name = reader.ReadString() };
             if (look.FromPlayer)
             {
+                // Bounded: packets are read before their direction is checked, so a client
+                // could send one of these to the server.
                 int length = reader.ReadInt32();
+                if (length < 0 || length > MaxProfileBytes)
+                {
+                    throw new InvalidDataException($"turned look profile of {length} bytes");
+                }
+
                 look.Profile = length > 0 ? reader.ReadBytes(length) : null;
                 int count = reader.ReadInt32();
+                if (count < 0 || count > MaxArmorPieces)
+                {
+                    throw new InvalidDataException($"turned look with {count} armor pieces");
+                }
+
                 for (int i = 0; i < count; i++)
                 {
                     look.Armor.Add(new KeyValuePair<string, int>(reader.ReadString(), reader.ReadInt32()));
@@ -155,8 +170,11 @@ namespace ContestedGround
         private const float RiseMax = 10f;
         // A player's pack reaches the server a moment after their death; wait this long for it.
         private const float PackWait = 30f;
-        // A carrier whose area unloaded comes back once a player is this close again.
-        private const float ReturnRange = 80f;
+        // A carrier whose area unloaded comes back once a player is this close again: inside
+        // the 48 m within which vanilla keeps a dynamic entity from despawning.
+        private const float ReturnRange = 40f;
+        // A death pack lands this close to where its player died.
+        private const float PackReach = 6f;
 
         /// <summary>
         /// Whether the dead rise, and whether a killing blow downs instead (Downed.Enabled).
@@ -174,7 +192,7 @@ namespace ContestedGround
             internal float At;
             internal TurnedLook Look;
             internal int CorpseId = -1;
-            internal int PlayerId = -1;
+            internal Carrier Carrier;
         }
 
         /// <summary>A turned player's body and pack, kept until it's killed. Saved.</summary>
@@ -186,6 +204,11 @@ namespace ContestedGround
             internal Vector3 Position;
             internal int EntityId = -1;
             internal float PackUntil;
+            // The death pack is spawned after the death, so with a newer id; one the player
+            // dropped before (loaded back with its chunk) has an older one.
+            internal int PackMinId;
+            // Up already. Not yet means the body is still to rise from this death.
+            internal bool Risen;
         }
 
         private static readonly List<Rise> rising = new List<Rise>();
@@ -207,7 +230,14 @@ namespace ContestedGround
             {
                 if (!enabled)
                 {
+                    // Nobody rises any more: a player's body that hadn't yet leaves their pack
+                    // where they died.
                     rising.Clear();
+                    foreach (Carrier carrier in carriers.Where(c => !c.Risen).ToList())
+                    {
+                        carriers.Remove(carrier);
+                        DropPack(carrier, carrier.Position);
+                    }
                 }
 
                 FactionServer.SaveSoon();
@@ -247,6 +277,8 @@ namespace ContestedGround
                     {
                         PlayerId = int.Parse(e.GetAttribute("player"), CultureInfo.InvariantCulture),
                         Position = StringParsers.ParseVector3(e.GetAttribute("pos")),
+                        // Saved before rising still rises: next time a player is near.
+                        Risen = true,
                     };
                     using (BinaryReader reader = new BinaryReader(new MemoryStream(System.Convert.FromBase64String(e.GetAttribute("look")))))
                     {
@@ -346,27 +378,28 @@ namespace ContestedGround
         /// <summary>Server: a downed player died of something other than a headshot. They rise, with their pack.</summary>
         internal static void OnPlayerDied(EntityPlayer player)
         {
-            if (!Enabled || player == null || rising.Any(r => r.PlayerId == player.entityId))
+            if (!Enabled || player == null || rising.Any(r => r.Carrier?.PlayerId == player.entityId))
             {
                 return;
             }
 
+            // Their pack comes from their game as they die; the carrier takes it.
+            Carrier carrier = new Carrier
+            {
+                PlayerId = player.entityId,
+                Look = TurnedLook.OfPlayer(player),
+                Position = player.position,
+                PackUntil = Time.time + PackWait,
+                PackMinId = EntityFactory.nextEntityID,
+            };
+            carriers.Add(carrier);
             rising.Add(new Rise
             {
                 Position = player.position,
                 Yaw = player.rotation.y,
                 At = Time.time + Random.Range(RiseMin, RiseMax),
-                Look = TurnedLook.OfPlayer(player),
-                PlayerId = player.entityId,
-            });
-
-            // Their pack comes from their game as they die; the carrier takes it.
-            carriers.Add(new Carrier
-            {
-                PlayerId = player.entityId,
-                Look = rising[rising.Count - 1].Look,
-                Position = player.position,
-                PackUntil = Time.time + PackWait,
+                Look = carrier.Look,
+                Carrier = carrier,
             });
             FactionServer.SaveSoon();
         }
@@ -395,11 +428,17 @@ namespace ContestedGround
                     world.RemoveEntity(rise.CorpseId, EnumRemoveEntityReason.Despawned);
                 }
 
-                Carrier carrier = rise.PlayerId != -1 ? carriers.FirstOrDefault(c => c.PlayerId == rise.PlayerId && c.EntityId == -1) : null;
-                EntityCgTurned turned = Spawn(rise.Look, rise.Position, rise.Yaw);
-                if (carrier != null && turned != null)
+                Carrier carrier = rise.Carrier;
+                if (carrier != null && !carriers.Contains(carrier))
                 {
-                    carrier.EntityId = turned.entityId;
+                    continue;
+                }
+
+                EntityCgTurned turned = Spawn(rise.Look, rise.Position, rise.Yaw);
+                if (carrier != null)
+                {
+                    carrier.Risen = true;
+                    carrier.EntityId = turned?.entityId ?? -1;
                 }
             }
 
@@ -415,9 +454,8 @@ namespace ContestedGround
                 Carrier carrier = carriers[i];
                 if (carrier.EntityId == -1)
                 {
-                    // Not risen yet, or its area unloaded: back once a player is near and the
-                    // ground there is loaded.
-                    if (!rising.Any(r => r.PlayerId == carrier.PlayerId) && PlayerNear(world, carrier.Position)
+                    // Its area unloaded: back once a player is near and the ground there is loaded.
+                    if (carrier.Risen && PlayerNear(world, carrier.Position)
                         && world.GetChunkFromWorldPos(World.worldToBlockPos(carrier.Position)) != null)
                     {
                         carrier.EntityId = Spawn(carrier.Look, carrier.Position, 0f)?.entityId ?? -1;
@@ -515,8 +553,7 @@ namespace ContestedGround
         {
             private static void Postfix(Entity _entity)
             {
-                if (_entity is EntityBackpack pack && pack.RefPlayerId != -1 && IsServer
-                    && carriers.Any(c => c.PlayerId == pack.RefPlayerId && Time.time < c.PackUntil))
+                if (_entity is EntityBackpack pack && pack.RefPlayerId != -1 && IsServer && CarrierFor(pack) != null)
                 {
                     // Not from inside the spawn: next frame.
                     packsToTake.Add(pack);
@@ -524,9 +561,17 @@ namespace ContestedGround
             }
         }
 
+        // The carrier waiting for this pack: its player's, from a death just now, near where they
+        // died, and a pack made after it.
+        private static Carrier CarrierFor(EntityBackpack pack)
+        {
+            return carriers.LastOrDefault(c => c.PlayerId == pack.RefPlayerId && Time.time < c.PackUntil + 5f
+                && pack.entityId >= c.PackMinId && (pack.position - c.Position).sqrMagnitude < PackReach * PackReach);
+        }
+
         private static void TakePack(EntityBackpack pack)
         {
-            Carrier carrier = carriers.LastOrDefault(c => c.PlayerId == pack.RefPlayerId && Time.time < c.PackUntil + 5f);
+            Carrier carrier = CarrierFor(pack);
             if (carrier == null || pack.bag == null || Npcs.Gone(pack))
             {
                 return;
@@ -565,8 +610,15 @@ namespace ContestedGround
             }
 
             pack.RefPlayerId = carrier.PlayerId;
-            pack.SetEntityName(string.Format(Localization.Get("playersBackpack"), carrier.Look.Name));
-            GameManager.Instance.World.SpawnEntityInWorld(pack);
+            // The way vanilla drops a death backpack: SpawnEntityServer also records it on the
+            // owner's map, wherever they are.
+            EntityCreationData data = new EntityCreationData(pack)
+            {
+                entityName = string.Format(Localization.Get("playersBackpack"), carrier.Look.Name),
+                id = -1,
+            };
+            GameManager.Instance.RequestToSpawnEntityServer(data);
+            pack.OnEntityUnload();
         }
 
         /// <summary>Zombies leave the turned alone: the agent in them knows its own.</summary>
@@ -736,6 +788,11 @@ public class EntityCgTurned : EntityCgNpc
     public override void OnEntityUnload()
     {
         base.OnEntityUnload();
-        Turning.Looks.Remove(entityId);
+        // The server forgets it; clients keep it in case the body comes back into view, since
+        // the server only sends looks when a body rises and when a player spawns in.
+        if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+        {
+            Turning.Looks.Remove(entityId);
+        }
     }
 }
