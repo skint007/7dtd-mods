@@ -568,7 +568,9 @@ namespace ContestedGround
             List<Vector3> spawns = (provider.GetSpawnPointList() ?? new SpawnPointList()).Select(s => s.spawnPosition.position).ToList();
             // Terrain layers under the floor (YOffset): a slope's low side fills up to them.
             int maxRise = Mathf.Max(2, -prefab.yOffset);
-            (int x, int z, int rot, int ground, float score)? best = null;
+            // Every lot that passed, best first: if a chunk of the best one starts generating meanwhile, the next one
+            // goes in instead.
+            List<(int x, int z, int rot, int ground, float score)> found = new List<(int, int, int, int, float)>();
             for (int p = 0; p < passes.Length; p++)
             {
                 var pass = passes[p];
@@ -585,56 +587,62 @@ namespace ContestedGround
                     int x = rng.Next(min.x + EdgeMargin, max.x - EdgeMargin - size.x);
                     int z = rng.Next(min.z + EdgeMargin, max.z - EdgeMargin - size.z);
                     if (Spot(world, provider, others, spawns, x, z, size, groundZero ? pass.spawnGz : pass.spawn, pass.poi, pass.trader, maxRise * pass.rise)
-                        is (int ground, float score) && (best == null || score > best.Value.score))
+                        is (int ground, float score))
                     {
-                        best = (x, z, rot, ground, score);
+                        found.Add((x, z, rot, ground, score));
                     }
                 }
 
-                if (best != null)
+                if (found.Count > 0)
                 {
                     break;
                 }
             }
 
-            if (best == null)
+            if (found.Count == 0)
             {
                 Debug.LogWarning($"[ContestedGround] Found no open ground for {name} in {Candidates * (passes.Length + 2)} tries.");
                 return null;
             }
 
-            var b = best.Value;
-            Prefab turned = LoadRotated(name, b.rot);
-            Vector3i pos = new Vector3i(b.x, b.ground + turned.yOffset, b.z);
-            PrefabInstance pi;
-            // GenerateChunksThread holds this lock while it makes a chunk: the decorator must know about the
-            // prefab before any chunk of its lot starts. A chunk already under way there makes the lot unusable.
-            lock (provider.diagnosticLock)
+            foreach (var b in found.OrderByDescending(f => f.score))
             {
-                if (!LotUntouched(world, provider, b.x, b.z, turned.size))
+                Prefab turned = LoadRotated(name, b.rot);
+                Vector3i pos = new Vector3i(b.x, b.ground + turned.yOffset, b.z);
+                PrefabInstance pi;
+                // GenerateChunksThread holds this lock while it makes a chunk: the decorator must know about the
+                // prefab before any chunk of its lot starts. A chunk made or under way there since the search makes
+                // the lot unusable; the next lot is tried.
+                lock (provider.diagnosticLock)
                 {
-                    return null;
+                    if (!LotUntouched(world, provider, b.x, b.z, turned.size))
+                    {
+                        continue;
+                    }
+
+                    // In the save first: a lab the world gets but the save forgot would be placed again elsewhere
+                    // once its chunks exist.
+                    manifest.Add((name, pos, b.rot));
+                    if (!Save())
+                    {
+                        manifest.RemoveAt(manifest.Count - 1);
+                        return null;
+                    }
+
+                    ClearDecorations(world, provider, pos, turned.size);
+                    pi = AddToDecorator(deco, name, pos, b.rot);
                 }
 
-                // In the save first: a lab the world gets but the save forgot would be placed again elsewhere once
-                // its chunks exist.
-                manifest.Add((name, pos, b.rot));
-                if (!Save())
+                if (pi != null)
                 {
-                    manifest.RemoveAt(manifest.Count - 1);
-                    return null;
+                    Debug.Log($"[ContestedGround] Placed {name} at {pos} (rotation {b.rot}, ground {b.ground}, score {b.score:0.00}).");
                 }
 
-                ClearDecorations(world, provider, pos, turned.size);
-                pi = AddToDecorator(deco, name, pos, b.rot);
+                return pi;
             }
 
-            if (pi != null)
-            {
-                Debug.Log($"[ContestedGround] Placed {name} at {pos} (rotation {b.rot}, ground {b.ground}, score {b.score:0.00}).");
-            }
-
-            return pi;
+            Debug.LogWarning($"[ContestedGround] Every open lot for {name} was reached by players during the search; trying again on the next start.");
+            return null;
         }
 
         // The world's trees and rocks are put back into each chunk as it's made, over whatever a prefab put there:
