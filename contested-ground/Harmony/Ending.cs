@@ -71,6 +71,9 @@ namespace ContestedGround
         private const float DodgeReach = 150f;
         private const ulong PaidTicks = 24000;
         internal const string TollDueCVar = "cgTollDue";
+        // Where the checkpoint that asked is, so the toll's dialog options show on its guards only.
+        internal const string TollXCVar = "cgTollX";
+        internal const string TollZCVar = "cgTollZ";
         internal const string CureItem = "cgCureDose";
         private const string CureMarketGroup = "cgCureMarket";
 
@@ -670,7 +673,8 @@ namespace ContestedGround
                     // Warned, unpaid, and now clear on the far side of the checkpoint from where
                     // they came: they went through (on foot or in a car between checks). Leaving
                     // the way they came is turning back.
-                    if (owes && came.at != null && !dodging.ContainsKey(id) && Vector2.Dot(came.from, Side(came.at, player.position)) < 0f)
+                    // A post whose guards are gone has nobody to open fire.
+                    if (owes && came.at != null && came.at.Guards.Count > 0 && !dodging.ContainsKey(id) && Vector2.Dot(came.from, Side(came.at, player.position)) < 0f)
                     {
                         Dodge(player, came.at, "You went through without paying the toll.");
                     }
@@ -688,15 +692,17 @@ namespace ContestedGround
                 if (distance <= WarnRange && !warned.ContainsKey(id))
                 {
                     warned[id] = now;
-                    // Where they came from: behind them as they move (a car can be past the guards
-                    // by the first check), else where they stand.
-                    // Only when they're heading for it: someone already turning away came from where
-                    // they stand.
+                    // Where they came from. Driving (a car can be past the guards by the first
+                    // check), behind them. On foot, behind them if they're heading for it, else
+                    // where they stand (someone already turning away).
                     Vector3 v = player.GetVelocityPerSecond();
                     Vector2 back = new Vector2(-v.x, -v.z);
+                    bool driving = back.sqrMagnitude > 36f;
                     bool toward = Vector2.Dot(-back, -Side(near, player.position)) > 0f;
-                    approach[id] = (near, back.sqrMagnitude > 4f && toward ? back : Side(near, player.position));
+                    approach[id] = (near, driving || (back.sqrMagnitude > 4f && toward) ? back : Side(near, player.position));
                     player.Buffs.SetCustomVar(TollDueCVar, 1f);
+                    player.Buffs.SetCustomVar(TollXCVar, near.Spot.x);
+                    player.Buffs.SetCustomVar(TollZCVar, near.Spot.z);
                     Standing.Notify(player, $"{ruler.Name} checkpoint: the toll is {Settings.Toll} dukes.");
                     Standing.Tell(player, $"{ruler.Name} checkpoint. The toll is {Settings.Toll} dukes: talk to a guard to pay, or turn back. Go through without paying and they open fire.");
                 }
@@ -901,7 +907,8 @@ namespace ContestedGround
             {
                 // Traders only: vending machines and player-owned stock aren't part of the market.
                 TraderInfo info = trader != null && trader.TraderID >= 0 && TraderInfo.traderInfoList != null && trader.TraderID < TraderInfo.traderInfoList.Length ? TraderInfo.traderInfoList[trader.TraderID] : null;
-                __state = Kind == EndingKind.Markets && info != null && !info.IsVendingMachine && !info.PlayerOwned && trader.lastInventoryUpdate != 0 && trader.lastInventoryUpdate < appliedAt;
+                // A trader first opened since the ending (no stock date yet) is stamped too.
+                __state = Kind == EndingKind.Markets && info != null && !info.IsVendingMachine && !info.PlayerOwned && trader.lastInventoryUpdate < appliedAt;
                 if (__state)
                 {
                     trader.lastInventoryUpdate = 0;

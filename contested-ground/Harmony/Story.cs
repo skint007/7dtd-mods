@@ -506,7 +506,9 @@ namespace ContestedGround
             // A checkpoint's guard, to a player the server says owes the toll (Ending.cs).
             if (ID == "toll")
             {
-                return player.Buffs.GetCustomVar(Ending.TollDueCVar) > 0f && Standing.MemberOf(player) != npc.Faction;
+                Vector2 post = new Vector2(player.Buffs.GetCustomVar(Ending.TollXCVar), player.Buffs.GetCustomVar(Ending.TollZCVar));
+                return player.Buffs.GetCustomVar(Ending.TollDueCVar) > 0f && Standing.MemberOf(player) != npc.Faction
+                    && (new Vector2(npc.position.x, npc.position.z) - post).magnitude < 8f;
             }
 
             if (Standing.MemberOf(player) != npc.Faction)

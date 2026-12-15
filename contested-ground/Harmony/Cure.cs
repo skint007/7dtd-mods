@@ -861,7 +861,8 @@ namespace ContestedGround
                 }
 
                 int before = __instance.numToSpawn;
-                __instance.numToSpawn = Mathf.Max(1, Mathf.RoundToInt(before * scale));
+                // At a 0% floor a group sends nobody.
+                __instance.numToSpawn = Mathf.Max(scale > 0f ? 1 : 0, Mathf.RoundToInt(before * scale));
                 Debug.Log($"[ContestedGround] Blood moon horde group {__instance.spawnGroup.groupName}: {before} -> {__instance.numToSpawn} (x{scale:0.##})");
             }
         }
@@ -876,7 +877,8 @@ namespace ContestedGround
             {
                 if (__result > 0 && __instance.def?.name == "BloodMoonHorde" && (SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer ?? false))
                 {
-                    __result = Mathf.Max(1, Mathf.RoundToInt(__result * BloodMoonScale.Horde()));
+                    float scale = BloodMoonScale.Horde();
+                    __result = Mathf.Max(scale > 0f ? 1 : 0, Mathf.RoundToInt(__result * scale));
                 }
             }
         }
@@ -889,7 +891,7 @@ namespace ContestedGround
                 float scale = BloodMoonScale.Horde();
                 if (!Mathf.Approximately(scale, 1f))
                 {
-                    __instance.enemyActiveMax = Mathf.Max(1, Mathf.RoundToInt(__instance.enemyActiveMax * scale));
+                    __instance.enemyActiveMax = Mathf.Max(scale > 0f ? 1 : 0, Mathf.RoundToInt(__instance.enemyActiveMax * scale));
                 }
             }
         }
