@@ -803,6 +803,15 @@ Checked on a headless v3.4 dedicated server:
   day turned into "We lost a base", "Patch the walls" and "Sky's going red tonight"
   from guards on their own; a guard's friend 20 m away spoke up for them when they
   died, and one 27 m away didn't; a prisoner called out when the player came close.
+- Talking to NPCs, with a v3.5 game client (the agent client) on a v3.5
+  dedicated server: pressing the interact key on a guard opened the talk with
+  their greeting shown above the topics; each topic brought the server's answer
+  (the three nearest bases with their holders and strength, the war, the
+  guard's own story, the outbreak), also after the guard had walked a few
+  metres off. A quartermaster's dialog opened after the server's check, showing
+  their opening line, and its "Heard anything lately?" went on to the talk. At
+  Hostile, the interact key gave "Whiteriver won't talk to you." A guard standing
+  in a broken window frame first answered "Get closer" at 2.5 m; it talks now.
 - Supply chests: each owned base got its chest beside the quartermaster the first
   time it was live, and after a restart the same chest, with its contents, was
   found instead of a new one. Each fort's prefab, read on the server and turned
