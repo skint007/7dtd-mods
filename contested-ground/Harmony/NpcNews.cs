@@ -25,6 +25,9 @@ namespace ContestedGround
         internal int BaseId;
         internal Faction By;
         internal Faction From;
+        // Their names then: a player faction's slot can be founded again by someone else.
+        internal string ByName;
+        internal string FromName;
         // The special's name ("Tank") for Special.
         internal string Special;
         // When, in Time.time and in world time (for "last night", "two days ago").
@@ -46,6 +49,9 @@ namespace ContestedGround
     {
         private const float PollSeconds = 5f;
         private const int Keep = 40;
+        // Special sightings kept, apart from the rest, so a busy blood moon doesn't push out a
+        // capture before anyone mentions it.
+        private const int KeepSpecials = 10;
         // A drop in strength this big between two looks counts as an attack.
         private const float AttackDrop = 3f;
         // Attacks on one base this close together are one piece of news.
@@ -156,14 +162,17 @@ namespace ContestedGround
                 BaseId = b.Id,
                 By = by,
                 From = from,
+                ByName = by?.Name,
+                FromName = from?.Name,
                 At = Time.time,
                 WorldTime = world.worldTime,
                 Where = b.Center,
             };
             Events.Add(e);
-            if (Events.Count > Keep)
+            List<NewsEvent> same = Events.Where(x => (x.Kind == NewsKind.Special) == (kind == NewsKind.Special)).ToList();
+            if (same.Count > (kind == NewsKind.Special ? KeepSpecials : Keep))
             {
-                Events.RemoveAt(0);
+                Events.Remove(same[0]);
             }
 
             if (NpcDebug.On)
@@ -233,7 +242,11 @@ namespace ContestedGround
         [HarmonyPatch(typeof(FactionServer), nameof(FactionServer.Update))]
         private static class AfterServerUpdate
         {
-            private static void Postfix() => Update();
+            private static void Postfix()
+            {
+                Update();
+                NpcVoices.Tick();
+            }
         }
 
         // A round of the distant war: what came before it is news as usual, and what it changed
@@ -279,16 +292,18 @@ namespace ContestedGround
             }
         }
 
-        // A prisoner despawned alive beside a player has just been freed (Contracts.CheckRescue).
-        [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ForceDespawn))]
+        // A rescue that paid: CheckRescue despawned the prisoner, which it only does then.
+        [HarmonyPatch(typeof(Contracts), "CheckRescue")]
         private static class PrisonerFreed
         {
-            private const float FreedRange = 4f;
-
-            private static void Prefix(EntityAlive __instance)
+            private static void Prefix(EntityAlive captive, out bool __state)
             {
-                if (__instance is EntityCgNpc npc && !npc.isEntityRemote && npc.Role == NpcRole.Captive && npc.IsAlive()
-                    && npc.world.Players.list.Any(p => p.IsAlive() && npc.GetDistanceSq(p) <= FreedRange * FreedRange))
+                __state = captive != null && !captive.IsDespawned;
+            }
+
+            private static void Postfix(EntityAlive captive, bool __state)
+            {
+                if (__state && captive.IsDespawned && captive is EntityCgNpc npc && npc.IsAlive())
                 {
                     NpcVoices.Freed(npc);
                 }

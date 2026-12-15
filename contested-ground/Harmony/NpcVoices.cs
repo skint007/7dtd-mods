@@ -70,6 +70,8 @@ namespace ContestedGround
         private const float ChatRange = 8f, ChatChance = 0.35f;
         // How often fresh news wins over other idle chatter, and how often a nearby friend answers it.
         private const float NewsChance = 0.6f, AnswerNewsChance = 0.5f;
+        // Of talks between two NPCs, how many start with a story line instead of a question.
+        private const float StoryChatShare = 0.25f;
         // News counts as fresh for this long. Once an NPC tells a piece of news, nobody within
         // earshot of them repeats it for NewsQuiet seconds; each NPC tells it once.
         private const float NewsSeconds = 900f, NewsQuiet = 600f;
@@ -108,8 +110,11 @@ namespace ContestedGround
         }
 
         private static readonly ConditionalWeakTable<EntityCgNpc, State> states = new ConditionalWeakTable<EntityCgNpc, State>();
-        // NPCs talking and when they finish. Their lines follow them, so overlap uses where they are now.
-        private static readonly List<(Entity who, float until)> talking = new List<(Entity, float)>();
+        // Lines playing and when they finish. Lines on an NPC follow it, so overlap uses where it is
+        // now; a line played at a spot (a freed prisoner's, who) is null and uses where.
+        private static readonly List<(Entity who, Vector3 where, float until)> talking = new List<(Entity, Vector3, float)>();
+        // A freed prisoner's thanks waiting for a turn: the clip, where, and from when until when.
+        private static readonly List<(string clip, Vector3 where, float from, float until)> freedLines = new List<(string, Vector3, float, float)>();
         // (faction index, hunted player id) -> when that hunt squad may call out again.
         private static readonly Dictionary<(int, int), float> squadNext = new Dictionary<(int, int), float>();
         // News key -> where and when NPCs told it lately.
@@ -406,7 +411,7 @@ namespace ContestedGround
             if (s.MateId >= 0)
             {
                 string key = "mate:" + s.MateId;
-                if (now - s.MateAt > MateSeconds || !MayTell(npc, key, MateLines))
+                if (now - s.MateAt > MateSeconds || !MayTell(npc, key, MateLines, anywhere: true))
                 {
                     s.MateId = -1;
                 }
@@ -473,21 +478,21 @@ namespace ContestedGround
 
             if (partner != null)
             {
+                // A question for them, or now and then something people say about the leak, which
+                // they answer as they would news.
                 string topic = Topic(s);
-                if (Say(npc, s, "ask_" + topic))
+                bool story = Random.value < StoryChatShare;
+                if (story ? Say(npc, s, "story") : Say(npc, s, "ask_" + topic))
                 {
-                    Ask(partner, s, "answer_" + topic, now);
-                    return;
+                    Ask(partner, s, story ? "answer_any" : "answer_" + topic, now);
                 }
+
+                return;
             }
 
             // Its own personality's lines most, then its role's and its faction's, then the
             // lines everyone has and the story.
-            if (Say(npc, s, (PersonalityPool(personality, "idle"), 4f), (RolePool(npc), 2f), (WarPool(npc), 2f), ("idle", 2f), ("story", 1f))
-                && partner != null && s.Recent[s.Recent.Count - 1].StartsWith("story_") && Random.value < AnswerNewsChance)
-            {
-                Ask(partner, s, "answer_any", now);
-            }
+            Say(npc, s, (PersonalityPool(personality, "idle"), 4f), (RolePool(npc), 2f), (WarPool(npc), 2f), ("idle", 2f), ("story", 1f));
         }
 
         // A topic it hasn't asked about in its last few lines, if there is one.
@@ -557,9 +562,11 @@ namespace ContestedGround
                     continue;
                 }
 
-                string pool = e.Kind == NewsKind.Taken && e.By == own ? "news_took"
-                    : (e.Kind == NewsKind.Taken || e.Kind == NewsKind.Fell) && e.From == own ? "news_lost"
-                    : e.Kind == NewsKind.Attacked && e.From == own ? "news_attacked"
+                // By name too: a player faction slot founded again is someone else.
+                bool by = e.By == own && e.ByName == own.Name, from = e.From == own && e.FromName == own.Name;
+                string pool = e.Kind == NewsKind.Taken && by ? "news_took"
+                    : (e.Kind == NewsKind.Taken || e.Kind == NewsKind.Fell) && from ? "news_lost"
+                    : e.Kind == NewsKind.Attacked && from ? "news_attacked"
                     : null;
                 string key = "event:" + e.Id;
                 if (pool != null && !s.Told.Contains(key) && MayTell(npc, key, 1))
@@ -571,11 +578,11 @@ namespace ContestedGround
             return null;
         }
 
-        // Whether fewer than max NPCs within earshot of this one have told this lately.
-        private static bool MayTell(EntityCgNpc npc, string key, int max)
+        // Whether fewer than max NPCs within earshot of this one (or anywhere) have told this lately.
+        private static bool MayTell(EntityCgNpc npc, string key, int max, bool anywhere = false)
         {
             float now = Time.time;
-            return !told.TryGetValue(key, out var list) || list.Count(t => now - t.at <= NewsQuiet && (t.where - npc.position).sqrMagnitude <= HearRange * HearRange) < max;
+            return !told.TryGetValue(key, out var list) || list.Count(t => now - t.at <= NewsQuiet && (anywhere || (t.where - npc.position).sqrMagnitude <= HearRange * HearRange)) < max;
         }
 
         private static void Told(EntityCgNpc npc, string key)
@@ -614,9 +621,9 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Server: a prisoner is going because a player freed them (Contracts despawns them the
-        /// moment the rescue pays). A word of thanks where they stood, since the NPC is gone before
-        /// a line on it would play.
+        /// Server: a player just freed this prisoner (Contracts despawns them the moment the rescue
+        /// pays). A word of thanks where they stood, since the NPC is gone before a line on it would
+        /// play. It waits for the prisoner's own line, or anyone's nearby, to finish.
         /// </summary>
         internal static void Freed(EntityCgNpc npc)
         {
@@ -625,9 +632,35 @@ namespace ContestedGround
                 return;
             }
 
-            string clip = clips[Random.Range(0, clips.Count)];
-            GameManager.Instance.PlaySoundAtPositionServer(npc.position, NodePrefix + clip, AudioRolloffMode.Logarithmic, (int)HearRange);
-            NpcDebug.Log(npc, $"says {clip} (freed)");
+            float from = Mathf.Max(Time.time, states.GetOrCreateValue(npc).BusyUntil);
+            freedLines.Add((clips[Random.Range(0, clips.Count)], npc.position, from, from + RetrySeconds));
+            NpcDebug.Log(npc, "is freed");
+        }
+
+        /// <summary>Server, every update: plays freed prisoners' thanks once nobody near is talking.</summary>
+        internal static void Tick()
+        {
+            float now = Time.time;
+            for (int i = freedLines.Count - 1; i >= 0; i--)
+            {
+                (string clip, Vector3 where, float from, float until) = freedLines[i];
+                if (now < from)
+                {
+                    continue;
+                }
+
+                if (!Talking(where, null))
+                {
+                    GameManager.Instance.PlaySoundAtPositionServer(where, NodePrefix + clip, AudioRolloffMode.Logarithmic, (int)HearRange);
+                    talking.Add((null, where, now + Clips[clip] + LineMargin));
+                    NpcDebug.Log(null, $"freed prisoner says {clip}");
+                    freedLines.RemoveAt(i);
+                }
+                else if (now > until)
+                {
+                    freedLines.RemoveAt(i);
+                }
+            }
         }
 
         // A prisoner calls out to a player who comes close, now and then.
@@ -663,22 +696,30 @@ namespace ContestedGround
         }
 
         // Whether a line from the NPC would overlap one playing at the given spot for someone.
-        private static bool Overlaps(EntityCgNpc npc, Vector3 other)
+        private static bool Overlaps(Vector3 at, Vector3 other)
         {
-            if ((other - npc.position).sqrMagnitude < HearRange * HearRange)
+            if ((other - at).sqrMagnitude < HearRange * HearRange)
             {
                 return true;
             }
 
-            foreach (EntityPlayer player in npc.world.Players.list)
+            foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
             {
-                if (npc.GetDistanceSq(player) < HearRange * HearRange && (other - player.position).sqrMagnitude < HearRange * HearRange)
+                if ((player.position - at).sqrMagnitude < HearRange * HearRange && (other - player.position).sqrMagnitude < HearRange * HearRange)
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        // Whether a line someone else is saying would overlap one started at this spot.
+        private static bool Talking(Vector3 at, Entity self)
+        {
+            float now = Time.time;
+            talking.RemoveAll(t => t.until <= now || (t.who == null ? false : Npcs.Gone(t.who)));
+            return talking.Exists(t => (t.who == null || t.who != self) && Overlaps(at, t.who != null ? t.who.position : t.where));
         }
 
         // Whether a player came within greeting range since the last check (only ones the NPC
@@ -734,8 +775,7 @@ namespace ContestedGround
         private static bool Say(EntityCgNpc npc, State s, params (string pool, float weight)[] choices)
         {
             float now = Time.time;
-            talking.RemoveAll(t => t.until <= now || t.who == null);
-            if (now < s.BusyUntil || talking.Exists(t => t.who != npc && Overlaps(npc, t.who.position)))
+            if (now < s.BusyUntil || Talking(npc.position, npc))
             {
                 return false;
             }
@@ -777,7 +817,7 @@ namespace ContestedGround
             }
 
             s.BusyUntil = now + Clips[clip] + LineMargin;
-            talking.Add((npc, s.BusyUntil));
+            talking.Add((npc, npc.position, s.BusyUntil));
             npc.PlayOneShot(NodePrefix + clip);
             NpcDebug.Log(npc, $"says {clip}");
             return true;
