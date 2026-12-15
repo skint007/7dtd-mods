@@ -64,7 +64,6 @@ namespace ContestedGround
             internal int Downer;
             internal float Until;
             internal float SelfReviveAt;
-            internal bool WasIgnored;
             internal bool IsPlayer;
         }
 
@@ -256,14 +255,13 @@ namespace ContestedGround
             {
                 Downer = downer,
                 Until = Time.time + (isPlayer ? PlayerBleedOut : NpcBleedOut),
-                WasIgnored = entity.IsIgnoredByAI(),
                 IsPlayer = isPlayer,
             };
             credit[id] = downer;
             helping.Remove(id);
 
-            // Out of the fight: nothing picks them as a target, and whatever had them drops them.
-            entity.SetIgnoredByAI(true);
+            // Out of the fight: nothing picks them as a target (IgnoredPatch), and whatever had
+            // them drops them.
             DropAsTarget(entity);
             if (entity is EntityCgNpc npc)
             {
@@ -400,7 +398,6 @@ namespace ContestedGround
             {
                 if (entity.IsAlive())
                 {
-                    entity.SetIgnoredByAI(state.WasIgnored);
                     Visuals(entity, false);
                 }
 
@@ -996,6 +993,23 @@ namespace ContestedGround
                 null => "someone",
                 _ => entity.LocalizedEntityName,
             };
+        }
+
+        /// <summary>
+        /// Zombies and NPCs pass over anyone down: vanilla and our targeting both skip whoever
+        /// is ignored by AI. Not the field: a player's game sends its spectator flag, which
+        /// resets it, with every stats update.
+        /// </summary>
+        [HarmonyPatch(typeof(Entity), nameof(Entity.IsIgnoredByAI))]
+        private static class IgnoredPatch
+        {
+            private static void Postfix(Entity __instance, ref bool __result)
+            {
+                if (!__result && (down.Count > 0 || heard.Count > 0) && IsDowned(__instance.entityId))
+                {
+                    __result = true;
+                }
+            }
         }
 
         /// <summary>A downed player can't fight. Using a first aid kit on themselves is all they can do.</summary>
