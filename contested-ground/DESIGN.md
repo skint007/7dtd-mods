@@ -84,7 +84,11 @@ The plan for the whole mod and how it's built. README.md describes what players 
   contracts (`StoryContracts.cs`) are offered to members and Friendly players, can
   be dropped or failed at no cost, and taken again. A player faction gets its first
   one, the scientist rescue, from its own quartermaster: it needs a base for that,
-  and has nowhere to keep a scientist without one anyway. The quartermaster's
+  and has nowhere to keep a scientist without one anyway. That rescue targets the
+  nearest rival base at any distance; since a player faction's only rivals are the
+  Bandits, with no Bandit base left it targets a fallen base, else any base the
+  faction and its allies don't hold. Anyone not on the giver's side guards a
+  prisoner. The quartermaster's
   window lists held contracts first, then story offers, then regular ones, ten rows
   a page.
 - **Freed people walk away.** A freed prisoner isn't despawned when the rescue
