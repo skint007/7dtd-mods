@@ -295,7 +295,7 @@ namespace ContestedGround
         }
 
         // Where a base's scientist stands, or its middle until the spot can be found; zero for none.
-        private static Vector3 SpotOf(FactionBase b) => b == null ? Vector3.zero : NpcSpawner.ScientistSpot(b, out Vector3 spot) ? spot : b.Center;
+        private static Vector3 SpotOf(FactionBase b) => b == null ? Vector3.zero : NpcSpawner.ScientistAt(b, out Vector3 spot) ? spot : b.Center;
 
         private static void Win(Faction faction)
         {

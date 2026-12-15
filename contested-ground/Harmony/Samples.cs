@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using HarmonyLib;
 using UnityEngine;
 
 namespace ContestedGround
@@ -11,8 +12,9 @@ namespace ContestedGround
     /// The server counts the samples in its own copy of the player's toolbelt and pack (the
     /// copy their game sends 0.1 s after any change, which vanilla saves the player from), then
     /// tells their game to take that many out. Their game says how many it took, which is fewer
-    /// if the player dropped or stored some in between, and the server pays for that many, never
-    /// more than it asked for: standing with the base's faction and research for it
+    /// if the player dropped or stored some in between, and once the server's copy shows that
+    /// many gone too it pays for them, never more than it asked for: standing with the base's
+    /// faction and research for it
     /// (<see cref="Research.AddFromPlayers"/>). A game that never answers within the time limit
     /// isn't paid, and one that says it has samples it hasn't sent the server can't hand them
     /// in. The host's own player has no copy to check: their inventory is right there.
@@ -31,6 +33,10 @@ namespace ContestedGround
         private sealed class Handover
         {
             internal int Count;
+            // How many the server's copy held when the handover started.
+            internal int Before;
+            // How many the player's game says it took out, or -1 before it answers.
+            internal int Reported = -1;
             internal int BaseId;
             internal Faction Faction;
             internal float Until;
@@ -153,32 +159,50 @@ namespace ContestedGround
                 return null;
             }
 
-            handovers[player.entityId] = new Handover { Count = count, BaseId = here.Id, Faction = owner, Until = Time.time + HandoverSeconds };
+            handovers[player.entityId] = new Handover { Count = count, Before = have, BaseId = here.Id, Faction = owner, Until = Time.time + HandoverSeconds };
             client.SendPackage(NetPackageManager.GetPackage<NetPackageCgStoryToClient>().Setup(StoryOp.TakeSamples, count));
             return null;
         }
 
         /// <summary>
         /// The player's game took samples out for the handover the server started, and says how
-        /// many: fewer than asked if the player dropped or stored some meanwhile. Pays for those,
-        /// never more than the server asked for. Server only.
+        /// many: fewer than asked if the player dropped or stored some meanwhile. Those are paid
+        /// for, never more than the server asked for, once the server's copy of the inventory
+        /// shows them gone too (see <see cref="Confirm"/>). Server only.
         /// </summary>
         internal static void Removed(EntityPlayer player, int removed)
         {
-            if (!handovers.TryGetValue(player.entityId, out Handover handover))
+            if (!handovers.TryGetValue(player.entityId, out Handover handover) || handover.Reported >= 0)
             {
                 return;
             }
 
-            int gone = Mathf.Clamp(removed, 0, handover.Count);
-            if (gone > 0)
-            {
-                Settle(player, handover, gone);
-            }
-            else
+            handover.Reported = Mathf.Clamp(removed, 0, handover.Count);
+            if (handover.Reported == 0)
             {
                 handovers.Remove(player.entityId);
                 Standing.Notify(player, "You don't have the samples any more.");
+                return;
+            }
+
+            Confirm(player);
+        }
+
+        // Pays once both the player's game has said how many it took and the server's copy of
+        // their inventory (sent 0.1 s after the change, or in a full player save) shows that
+        // many fewer than at the start. Until the copy arrives the server's save still has the
+        // samples, so a player cut off in between keeps them and isn't paid, rather than both.
+        private static void Confirm(EntityPlayer player)
+        {
+            if (!handovers.TryGetValue(player.entityId, out Handover handover) || handover.Reported <= 0)
+            {
+                return;
+            }
+
+            int now = Count(player, out bool known);
+            if (known && handover.Before - now >= handover.Reported)
+            {
+                Settle(player, handover, handover.Reported);
             }
         }
 
@@ -233,5 +257,27 @@ namespace ContestedGround
         }
 
         internal static void Clear() => handovers.Clear();
+
+        [HarmonyPatch(typeof(NetPackagePlayerInventory), nameof(NetPackagePlayerInventory.ProcessPackage))]
+        private static class WatchInventory
+        {
+            private static void Postfix(NetPackagePlayerInventory __instance) => Arrived(__instance.Sender);
+        }
+
+        // A full player save replaces the server's copy too, and takes over the inventory update
+        // the player's game had pending (GameManager.doSendLocalPlayerData).
+        [HarmonyPatch(typeof(NetPackagePlayerData), nameof(NetPackagePlayerData.ProcessPackage))]
+        private static class WatchPlayerData
+        {
+            private static void Postfix(NetPackagePlayerData __instance) => Arrived(__instance.Sender);
+        }
+
+        private static void Arrived(ClientInfo sender)
+        {
+            if (handovers.Count > 0 && FactionServer.Running && sender != null && GameManager.Instance.World?.GetEntity(sender.entityId) is EntityPlayer player)
+            {
+                Confirm(player);
+            }
+        }
     }
 }

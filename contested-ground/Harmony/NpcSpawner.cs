@@ -354,6 +354,16 @@ namespace ContestedGround
                 SendAway(scientist, b);
             }
 
+            // This base is home again before they got away: back to work.
+            foreach (EntityCgNpc scientist in scientists.Where(s => home && leaving.ContainsKey(s.entityId)))
+            {
+                leaving.Remove(scientist.entityId);
+                if (ScientistSpot(b, out Vector3 post))
+                {
+                    scientist.SetPost(post, 1f, false);
+                }
+            }
+
             // The new one waits while the old one is still about (at their old base, which sends
             // them off on its own turn here, or on their way out), so there aren't two at once.
             // One that can't get away holds them up for a minute at most.
@@ -366,6 +376,25 @@ namespace ContestedGround
                 scientist?.SetPost(spot, 1f, false);
                 Add(group, scientist);
             }
+        }
+
+        /// <summary>
+        /// Where the scientist at a base stands now: the post of the one there, or where one
+        /// would be put. False when neither is known yet.
+        /// </summary>
+        internal static bool ScientistAt(FactionBase b, out Vector3 spot)
+        {
+            World world = GameManager.Instance.World;
+            Group group = groups.Find(g => g.Kind == Kind.Guard && g.Base == b);
+            EntityCgNpc here = group?.Members.Select(id => world.GetEntity(id) as EntityCgNpc)
+                .FirstOrDefault(n => n != null && n.Role == NpcRole.Scientist && n.IsAlive() && !leaving.ContainsKey(n.entityId));
+            if (here != null)
+            {
+                spot = here.Post;
+                return true;
+            }
+
+            return ScientistSpot(b, out spot);
         }
 
         /// <summary>

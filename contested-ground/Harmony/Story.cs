@@ -45,10 +45,11 @@ namespace ContestedGround
         // How close a player must be to the scientist they say they talked to.
         internal const float TalkRange = 8f;
 
-        // Player entity id -> when their broadcast is due. Not saved: a player who leaves before
-        // it gets it the same while after coming back.
-        private static readonly Dictionary<int, float> due = new Dictionary<int, float>();
+        // Seconds each player has been online without the broadcast, added up over reconnects.
+        // Not saved: after a server restart the count starts again.
+        private static readonly Dictionary<PlayerRecord, float> online = new Dictionary<PlayerRecord, float>();
         private static float nextUpdate;
+        private static float lastUpdate;
 
         /// <summary>
         /// Fires on the server when a player reaches a story step, with the faction it's about
@@ -118,7 +119,8 @@ namespace ContestedGround
 
         internal static void Stop()
         {
-            due.Clear();
+            online.Clear();
+            lastUpdate = 0f;
         }
 
         internal static void Update()
@@ -130,11 +132,10 @@ namespace ContestedGround
             }
 
             nextUpdate = now + UpdateSeconds;
+            // A gap after a pause or load counts as one tick, not as time played.
+            float elapsed = lastUpdate > 0f ? Mathf.Min(now - lastUpdate, UpdateSeconds * 5f) : 0f;
+            lastUpdate = now;
             List<EntityPlayer> players = GameManager.Instance.World.Players.list;
-            foreach (int id in due.Keys.Where(id => !players.Any(p => p.entityId == id)).ToList())
-            {
-                due.Remove(id);
-            }
 
             foreach (EntityPlayer player in players.ToList())
             {
@@ -142,13 +143,11 @@ namespace ContestedGround
                 switch (record.Story)
                 {
                     case StoryStep.None:
-                        if (!due.TryGetValue(player.entityId, out float when))
+                        online.TryGetValue(record, out float played);
+                        online[record] = played += elapsed;
+                        if (played >= Settings.BroadcastMinutes * 60f && player.IsAlive())
                         {
-                            due[player.entityId] = now + Settings.BroadcastMinutes * 60f;
-                        }
-                        else if (now >= when && player.IsAlive())
-                        {
-                            due.Remove(player.entityId);
+                            online.Remove(record);
                             Broadcast(player);
                         }
 
