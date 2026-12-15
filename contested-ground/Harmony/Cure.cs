@@ -168,6 +168,11 @@ namespace ContestedGround
                 return $"{npc.LocalizedEntityName} is down and bleeding.";
             }
 
+            if (NpcSpawner.IsLeaving(npc.entityId))
+            {
+                return $"{npc.LocalizedEntityName} is packing up to move. Ask again at their new base.";
+            }
+
             Faction f = npc.Faction;
             if (f == null || Standing.MemberOf(player) != f)
             {
@@ -203,8 +208,17 @@ namespace ContestedGround
             // Already a blood moon day: the cure's night is that one. Otherwise tonight is, and the
             // one that was due comes as planned.
             bool forced = moon.SetForToday(_keepNextDay: true);
-            nextMoonDay = forced ? moon.bmDayNextOverride : 0;
-            moonDay = forced ? today : 0;
+            // A retry the same day finds tonight already set: keep what the first try saved.
+            if (forced)
+            {
+                nextMoonDay = moon.bmDayNextOverride;
+                moonDay = today;
+            }
+            else if (moonDay != today)
+            {
+                nextMoonDay = 0;
+                moonDay = 0;
+            }
             phase = Phase.Waiting;
             faction = f;
             baseId = b.Id;
@@ -335,7 +349,7 @@ namespace ContestedGround
         /// The red sky cleared: the cure is finished if the base held. From BloodMoon.Update,
         /// after the night's losses and before the blood moon's research jump. Server only.
         /// </summary>
-        internal static void Dawn()
+        internal static void Dawn(bool admin = false)
         {
             if (phase != Phase.Night)
             {
@@ -346,6 +360,13 @@ namespace ContestedGround
             if (Research.Over)
             {
                 CallOff($"{Research.WinnerName} finished the cure research first");
+                return;
+            }
+
+            // The red sky went before morning (the clock was set back): no cure, strain kept.
+            if (!admin && !NightPassed())
+            {
+                CallOff("the night ended early (the clock was changed)");
                 return;
             }
 
@@ -746,8 +767,8 @@ namespace ContestedGround
                         return "The cure's night isn't on.";
                     }
 
-                    Dawn();
-                    return "Finished at dawn (if the base held).";
+                    Dawn(admin: true);
+                    return "Finished as if morning came (if the base held).";
                 default:
                     return Report();
             }
@@ -827,7 +848,7 @@ namespace ContestedGround
                 float scale = BloodMoonScale.Horde();
                 if (!Mathf.Approximately(scale, 1f))
                 {
-                    __instance.enemyActiveMax = Mathf.Clamp(Mathf.RoundToInt(__instance.enemyActiveMax * scale), 1, 60);
+                    __instance.enemyActiveMax = Mathf.Max(1, Mathf.RoundToInt(__instance.enemyActiveMax * scale));
                 }
             }
         }
