@@ -261,7 +261,10 @@ namespace ContestedGround
                     }
 
                     string by = byName != null ? $" by {byName}" : "";
-                    string held = b.Owner == e.From && b.Owner?.Name == fromName ? (fromUs ? " We held." : " It held.") : "";
+                    // Held only once the raid's over.
+                    string held = b.Owner != e.From || b.Owner?.Name != fromName ? ""
+                        : b.RaidingFaction != null ? " They're still at it."
+                        : fromUs ? " We held." : " It held.";
                     return fromUs ? $"{Cap(fort)} got hit {when}{by}.{held}" : $"{Possessive(fromName)} {Bare(fort)} got hit {when}{by}.{held}";
                 case NewsKind.Special:
                     string tail = e.Special != null && SpecialTails.TryGetValue(e.Special, out string s) ? " " + s : "";
@@ -285,21 +288,26 @@ namespace ContestedGround
             List<string> parts = new List<string>();
             foreach (FactionBase b in territory.Bases.OrderBy(b => b.DistanceTo(here)).Take(3))
             {
-                string holder = b.Owner == null ? "Nobody holds it; anyone could claim it."
-                    : b.Owner == t.Own ? $"We hold it. {Strength(b)}"
-                    : $"{b.Owner.Name} {Verb(b.Owner, "holds", "hold")} it. {Strength(b)}";
+                // Each part in one of a few ways, so asking again doesn't get the same words.
+                string holder = b.Owner == null ? Pick(t, "bases:empty", new[] { "Nobody holds it; anyone could claim it.", "It's standing empty. Anyone could claim it." })
+                    : b.Owner == t.Own ? Pick(t, "bases:ours", new[] { "We hold it.", "It's ours." }) + " " + Strength(t, b)
+                    : Pick(t, "bases:theirs", new[] { $"{b.Owner.Name} {Verb(b.Owner, "holds", "hold")} it.", $"{b.Owner.Name} {Verb(b.Owner, "has", "have")} it now." }) + " " + Strength(t, b);
                 string raid = b.RaidingFaction != null ? $" {b.RaidingFaction.Name} {Verb(b.RaidingFaction, "is", "are")} hitting it right now." : "";
                 string warn = b.Owner != null && t.Own != null && b.Owner.IsRivalOf(t.Own) && b.RaidingFaction == null ? " Stay clear of it." : "";
+                string where = Where(here, b.Center);
                 parts.Add(b.Contains(here, 10f)
-                    ? $"This is {Fort(b)}. {holder}{raid}"
-                    : $"{Cap(Fort(b))} is {Where(here, b.Center)}. {holder}{raid}{warn}");
+                    ? Pick(t, "bases:here", new[] { $"This is {Fort(b)}.", $"You're standing in {Fort(b)}." }) + $" {holder}{raid}"
+                    : Pick(t, "bases:there", new[] { $"{Cap(Fort(b))} is {where}.", $"{Cap(where)}, there's {Fort(b)}." }) + $" {holder}{raid}{warn}");
             }
 
             return string.Join(" ", parts);
         }
 
-        private static string Strength(FactionBase b) =>
-            b.Strength >= 80f ? "The walls are solid." : b.Strength >= 50f ? "It's holding." : b.Strength >= 25f ? "It's stretched thin." : "It's barely hanging on.";
+        private static string Strength(Talk t, FactionBase b) =>
+            b.Strength >= 80f ? Pick(t, "strength:solid", new[] { "The walls are solid.", "Dug in tight." })
+            : b.Strength >= 50f ? Pick(t, "strength:holding", new[] { "It's holding.", "Holding up all right." })
+            : b.Strength >= 25f ? Pick(t, "strength:thin", new[] { "It's stretched thin.", "They're short on hands there." })
+            : Pick(t, "strength:low", new[] { "It's barely hanging on.", "One more push and it goes." });
 
         // ---- The war -------------------------------------------------------------------------
 
@@ -330,25 +338,37 @@ namespace ContestedGround
             List<Faction> broken = held.Where(kv => kv.Value == 0).Select(kv => kv.Key).ToList();
             List<string> parts = new List<string>();
 
+            string bases = $"{most} base{(most == 1 ? "" : "s")}";
             parts.Add(leaders.Count == 1
-                ? $"{leaders[0].Name} {Verb(leaders[0], "holds", "hold")} the most ground: {most} base{(most == 1 ? "" : "s")}."
-                : $"{Names(leaders)} are level at {most} base{(most == 1 ? "" : "s")} each.");
+                ? Pick(t, "war:leader", new[] { $"{leaders[0].Name} {Verb(leaders[0], "holds", "hold")} the most ground: {bases}.", $"Nobody holds more than {leaders[0].Name}: {bases}." })
+                : Pick(t, "war:level", new[] { $"{Names(leaders)} are level at {bases} each.", $"{Names(leaders)} have {bases} apiece. Nobody's ahead." }));
             int fewest = standing.Count > 0 ? standing.Min(f => held[f]) : 0;
             List<Faction> trailing = standing.Where(f => held[f] == fewest && fewest < most).ToList();
             if (trailing.Count > 0)
             {
-                parts.Add($"{Names(trailing)} {(trailing.Count == 1 ? Verb(trailing[0], "is", "are") : "are")} down to {fewest}.");
+                string verb = trailing.Count == 1 ? Verb(trailing[0], "is", "are") : "are";
+                parts.Add(Pick(t, "war:trailing", new[] { $"{Names(trailing)} {verb} down to {fewest}.", $"{Names(trailing)} {verb} hanging on with {fewest}." }));
             }
 
-            if (broken.Count > 0)
+            // A player faction that never had a base hasn't lost one.
+            List<Faction> lost = broken.Where(f => !f.PlayerMade || NpcNews.Events.Any(e => e.From == f && e.FromName == f.Name)).ToList();
+            List<Faction> starting = broken.Except(lost).ToList();
+            if (lost.Count > 0)
             {
-                parts.Add($"{Names(broken)} {(broken.Count == 1 ? Verb(broken[0], "has", "have") : "have")} lost every base. Their fighters are scattered.");
+                parts.Add($"{Names(lost)} {(lost.Count == 1 ? Verb(lost[0], "has", "have") : "have")} lost every base. Their fighters are scattered.");
+            }
+
+            if (starting.Count > 0)
+            {
+                parts.Add($"{Names(starting)} {(starting.Count == 1 ? Verb(starting[0], "hasn't", "haven't") : "haven't")} taken a base yet.");
             }
 
             World world = GameManager.Instance.World;
             int today = GameUtils.WorldTimeToDays(world.worldTime);
             int changed = NpcNews.Events.Where(e => (e.Kind == NewsKind.Taken || e.Kind == NewsKind.Fell) && today - GameUtils.WorldTimeToDays(e.WorldTime) <= 1).Select(e => e.BaseId).Distinct().Count();
-            parts.Add(changed > 1 ? $"{changed} bases have changed hands since yesterday." : changed == 1 ? "One base changed hands since yesterday." : "The lines haven't moved in a while.");
+            parts.Add(changed > 1 ? Pick(t, "war:changed", new[] { $"{changed} bases have changed hands since yesterday.", $"Since yesterday, {changed} bases changed hands." })
+                : changed == 1 ? Pick(t, "war:changed1", new[] { "One base changed hands since yesterday.", "Since yesterday, one base changed hands." })
+                : Pick(t, "war:still", new[] { "The lines haven't moved in a while.", "Nothing's changed hands lately." }));
 
             Faction member = Standing.MemberOf(t.Player);
             if (member != null && member != t.Own && held.TryGetValue(member, out int theirs))

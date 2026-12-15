@@ -70,7 +70,7 @@ namespace ContestedGround
                 return $"{npc.Faction.Name} won't talk to you.";
             }
 
-            return null;
+            return NpcTalk.Fighting(npc) ? NpcTalk.FightingText(npc) : null;
         }
     }
 

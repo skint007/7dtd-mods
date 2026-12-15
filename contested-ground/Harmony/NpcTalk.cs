@@ -80,10 +80,10 @@ namespace ContestedGround
             return Fighting(npc) ? FightingText(npc) : null;
         }
 
-        /// <summary>Whether the NPC has a live target (on the client, the target the server sent).</summary>
+        /// <summary>Whether the NPC has a live target. On a client, the one the server sent.</summary>
         internal static bool Fighting(EntityCgNpc npc)
         {
-            EntityAlive target = npc.GetAttackTarget();
+            EntityAlive target = npc.GetAttackTargetLocal();
             return target != null && target.IsAlive() && !Npcs.Gone(target);
         }
 
@@ -178,7 +178,7 @@ namespace ContestedGround
             return null;
         }
 
-        // Whether nothing solid stands between the NPC's head and the player's.
+        // Whether no block stands between the NPC's head and the player's.
         private static bool InView(EntityCgNpc npc, EntityPlayer player)
         {
             Vector3 from = npc.getHeadPosition(), to = player.getHeadPosition();
@@ -188,12 +188,9 @@ namespace ContestedGround
                 return true;
             }
 
+            // Blocks only, as explosions test cover: someone walking past doesn't count.
             Ray ray = new Ray(from + direction.normalized * 0.2f, direction);
-            int layer = npc.GetModelLayer();
-            npc.SetModelLayer(2);
-            bool blocked = Voxel.Raycast(npc.world, ray, direction.magnitude - 0.4f, false, false);
-            npc.SetModelLayer(layer);
-            return !blocked;
+            return !Voxel.Raycast(npc.world, ray, direction.magnitude - 0.4f, 65536, 66, 0f);
         }
 
         /// <summary>Client: the server's words for a statement arrived. Topic 0 opens the dialog.</summary>
