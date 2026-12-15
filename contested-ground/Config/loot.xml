@@ -53,7 +53,7 @@
       <item group="groupMedicalRare" count="1" prob="0.5"/>
       <item name="cgMutantSample" count="1" prob="0.3"/>
     </lootgroup>
-    <lootcontainer name="cgStoryClinicRecords" count="1" size="6,2" sound_open="UseActions/open_file_cabinet" sound_close="UseActions/close_file_cabinet" loot_quality_template="qualBaseTemplate">
+    <lootcontainer name="cgStoryClinicRecords" count="1" ignore_loot_abundance="true" size="6,2" sound_open="UseActions/open_file_cabinet" sound_close="UseActions/close_file_cabinet" loot_quality_template="qualBaseTemplate">
       <item group="cgStoryClinicRecordsContents"/>
     </lootcontainer>
     <!-- Air monitoring station (tier 3): the filter cartridges from the day of the leak. -->
@@ -63,7 +63,7 @@
       <item group="groupRareElectrical" count="1" prob="0.6"/>
       <item name="resourceDuctTape" count="1,3" prob="0.5"/>
     </lootgroup>
-    <lootcontainer name="cgStoryAirSampler" count="1" size="6,3" sound_open="chem_station_open" sound_close="chem_station_close" loot_quality_template="qualBaseTemplate">
+    <lootcontainer name="cgStoryAirSampler" count="1" ignore_loot_abundance="true" size="6,3" sound_open="chem_station_open" sound_close="chem_station_close" loot_quality_template="qualBaseTemplate">
       <item group="cgStoryAirSamplerContents"/>
     </lootcontainer>
     <!-- Evacuation site (tier 4): the lab's hard drives, and what a convoy needs to get moving. -->
@@ -75,7 +75,7 @@
       <item name="cgSiphonHose" count="1" prob="0.4"/>
       <item name="resourceRepairKit" count="1,2" prob="0.6"/>
     </lootgroup>
-    <lootcontainer name="cgStoryEvacCase" count="1" size="8,4" sound_open="UseActions/chest_tier4_open" sound_close="UseActions/chest_tier4_close" loot_quality_template="qualBaseTemplate">
+    <lootcontainer name="cgStoryEvacCase" count="1" ignore_loot_abundance="true" size="8,4" sound_open="UseActions/chest_tier4_open" sound_close="UseActions/chest_tier4_close" loot_quality_template="qualBaseTemplate">
       <item group="cgStoryEvacCaseContents"/>
     </lootcontainer>
     <!-- Ground zero's core (tier 5): the original strain. -->
@@ -84,7 +84,7 @@
       <item group="groupMedicalRare" count="1,2"/>
       <item name="cgMutantSample" count="2,4"/>
     </lootgroup>
-    <lootcontainer name="cgStoryStrainFreezer" count="1" size="6,3" sound_open="UseActions/fridgesteel_open" sound_close="UseActions/fridgesteel_close" loot_quality_template="qualBaseTemplate">
+    <lootcontainer name="cgStoryStrainFreezer" count="1" ignore_loot_abundance="true" size="6,3" sound_open="UseActions/fridgesteel_open" sound_close="UseActions/fridgesteel_close" loot_quality_template="qualBaseTemplate">
       <item group="cgStoryStrainFreezerContents"/>
     </lootcontainer>
     <!-- A team member's case: the clinic notes and log. -->

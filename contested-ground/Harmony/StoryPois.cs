@@ -29,6 +29,8 @@ namespace ContestedGround
         internal int Rotation;
         /// <summary>The objective block (StoryPois.ObjectiveBlock), or null if the prefab has none.</summary>
         internal Vector3i? Objective;
+        /// <summary>The objective block as the prefab has it (rotation included), to put back if it's broken.</summary>
+        internal BlockValue ObjectiveValue;
         /// <summary>True when the server stamped it (the world's generator didn't place one).</summary>
         internal bool Placed;
         /// <summary>The prefab's sleeper volumes, world coordinates (min, max inclusive): where specials breed at ground zero.</summary>
@@ -133,9 +135,23 @@ namespace ContestedGround
         internal static bool Restock(StoryPoi poi)
         {
             World world = GameManager.Instance.World;
-            if (poi?.Objective is not Vector3i pos || world.GetChunkFromWorldPos(pos) == null
-                || world.GetBlock(pos).Block?.GetBlockName() != ObjectiveBlock(poi.Kind)
-                || !(world.GetTileEntity(pos) is TileEntityComposite te) || !(te.GetFeature<TEFeatureStorage>() is TEFeatureStorage storage))
+            if (poi?.Objective is not Vector3i pos || world.GetChunkFromWorldPos(pos) == null)
+            {
+                return false;
+            }
+
+            // Broken, downgraded or picked apart: put the objective back as the prefab has it. A new container rolls
+            // its loot, the item included, when it's first opened.
+            if (world.GetBlock(pos).Block?.GetBlockName() != ObjectiveBlock(poi.Kind))
+            {
+                BlockValue bv = poi.ObjectiveValue;
+                bv.meta = 0;
+                // One change, not air and then the block: the game can drop a block put back in the frame it went.
+                GameManager.Instance.SetBlocksRPC(new List<BlockChangeInfo> { new BlockChangeInfo(pos, bv, MarchingCubes.DensityAir) });
+                return world.GetBlock(pos).Block?.GetBlockName() == ObjectiveBlock(poi.Kind);
+            }
+
+            if (!(world.GetTileEntity(pos) is TileEntityComposite te) || !(te.GetFeature<TEFeatureStorage>() is TEFeatureStorage storage))
             {
                 return false;
             }
@@ -156,7 +172,8 @@ namespace ContestedGround
                 return false;
             }
 
-            // An unopened container rolls its loot when first opened, the item included; opening it marks it touched.
+            // An unopened container rolls its loot when first opened, the item included (its loot ignores the loot
+            // abundance setting, so the single item can't round away); opening it marks it touched.
             if (!storage.ItemGrid.Touched)
             {
                 return true;
@@ -204,7 +221,7 @@ namespace ContestedGround
 
             foreach (var k in kinds)
             {
-                if (pois.Any(p => p.Kind == k.kind))
+                if (pois.Any(p => p.Kind == k.kind) || unreadable)
                 {
                     continue;
                 }
@@ -212,8 +229,6 @@ namespace ContestedGround
                 if (PlaceNew(deco, k.prefab, k.kind == StoryPoiKind.GroundZero) is PrefabInstance pi)
                 {
                     Register(pi, placed: true);
-                    manifest.Add((Name(pi), pi.boundingBoxPosition, pi.rotation & 3));
-                    Save();
                 }
                 else
                 {
@@ -243,6 +258,8 @@ namespace ContestedGround
 
         // What earlier starts placed, as read from the save (kept whole, even entries whose prefab is missing now).
         private static List<(string name, Vector3i pos, int rot)> manifest = new List<(string, Vector3i, int)>();
+        // The save has a manifest that couldn't be read.
+        private static bool unreadable;
 
         /// <summary>
         /// Adds what earlier starts placed back to the world's decorator. Runs as soon as the decorator has loaded the
@@ -318,6 +335,7 @@ namespace ContestedGround
                             if (bv.type == objective && !bv.ischild)
                             {
                                 poi.Objective = poi.Position + new Vector3i(x, y, z);
+                                poi.ObjectiveValue = bv;
                                 break;
                             }
                         }
@@ -443,6 +461,15 @@ namespace ContestedGround
             {
                 if (!LotUntouched(world, provider, b.x, b.z, turned.size))
                 {
+                    return null;
+                }
+
+                // In the save first: a lab the world gets but the save forgot would be placed again elsewhere once
+                // its chunks exist.
+                manifest.Add((name, pos, b.rot));
+                if (!Save())
+                {
+                    manifest.RemoveAt(manifest.Count - 1);
                     return null;
                 }
 
@@ -576,6 +603,7 @@ namespace ContestedGround
         private static List<(string, Vector3i, int)> Load()
         {
             List<(string, Vector3i, int)> list = new List<(string, Vector3i, int)>();
+            unreadable = false;
             try
             {
                 if (!File.Exists(Path))
@@ -592,13 +620,15 @@ namespace ContestedGround
             }
             catch (Exception ex)
             {
-                Debug.LogWarning($"[ContestedGround] Could not read {Path}: {ex.Message}");
+                // Placing now could put a second lab beside one the save already has: wait for the file to be fixed.
+                unreadable = true;
+                Debug.LogWarning($"[ContestedGround] Could not read {Path}: {ex.Message}. No story POIs are placed until it can be read.");
             }
 
             return list;
         }
 
-        private static void Save()
+        private static bool Save()
         {
             try
             {
@@ -629,10 +659,13 @@ namespace ContestedGround
                 {
                     File.Move(temp, Path);
                 }
+
+                return true;
             }
             catch (Exception ex)
             {
                 Debug.LogWarning($"[ContestedGround] Could not write {Path}: {ex.Message}");
+                return false;
             }
         }
 
