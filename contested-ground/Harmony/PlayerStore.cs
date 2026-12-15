@@ -242,7 +242,9 @@ namespace ContestedGround
             bool Is(string name) => string.Equals(cvar, name, StringComparison.OrdinalIgnoreCase);
             return cvar != null && (cvar.StartsWith("cgStanding_", StringComparison.OrdinalIgnoreCase) || Is(Factions.MemberCVar)
                 || Is(Contracts.TypeCVar) || Is(Contracts.BaseCVar) || Is(Contracts.GiverCVar) || Is(NpcSpawner.HuntedCVar)
-                || Is(Contracts.TargetXCVar) || Is(Contracts.TargetYCVar) || Is(Contracts.TargetZCVar) || Is(PlayerFactions.CreditCVar));
+                || Is(Contracts.TargetXCVar) || Is(Contracts.TargetYCVar) || Is(Contracts.TargetZCVar) || Is(PlayerFactions.CreditCVar)
+                // A host's own first aid kit use while down (Downed.cs): no client may set it for them.
+                || Is(Downed.FirstAidCVar));
         }
 
         /// <summary>Reads the saved players section, replacing what <see cref="Start"/> set up.</summary>

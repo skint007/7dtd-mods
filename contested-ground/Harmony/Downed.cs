@@ -83,6 +83,8 @@ namespace ContestedGround
         private static readonly Dictionary<int, int> credit = new Dictionary<int, int>();
         // Player id to seconds they had left when they logged off while down.
         private static readonly Dictionary<int, float> leftDowned = new Dictionary<int, float>();
+        // Players told they bled out whose death the server hasn't seen yet.
+        private static readonly HashSet<int> owedDeath = new HashSet<int>();
         private static float nextSnapshot;
         private static bool lastSnapshotEmpty = true;
 
@@ -137,6 +139,7 @@ namespace ContestedGround
             helping.Clear();
             credit.Clear();
             leftDowned.Clear();
+            owedDeath.Clear();
             Enabled = true;
             heard.Clear();
             heardSince.Clear();
@@ -480,6 +483,8 @@ namespace ContestedGround
                 }
                 else
                 {
+                    // Until their game applies it: one that drops first gets it again on return.
+                    owedDeath.Add(player.entityId);
                     SendEnd(player, DownedEnd.BledOut);
                 }
             }
@@ -575,7 +580,7 @@ namespace ContestedGround
 
                 last = cell;
                 BlockValue block = world.GetBlock(cell);
-                if (!block.isair && block.Block.IsMovementBlocked(world, cell, block, BlockFace.None) && !block.Block.shape.IsTerrain())
+                if (!block.isair && block.Block.IsMovementBlocked(world, cell, block, BlockFace.None))
                 {
                     return false;
                 }
@@ -619,6 +624,9 @@ namespace ContestedGround
             {
                 return;
             }
+
+            // A helper turning to someone else lets go of whoever they were picking up.
+            helping.Remove(helper.entityId);
 
             if (!CanHelp(helper, target, Reach + ReachSlack))
             {
@@ -720,7 +728,7 @@ namespace ContestedGround
         internal static bool EnemyNear(EntityCgNpc npc, Vector3 spot)
         {
             World world = npc.world;
-            world.GetEntitiesInBounds(typeof(EntityAlive), new Bounds(spot, new Vector3(SafeRange * 2f, 16f, SafeRange * 2f)), nearby);
+            world.GetEntitiesInBounds(typeof(EntityAlive), new Bounds(spot, new Vector3(SafeRange * 2f, SafeRange * 2f, SafeRange * 2f)), nearby);
             bool found = false;
             foreach (Entity entity in nearby)
             {
@@ -793,6 +801,14 @@ namespace ContestedGround
         /// <summary>Server: a player spawning back in after logging off while down goes down again.</summary>
         internal static void OnPlayerSpawned(EntityPlayer player, RespawnType reason)
         {
+            if (player != null && owedDeath.Remove(player.entityId) && reason != RespawnType.Died && player.IsAlive())
+            {
+                // Bled out, but the word never reached their game before they left.
+                owedDeath.Add(player.entityId);
+                SendEnd(player, DownedEnd.BledOut);
+                return;
+            }
+
             if (player == null || !leftDowned.TryGetValue(player.entityId, out float left))
             {
                 return;
@@ -968,9 +984,16 @@ namespace ContestedGround
 
             for (int i = 0; i < actions.Length && i < inventory.holdingItemData.actionData.Count; i++)
             {
-                if (actions[i] != null && inventory.holdingItemData.actionData[i] != null)
+                ItemActionData data = inventory.holdingItemData.actionData[i];
+                if (actions[i] != null && data != null)
                 {
-                    actions[i].CancelAction(inventory.holdingItemData.actionData[i]);
+                    actions[i].CancelAction(data);
+                    // Melee swings don't cancel: their hit lands from the holding update.
+                    if (data is ItemActionDynamicMelee.ItemActionDynamicMeleeData melee)
+                    {
+                        melee.Attacking = false;
+                        melee.HasFinished = true;
+                    }
                 }
             }
         }
@@ -1010,6 +1033,17 @@ namespace ContestedGround
                 // Friendly fire rules can refuse a blow from someone: then without them.
                 player.DamageEntity(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide), 99999, false);
             }
+
+            if (player.IsAlive())
+            {
+                // Damage resistance (Pack Mule's roll, say) can swallow the whole blow: apply the
+                // death itself, and tell the server, which doesn't see this one.
+                player.ProcessDamageResponse(DamageResponse.New(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide), true));
+                if (!IsServer)
+                {
+                    Send(DownedRequest.Died);
+                }
+            }
         }
 
         /// <summary>Client, every frame: the downed player's effects, and picking someone up.</summary>
@@ -1043,6 +1077,12 @@ namespace ContestedGround
                 }
 
                 player.Buffs.SetCustomVar(LeftCVar, SecondsLeft(player.entityId), _netSync: false);
+                if (!player.Buffs.HasBuff(BuffName))
+                {
+                    // Removed by something else (another client can): it's what slows them.
+                    player.Buffs.AddBuff(BuffName);
+                }
+
                 if (player.Buffs.GetCustomVar(FirstAidCVar) > 0f)
                 {
                     player.Buffs.SetCustomVar(FirstAidCVar, 0f, _netSync: false);
@@ -1056,6 +1096,12 @@ namespace ContestedGround
             {
                 // Left over from a save.
                 player.Buffs.RemoveBuff(BuffName);
+            }
+
+            // A kit used while up sets it too (Config/items.xml): only a use while down counts.
+            if (player.Buffs.GetCustomVar(FirstAidCVar) > 0f)
+            {
+                player.Buffs.SetCustomVar(FirstAidCVar, 0f, _netSync: false);
             }
 
             UpdateHelping(player);
@@ -1201,6 +1247,8 @@ namespace ContestedGround
     {
         private const float GiveUpAfter = 40f;
         private const float RepathEvery = 2f;
+        // Close to them but blocked this long: someone else can try.
+        private const float StuckGiveUp = 6f;
 
         /// <summary>Server: downed entity id to the NPC on its way to pick them up.</summary>
         internal static readonly Dictionary<int, int> OnTheWay = new Dictionary<int, int>();
@@ -1208,6 +1256,7 @@ namespace ContestedGround
         private EntityAlive patient;
         private float startedAt;
         private float pathAt;
+        private float closeSince = -1f;
 
         internal static void AddTo(EntityCgNpc npc)
         {
@@ -1245,6 +1294,7 @@ namespace ContestedGround
         {
             startedAt = Time.time;
             pathAt = float.MinValue;
+            closeSince = -1f;
             OnTheWay[patient.entityId] = theEntity.entityId;
             theEntity.moveHelper.ClearBlocked();
             NpcDebug.Log(theEntity, $"goes to pick up {NpcDebug.Name(patient)} {NpcDebug.Distance(theEntity, patient)} away");
@@ -1253,7 +1303,8 @@ namespace ContestedGround
         public override bool Continue()
         {
             return theEntity is EntityCgNpc npc && Free(npc) && patient != null && !Npcs.Gone(patient) && patient.IsAlive()
-                && Downed.IsDowned(patient) && Time.time - startedAt < GiveUpAfter && !Downed.EnemyNear(npc, patient.position);
+                && Downed.IsDowned(patient) && Time.time - startedAt < GiveUpAfter && !Downed.EnemyNear(npc, patient.position)
+                && (closeSince < 0f || Time.time - closeSince < StuckGiveUp || Downed.IsHelping(theEntity.entityId));
         }
 
         public override void Update()
@@ -1274,13 +1325,32 @@ namespace ContestedGround
                 return;
             }
 
-            if (!Downed.IsHelping(theEntity.entityId))
+            if (Downed.IsHelping(theEntity.entityId))
+            {
+                return;
+            }
+
+            Downed.StartHelp(theEntity, patient);
+            if (Downed.IsHelping(theEntity.entityId))
             {
                 PathFinderThread.Instance.RemovePathsFor(theEntity.entityId);
                 theEntity.moveHelper.Stop();
                 theEntity.Crouching = true;
                 theEntity.RotateTo(patient, 360f, 360f);
-                Downed.StartHelp(theEntity, patient);
+                return;
+            }
+
+            // Close but can't reach them (a wall between): keep walking the path round, and
+            // give up after a while so someone else can.
+            if (closeSince < 0f)
+            {
+                closeSince = Time.time;
+            }
+
+            if (Time.time - pathAt >= RepathEvery && !PathFinderThread.Instance.IsCalculatingPath(theEntity.entityId))
+            {
+                pathAt = Time.time;
+                theEntity.FindPath(patient.position, theEntity.GetMoveSpeed(), false, this);
             }
         }
 

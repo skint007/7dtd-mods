@@ -299,12 +299,10 @@
   </append>
   <!-- /CG_CARS -->
   <!-- A first aid kit used on yourself while downed gets you back up (Harmony/Downed.cs reads the
-       cvar and asks the server). Bandages don't. -->
+       cvar and asks the server, and clears it when the player isn't down). Bandages don't. -->
   <append xpath="/items/item[@name='medicalFirstAidKit']">
     <effect_group tiered="false">
-      <triggered_effect trigger="onSelfPrimaryActionEnd" action="ModifyCVar" cvar=".cgFirstAid" operation="set" value="1">
-        <requirement name="HasBuff" buff="cgBuffDowned"/>
-      </triggered_effect>
+      <triggered_effect trigger="onSelfPrimaryActionEnd" action="ModifyCVar" cvar=".cgFirstAid" operation="set" value="1"/>
     </effect_group>
   </append>
 </configs>
