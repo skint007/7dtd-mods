@@ -212,6 +212,9 @@ namespace ContestedGround
             internal int PlayerId = -1;
             // The owner's persistent id, for their map when they're offline as the pack drops.
             internal string OwnerKey;
+            // The death pack's map marker, kept at the death site (Spawn Near Backpack uses it)
+            // until the body drops the pack.
+            internal int MarkerId = -1;
             internal TurnedLook Look;
             internal readonly List<ItemStack> Pack = new List<ItemStack>();
             internal Vector3 Position;
@@ -296,6 +299,7 @@ namespace ContestedGround
                     {
                         PlayerId = int.Parse(e.GetAttribute("player"), CultureInfo.InvariantCulture),
                         OwnerKey = e.GetAttribute("owner"),
+                        MarkerId = e.HasAttribute("marker") ? int.Parse(e.GetAttribute("marker"), CultureInfo.InvariantCulture) : -1,
                         Position = StringParsers.ParseVector3(e.GetAttribute("pos")),
                         // Saved before rising still rises: next time a player is near.
                         // Older saves have no flag: those bodies had risen.
@@ -331,6 +335,7 @@ namespace ContestedGround
                 XmlElement e = doc.CreateElement("Turned");
                 e.SetAttribute("player", carrier.PlayerId.ToString(CultureInfo.InvariantCulture));
                 e.SetAttribute("owner", carrier.OwnerKey ?? "");
+                e.SetAttribute("marker", carrier.MarkerId.ToString(CultureInfo.InvariantCulture));
                 if (!carrier.Risen)
                 {
                     e.SetAttribute("risen", "false");
@@ -674,7 +679,7 @@ namespace ContestedGround
                 return null;
             }
 
-            return carriers.LastOrDefault(c => c.PlayerId == pack.RefPlayerId && Time.time < c.PackUntil + 5f
+            return carriers.LastOrDefault(c => c.PlayerId == pack.RefPlayerId && Time.time < c.PackUntil
                 && pack.entityId >= c.PackMinId && (pack.position - c.DeathPosition).sqrMagnitude < PackReach * PackReach);
         }
 
@@ -696,13 +701,50 @@ namespace ContestedGround
             carrier.PackUntil = 0f;
             pack.bag.Clear();
             pack.removeBackpack("turned");
+            // Removing it took its marker off their map; vanilla's Spawn Near Backpack goes by
+            // that marker, so put it back where they died until the body drops the pack.
+            PersistentPlayerData owner = OwnerData(carrier);
+            if (owner != null)
+            {
+                owner.AddDroppedBackpack(pack.entityId, new Vector3i(carrier.DeathPosition), GameUtils.WorldTimeToTotalMinutes(GameManager.Instance.World.worldTime));
+                carrier.MarkerId = pack.entityId;
+                SendMarkers(carrier, owner);
+            }
+
             NpcDebug.Log(GameManager.Instance.World.GetEntity(carrier.EntityId), $"carries {carrier.Look.Name}'s pack: {carrier.Pack.Count} stacks");
             FactionServer.SaveSoon();
+        }
+
+        private static PersistentPlayerData OwnerData(Carrier carrier)
+        {
+            PersistentPlayerList players = GameManager.Instance.persistentPlayers;
+            return players?.Players.Values.FirstOrDefault(p => p.EntityId == carrier.PlayerId)
+                ?? (string.IsNullOrEmpty(carrier.OwnerKey) ? null : players?.Players.Values.FirstOrDefault(p => p.PrimaryId?.CombinedString == carrier.OwnerKey));
+        }
+
+        // Their map's backpack markers, to their game, the way vanilla sends them.
+        private static void SendMarkers(Carrier carrier, PersistentPlayerData owner)
+        {
+            World world = GameManager.Instance.World;
+            if (world?.GetEntity(carrier.PlayerId) is EntityPlayerLocal host && GameManager.Instance.persistentLocalPlayer != null)
+            {
+                host.SetDroppedBackpackPositions(GameManager.Instance.persistentLocalPlayer.GetDroppedBackpackPositions());
+            }
+            else if (world?.GetEntity(carrier.PlayerId) is EntityPlayer player && owner.EntityId == player.entityId)
+            {
+                SingletonMonoBehaviour<ConnectionManager>.Instance.SendPackage(
+                    NetPackageManager.GetPackage<NetPackagePlayerSetBackpackPosition>().Setup(player.entityId, owner.GetDroppedBackpackPositions()), false, player.entityId);
+            }
         }
 
         // The pack drops where the body fell, as the player's backpack, marked on their map.
         private static void DropPack(Carrier carrier, Vector3 position)
         {
+            // The marker kept at the death site goes: the pack is here now.
+            PersistentPlayerData previous = carrier.MarkerId != -1 ? OwnerData(carrier) : null;
+            previous?.TryRemoveDroppedBackpack(carrier.MarkerId);
+            carrier.MarkerId = -1;
+
             if (carrier.Pack.Count == 0)
             {
                 return;
@@ -745,10 +787,48 @@ namespace ContestedGround
                 owner?.AddDroppedBackpack(dropped.entityId, new Vector3i(dropped.position), GameUtils.WorldTimeToTotalMinutes(GameManager.Instance.World.worldTime));
             }
 
-            // Vanilla refreshes the map of a host's own player itself.
-            if (GameManager.Instance.World?.GetEntity(carrier.PlayerId) is EntityPlayerLocal host && GameManager.Instance.persistentLocalPlayer != null)
+            // Vanilla refreshes the map of a host's own player itself; the old marker's removal
+            // goes to a remote one here.
+            PersistentPlayerData ownerNow = OwnerData(carrier);
+            if (ownerNow != null)
             {
-                host.SetDroppedBackpackPositions(GameManager.Instance.persistentLocalPlayer.GetDroppedBackpackPositions());
+                SendMarkers(carrier, ownerNow);
+            }
+        }
+
+        /// <summary>
+        /// Turrets and motion sensors treat the turned as zombies, not as strangers (vanilla goes
+        /// by C# type, and they're NPCs underneath).
+        /// </summary>
+        [HarmonyPatch]
+        private static class TrapsSeeZombies
+        {
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(AutoTurretFireController), nameof(AutoTurretFireController.shouldIgnoreTarget))]
+            private static bool Turret(AutoTurretFireController __instance, Entity _target, ref bool __result)
+            {
+                if (!(_target is EntityCgTurned))
+                {
+                    return true;
+                }
+
+                __result = Vector3.Dot(_target.position - __instance.TileEntity.ToWorldPos().ToVector3(), __instance.Cone.transform.forward) > 0f
+                    || !_target.IsAlive() || !__instance.TileEntity.TargetZombies;
+                return false;
+            }
+
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(MotionSensorController), nameof(MotionSensorController.shouldIgnoreTarget))]
+            private static bool Sensor(MotionSensorController __instance, Entity _target, ref bool __result)
+            {
+                if (!(_target is EntityCgTurned))
+                {
+                    return true;
+                }
+
+                __result = Vector3.Dot(_target.position - __instance.TileEntity.ToWorldPos().ToVector3(), __instance.Cone.transform.forward) > 0f
+                    || !_target.IsAlive() || !__instance.TileEntity.TargetZombies;
+                return false;
             }
         }
 
