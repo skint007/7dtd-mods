@@ -413,7 +413,7 @@ reasons. The first to finish it decides what it's for.
   its highest tier base if it has none. Walk up and press the interact key to talk:
   ask who they are, why their faction wants the cure, what they need, and how far
   along the research is. If their base falls, they move to the faction's next best
-  base.
+  base, and they move up when it takes a higher tier one.
 - **Research.** Each faction has a cure research meter, 0 to 100%, shown on the
   faction screen. Mutant samples handed to a quartermaster add to it (1% each). The
   NPC factions also work on their own: left alone, one finishes in about 60 game

@@ -52,18 +52,28 @@ namespace ContestedGround
         private const float ScientistCheckSeconds = 5f;
 
         private static readonly Dictionary<Faction, ResearchState> states = new Dictionary<Faction, ResearchState>();
+        // Where clients were last told each faction's scientist stands, so a spot found once the
+        // base loads goes out without waiting for the next change.
+        private static readonly Dictionary<Faction, Vector3> sentSpots = new Dictionary<Faction, Vector3>();
         private static ulong lastDrip;
         private static float nextScientistCheck;
         private static bool sendPending;
         private static float nextSend;
 
-        /// <summary>The faction that finished the cure research first, or null while the race is on. Saved.</summary>
+        /// <summary>
+        /// The faction that finished the cure research first, or null while the race is on. A
+        /// player faction that won and then disbanded leaves this null with the race still over
+        /// (<see cref="WinnerName"/>), so a new faction in its slot doesn't inherit the win. Saved.
+        /// </summary>
         internal static Faction Winner { get; private set; }
+
+        /// <summary>The winner's name when it won, or null while the race is on. Saved.</summary>
+        internal static string WinnerName { get; private set; }
 
         /// <summary>The game day the race was won, or 0.</summary>
         internal static int WonDay { get; private set; }
 
-        internal static bool Over => Winner != null;
+        internal static bool Over => WinnerName != null;
 
         /// <summary>
         /// Fires once, on the server, when a faction's meter reaches <see cref="Goal"/>. What
@@ -101,7 +111,7 @@ namespace ContestedGround
 
             if (Over)
             {
-                return $"{Winner.Name} has already finished the cure research.";
+                return $"{WinnerName} has already finished the cure research.";
             }
 
             if (!HasScientist(faction))
@@ -109,7 +119,9 @@ namespace ContestedGround
                 return $"{faction.Name} has no scientist to do the research yet.";
             }
 
-            if (FactionServer.IsBroken(faction))
+            // Not FactionServer.IsBroken: a world with no bases at all has no broken factions,
+            // and nobody there has anywhere to do the research.
+            if (FactionServer.Territory?.Bases.Any(b => b.Owner == faction) != true)
             {
                 return $"{faction.Name} holds no base, so its research is on hold.";
             }
@@ -231,19 +243,21 @@ namespace ContestedGround
                 }
 
                 ResearchState state = StateOf(faction);
-                if (ScientistBase(faction) != null)
+                FactionBase current = ScientistBase(faction);
+                FactionBase best = BestBase(faction);
+                // They stay put while the faction holds their base, unless it takes a higher tier one.
+                if (current != null && (best == null || best.Tier <= current.Tier))
                 {
                     continue;
                 }
 
-                FactionBase best = BestBase(faction);
                 int now = best?.Id ?? 0;
                 if (now == state.Base)
                 {
                     continue;
                 }
 
-                bool moved = state.Base != 0 && best != null;
+                bool moved = (state.Base != 0 || current != null) && best != null;
                 state.Base = now;
                 Changed();
                 if (best != null)
@@ -264,9 +278,27 @@ namespace ContestedGround
             }
         }
 
+        // Tells clients again when a scientist's spot has changed: found once their base
+        // loaded, or moved with them.
+        private static void CheckSpots()
+        {
+            foreach (Faction faction in Factions.All)
+            {
+                Vector3 spot = SpotOf(ScientistBase(faction));
+                if (!sentSpots.TryGetValue(faction, out Vector3 sent) || sent != spot)
+                {
+                    sendPending = true;
+                }
+            }
+        }
+
+        // Where a base's scientist stands, or its middle until the spot can be found; zero for none.
+        private static Vector3 SpotOf(FactionBase b) => b == null ? Vector3.zero : NpcSpawner.ScientistSpot(b, out Vector3 spot) ? spot : b.Center;
+
         private static void Win(Faction faction)
         {
             Winner = faction;
+            WinnerName = faction.Name;
             WonDay = GameUtils.WorldTimeToDays(GameManager.Instance.World.worldTime);
             Debug.Log($"[ContestedGround] {faction.Name} won the race for the cure on day {WonDay}");
             Standing.Announce($"[{faction.Color}]{faction.Name}[-] has finished the cure research. The race for the cure is over.");
@@ -288,8 +320,12 @@ namespace ContestedGround
         internal static float DripPerDay()
         {
             float days = Mathf.Max(1f, Settings.RivalResearchDays);
+            // Blood moons come every BloodMoonFrequency days plus 0 to BloodMoonRange more
+            // (AIDirectorBloodMoonComponent), and bring no jump with enemy spawning off.
             int frequency = GamePrefs.GetInt(EnumGamePrefs.BloodMoonFrequency);
-            float jumps = frequency > 0 ? days / frequency * Settings.BloodMoonResearch : 0f;
+            float interval = frequency + Mathf.Max(0, GamePrefs.GetInt(EnumGamePrefs.BloodMoonRange)) / 2f;
+            bool jumping = frequency > 0 && GameStats.GetBool(EnumGameStats.IsSpawnEnemies);
+            float jumps = jumping ? days / interval * Settings.BloodMoonResearch : 0f;
             return Mathf.Max(0f, Goal - jumps) / days;
         }
 
@@ -310,7 +346,9 @@ namespace ContestedGround
         internal static void Start()
         {
             states.Clear();
+            sentSpots.Clear();
             Winner = null;
+            WinnerName = null;
             WonDay = 0;
             lastDrip = GameManager.Instance.World.worldTime;
             sendPending = false;
@@ -319,7 +357,9 @@ namespace ContestedGround
         internal static void Stop()
         {
             states.Clear();
+            sentSpots.Clear();
             Winner = null;
+            WinnerName = null;
             WonDay = 0;
         }
 
@@ -348,6 +388,7 @@ namespace ContestedGround
             {
                 nextScientistCheck = now + ScientistCheckSeconds;
                 UpdateScientists();
+                CheckSpots();
             }
 
             if (sendPending && now >= nextSend)
@@ -365,6 +406,13 @@ namespace ContestedGround
             {
                 Changed();
             }
+
+            // A win stays won, but a new faction in the slot isn't the winner.
+            if (slot != null && Winner == slot)
+            {
+                Winner = null;
+                Changed();
+            }
         }
 
         // Clients get the new meters within a second, and it saves later.
@@ -378,15 +426,20 @@ namespace ContestedGround
         {
             states.Clear();
             Winner = null;
+            WinnerName = null;
             WonDay = 0;
             if (!(root["Research"] is XmlElement section))
             {
                 return;
             }
 
-            Faction winner = Factions.ById(section.GetAttribute("winner"));
-            Winner = winner != null && winner.Active ? winner : null;
-            WonDay = Winner != null ? Int(section, "day") : 0;
+            if (section.HasAttribute("winnerName"))
+            {
+                WinnerName = section.GetAttribute("winnerName");
+                Faction winner = Factions.ById(section.GetAttribute("winner"));
+                Winner = winner != null && winner.Active ? winner : null;
+                WonDay = Int(section, "day");
+            }
             foreach (XmlElement e in section.SelectNodes("Faction"))
             {
                 // A player faction the save doesn't have founded starts from nothing.
@@ -396,9 +449,10 @@ namespace ContestedGround
                     continue;
                 }
 
+                // Only the winner is at the goal: anyone else there would be stuck short of a win.
                 states[faction] = new ResearchState
                 {
-                    Value = Mathf.Clamp(Float(e, "value"), 0f, Goal),
+                    Value = Mathf.Clamp(Float(e, "value"), 0f, faction == Winner ? Goal : Goal - 0.01f),
                     Scientist = !faction.PlayerMade || e.GetAttribute("scientist") == "true",
                     Base = Int(e, "base"),
                     SinceBloodMoon = Float(e, "since"),
@@ -409,9 +463,10 @@ namespace ContestedGround
         internal static void Write(XmlDocument doc, XmlElement root)
         {
             XmlElement section = doc.CreateElement("Research");
-            if (Winner != null)
+            if (Over)
             {
-                section.SetAttribute("winner", Winner.Id);
+                section.SetAttribute("winnerName", WinnerName);
+                section.SetAttribute("winner", Winner?.Id ?? "");
                 section.SetAttribute("day", WonDay.ToString(CultureInfo.InvariantCulture));
             }
 
@@ -419,7 +474,8 @@ namespace ContestedGround
             {
                 XmlElement e = doc.CreateElement("Faction");
                 e.SetAttribute("id", entry.Key.Id);
-                e.SetAttribute("value", entry.Value.Value.ToString("0.####", CultureInfo.InvariantCulture));
+                // Round trip exactly: 99.99997 written as "100" would read back as finished.
+                e.SetAttribute("value", entry.Value.Value.ToString("R", CultureInfo.InvariantCulture));
                 if (entry.Key.PlayerMade && entry.Value.Scientist)
                 {
                     e.SetAttribute("scientist", "true");
@@ -453,7 +509,7 @@ namespace ContestedGround
         internal static string Report()
         {
             System.Text.StringBuilder text = new System.Text.StringBuilder();
-            text.AppendLine($"Race: {(Over ? $"won by {Winner.Name} on day {WonDay}" : "on")}. Off-screen research {DripPerDay():0.##} a day; blood moon jump {Settings.BloodMoonResearch:0.#} plus {Settings.BloodMoonPlayerBonus:0%} of players' work.");
+            text.AppendLine($"Race: {(Over ? $"won by {WinnerName} on day {WonDay}" : "on")}. Off-screen research {DripPerDay():0.##} a day; blood moon jump {Settings.BloodMoonResearch:0.#} plus {Settings.BloodMoonPlayerBonus:0%} of players' work.");
             foreach (Faction faction in Factions.Active)
             {
                 states.TryGetValue(faction, out ResearchState state);
@@ -489,12 +545,8 @@ namespace ContestedGround
             foreach (Faction faction in Factions.All)
             {
                 FactionBase b = ScientistBase(faction);
-                Vector3 spot = Vector3.zero;
-                if (b != null && !NpcSpawner.ScientistSpot(b, out spot))
-                {
-                    spot = b.Center;
-                }
-
+                Vector3 spot = SpotOf(b);
+                sentSpots[faction] = spot;
                 views.Add(new ResearchView { Faction = faction, Value = Get(faction), Scientist = HasScientist(faction), Base = b?.Id ?? 0, Spot = spot });
             }
 
@@ -507,20 +559,20 @@ namespace ContestedGround
             List<ResearchView> views = Views();
             if (!GameManager.IsDedicatedServer)
             {
-                ClientResearch.Set(views, Winner);
+                ClientResearch.Set(views, Winner, WinnerName);
             }
 
             ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
             if (!connections.IsSinglePlayer)
             {
-                connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(views, Winner), _onlyClientsAttachedToAnEntity: true);
+                connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(views, Winner, WinnerName), _onlyClientsAttachedToAnEntity: true);
             }
         }
 
         /// <summary>Sends the meters to one client, when its player spawns.</summary>
         internal static void SendTo(ClientInfo client)
         {
-            client?.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(Views(), Winner));
+            client?.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(Views(), Winner, WinnerName));
         }
     }
 
@@ -543,7 +595,10 @@ namespace ContestedGround
 
         internal static Faction Winner { get; private set; }
 
-        internal static void Set(List<ResearchView> list, Faction winner)
+        // Set once the race is over, even if the winner has since disbanded.
+        internal static string WinnerName { get; private set; }
+
+        internal static void Set(List<ResearchView> list, Faction winner, string winnerName)
         {
             views.Clear();
             foreach (ResearchView view in list)
@@ -555,6 +610,7 @@ namespace ContestedGround
             }
 
             Winner = winner;
+            WinnerName = winnerName;
         }
 
         internal static ResearchView? Of(Faction faction) => faction != null && views.TryGetValue(faction, out ResearchView view) ? view : (ResearchView?)null;
@@ -563,6 +619,7 @@ namespace ContestedGround
         {
             views.Clear();
             Winner = null;
+            WinnerName = null;
         }
     }
 
@@ -572,14 +629,16 @@ namespace ContestedGround
     {
         private readonly List<ResearchView> views = new List<ResearchView>();
         private Faction winner;
+        private string winnerName;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        internal NetPackageCgResearch Setup(List<ResearchView> _views, Faction _winner)
+        internal NetPackageCgResearch Setup(List<ResearchView> _views, Faction _winner, string _winnerName)
         {
             views.Clear();
             views.AddRange(_views);
             winner = _winner;
+            winnerName = _winnerName;
             return this;
         }
 
@@ -587,6 +646,7 @@ namespace ContestedGround
         {
             views.Clear();
             winner = Factions.ByIndex(_reader.ReadByte());
+            winnerName = _reader.ReadBoolean() ? _reader.ReadString() : null;
             int count = _reader.ReadByte();
             for (int i = 0; i < count; i++)
             {
@@ -606,6 +666,12 @@ namespace ContestedGround
             base.write(_writer);
             BinaryWriter writer = _writer;
             writer.Write((byte)(winner?.Index ?? 0));
+            writer.Write(winnerName != null);
+            if (winnerName != null)
+            {
+                writer.Write(winnerName);
+            }
+
             writer.Write((byte)views.Count);
             foreach (ResearchView view in views)
             {
@@ -623,7 +689,7 @@ namespace ContestedGround
         {
             if (_world != null && !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
             {
-                ClientResearch.Set(views, winner);
+                ClientResearch.Set(views, winner, winnerName);
             }
         }
     }

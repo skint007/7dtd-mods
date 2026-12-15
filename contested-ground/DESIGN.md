@@ -297,7 +297,8 @@ POIs (#106), ground zero (#107), making the cure (#108) and the world after it
 - **Scientists stay home.** An NPC faction's scientist stands at a fixed, safe spot
   in its tier 5 base, beside the quartermaster's desk, or in its highest tier base
   if it has no tier 5. If that base falls, the scientist moves to the faction's next
-  best base. A faction with no base has nowhere to keep one until it takes a base
+  best base; they also move up when the faction takes a higher tier base. A faction
+  with no base has nowhere to keep one until it takes a base
   back. Scientists talk to players about who they are, why their faction wants the
   cure, and what they need.
 - **Act 1: The broadcast.** A few minutes after a player first spawns, a survivor's

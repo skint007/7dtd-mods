@@ -283,7 +283,8 @@ namespace ContestedGround
 
                 record.ContractGiver = giver;
                 record.FoundCredit = e.HasAttribute("foundCredit") ? Int(e, "foundCredit") : 0;
-                record.Story = e.HasAttribute("story") ? (StoryStep)Int(e, "story") : StoryStep.None;
+                // An unreadable step starts the story over rather than failing the whole save.
+                record.Story = int.TryParse(e.GetAttribute("story"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int story) ? (StoryStep)story : StoryStep.None;
                 // A story about a player faction the save doesn't have founded goes back to
                 // Act 1, so the player's next faction asks for them.
                 Faction storyFaction = Factions.ById(e.GetAttribute("storyFaction"));

@@ -11,8 +11,10 @@ namespace ContestedGround
     ///
     /// The server counts the samples in its own copy of the player's toolbelt and pack (the
     /// copy their game sends 0.1 s after any change, which vanilla saves the player from), then
-    /// tells their game to take that many out. It pays only once a later copy shows them gone:
-    /// standing with the base's faction and research for it (<see cref="Research.AddFromPlayers"/>).
+    /// tells their game to take that many out. It pays once a later copy shows them all gone, or
+    /// at the time limit for as many as are gone by then: standing with the base's faction and
+    /// research for it (<see cref="Research.AddFromPlayers"/>). Copies come in inventory updates
+    /// and in the game's full player saves, which take over a pending inventory update.
     /// A game that never takes them out is never paid, and one that says it has samples it
     /// hasn't sent the server can't hand them in. The host's own player has no copy to check:
     /// their inventory is right there.
@@ -24,6 +26,8 @@ namespace ContestedGround
         internal const int StandingPerSample = 3;
         // How long the player's game has to take the samples out.
         private const float HandoverSeconds = 15f;
+        // How close a living quartermaster of the base's faction must be.
+        private const float QuartermasterRange = 10f;
 
         private sealed class Handover
         {
@@ -123,6 +127,13 @@ namespace ContestedGround
                 return "You're already handing samples over.";
             }
 
+            // The dialog needs one, so a turn-in from anywhere else in the base is refused.
+            if (!GameManager.Instance.World.Entities.list.OfType<EntityCgNpc>().Any(n => n.Role == NpcRole.Quartermaster && n.Faction == owner && n.IsAlive()
+                && (n.position - player.position).sqrMagnitude < QuartermasterRange * QuartermasterRange))
+            {
+                return $"Hand samples to a {owner.Name} quartermaster.";
+            }
+
             int have = Count(player, out bool known);
             if (!known)
             {
@@ -150,7 +161,9 @@ namespace ContestedGround
             return null;
         }
 
-        // A player's game sent a new copy of their inventory: pay for samples that left it.
+        // A player's game sent a new copy of their inventory: pay once all the samples left it.
+        // An update sent before their game took them out, or while the player was moving
+        // samples about, shows fewer gone: keep waiting, up to the time limit.
         private static void InventoryArrived(ClientInfo sender)
         {
             if (sender == null || !handovers.TryGetValue(sender.entityId, out Handover handover)
@@ -160,14 +173,17 @@ namespace ContestedGround
             }
 
             int now = Count(player, out bool known);
-            int gone = Mathf.Min(handover.Count, handover.Before - now);
-            // An update sent before the player's game took them out: keep waiting.
-            if (!known || gone <= 0)
+            if (known && handover.Before - now >= handover.Count)
             {
-                return;
+                Settle(player, handover, handover.Count);
             }
+        }
 
-            handovers.Remove(sender.entityId);
+        // Pays for the samples that left the player's inventory, or drops them at their feet if
+        // the base's faction is gone from it.
+        private static void Settle(EntityPlayer player, Handover handover, int gone)
+        {
+            handovers.Remove(player.entityId);
             FactionBase b = FactionServer.Territory?.Find(handover.BaseId);
             if (b?.Owner != handover.Faction || Standing.RankWith(player, handover.Faction) == Rank.Hostile)
             {
@@ -190,7 +206,7 @@ namespace ContestedGround
             Standing.Change(player, faction, count * StandingPerSample, $"{faction.Name} took {count} mutant sample{(count == 1 ? "" : "s")}.{research}");
         }
 
-        /// <summary>Gives up on handovers the player's game never finished.</summary>
+        /// <summary>At the time limit, pays for as many as left the inventory, or gives up.</summary>
         internal static void Update()
         {
             if (handovers.Count == 0)
@@ -203,7 +219,18 @@ namespace ContestedGround
             foreach (KeyValuePair<int, Handover> entry in handovers.Where(e => e.Value.Until < now).ToList())
             {
                 handovers.Remove(entry.Key);
-                if (world.GetEntity(entry.Key) is EntityPlayer player)
+                if (!(world.GetEntity(entry.Key) is EntityPlayer player))
+                {
+                    continue;
+                }
+
+                int left = Count(player, out bool known);
+                int gone = known ? Mathf.Min(entry.Value.Count, entry.Value.Before - left) : 0;
+                if (gone > 0)
+                {
+                    Settle(player, entry.Value, gone);
+                }
+                else
                 {
                     Standing.Notify(player, "The samples weren't handed over. Try again.");
                 }
@@ -216,6 +243,20 @@ namespace ContestedGround
         private static class WatchInventory
         {
             private static void Postfix(NetPackagePlayerInventory __instance)
+            {
+                if (handovers.Count > 0 && FactionServer.Running)
+                {
+                    InventoryArrived(__instance.Sender);
+                }
+            }
+        }
+
+        // A full player save replaces the server's copy too, and clears the inventory update the
+        // player's game had pending (GameManager.doSendLocalPlayerData).
+        [HarmonyPatch(typeof(NetPackagePlayerData), nameof(NetPackagePlayerData.ProcessPackage))]
+        private static class WatchPlayerData
+        {
+            private static void Postfix(NetPackagePlayerData __instance)
             {
                 if (handovers.Count > 0 && FactionServer.Running)
                 {

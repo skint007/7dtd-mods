@@ -231,7 +231,8 @@ namespace ContestedGround
             }
 
             PlayerRecord record = PlayerStore.Of(player);
-            if (record.Story != StoryStep.Summoned || record.StoryFaction != npc.Faction)
+            // The dialog refuses a Hostile player, so the server does too.
+            if (record.Story != StoryStep.Summoned || record.StoryFaction != npc.Faction || Standing.RankWith(player, npc.Faction) == Rank.Hostile)
             {
                 return;
             }
@@ -344,9 +345,9 @@ namespace ContestedGround
         internal static string Progress(Faction faction)
         {
             ResearchView? view = ClientResearch.Of(faction);
-            if (ClientResearch.Winner != null)
+            if (ClientResearch.WinnerName != null)
             {
-                return ClientResearch.Winner == faction ? "We've done it: the research is finished." : $"{ClientResearch.Winner.Name} finished the research first. We were too slow.";
+                return ClientResearch.Winner == faction ? "We've done it: the research is finished." : $"{ClientResearch.WinnerName} finished the research first. We were too slow.";
             }
 
             if (view == null)
