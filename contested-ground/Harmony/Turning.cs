@@ -832,6 +832,16 @@ namespace ContestedGround
             }
         }
 
+        /// <summary>
+        /// The armor a turned body wears is only its look: it doesn't soak up damage, so a
+        /// player's wardrobe (or what they happened to wear) can't make their body harder to kill.
+        /// </summary>
+        [HarmonyPatch(typeof(Equipment), nameof(Equipment.CalcDamage))]
+        private static class TurnedArmorIsJustALook
+        {
+            private static bool Prefix(Equipment __instance) => !(__instance.m_entity is EntityCgTurned);
+        }
+
         /// <summary>Zombies leave the turned alone: the agent in them knows its own.</summary>
         [HarmonyPatch(typeof(EAITarget), "check")]
         private static class ZombiesIgnoreTurned

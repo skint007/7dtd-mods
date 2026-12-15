@@ -371,7 +371,7 @@ namespace ContestedGround
 
             Visuals(entity, true);
             // The NPC that put them down calls it, the way it would a kill.
-            if (entity.world.GetEntity(downer) is EntityCgNpc caller && caller.IsAlive() && !IsDowned(caller.entityId))
+            if (entity.world.GetEntity(downer) is EntityCgNpc caller && caller.Talks && caller.IsAlive() && !IsDowned(caller.entityId))
             {
                 NpcVoices.Say(caller, "fight_got");
             }

@@ -717,8 +717,9 @@ A player or faction NPC who dies of anything but a headshot gets back up 5 to 10
 seconds later as one of the turned. A turned body looks as it did in life, face,
 uniform and all, so a guard can rise inside its own base and you can tell whose
 it was. It moves slower than the living, claws with its bare hands, and goes after
-every player and NPC it sees, whatever their side. Zombies leave it alone. Killing
-it costs no standing, and it drops what the NPC would have.
+every player and NPC it sees, whatever their side. Its armor is only for show.
+Zombies, turrets and motion sensors treat it as a zombie. Killing it costs no
+standing, and it drops what the NPC would have.
 
 - **Players** who bleed out, or are finished off while down by anything but a
   headshot, rise too, with their own face and the armor they died in. They respawn
