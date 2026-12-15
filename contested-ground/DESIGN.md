@@ -146,6 +146,14 @@ The plan for the whole mod and how it's built. README.md describes what players 
   10 a game day per faction, through the usual standing change. The rest, and
   what offline donors earn, waits on the record in `ContestedGround.xml` and is
   paid on a later repair pass once allowed.
+- **NPC personalities ride on their voices.** Every voice line is an ElevenLabs clip
+  per voice, so recording each personality in all six voices would multiply the cost.
+  Each voice carries two of the six personalities and each personality one male and
+  one female voice; an NPC gets its voice from its entity id, then one of that voice's
+  two personalities. Personality lines are recorded only in those two voices; lines
+  everyone can say (roles, factions, news, the story, talking to each other) are in
+  all six. The news comes from `NpcNews`, which compares the territory with how it was
+  a few seconds earlier, so the war code doesn't report to it and nothing is saved.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
 
@@ -188,7 +196,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | NPCs and their AI | NpcEntity.cs, Npcs.cs | Server |
 | NPC bodies and outfits | NpcModel.cs, NpcLooks.cs | Everywhere, same result |
 | Guards, patrols, raids, hunts | NpcSpawner.cs | Server |
-| NPC voices | NpcVoices.cs, Config/sounds.xml and Voices/ (both from Harmony/VoiceGen) | Server picks the line, clients play it |
+| NPC voices, personalities, news they talk about | NpcVoices.cs, NpcNews.cs, Config/sounds.xml and Voices/ (both from Harmony/VoiceGen) | Server picks the line, clients play it |
 | Kills to standing and strength | KillRewards.cs | Server |
 | Claiming fallen bases | Claims.cs | Server |
 | Founding and disbanding player factions | PlayerFactions.cs, Factions.cs, Config/dialogs.xml, Config/XUi_* | Server; the founding window on the client |

@@ -1,0 +1,237 @@
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using UnityEngine;
+
+namespace ContestedGround
+{
+    internal enum NewsKind
+    {
+        // A base changed hands: By took it from From (null if it had fallen).
+        Taken,
+        // A base fell: From lost it and nobody holds it.
+        Fell,
+        // A base lost strength or came under a raid. By is the raider, or null (zombies, a blood moon).
+        Attacked,
+        // A special zombie turned up near a base.
+        Special,
+    }
+
+    /// <summary>Something NPCs can talk about.</summary>
+    internal sealed class NewsEvent
+    {
+        internal int Id;
+        internal NewsKind Kind;
+        internal int BaseId;
+        internal Faction By;
+        internal Faction From;
+        // The special's name ("Tank") for Special.
+        internal string Special;
+        // When, in Time.time and in world time (for "last night", "two days ago").
+        internal float At;
+        internal ulong WorldTime;
+        internal Vector3 Where;
+    }
+
+    /// <summary>
+    /// What NPCs have heard (server only): bases that changed hands, fell or were attacked,
+    /// specials seen near bases, squad mates who died, and when the next blood moon is. It
+    /// watches the territory itself, by comparing each base with how it was a few seconds ago, so
+    /// the war code doesn't have to report to it. NpcVoices and NpcTalk call <see cref="Update"/>,
+    /// so it only runs while there are NPCs or someone talking to one, and a change made while
+    /// nobody was around shows up at the next look, dated then. Nothing is saved: after a
+    /// restart, the news starts again.
+    /// </summary>
+    internal static class NpcNews
+    {
+        private const float PollSeconds = 5f;
+        private const int Keep = 40;
+        // A drop in strength this big between two looks counts as an attack.
+        private const float AttackDrop = 3f;
+        // Attacks on one base this close together are one piece of news.
+        private const float AttackMergeSeconds = 300f;
+
+        internal static readonly List<NewsEvent> Events = new List<NewsEvent>();
+
+        private struct Seen
+        {
+            internal Faction Owner;
+            internal float Strength;
+            internal Faction Raider;
+        }
+
+        private static readonly Dictionary<int, Seen> bases = new Dictionary<int, Seen>();
+        private static readonly HashSet<int> specialsSeen = new HashSet<int>();
+        private static Territory watched;
+        private static float nextPoll;
+        private static int nextId = 1;
+
+        internal static void Update()
+        {
+            float now = Time.time;
+            if (now < nextPoll || !FactionServer.Running)
+            {
+                return;
+            }
+
+            nextPoll = now + PollSeconds;
+            Territory territory = FactionServer.Territory;
+            // A rebuilt map (cg rebuild, a new world) has new bases; start again from it.
+            if (territory != watched)
+            {
+                Clear();
+                watched = territory;
+            }
+
+            World world = GameManager.Instance.World;
+            foreach (FactionBase b in territory.Bases)
+            {
+                Seen now2 = new Seen { Owner = b.Owner, Strength = b.Strength, Raider = b.RaidingFaction };
+                if (bases.TryGetValue(b.Id, out Seen was))
+                {
+                    if (was.Owner != b.Owner)
+                    {
+                        Add(b.Owner != null ? NewsKind.Taken : NewsKind.Fell, b, b.Owner, was.Owner, world);
+                    }
+                    else if (b.Owner != null && (b.Strength <= was.Strength - AttackDrop || (b.RaidingFaction != null && was.Raider == null)))
+                    {
+                        Attacked(b, b.RaidingFaction ?? was.Raider, world);
+                    }
+                }
+
+                bases[b.Id] = now2;
+            }
+
+            foreach (Entity entity in world.Entities.list)
+            {
+                if (entity is EntityAlive alive && alive.IsAlive() && SpecialZombies.IsSpecial(alive) && specialsSeen.Add(alive.entityId))
+                {
+                    FactionBase near = territory.Nearest(alive.position);
+                    if (near != null && near.DistanceTo(alive.position) <= near.Radius + 150f)
+                    {
+                        NewsEvent e = Add(NewsKind.Special, near, null, near.Owner, world);
+                        e.Special = SpecialZombies.NameOf(alive);
+                        e.Where = alive.position;
+                    }
+                }
+            }
+
+            // Specials that have gone can't be told apart from new ones by id, but ids aren't reused
+            // within a session, so the set only needs trimming now and then.
+            if (specialsSeen.Count > 500)
+            {
+                specialsSeen.RemoveWhere(id => world.GetEntity(id) == null);
+            }
+        }
+
+        private static void Attacked(FactionBase b, Faction by, World world)
+        {
+            NewsEvent last = Events.LastOrDefault(e => e.Kind == NewsKind.Attacked && e.BaseId == b.Id);
+            if (last != null && Time.time - last.At < AttackMergeSeconds && last.From == b.Owner)
+            {
+                last.At = Time.time;
+                last.WorldTime = world.worldTime;
+                last.By = last.By ?? by;
+                return;
+            }
+
+            Add(NewsKind.Attacked, b, by, b.Owner, world);
+        }
+
+        private static NewsEvent Add(NewsKind kind, FactionBase b, Faction by, Faction from, World world)
+        {
+            NewsEvent e = new NewsEvent
+            {
+                Id = nextId++,
+                Kind = kind,
+                BaseId = b.Id,
+                By = by,
+                From = from,
+                At = Time.time,
+                WorldTime = world.worldTime,
+                Where = b.Center,
+            };
+            Events.Add(e);
+            if (Events.Count > Keep)
+            {
+                Events.RemoveAt(0);
+            }
+
+            if (NpcDebug.On)
+            {
+                Debug.Log($"[CG-NPC] news: {kind} at base #{b.Id}, by {by?.Name ?? "-"}, from {from?.Name ?? "-"}");
+            }
+
+            return e;
+        }
+
+        internal static void Clear()
+        {
+            Events.Clear();
+            bases.Clear();
+            specialsSeen.Clear();
+            watched = null;
+        }
+
+        /// <summary>Days until the next blood moon: 0 on its day, before it starts; -1 while it's on.</summary>
+        internal static int DaysToBloodMoon()
+        {
+            World world = GameManager.Instance.World;
+            int day = GameUtils.WorldTimeToDays(world.worldTime);
+            int hour = GameUtils.WorldTimeToHours(world.worldTime);
+            int bloodMoonDay = GameStats.GetInt(EnumGameStats.BloodMoonDay);
+            if (BloodMoon.Active || (day == bloodMoonDay && hour >= world.DuskHour) || (day == bloodMoonDay + 1 && hour < world.DawnHour))
+            {
+                return -1;
+            }
+
+            return bloodMoonDay - day;
+        }
+
+        /// <summary>Whether a blood moon starts tonight and hasn't yet.</summary>
+        internal static bool BloodMoonTonight() => DaysToBloodMoon() == 0;
+
+        /// <summary>"this morning", "last night", "yesterday", "3 days ago" for a world time.</summary>
+        internal static string When(ulong worldTime)
+        {
+            World world = GameManager.Instance.World;
+            int days = GameUtils.WorldTimeToDays(world.worldTime) - GameUtils.WorldTimeToDays(worldTime);
+            int hour = GameUtils.WorldTimeToHours(worldTime);
+            if (days <= 0)
+            {
+                return world.worldTime - worldTime < 2000 ? "just now"
+                    : hour < world.DawnHour ? "last night"
+                    : hour < 12 ? "this morning"
+                    : hour < world.DuskHour ? "this afternoon" : "tonight";
+            }
+
+            if (days == 1)
+            {
+                return hour >= world.DuskHour ? "last night" : "yesterday";
+            }
+
+            return $"{days} days ago";
+        }
+
+        // Tells the dead NPC's friends nearby, so they can say something once their fight is over.
+        // Runs on the server, where NPCs aren't remote.
+        [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.OnEntityDeath))]
+        private static class NpcDied
+        {
+            // OnEntityDeath can run more than once for a death; vanilla does nothing after the
+            // first, when deathUpdateTime is still 0.
+            private static void Prefix(EntityAlive __instance, out bool __state)
+            {
+                __state = __instance.deathUpdateTime == 0;
+            }
+
+            private static void Postfix(EntityAlive __instance, bool __state)
+            {
+                if (__state && __instance is EntityCgNpc npc && !npc.isEntityRemote && npc.Role != NpcRole.Captive)
+                {
+                    NpcVoices.MateDied(npc);
+                }
+            }
+        }
+    }
+}
