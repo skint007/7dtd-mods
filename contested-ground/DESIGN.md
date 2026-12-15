@@ -157,6 +157,24 @@ The plan for the whole mod and how it's built. README.md describes what players 
   10 a game day per faction, through the usual standing change. The rest, and
   what offline donors earn, waits on the record in `ContestedGround.xml` and is
   paid on a later repair pass once allowed.
+- **Downed instead of killed.** A killing blow that isn't a headshot leaves a player
+  or faction NPC down at 1 health (`Downed.cs`). The rule is one patch on
+  `EntityAlive.ProcessDamageResponseLocal`, which every machine that applies a hit
+  runs: the server for NPCs, a player's own game for its player, and each client's
+  copy of what it sees hit. So every copy turns the same blow into a downing one and
+  none shows a death the server didn't have. Someone down is ignored by AI
+  (`SetIgnoredByAI`, and whatever targeted them drops them), dies to any hit from
+  someone, and shrugs off bleeding, falls and hunger. The server keeps who is down,
+  the bleed-out timers, and pick-ups, and sends clients the list every 2 seconds and
+  on each change; clients lay a downed NPC down as a ragdoll and the downed player's
+  own game keeps them crouched and stops their weapons. A player's health belongs
+  to their game, so the server tells it when they're picked up or bled out, and it
+  says when it took a downing blow the server didn't see (falls, bleeding, or lower
+  health than the server's copy had). NPCs pick people up with their own AI task
+  (`EAICgRevive`), added in code so every NPC class has it. The kill counts when
+  they die and is paid to whoever downed them (`Downed.CreditFor` in
+  `KillRewards`), so picking someone up and downing them again earns nothing. Zombies
+  leave the downed alone so that playing alone, a first aid kit can still save you.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
 
@@ -218,6 +236,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Special zombies | SpecialZombies.cs, Config/entityclasses.xml | Server |
 | Snatcher drag | SnatchDrag.cs | The snatched player's client |
 | Headshot damage | CombatDamage.cs | Wherever the attack runs |
+| Downed and bleeding out, picking people up | Downed.cs, KillRewards.cs, Config/buffs.xml, Config/items.xml | Server decides; every machine applies the downing rule; the player's game crawls and stops weapons |
 | Traders open all day | Config/traders.xml, TraderHours.cs, map label in Config/XUi_InGame | Everywhere |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
 | Commands, self test | Commands.cs, SelfTest.cs | Server |
@@ -243,12 +262,17 @@ server with `cg posts`, which prints what's under, at and above every point.
   player's inventory and for the player's level, which vanilla takes from the
   client too. A modified client could found one for free or below level 10. It
   can't make dukes out of it: a refused founding keeps the payment as credit.
+- **Downed players are trusted.** A player's game says when it took a downing blow
+  the server didn't see, and that it used a first aid kit, which the server takes
+  on trust like vanilla takes a player's health and inventory. A modified client
+  could claim a kit it doesn't have, or never go down at all, but the timers and
+  who may pick whom up are the server's.
 - **Arms vs chest.** The game tags arm hits as upper body with the chest, so body
   damage can't treat arms separately without more code.
 
 ## Story
 
-Nothing here is built yet. Vanilla has no ending, but this mod gets a beginning,
+Only the downed state is built so far (see Decisions). Vanilla has no ending, but this mod gets a beginning,
 a middle, and an end: help a faction's scientists make a cure. The cure is what the
 factions are really fighting over, as well as the land.
 
@@ -346,11 +370,6 @@ players in rival factions are racing each other. Story steps are contracts, so
 they reuse the contract window, markers, and server-side checks.
 
 ## Later
-
-- **Downed instead of killed**, for players and NPCs, as the Story section
-  describes. Playing alone, being downed is only a slower death, so it needs a
-  self-revive (a first aid kit used while down, on a timer) or hired NPCs who can
-  pick you up.
 
 - **Salvage cars.** Roadside cars that aren't wrecked can be repaired or hotwired
   and driven, with part condition, repair kits, and some gas in the tank to siphon

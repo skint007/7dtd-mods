@@ -138,6 +138,23 @@ public class EntityCgNpc : EntitySurvivor
         {
             moveHelper.CanOpenDoors = true;
         }
+
+        if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+        {
+            EAICgRevive.AddTo(this);
+        }
+    }
+
+    // Down (Downed.cs): no AI at all, so no moving, aiming or shooting, until they're up again.
+    public override void updateTasks()
+    {
+        if (Downed.IsDowned(entityId))
+        {
+            SetMoveForwardWithModifiers(0f, 0f, 0f, false);
+            return;
+        }
+
+        base.updateTasks();
     }
 
     // An attack target that left the world without dying, such as a sleeper its volume put
@@ -182,7 +199,10 @@ public class EntityCgNpc : EntitySurvivor
                 rotation.x = Mathf.Atan2(look.y, new Vector2(look.x, look.z).magnitude) * Mathf.Rad2Deg;
             }
 
-            NpcVoices.Update(this);
+            if (!Downed.IsDowned(entityId))
+            {
+                NpcVoices.Update(this);
+            }
         }
 
         Transform hand = emodel?.avatarController?.GetRightHandTransform();
@@ -279,7 +299,7 @@ public class EntityCgNpc : EntitySurvivor
         }
     }
 
-    // No talk prompt over a dead quartermaster. Vanilla's AllowActivationCommand takes a
+    // No talk prompt over a dead or downed quartermaster. Vanilla's AllowActivationCommand takes a
     // ReadOnlySpan, which a net48 build can't name, so this is a postfix on EntityAlive's
     // version (ours inherits it) instead of an override. Talking is the NPCs' only command.
     [HarmonyLib.HarmonyPatch(typeof(EntityAlive), "AllowActivationCommand")]
@@ -287,7 +307,7 @@ public class EntityCgNpc : EntitySurvivor
     {
         private static void Postfix(EntityAlive __instance, ref bool __result)
         {
-            if (__instance is EntityCgNpc && !__instance.IsAlive())
+            if (__instance is EntityCgNpc && (!__instance.IsAlive() || Downed.IsDowned(__instance.entityId)))
             {
                 __result = false;
             }

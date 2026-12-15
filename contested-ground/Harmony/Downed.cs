@@ -1,0 +1,1350 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using GamePath;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+namespace ContestedGround
+{
+    /// <summary>
+    /// Downed instead of killed (DESIGN.md, Story). A killing blow that isn't a headshot leaves a
+    /// player or faction NPC down at 1 health instead: they can't fight, zombies and NPCs leave
+    /// them be, and they bleed out on a timer unless someone picks them up. Any hit from someone
+    /// while down kills, and a headshot still counts as one.
+    ///
+    /// The rule sits in one patch on <see cref="EntityAlive.ProcessDamageResponseLocal"/>, which
+    /// every hit goes through on every machine that applies it: the server for NPCs, the player's
+    /// own game for its player, and each client's copy of an entity it sees hit. Each machine
+    /// turns the same killing blow into a downing one, so no copy shows a death the server
+    /// didn't have.
+    ///
+    /// The server decides who is down, who picks them up, and who bleeds out. It keeps a downed
+    /// player's timer and tells their game when they're up again or have bled out; that game
+    /// applies it, since vanilla leaves a player's health to their own game. A player's game
+    /// says when it took a downing blow the server didn't see (falls, bleeding, health it had
+    /// lower than the server's copy), and the server takes that on trust like vanilla does.
+    /// </summary>
+    internal static class Downed
+    {
+        // Gears world settings (Combat), with the defaults that apply without Gears.
+        internal static float PlayerBleedOut = 60f;
+        internal static float NpcBleedOut = 30f;
+        internal static float PickUpSeconds = 5f;
+        internal static float SelfReviveSeconds = 10f;
+
+        /// <summary>NPCs only pick someone up with no enemy of theirs this close to them.</summary>
+        internal const float SafeRange = 15f;
+        /// <summary>How close a helper has to be, and how far they may drift while helping.</summary>
+        internal const float Reach = 2.5f;
+        private const float ReachSlack = 1f;
+        /// <summary>Health someone picked up gets back, as a share of their most.</summary>
+        internal const float RevivedHealth = 0.25f;
+        /// <summary>How far NPCs look for someone of theirs to pick up.</summary>
+        internal const float LookRange = 30f;
+        private const float SnapshotEvery = 2f;
+
+        internal const string BuffName = "cgBuffDowned";
+        internal const string LeftCVar = ".cgDownedLeft";
+        /// <summary>Set by the first aid kit's use while downed (Config/items.xml).</summary>
+        internal const string FirstAidCVar = ".cgFirstAid";
+        internal const string FirstAidKit = "medicalFirstAidKit";
+
+        internal static void Set(float playerBleedOut, float npcBleedOut, float pickUp, float selfRevive)
+        {
+            PlayerBleedOut = Mathf.Clamp(playerBleedOut, 10f, 300f);
+            NpcBleedOut = Mathf.Clamp(npcBleedOut, 5f, 300f);
+            PickUpSeconds = Mathf.Clamp(pickUp, 1f, 30f);
+            SelfReviveSeconds = Mathf.Clamp(selfRevive, 1f, 60f);
+        }
+
+        private sealed class State
+        {
+            internal int Downer;
+            internal float Until;
+            internal float SelfReviveAt;
+            internal bool WasIgnored;
+            internal bool IsPlayer;
+        }
+
+        private sealed class Help
+        {
+            internal int Target;
+            internal float DoneAt;
+        }
+
+        // Server: who is down, who is picking up whom (keyed by helper), who downed whom (kept
+        // until the death it pays for), and players who logged off while down.
+        private static readonly Dictionary<int, State> down = new Dictionary<int, State>();
+        private static readonly Dictionary<int, Help> helping = new Dictionary<int, Help>();
+        private static readonly Dictionary<int, int> credit = new Dictionary<int, int>();
+        private static readonly HashSet<int> leftDowned = new HashSet<int>();
+        private static float nextSnapshot;
+        private static bool lastSnapshotEmpty = true;
+
+        // Clients (not the host): who the server says is down, with when they bleed out on this
+        // machine's clock, and whether the local player has the downed effects on.
+        private static readonly Dictionary<int, float> heard = new Dictionary<int, float>();
+        private static bool localDown;
+        private static int helpingId = -1;
+        private static int promptedFor = -1;
+
+        private static readonly List<Entity> nearby = new List<Entity>();
+
+        private static bool IsServer => SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true;
+
+        /// <summary>Players and faction NPCs go down. Zombies, animals and vanilla NPCs just die.</summary>
+        internal static bool Applies(EntityAlive entity) => entity is EntityPlayer || entity is EntityCgNpc;
+
+        /// <summary>
+        /// Whether a killing blow downs instead of killing. Always for now; the cure will turn
+        /// this off (DESIGN.md, Story).
+        /// </summary>
+        internal static bool Enabled => true;
+
+        internal static bool IsHeadshot(DamageResponse response) => (response.HitBodyPart & EnumBodyPartHit.Head) != EnumBodyPartHit.None;
+
+        /// <summary>Whether an entity is down, as far as this machine knows.</summary>
+        internal static bool IsDowned(int entityId)
+        {
+            if (IsServer)
+            {
+                return down.ContainsKey(entityId);
+            }
+
+            return heard.ContainsKey(entityId) || (localDown && entityId == GameManager.Instance.World?.GetPrimaryPlayerId());
+        }
+
+        internal static bool IsDowned(Entity entity) => entity != null && IsDowned(entity.entityId);
+
+        /// <summary>Seconds until an entity bleeds out, as far as this machine knows.</summary>
+        internal static float SecondsLeft(int entityId)
+        {
+            float until = IsServer
+                ? (down.TryGetValue(entityId, out State state) ? state.Until : 0f)
+                : (heard.TryGetValue(entityId, out float heardUntil) ? heardUntil : 0f);
+            return Mathf.Max(0f, until - Time.time);
+        }
+
+        internal static void Clear()
+        {
+            down.Clear();
+            helping.Clear();
+            credit.Clear();
+            leftDowned.Clear();
+            heard.Clear();
+            EAICgRevive.OnTheWay.Clear();
+            localDown = false;
+            helpingId = -1;
+            promptedFor = -1;
+            lastSnapshotEmpty = true;
+        }
+
+        // ---- The rule, on every machine ----
+
+        /// <summary>
+        /// Before a hit is applied: a killing blow that isn't a headshot leaves the target on 1
+        /// health and says so (true). On someone already down, a hit from anyone kills and
+        /// everything else (bleeding, falls, hunger) does nothing.
+        /// </summary>
+        private static bool Downs(EntityAlive entity, ref DamageResponse response)
+        {
+            if (!Applies(entity) || entity.IsDead() || response.Source == null)
+            {
+                return false;
+            }
+
+            if (IsDowned(entity.entityId))
+            {
+                if (Finishes(entity, response))
+                {
+                    response.Fatal = true;
+                }
+                else
+                {
+                    response.Strength = 0;
+                    response.Fatal = false;
+                    response.Stun = EnumEntityStunType.None;
+                    response.PainHit = false;
+                }
+
+                return false;
+            }
+
+            if (!Enabled || response.Source.damageType == EnumDamageTypes.Suicide || IsHeadshot(response)
+                || !(response.Fatal || response.Strength >= entity.Health))
+            {
+                return false;
+            }
+
+            response.Fatal = false;
+            response.Strength = Mathf.Max(0, entity.Health - 1);
+            response.Stun = EnumEntityStunType.None;
+            response.Dismember = false;
+            return true;
+        }
+
+        // A blow from someone, or the bleed-out itself. Not a buff's damage over time.
+        private static bool Finishes(EntityAlive entity, DamageResponse response)
+        {
+            if (response.Source.damageType == EnumDamageTypes.Suicide)
+            {
+                return true;
+            }
+
+            int from = response.Source.getEntityId();
+            return response.Source.BuffClass == null && from != -1 && from != entity.entityId && entity.world.GetEntity(from) is EntityAlive;
+        }
+
+        [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ProcessDamageResponseLocal))]
+        private static class DamagePatch
+        {
+            private static void Prefix(EntityAlive __instance, ref DamageResponse _dmResponse, out bool __state)
+            {
+                __state = Downs(__instance, ref _dmResponse);
+            }
+
+            private static void Postfix(EntityAlive __instance, DamageResponse _dmResponse, bool __state)
+            {
+                if (__state)
+                {
+                    if (__instance.Health < 1)
+                    {
+                        __instance.Health = 1;
+                    }
+
+                    OnDowningHit(__instance, _dmResponse.Source.getEntityId());
+                }
+                else if (!__instance.IsDead() && __instance.Health < 1 && IsDowned(__instance.entityId))
+                {
+                    __instance.Health = 1;
+                }
+            }
+        }
+
+        private static void OnDowningHit(EntityAlive entity, int from)
+        {
+            if (IsServer)
+            {
+                Enter(entity, from);
+            }
+            else if (entity is EntityPlayerLocal player)
+            {
+                LocalEnter(player);
+                Send(DownedRequest.Down, from);
+            }
+            else
+            {
+                // Until the server's list comes: a second blow from here finishes them.
+                heard[entity.entityId] = Time.time + NpcBleedOut;
+            }
+        }
+
+        // ---- Server ----
+
+        private static void Enter(EntityAlive entity, int downer)
+        {
+            int id = entity.entityId;
+            if (down.ContainsKey(id) || !entity.IsAlive())
+            {
+                return;
+            }
+
+            bool isPlayer = entity is EntityPlayer;
+            down[id] = new State
+            {
+                Downer = downer,
+                Until = Time.time + (isPlayer ? PlayerBleedOut : NpcBleedOut),
+                WasIgnored = entity.IsIgnoredByAI(),
+                IsPlayer = isPlayer,
+            };
+            credit[id] = downer;
+            helping.Remove(id);
+
+            // Out of the fight: nothing picks them as a target, and whatever had them drops them.
+            entity.SetIgnoredByAI(true);
+            DropAsTarget(entity);
+            if (entity is EntityCgNpc npc)
+            {
+                npc.SetAttackTarget(null, 0);
+                npc.SetRevengeTarget(null);
+                PathFinderThread.Instance?.RemovePathsFor(id);
+                npc.moveHelper?.Stop();
+                npc.Crouching = false;
+                npc.Reloading = false;
+            }
+
+            if (entity is EntityPlayerLocal local)
+            {
+                LocalEnter(local);
+            }
+
+            Visuals(entity, true);
+            NpcDebug.Log(entity, $"is down ({NpcDebug.Name(entity.world.GetEntity(downer))}), bleeds out in {SecondsLeft(id):0} s");
+            SendSnapshot();
+        }
+
+        private static void DropAsTarget(EntityAlive entity)
+        {
+            entity.world.GetEntitiesInBounds(typeof(EntityAlive), BoundsUtils.ExpandBounds(entity.boundingBox, 100f, 50f, 100f), nearby);
+            foreach (Entity other in nearby)
+            {
+                if (other is EntityAlive alive && alive != entity)
+                {
+                    if (alive.GetAttackTarget() == entity)
+                    {
+                        alive.SetAttackTarget(null, 0);
+                    }
+
+                    if (alive.GetRevengeTarget() == entity)
+                    {
+                        alive.SetRevengeTarget(null);
+                    }
+                }
+            }
+
+            nearby.Clear();
+        }
+
+        /// <summary>Server, every frame: bleed-outs, self-revives, pick-ups, and the list for clients.</summary>
+        internal static void Update()
+        {
+            World world = GameManager.Instance.World;
+            if (world == null)
+            {
+                return;
+            }
+
+            float now = Time.time;
+            if (down.Count > 0)
+            {
+                foreach (int id in down.Keys.ToList())
+                {
+                    if (!down.TryGetValue(id, out State state))
+                    {
+                        continue;
+                    }
+
+                    EntityAlive entity = world.GetEntity(id) as EntityAlive;
+                    if (entity == null || Npcs.Gone(entity) || entity.IsDead())
+                    {
+                        // A player who logs off while down is still down when they come back.
+                        if (state.IsPlayer && (entity == null || !entity.IsDead()))
+                        {
+                            leftDowned.Add(id);
+                        }
+
+                        if (entity == null || Npcs.Gone(entity))
+                        {
+                            credit.Remove(id);
+                        }
+
+                        Forget(id, entity);
+                    }
+                    else if (state.SelfReviveAt > 0f && now >= state.SelfReviveAt)
+                    {
+                        Revive(entity, entity);
+                    }
+                    else if (now >= state.Until)
+                    {
+                        BleedOut(entity, state);
+                    }
+                }
+            }
+
+            if (helping.Count > 0)
+            {
+                foreach (int helperId in helping.Keys.ToList())
+                {
+                    Help help = helping[helperId];
+                    EntityAlive helper = world.GetEntity(helperId) as EntityAlive;
+                    EntityAlive target = world.GetEntity(help.Target) as EntityAlive;
+                    if (!CanHelp(helper, target, Reach + ReachSlack))
+                    {
+                        helping.Remove(helperId);
+                    }
+                    else if (now >= help.DoneAt)
+                    {
+                        helping.Remove(helperId);
+                        Revive(target, helper);
+                    }
+                }
+            }
+
+            if (now >= nextSnapshot)
+            {
+                nextSnapshot = now + SnapshotEvery;
+                if (down.Count > 0 || !lastSnapshotEmpty)
+                {
+                    SendSnapshot();
+                }
+            }
+        }
+
+        // Takes someone off the downed list, alive or not.
+        private static void Forget(int id, EntityAlive entity)
+        {
+            if (!down.TryGetValue(id, out State state))
+            {
+                return;
+            }
+
+            down.Remove(id);
+            foreach (int helperId in helping.Where(h => h.Value.Target == id).Select(h => h.Key).ToList())
+            {
+                helping.Remove(helperId);
+            }
+
+            if (entity != null && !Npcs.Gone(entity))
+            {
+                if (entity.IsAlive())
+                {
+                    entity.SetIgnoredByAI(state.WasIgnored);
+                    Visuals(entity, false);
+                }
+
+                if (entity is EntityPlayerLocal local)
+                {
+                    LocalLeave(local);
+                }
+            }
+
+            SendSnapshot();
+        }
+
+        private static void BleedOut(EntityAlive entity, State state)
+        {
+            Forget(entity.entityId, entity);
+            NpcDebug.Log(entity, "bled out");
+            if (entity is EntityPlayerLocal local)
+            {
+                LocalBleedOut(local);
+            }
+            else if (entity is EntityPlayer player)
+            {
+                SendEnd(player, DownedEnd.BledOut);
+            }
+            else
+            {
+                // From whoever downed them, so the kill and its XP are theirs.
+                Entity downer = state.Downer != -1 && state.Downer != entity.entityId ? entity.world.GetEntity(state.Downer) : null;
+                DamageSource source = downer is EntityAlive
+                    ? new DamageSourceEntity(EnumDamageSource.Internal, EnumDamageTypes.Suicide, downer.entityId)
+                    : new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide);
+                entity.DamageEntity(source, 99999, false);
+                if (entity.IsAlive())
+                {
+                    // Whoever downed them is a friend now (their faction changed sides): no
+                    // friendly fire, so it has to be without them.
+                    entity.DamageEntity(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide), 99999, false);
+                }
+            }
+        }
+
+        private static void Revive(EntityAlive entity, EntityAlive helper)
+        {
+            credit.Remove(entity.entityId);
+            Forget(entity.entityId, entity);
+            NpcDebug.Log(entity, $"picked up by {NpcDebug.Name(helper)}");
+            if (entity is EntityPlayerLocal local)
+            {
+                LocalRevive(local);
+            }
+            else if (entity is EntityPlayer player)
+            {
+                SendEnd(player, DownedEnd.Revived);
+            }
+            else
+            {
+                entity.Health = Mathf.Max(entity.Health, Mathf.RoundToInt(entity.GetMaxHealth() * RevivedHealth));
+            }
+
+            if (helper is EntityPlayer helperPlayer && helper != entity)
+            {
+                Standing.Notify(helperPlayer, $"You picked up {NameOf(entity)}.");
+            }
+
+            if (entity is EntityPlayer downedPlayer)
+            {
+                Standing.Notify(downedPlayer, helper == entity ? "You patched yourself up." : $"{NameOf(helper)} picked you up.");
+            }
+        }
+
+        /// <summary>
+        /// Who a kill pays: whoever downed the one who died, if anyone did, whoever finished
+        /// them off or nobody. Picking someone up and downing them again can't be farmed: only
+        /// the death pays. A fall, bleeding or anything without someone behind it leaves the
+        /// kill to whoever finished them.
+        /// </summary>
+        internal static EntityAlive CreditFor(EntityAlive killed, EntityAlive killer)
+        {
+            if (killed == null || !credit.TryGetValue(killed.entityId, out int downer))
+            {
+                return killer;
+            }
+
+            credit.Remove(killed.entityId);
+            return downer != -1 && downer != killed.entityId ? killed.world.GetEntity(downer) as EntityAlive : killer;
+        }
+
+        /// <summary>Whether <paramref name="helper"/> is close enough and willing to pick up <paramref name="target"/>.</summary>
+        private static bool CanHelp(EntityAlive helper, EntityAlive target, float range)
+        {
+            return helper != null && target != null && helper != target && !Npcs.Gone(helper) && !Npcs.Gone(target)
+                && helper.IsAlive() && !down.ContainsKey(helper.entityId) && target.IsAlive() && down.ContainsKey(target.entityId)
+                && (helper.position - target.position).sqrMagnitude <= range * range && Helps(helper, target);
+        }
+
+        /// <summary>
+        /// Who picks up whom. Any player picks up another player. A player picks up an NPC whose
+        /// faction wouldn't shoot them on sight, or any neutral. An NPC picks up its own side and
+        /// allies, and players in its faction, an allied one, or Friendly with it.
+        /// </summary>
+        internal static bool Helps(EntityAlive helper, EntityAlive target)
+        {
+            switch (helper)
+            {
+                case EntityPlayer player when target is EntityPlayer:
+                    return true;
+                case EntityPlayer player when target is EntityCgNpc npc:
+                    return npc.Faction == null || !Standing.ShotOnSight(player, npc.Faction);
+                case EntityCgNpc npc when target is EntityCgNpc other:
+                    return npc.IsFriend(other);
+                case EntityCgNpc npc when target is EntityPlayer player:
+                    if (npc.Faction == null)
+                    {
+                        return false;
+                    }
+
+                    Faction member = Standing.MemberOf(player);
+                    return member == npc.Faction || npc.Faction.IsAllyOf(member) || Standing.RankWith(player, npc.Faction) >= Rank.Friendly;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>Server: starts a pick-up, which takes <see cref="PickUpSeconds"/> while the helper stays close.</summary>
+        internal static void StartHelp(EntityAlive helper, EntityAlive target)
+        {
+            if (helper == null || (helping.TryGetValue(helper.entityId, out Help current) && current.Target == target?.entityId))
+            {
+                return;
+            }
+
+            if (!CanHelp(helper, target, Reach + ReachSlack))
+            {
+                if (helper is EntityPlayer player && target != null && down.ContainsKey(target.entityId) && !Helps(helper, target))
+                {
+                    Standing.Notify(player, $"{NameOf(target)} won't take your help.");
+                }
+
+                return;
+            }
+
+            helping[helper.entityId] = new Help { Target = target.entityId, DoneAt = Time.time + PickUpSeconds };
+            if (helper is EntityPlayer helperPlayer)
+            {
+                Standing.Notify(helperPlayer, $"Picking up {NameOf(target)}...");
+            }
+        }
+
+        internal static void StopHelp(int helperId) => helping.Remove(helperId);
+
+        /// <summary>Server, for the test command: picks someone up at once.</summary>
+        internal static void ForceRevive(EntityAlive entity)
+        {
+            if (entity != null && down.ContainsKey(entity.entityId))
+            {
+                Revive(entity, null);
+            }
+        }
+
+        /// <summary>Server: one line per downed entity, for the test command.</summary>
+        internal static string Report()
+        {
+            World world = GameManager.Instance.World;
+            if (down.Count == 0)
+            {
+                return "Nobody is down.";
+            }
+
+            return string.Join("\n", down.Select(d =>
+            {
+                EntityAlive entity = world.GetEntity(d.Key) as EntityAlive;
+                string help = string.Join(", ", helping.Where(h => h.Value.Target == d.Key).Select(h => $"{NpcDebug.Name(world.GetEntity(h.Key))} {Mathf.Max(0f, h.Value.DoneAt - Time.time):0.0}s"));
+                return $"{NpcDebug.Name(entity)}: health {entity?.Health}, bleeds out in {SecondsLeft(d.Key):0.0}s, downed by {NpcDebug.Name(world.GetEntity(d.Value.Downer))}"
+                    + (d.Value.SelfReviveAt > 0f ? $", patching up in {d.Value.SelfReviveAt - Time.time:0.0}s" : "")
+                    + (help.Length > 0 ? $", picked up by {help}" : "")
+                    + (EAICgRevive.OnTheWay.TryGetValue(d.Key, out int npc) ? $", {NpcDebug.Name(world.GetEntity(npc))} on the way" : "");
+            }));
+        }
+
+        /// <summary>Whether this helper is picking someone up right now.</summary>
+        internal static bool IsHelping(int helperId) => helping.ContainsKey(helperId);
+
+        /// <summary>
+        /// Server: the nearest downed one <paramref name="npc"/> would pick up, with no enemy of its
+        /// own near them and nobody else already on the way. Null if there's none.
+        /// </summary>
+        internal static EntityAlive FindPatient(EntityCgNpc npc, float range)
+        {
+            if (down.Count == 0)
+            {
+                return null;
+            }
+
+            EntityAlive best = null;
+            float bestDistance = range * range;
+            foreach (int id in down.Keys)
+            {
+                if (!(npc.world.GetEntity(id) is EntityAlive target) || Npcs.Gone(target) || !target.IsAlive())
+                {
+                    continue;
+                }
+
+                float distance = (target.position - npc.position).sqrMagnitude;
+                if (distance < bestDistance && Helps(npc, target) && !EnemyNear(npc, target.position)
+                    && !Claimed(target.entityId, npc.entityId))
+                {
+                    best = target;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
+
+        // Someone else is already picking them up, or an NPC is on the way to.
+        private static bool Claimed(int targetId, int except)
+        {
+            if (helping.Any(h => h.Key != except && h.Value.Target == targetId))
+            {
+                return true;
+            }
+
+            return EAICgRevive.OnTheWay.TryGetValue(targetId, out int helper) && helper != except;
+        }
+
+        /// <summary>Whether any enemy of <paramref name="npc"/> that's up and about is within <see cref="SafeRange"/> of a spot.</summary>
+        internal static bool EnemyNear(EntityCgNpc npc, Vector3 spot)
+        {
+            World world = npc.world;
+            world.GetEntitiesInBounds(typeof(EntityAlive), new Bounds(spot, new Vector3(SafeRange * 2f, 16f, SafeRange * 2f)), nearby);
+            bool found = false;
+            foreach (Entity entity in nearby)
+            {
+                if (entity is EntityAlive alive && alive != npc && alive.IsAlive() && !IsDowned(alive.entityId)
+                    && (alive.position - spot).sqrMagnitude <= SafeRange * SafeRange && Npcs.IsEnemy(npc.Faction, alive))
+                {
+                    found = true;
+                    break;
+                }
+            }
+
+            nearby.Clear();
+            return found;
+        }
+
+        /// <summary>Server: what a player's game asks for.</summary>
+        internal static void Handle(EntityPlayer player, DownedRequest request, int arg)
+        {
+            if (player == null)
+            {
+                return;
+            }
+
+            int id = player.entityId;
+            switch (request)
+            {
+                case DownedRequest.Down:
+                    if (!down.ContainsKey(id) && player.IsAlive())
+                    {
+                        if (Enabled)
+                        {
+                            Enter(player, arg);
+                        }
+                        else
+                        {
+                            SendEnd(player, DownedEnd.BledOut);
+                        }
+                    }
+
+                    break;
+                case DownedRequest.Died:
+                    Forget(id, player);
+                    break;
+                case DownedRequest.HelpStart:
+                    StartHelp(player, player.world.GetEntity(arg) as EntityAlive);
+                    break;
+                case DownedRequest.HelpStop:
+                    StopHelp(id);
+                    break;
+                case DownedRequest.SelfRevive:
+                    if (down.TryGetValue(id, out State state) && state.IsPlayer && state.SelfReviveAt <= 0f)
+                    {
+                        // The kit stops the bleeding: they won't bleed out while it works.
+                        state.SelfReviveAt = Time.time + SelfReviveSeconds;
+                        state.Until = Mathf.Max(state.Until, state.SelfReviveAt + 1f);
+                        Standing.Notify(player, $"The kit stops the bleeding. Back on your feet in {SelfReviveSeconds:0} seconds.");
+                        SendSnapshot();
+                    }
+
+                    break;
+            }
+        }
+
+        /// <summary>Server: a player spawning back in after logging off while down goes down again.</summary>
+        internal static void OnPlayerSpawned(EntityPlayer player, RespawnType reason)
+        {
+            if (player == null || !leftDowned.Remove(player.entityId))
+            {
+                return;
+            }
+
+            if (reason != RespawnType.Died && player.IsAlive())
+            {
+                Enter(player, -1);
+                Standing.Notify(player, "You're still down.");
+            }
+        }
+
+        private static void SendEnd(EntityPlayer player, DownedEnd end)
+        {
+            SingletonMonoBehaviour<ConnectionManager>.Instance.Clients.ForEntityId(player.entityId)?.SendPackage(NetPackageManager.GetPackage<NetPackageCgDownedEnd>().Setup(end));
+        }
+
+        private static void SendSnapshot()
+        {
+            lastSnapshotEmpty = down.Count == 0;
+            ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
+            if (connections == null || connections.IsSinglePlayer)
+            {
+                return;
+            }
+
+            float now = Time.time;
+            List<KeyValuePair<int, float>> list = down.Select(d => new KeyValuePair<int, float>(d.Key, Mathf.Max(0f, d.Value.Until - now))).ToList();
+            connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgDowned>().Setup(list), _onlyClientsAttachedToAnEntity: true);
+        }
+
+        // ---- Clients ----
+
+        private static void Send(DownedRequest request, int arg = 0)
+        {
+            ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
+            if (connections.IsServer)
+            {
+                Handle(GameManager.Instance.World.GetPrimaryPlayer(), request, arg);
+            }
+            else
+            {
+                connections.SendToServer(NetPackageManager.GetPackage<NetPackageCgDownedRequest>().Setup(request, arg));
+            }
+        }
+
+        /// <summary>Client: the server's list of who is down.</summary>
+        internal static void Heard(List<KeyValuePair<int, float>> list)
+        {
+            World world = GameManager.Instance.World;
+            if (world == null || IsServer)
+            {
+                return;
+            }
+
+            HashSet<int> before = new HashSet<int>(heard.Keys);
+            heard.Clear();
+            float now = Time.time;
+            foreach (KeyValuePair<int, float> entry in list)
+            {
+                heard[entry.Key] = now + entry.Value;
+            }
+
+            EntityPlayerLocal player = world.GetPrimaryPlayer();
+            foreach (int id in heard.Keys)
+            {
+                EntityAlive entity = world.GetEntity(id) as EntityAlive;
+                if (entity == player && player != null && player.IsAlive())
+                {
+                    LocalEnter(player);
+                }
+                else if (entity != null)
+                {
+                    // Again each time: someone who comes into view later gets put down too.
+                    Visuals(entity, true);
+                }
+            }
+
+            foreach (int id in before.Where(id => !heard.ContainsKey(id)))
+            {
+                if (world.GetEntity(id) is EntityAlive entity && !(entity is EntityPlayerLocal))
+                {
+                    Visuals(entity, false);
+                }
+            }
+        }
+
+        /// <summary>Client: the server's word that the local player is up again or bled out.</summary>
+        internal static void Ended(DownedEnd end)
+        {
+            EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
+            if (player == null)
+            {
+                return;
+            }
+
+            heard.Remove(player.entityId);
+            if (end == DownedEnd.Revived)
+            {
+                LocalRevive(player);
+            }
+            else
+            {
+                LocalBleedOut(player);
+            }
+        }
+
+        private static void LocalEnter(EntityPlayerLocal player)
+        {
+            if (localDown)
+            {
+                return;
+            }
+
+            localDown = true;
+            helpingId = -1;
+            player.inventory?.ReleaseAll(player.playerInput);
+            if (player.AttachedToEntity != null)
+            {
+                player.Detach();
+            }
+
+            player.Buffs.SetCustomVar(FirstAidCVar, 0f, _netSync: false);
+            player.Buffs.SetCustomVar(LeftCVar, SecondsLeft(player.entityId), _netSync: false);
+            player.Buffs.AddBuff(BuffName);
+            GameManager.ShowTooltip(player, "You're down and bleeding out. A friend can pick you up, or use a first aid kit.");
+        }
+
+        private static void LocalLeave(EntityPlayerLocal player)
+        {
+            if (!localDown)
+            {
+                return;
+            }
+
+            localDown = false;
+            player.Buffs.RemoveBuff(BuffName);
+            player.CrouchingLocked = false;
+        }
+
+        private static void LocalRevive(EntityPlayerLocal player)
+        {
+            LocalLeave(player);
+            if (player.IsAlive())
+            {
+                player.Health = Mathf.Max(player.Health, Mathf.RoundToInt(player.GetMaxHealth() * RevivedHealth));
+            }
+        }
+
+        private static void LocalBleedOut(EntityPlayerLocal player)
+        {
+            LocalLeave(player);
+            if (player.IsAlive())
+            {
+                // Not from whoever downed them: friendly fire rules could refuse it.
+                player.DamageEntity(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide), 99999, false);
+            }
+        }
+
+        /// <summary>Client, every frame: the downed player's effects, and picking someone up.</summary>
+        internal static void ClientUpdate()
+        {
+            EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
+            if (player == null)
+            {
+                return;
+            }
+
+            if (localDown)
+            {
+                if (player.IsDead())
+                {
+                    LocalLeave(player);
+                    if (!IsServer)
+                    {
+                        Send(DownedRequest.Died);
+                    }
+
+                    return;
+                }
+
+                // Crawling: kept crouched, at 1 health so any blow finishes them.
+                player.CrouchingLocked = true;
+                if (player.Health > 1)
+                {
+                    player.Health = 1;
+                }
+
+                player.Buffs.SetCustomVar(LeftCVar, SecondsLeft(player.entityId), _netSync: false);
+                if (player.Buffs.GetCustomVar(FirstAidCVar) > 0f)
+                {
+                    player.Buffs.SetCustomVar(FirstAidCVar, 0f, _netSync: false);
+                    Send(DownedRequest.SelfRevive);
+                }
+
+                return;
+            }
+
+            if (player.Buffs.HasBuff(BuffName) && !IsDowned(player.entityId))
+            {
+                // Left over from a save.
+                player.Buffs.RemoveBuff(BuffName);
+            }
+
+            UpdateHelping(player);
+        }
+
+        // Holding Activate while looking at someone down nearby picks them up.
+        private static void UpdateHelping(EntityPlayerLocal player)
+        {
+            EntityAlive target = player.IsAlive() ? DownedInFront(player) : null;
+            if (target != null && target.entityId != promptedFor)
+            {
+                promptedFor = target.entityId;
+                GameManager.ShowTooltip(player, $"{NameOf(target)} is down. Hold [action:local:Activate] to pick them up.");
+            }
+            else if (target == null)
+            {
+                promptedFor = -1;
+            }
+
+            bool held = target != null && player.playerInput != null && player.playerInput.Activate.IsPressed;
+            if (held)
+            {
+                if (helpingId != target.entityId)
+                {
+                    helpingId = target.entityId;
+                    Send(DownedRequest.HelpStart, target.entityId);
+                }
+            }
+            else if (helpingId != -1)
+            {
+                helpingId = -1;
+                Send(DownedRequest.HelpStop);
+            }
+        }
+
+        private static EntityAlive DownedInFront(EntityPlayerLocal player)
+        {
+            IEnumerable<int> ids = IsServer ? down.Keys : heard.Keys;
+            Ray look = player.GetLookRay();
+            EntityAlive best = null;
+            float bestAngle = 30f;
+            foreach (int id in ids)
+            {
+                if (id == player.entityId || !(player.world.GetEntity(id) is EntityAlive entity) || !entity.IsAlive())
+                {
+                    continue;
+                }
+
+                Vector3 to = entity.getChestPosition() - look.origin;
+                if ((entity.position - player.position).sqrMagnitude > Reach * Reach)
+                {
+                    continue;
+                }
+
+                float angle = Vector3.Angle(look.direction, to);
+                if (angle < bestAngle)
+                {
+                    best = entity;
+                    bestAngle = angle;
+                }
+            }
+
+            return best;
+        }
+
+        // A downed NPC lies on the ground: a ragdoll that lasts until they're up again. Players
+        // crawl instead (kept crouched on their own game). Not on a dedicated server, which draws
+        // nothing.
+        private static void Visuals(EntityAlive entity, bool isDown)
+        {
+            if (GameManager.IsDedicatedServer || !(entity is EntityCgNpc) || entity.emodel == null || !entity.IsAlive())
+            {
+                return;
+            }
+
+            if (isDown)
+            {
+                if (!entity.emodel.IsRagdollActive)
+                {
+                    entity.emodel.DoRagdoll(EModelBase.RagdollMode.Default, 99999f, EnumBodyPartHit.None, Vector3.zero, Vector3.zero, true);
+                }
+            }
+            else
+            {
+                entity.emodel.DisableRagdoll(true);
+            }
+        }
+
+        internal static string NameOf(EntityAlive entity)
+        {
+            return entity switch
+            {
+                EntityPlayer player => player.PlayerDisplayName ?? player.EntityName,
+                EntityCgNpc npc => npc.LocalizedEntityName,
+                null => "someone",
+                _ => entity.LocalizedEntityName,
+            };
+        }
+
+        /// <summary>A downed player can't fight. Using a first aid kit on themselves is all they can do.</summary>
+        [HarmonyPatch(typeof(Inventory), nameof(Inventory.Execute))]
+        private static class NoWeaponsWhileDown
+        {
+            private static bool Prefix(Inventory __instance, int _actionIdx)
+            {
+                if (!localDown || !(__instance.entity is EntityPlayerLocal))
+                {
+                    return true;
+                }
+
+                return _actionIdx == 0 && __instance.holdingItem?.Name == FirstAidKit;
+            }
+        }
+    }
+
+    /// <summary>
+    /// NPCs pick up their own people, allies, and friendly players who are down nearby, once no
+    /// enemy of theirs is within <see cref="Downed.SafeRange"/> of them: walk over, kneel, and
+    /// spend <see cref="Downed.PickUpSeconds"/> on them. A fight breaking out, or an enemy coming
+    /// close, calls it off. Fighters, gunners and officers do it; sentries stay on their towers,
+    /// quartermasters at their post, and prisoners can't. Added to each NPC by
+    /// <see cref="EntityCgNpc"/> rather than in entityclasses.xml, so every class gets it.
+    /// </summary>
+    [Preserve]
+    public class EAICgRevive : EAIBase
+    {
+        private const float GiveUpAfter = 40f;
+        private const float RepathEvery = 2f;
+
+        /// <summary>Server: downed entity id to the NPC on its way to pick them up.</summary>
+        internal static readonly Dictionary<int, int> OnTheWay = new Dictionary<int, int>();
+
+        private EntityAlive patient;
+        private float startedAt;
+        private float pathAt;
+
+        internal static void AddTo(EntityCgNpc npc)
+        {
+            NpcRole role = npc.Role;
+            if (npc.aiManager == null || (role != NpcRole.Melee && role != NpcRole.Ranged && role != NpcRole.Officer))
+            {
+                return;
+            }
+
+            EAICgRevive task = new EAICgRevive();
+            task.Init(npc);
+            // Ahead of everything: it only starts with no target, and gives way as soon as there is one.
+            npc.aiManager.tasks.AddTask(0, task);
+        }
+
+        public override void Init(EntityAlive _theEntity)
+        {
+            base.Init(_theEntity);
+            MutexBits = 1;
+            executeDelay = 1f;
+        }
+
+        public override bool CanExecute()
+        {
+            if (!(theEntity is EntityCgNpc npc) || !Free(npc))
+            {
+                return false;
+            }
+
+            patient = Downed.FindPatient(npc, Downed.LookRange);
+            return patient != null;
+        }
+
+        public override void Start()
+        {
+            startedAt = Time.time;
+            pathAt = float.MinValue;
+            OnTheWay[patient.entityId] = theEntity.entityId;
+            theEntity.moveHelper.ClearBlocked();
+            NpcDebug.Log(theEntity, $"goes to pick up {NpcDebug.Name(patient)} {NpcDebug.Distance(theEntity, patient)} away");
+        }
+
+        public override bool Continue()
+        {
+            return theEntity is EntityCgNpc npc && Free(npc) && patient != null && !Npcs.Gone(patient) && patient.IsAlive()
+                && Downed.IsDowned(patient) && Time.time - startedAt < GiveUpAfter && !Downed.EnemyNear(npc, patient.position);
+        }
+
+        public override void Update()
+        {
+            Vector3 to = patient.position - theEntity.position;
+            to.y = 0f;
+            theEntity.SetLookPosition(patient.getChestPosition());
+            if (to.sqrMagnitude > (Downed.Reach - 0.7f) * (Downed.Reach - 0.7f))
+            {
+                theEntity.Crouching = false;
+                if (Time.time - pathAt >= RepathEvery && !PathFinderThread.Instance.IsCalculatingPath(theEntity.entityId))
+                {
+                    pathAt = Time.time;
+                    NpcPaths.Ask(theEntity, patient.position);
+                    theEntity.FindPath(NpcPaths.Aim(theEntity, patient.position), theEntity.GetMoveSpeedAggro(), false, this);
+                }
+
+                return;
+            }
+
+            if (!Downed.IsHelping(theEntity.entityId))
+            {
+                PathFinderThread.Instance.RemovePathsFor(theEntity.entityId);
+                theEntity.moveHelper.Stop();
+                theEntity.Crouching = true;
+                theEntity.RotateTo(patient, 360f, 360f);
+                Downed.StartHelp(theEntity, patient);
+            }
+        }
+
+        public override void Reset()
+        {
+            if (patient != null && OnTheWay.TryGetValue(patient.entityId, out int helper) && helper == theEntity.entityId)
+            {
+                OnTheWay.Remove(patient.entityId);
+            }
+
+            NpcDebug.Log(theEntity, $"stops picking up {NpcDebug.Name(patient)} ({(patient == null || !Downed.IsDowned(patient) ? "they're up or gone" : "interrupted")})");
+            Downed.StopHelp(theEntity.entityId);
+            PathFinderThread.Instance.RemovePathsFor(theEntity.entityId);
+            theEntity.moveHelper.Stop();
+            theEntity.Crouching = false;
+            patient = null;
+        }
+
+        private static bool Free(EntityCgNpc npc)
+        {
+            return npc.IsAlive() && !Downed.IsDowned(npc) && npc.GetAttackTarget() == null && !npc.sleepingOrWakingUp
+                && npc.bodyDamage.CurrentStun == EnumEntityStunType.None;
+        }
+    }
+
+    internal enum DownedRequest : byte
+    {
+        // The player's game took a downing blow. Arg: who from.
+        Down,
+        // The player died while down.
+        Died,
+        // Holding Activate on someone down. Arg: their entity id.
+        HelpStart,
+        HelpStop,
+        // Used a first aid kit while down.
+        SelfRevive,
+    }
+
+    internal enum DownedEnd : byte
+    {
+        Revived,
+        BledOut,
+    }
+
+    /// <summary>Server to clients: everyone who is down, with seconds until they bleed out.</summary>
+    [Preserve]
+    public class NetPackageCgDowned : NetPackage
+    {
+        private readonly List<KeyValuePair<int, float>> list = new List<KeyValuePair<int, float>>();
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
+
+        internal NetPackageCgDowned Setup(List<KeyValuePair<int, float>> _list)
+        {
+            list.Clear();
+            list.AddRange(_list);
+            return this;
+        }
+
+        public override void read(PooledBinaryReader _reader)
+        {
+            list.Clear();
+            int count = _reader.ReadInt32();
+            for (int i = 0; i < count; i++)
+            {
+                list.Add(new KeyValuePair<int, float>(_reader.ReadInt32(), _reader.ReadSingle()));
+            }
+        }
+
+        public override void write(PooledBinaryWriter _writer)
+        {
+            base.write(_writer);
+            BinaryWriter writer = _writer;
+            writer.Write(list.Count);
+            foreach (KeyValuePair<int, float> entry in list)
+            {
+                writer.Write(entry.Key);
+                writer.Write(entry.Value);
+            }
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            if (_world != null)
+            {
+                Downed.Heard(list);
+            }
+        }
+    }
+
+    /// <summary>Server to one client: its player is up again, or bled out.</summary>
+    [Preserve]
+    public class NetPackageCgDownedEnd : NetPackage
+    {
+        private DownedEnd end;
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
+
+        internal NetPackageCgDownedEnd Setup(DownedEnd _end)
+        {
+            end = _end;
+            return this;
+        }
+
+        public override void read(PooledBinaryReader _reader)
+        {
+            end = (DownedEnd)_reader.ReadByte();
+        }
+
+        public override void write(PooledBinaryWriter _writer)
+        {
+            base.write(_writer);
+            ((BinaryWriter)_writer).Write((byte)end);
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            if (_world != null)
+            {
+                Downed.Ended(end);
+            }
+        }
+    }
+
+    /// <summary>Client to server: a <see cref="DownedRequest"/> for the sending player.</summary>
+    [Preserve]
+    public class NetPackageCgDownedRequest : NetPackage
+    {
+        private DownedRequest request;
+        private int arg;
+
+        public override NetPackageDirection PackageDirection => NetPackageDirection.ToServer;
+
+        internal NetPackageCgDownedRequest Setup(DownedRequest _request, int _arg)
+        {
+            request = _request;
+            arg = _arg;
+            return this;
+        }
+
+        public override void read(PooledBinaryReader _reader)
+        {
+            request = (DownedRequest)_reader.ReadByte();
+            arg = _reader.ReadInt32();
+        }
+
+        public override void write(PooledBinaryWriter _writer)
+        {
+            base.write(_writer);
+            BinaryWriter writer = _writer;
+            writer.Write((byte)request);
+            writer.Write(arg);
+        }
+
+        public override void ProcessPackage(World _world, GameManager _callbacks)
+        {
+            // Only trust the sender's own player.
+            if (_world != null && Sender != null && _world.GetEntity(Sender.entityId) is EntityPlayer player)
+            {
+                Downed.Handle(player, request, arg);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Admin and testing command: who is down, and putting someone down or up by hand.
+    /// </summary>
+    [Preserve]
+    public class ConsoleCmdCgDowned : ConsoleCmdAbstract
+    {
+        public override int DefaultPermissionLevel => 0;
+
+        public override string[] getCommands() => new[] { "cgdowned" };
+
+        public override string getDescription() => "Contested Ground: downed players and NPCs.";
+
+        public override string getHelp() =>
+            "cgdowned                          - who is down, and for how long\n" +
+            "cgdowned hit <id> <damage> [head|body] [from id] - hits an entity as a blow from someone would\n" +
+            "cgdowned up <id>                  - picks someone up\n" +
+            "cgdowned help <helper id> <id>    - starts a pick-up, as holding Activate would";
+
+        public override void Execute(List<string> args, CommandSenderInfo sender)
+        {
+            World world = GameManager.Instance.World;
+            if (world == null || !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+            {
+                CommandUtil.Out("Run this on the server in a game.");
+                return;
+            }
+
+            string sub = args.Count > 0 ? args[0].ToLowerInvariant() : "";
+            EntityAlive Get(int index) => args.Count > index && int.TryParse(args[index], out int id) ? world.GetEntity(id) as EntityAlive : null;
+            switch (sub)
+            {
+                case "hit":
+                {
+                    EntityAlive target = Get(1);
+                    if (target == null || args.Count < 3 || !int.TryParse(args[2], out int damage))
+                    {
+                        CommandUtil.Out("cgdowned hit <id> <damage> [head|body] [from id]");
+                        return;
+                    }
+
+                    int from = args.Count > 4 && int.TryParse(args[4], out int f) ? f : -1;
+                    DamageResponse response = DamageResponse.New(new DamageSourceEntity(EnumDamageSource.External, EnumDamageTypes.Piercing, from), false);
+                    response.Strength = damage;
+                    response.HitBodyPart = args.Count > 3 && args[3].ToLowerInvariant() == "head" ? EnumBodyPartHit.Head : EnumBodyPartHit.Torso;
+                    response.Fatal = damage >= target.Health;
+                    int before = target.Health;
+                    target.ProcessDamageResponse(response);
+                    CommandUtil.Out($"{NpcDebug.Name(target)}: health {before} -> {target.Health}, {(target.IsDead() ? "dead" : Downed.IsDowned(target) ? "down" : "up")}");
+                    return;
+                }
+                case "up":
+                {
+                    EntityAlive target = Get(1);
+                    if (target == null || !Downed.IsDowned(target))
+                    {
+                        CommandUtil.Out("Nobody down with that id.");
+                        return;
+                    }
+
+                    Downed.ForceRevive(target);
+                    CommandUtil.Out($"{NpcDebug.Name(target)} is up, health {target.Health}.");
+                    return;
+                }
+                case "help":
+                {
+                    EntityAlive helper = Get(1), target = Get(2);
+                    Downed.StartHelp(helper, target);
+                    CommandUtil.Out(helper != null && Downed.IsHelping(helper.entityId) ? $"{NpcDebug.Name(helper)} is picking up {NpcDebug.Name(target)}." : "They can't pick them up.");
+                    return;
+                }
+                default:
+                    CommandUtil.Out(Downed.Report());
+                    return;
+            }
+        }
+    }
+}

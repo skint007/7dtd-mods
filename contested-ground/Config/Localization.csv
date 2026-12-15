@@ -4,6 +4,14 @@ cgHeadshotDamage,UI,Menu,x,,,Headshot damage
 cgHeadshotDamageTooltip,UI,Menu,x,,,"Damage of a player's headshot compared with a normal hit. Vanilla is 2x. Headshot perks add on top. Default: 3x."
 cgBodyDamage,UI,Menu,x,,,Body damage
 cgBodyDamageTooltip,UI,Menu,x,,,"Damage of a player's chest, arm, and leg hits. Vanilla is 100%. Damage perks add on top. Default: 75%."
+cgPlayerBleedOut,UI,Menu,x,,,Player bleed-out time
+cgPlayerBleedOutTooltip,UI,Menu,x,,,"How long a downed player has before they bleed out and die. Any killing blow but a headshot downs instead of killing. Default: 60 s."
+cgNpcBleedOut,UI,Menu,x,,,NPC bleed-out time
+cgNpcBleedOutTooltip,UI,Menu,x,,,"How long a downed faction NPC has before they bleed out and die. Default: 30 s."
+cgPickUpTime,UI,Menu,x,,,Pick-up time
+cgPickUpTimeTooltip,UI,Menu,x,,,"How long a player or NPC takes to pick up someone who is down. Players hold the activate key on them. Default: 5 s."
+cgSelfReviveTime,UI,Menu,x,,,First aid kit time while down
+cgSelfReviveTimeTooltip,UI,Menu,x,,,"How long a downed player takes to get back up after using a first aid kit on themselves. The kit stops the bleeding meanwhile. Default: 10 s."
 cgDialogFactionStatement,Dialogs,Dialog,,,,"What do you need from us?"
 cgDialogStanding,Dialogs,Dialog,,,,"Where do I stand with everyone? (opens the faction screen)"
 cgDialogContract,Dialogs,Dialog,,,,"Got any work against your rivals?"
@@ -16,6 +24,8 @@ cgMutantSample,items,Item,,,,Mutant Sample
 cgMutantSampleDesc,items,Item,,,,"Tissue from a special zombie. Every faction wants these. Traders pay well, and handing them to a quartermaster earns standing."
 cgBuffSnatchedName,buffs,Buff,,,,Snatched
 cgBuffSnatchedDesc,buffs,Buff,,,,"A snatcher has you. Kill it or get your friends to."
+cgBuffDownedName,buffs,Buff,,,,Downed
+cgBuffDownedDesc,buffs,Buff,,,,"You're bleeding out. You can crawl but not fight. Another player or a friendly NPC can pick you up, or use a first aid kit on yourself. Bandages aren't enough."
 cgZombieTank,entityclasses,Entity,,,,Tank
 cgZombieJogger,entityclasses,Entity,,,,Jogger
 cgZombieSpitter,entityclasses,Entity,,,,Spitter
