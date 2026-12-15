@@ -122,8 +122,10 @@ def bake(obj, made, out_dir, size=2048, samples=24, channels=CHANNELS):
         scene.render.bake.margin = max(4, px // 256)
         img = bpy.data.images.new(f"{obj.name}_{ch}", px, px, alpha=False)
         img.colorspace_settings.name = "sRGB" if ch == "color" else "Non-Color"
+        if ch != "color":
+            img.alpha_mode = "NONE"
         _bake_nodes(made, img)
-        if ch in ("color", "rough", "metal", "paint"):
+        if ch not in ("normal", "ao"):  # a value of the material, baked as emission
             _route(made, ch)
             scene.cycles.samples = samples if ch == "color" else max(8, samples // 2)
             bpy.ops.object.bake(type="EMIT")

@@ -533,8 +533,16 @@ real cars of their kind and made-up styling:
 | Cargo Van | a full-size high-roof van | 2 | 90 |
 | Box Truck | a 15 ft moving truck | 2 | 120 |
 
-Each comes in nine paints and is worn by the weather. Hold E on one for what you
-can do with it:
+No two look the same. Each car's look is rolled from where it stands: one of
+32 paints, how far its paint has rusted through, how much grime and dust lie on
+it, how faded it is, which of its wheels it wears and which windows are broken.
+Now and then one has a door or hood from another car, or still in primer. Some
+vans, box trucks and pickups belong to a (made-up) company and wear its livery,
+and the odd sedan or hatchback is a taxi or a driving school's car. Builders
+can still pick a paint: each car has a block per colour beside the one that
+rolls everything.
+
+Hold E on one for what you can do with it:
 
 - **Look it over**: the engine, battery, tyres and gas tank, how much gas is in
   it, and whether the keys are in it.
@@ -553,7 +561,7 @@ can do with it:
   Flat tyres show on the car.
 - **Patch the tank** with 2 duct tape when it leaks.
 - **Drive it away** once nothing stops it. The car becomes one you can drive,
-  with the same paint, the gas that was in it, and the engine's condition as its
+  looking just as it did by the road, with the gas that was in it, and the engine's condition as its
   health. Whatever was in the glovebox goes into the trunk, and you own the car:
   lock it, refuel it with gas cans and repair it with repair kits like a 4x4. It
   can't be picked up into your pack.
@@ -567,7 +575,7 @@ longer gives gas. Scrapping one gives the odd tyre instead.
 
 The models are in `Resources/CgCars.unity3d`, so both the server and every player
 need the mod. `cgcar` in the console shows the state and commands of the car
-you're looking at, and runs one by name.
+you're looking at, and runs one by name; `cgcar look` says how it is dressed.
 
 ## Headshots and body shots
 
@@ -716,7 +724,7 @@ Checked on a headless v3.4 dedicated server:
 - Bases get their tier from their fort, and a rebuild seeds three factions from
   that world's three prisons and the fourth from the Crack-a-Book farthest from
   them.
-- The Duke's Casino (0.15.0): new 6k generated worlds placed one casino (two
+- The Duke's Casino (0.16.0): new 6k generated worlds placed one casino (two
   before it was capped at one), and the Duke started from it. On the generated
   casino at rotations 0 and 2 every sentry post and round point has a floor and
   room to stand, the quartermaster's spot is the floor in front of the cashier's

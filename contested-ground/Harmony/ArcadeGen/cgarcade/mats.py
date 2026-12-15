@@ -207,6 +207,12 @@ def make(key, spec, machine, wear=1.0, art_dir=None):
     p.update(PRESETS[spec.get("kind", "laminate")])
     p.update(spec)
     w = wear * p["wear"]
+    # live (the cars): wear the shader lays on at run time, to a different degree per car. The colour
+    # of a painted (paint=True) material is then what shows where its paint has gone, dust and grime
+    # are left off every material, and three fields are baked for the shader instead ("wear": where
+    # paint goes first, where grime sits, where dust settles).
+    live = bool(p.get("live"))
+    live_paint = live and bool(p.get("paint"))
 
     mat = bpy.data.materials.new(f"{machine}_{key}")
     mat.use_nodes = True
@@ -239,7 +245,8 @@ def make(key, spec, machine, wear=1.0, art_dir=None):
     nm = g.noise(Pm, 13.0, 5, 0.55)
     nh = g.noise(Pm, 24.0, 2, 0.5)
     nf = g.noise(Pm, 120.0, 2, 0.5)
-    floor = g.mul(g.smooth(pz, 0.42, 0.02), g.add(0.35, g.mul(nm, 0.9)))
+    # floor_dirt=0 for a part that turns or is placed by its own origin (a wheel)
+    floor = g.mul(g.mul(g.smooth(pz, 0.42, 0.02), g.add(0.35, g.mul(nm, 0.9))), float(p.get("floor_dirt", 1.0)))
 
     # ---- base ----------------------------------------------------------------------
     rough = p["rough"]
@@ -329,6 +336,9 @@ def make(key, spec, machine, wear=1.0, art_dir=None):
         chip = g.smooth(g.mul(et, 1.0 + c), 0.6, 0.7)
         ding = g.mul(g.smooth(nh, 0.76 - 0.07 * min(c, 1.5), 0.78 - 0.07 * min(c, 1.5)), g.smooth(nb, 0.4, 0.6))
         chip = g.vmax(chip, ding)
+        chip_field = g.add(g.mul(g.sat(et), 0.45), g.mul(ding, 0.3))
+        if live_paint:
+            chip = g.mul(chip, 0.0)
         if p["under"] == "board":
             ucol, urough, umetal = g.mix(nf, BOARD_A, BOARD_B), 0.92, 0.0
         elif p["under"] == "steel":
@@ -341,6 +351,7 @@ def make(key, spec, machine, wear=1.0, art_dir=None):
         height = g.sub(height, g.mul(chip, 1.6))
     else:
         chip = None
+        chip_field = None
 
     # ---- rust ----------------------------------------------------------------------
     if p["rust"] > 0:
@@ -352,6 +363,12 @@ def make(key, spec, machine, wear=1.0, art_dir=None):
             field = g.add(field, g.mul(edge, 0.12))
         lo = 0.86 - 0.22 * min(r, 1.6)
         rust = g.smooth(field, lo, lo + 0.1)
+        # broken up finely so a patch has a mottled edge, and led by seams, sills and creases
+        rust_field = g.sat(g.mul(g.sub(g.add(g.add(field, g.mul(g.sub(nh, 0.5), 0.3)), g.add(g.mul(crev, 0.15), g.mul(floor, 0.15))), 0.34), 1.0 / 0.5))
+        if live_paint:
+            # all of it: the shader decides how much paint is left over it
+            color = g.mix(g.mul(g.smooth(nh, 0.55, 0.8), 0.35), g.mix(nm, RUST_A, RUST_B), (0.4, 0.39, 0.37))
+            rust = g.mul(rust, 0.0)
         color = g.mix(rust, color, g.mix(nm, RUST_A, RUST_B))
         rough = g.mixf(rust, rough, 0.9)
         metal = g.mixf(rust, metal, 0.0)
@@ -363,23 +380,36 @@ def make(key, spec, machine, wear=1.0, art_dir=None):
                    g.mul(g.sub(1.0, g.math("ABSOLUTE", nz)), g.smooth(nb2, 0.4, 0.62)))
     grime = g.sat(g.mul(g.add(g.add(g.mul(crev, g.add(0.5, nm)), g.mul(streak, 0.7 * p["streaks"])),
                               g.mul(g.smooth(g.add(g.mul(nb2, 0.6), g.mul(nb, 0.4)), 0.5, 0.66), 0.4)), gr))
+    grime_field = g.sat(g.add(g.mul(g.add(g.add(g.mul(crev, g.add(0.5, nm)), g.mul(streak, 0.7 * p["streaks"])),
+                                          g.mul(g.smooth(g.add(g.mul(nb2, 0.6), g.mul(nb, 0.4)), 0.45, 0.75), 0.22)), 0.8),
+                              g.mul(floor, 0.9)))
+    if live:
+        grime = g.mul(grime, 0.0)
     color = g.tint(color, GRIME, g.mul(grime, 0.85))
     rough = g.mixf(grime, rough, 0.88)
 
     du = p["dust"] * w
     up = g.smooth(nz, 0.25, 0.9)
-    dust = g.sat(g.mul(g.add(g.add(g.mul(up, g.add(0.18, g.smooth(g.add(g.mul(nb, 0.7), g.mul(nm, 0.3)), 0.38, 0.7))), g.mul(nm, 0.09)), g.mul(crev, 0.3)), du))
+    dust0 = g.add(g.add(g.mul(up, g.add(0.18, g.smooth(g.add(g.mul(nb, 0.7), g.mul(nm, 0.3)), 0.38, 0.7))), g.mul(nm, 0.09)), g.mul(crev, 0.3))
+    # for the shader: an even film on what faces up, a little thicker in patches and in the creases
+    dust_field = g.sat(g.add(g.mul(up, g.add(0.55, g.mul(nb, 0.45))), g.mul(crev, 0.3)))
+    dust = g.sat(g.mul(dust0, du))
+    if live:
+        dust = g.mul(dust, 0.0)
+        floor_mix = g.mul(floor, 0.0)
+    else:
+        floor_mix = floor
     color = g.mix(g.mul(dust, 0.62), color, DUST)
     rough = g.mixf(dust, rough, 0.95)
     metal = g.mixf(g.sat(g.add(dust, grime)), metal, g.mul(metal, 0.25)) if not isinstance(metal, (int, float)) or metal > 0 else metal
-    color = g.mix(g.mul(floor, 0.7 * min(w, 1.5)), color, FLOOR_DIRT)
-    rough = g.mixf(g.mul(floor, 0.6), rough, 0.92)
+    color = g.mix(g.mul(floor_mix, 0.7 * min(w, 1.5)), color, FLOOR_DIRT)
+    rough = g.mixf(g.mul(floor_mix, 0.6), rough, 0.92)
 
     # ---- paint mask (paint=True): where the shader may tint the colour at run time --------------
     # 1 on clean paint, falling to 0 where chips, rust, grime, dust and floor dirt cover it, so a
     # tint changes the paint and leaves the wear as it is. Only the car bakes read it.
     paint = 1.0 if p.get("paint") else 0.0
-    if paint:
+    if paint and not live:
         if chip is not None:
             paint = g.sub(paint, chip)
         if p["rust"] > 0:
@@ -400,6 +430,19 @@ def make(key, spec, machine, wear=1.0, art_dir=None):
     pn = g.new("ShaderNodeMath", name="CG_paint", operation="ADD")
     g.put(pn.inputs[0], paint)
     pn.inputs[1].default_value = 0.0
+    # the fields the car shader wears a car by, and how much a lamp part glows when the lights are on
+    wf = 0.0
+    if p["rust"] > 0:
+        wf = rust_field
+    if chip_field is not None:
+        wf = g.add(wf, chip_field)
+    wn = g.new("ShaderNodeCombineColor", name="CG_wear")
+    g.put(wn.inputs[0], g.sat(wf))
+    g.put(wn.inputs[1], grime_field)
+    g.put(wn.inputs[2], dust_field)
+    gn = g.new("ShaderNodeMath", name="CG_glow", operation="ADD")
+    gn.inputs[0].default_value = float(p.get("glow", 0.0))
+    gn.inputs[1].default_value = 0.0
     for name, val, sock in (("color", color, "Base Color"), ("rough", rough, "Roughness"), ("metal", metal, "Metallic")):
         if name == "color":
             rr = g.new("NodeReroute", name=f"CG_{name}")

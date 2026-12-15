@@ -143,7 +143,10 @@ namespace ContestedGround
         private const byte Version = 2;
 
         internal string Vehicle = "";
+
+        // a block with a TintColor is that paint; one without takes whatever its look rolls
         internal Color Paint = Color.white;
+        internal bool Painted;
 
         // set once anything about the car changes; until then it is the roll
         internal bool Changed;
@@ -163,6 +166,7 @@ namespace ContestedGround
             if (block.tintColor.a > 0f)
             {
                 Paint = block.tintColor;
+                Painted = true;
             }
         }
 
@@ -185,6 +189,22 @@ namespace ContestedGround
         {
             base.UpgradeDowngradeFrom(_other);
             CopyFromInternal(_other);
+        }
+
+        /// <summary>
+        /// The seed of how this car looks (<see cref="CarLook"/>): rolled from where it stands,
+        /// so it is the same on every client without being sent, with the block's paint, if it
+        /// has one, in the low five bits. The car you drive away keeps it.
+        /// </summary>
+        internal int LookSeed()
+        {
+            int seed = (int)(CarRolls.Bits(ToWorldPos(), 40) & CarLook.Rolled);
+            if (Painted)
+            {
+                seed = CarLook.PaintChosen | (seed & ~31) | CarLook.NearestPaint(Paint);
+            }
+
+            return seed == 0 ? 32 : seed;
         }
 
         /// <summary>Fills in the roll when nothing has changed yet.</summary>
@@ -570,6 +590,8 @@ namespace ContestedGround
             }
         }
 
+        internal static uint Bits(Vector3i pos, int salt) => Hash(pos, salt);
+
         internal static float Unit(Vector3i pos, int salt) => (Hash(pos, salt) & 0xFFFFFF) / (float)0x1000000;
 
         internal static bool Chance(Vector3i pos, int salt, float p) => Unit(pos, salt) < p;
@@ -607,7 +629,7 @@ namespace ContestedGround
         }
     }
 
-    /// <summary>Shows a roadside car's state on its model: flat tyres sit low.</summary>
+    /// <summary>Shows a roadside car's state on its model: flat tyres sit low, and its look.</summary>
     internal static class CarModel
     {
         internal static void Refresh(TEFeatureCgCar car)
@@ -632,7 +654,7 @@ namespace ContestedGround
                 model.Find("Wheel" + i + "Flat")?.gameObject.SetActive(flat);
             }
 
-            UpdateLight.SetTintColor(model, car.Paint);
+            CarPaint.Apply(model, car.LookSeed(), false);
         }
     }
 
@@ -1217,7 +1239,8 @@ namespace ContestedGround
             "cgcar            - the state of the car you're looking at and its commands (* = available now)\n" +
             "cgcar <command>  - use one, as from its radial menu (e.g. cgcar TEFeatureCgFuel:cgSiphon)\n" +
             "cgcar enter | refuel - get in, or refuel from your pack, the salvaged car you drove away nearest you\n" +
-            "cgcar kit        - with the creative or debug menu on: the tools and parts to fix a car";
+            "cgcar kit        - with the creative or debug menu on: the tools and parts to fix a car\n" +
+            "cgcar look [n]   - how the car you're looking at is dressed; with a number, try look n on it (on your screen only)";
 
         public override void Execute(System.Collections.Generic.List<string> args, CommandSenderInfo sender)
         {
@@ -1353,6 +1376,34 @@ namespace ContestedGround
                     CommandUtil.Out($"  {(cmd.enabled ? "*" : " ")} {cmd.text}");
                 }
 
+                return;
+            }
+
+            if (args[0] == "look")
+            {
+                TEFeatureCgCar car = te.GetFeature<TEFeatureCgCar>();
+                Transform model = te.GetChunk()?.GetBlockEntity(pos)?.transform;
+                if (car == null || model == null)
+                {
+                    CommandUtil.Out("That car has no model here.");
+                    return;
+                }
+
+                int seed = car.LookSeed();
+                if (args.Count > 1)
+                {
+                    if (!int.TryParse(args[1], out seed) || seed < 0)
+                    {
+                        CommandUtil.Out("cgcar look <number>: a whole number, 0 or more.");
+                        return;
+                    }
+
+                    // only on this client's model, and only until the car is next refreshed:
+                    // nothing is saved or sent, so anyone may try it
+                    CarPaint.Apply(model, seed, false);
+                }
+
+                CommandUtil.Out(CarPaint.Describe(model, seed));
                 return;
             }
 
