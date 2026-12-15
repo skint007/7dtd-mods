@@ -94,7 +94,9 @@ public class EAICgBandage : EAIBase
         lastHealth = health;
         // Not mid-jump: stopping then keeps the forward move (EntityMoveHelper.StopMove), and it
         // would walk on through the bandage.
-        return left > 0 && theEntity.IsAlive() && !npc.Reloading && !theEntity.Jumping && Calm()
+        // Npc.Reloading isn't checked: it only happens with a target, and it stays set when the
+        // target dies mid-reload (CgShoot clears it only while shooting).
+        return left > 0 && theEntity.IsAlive() && !theEntity.Jumping && Calm()
             && health < theEntity.GetMaxHealth() * Settings.NpcBandageBelow
             && now - quietSince >= Settings.NpcBandageQuiet;
     }
