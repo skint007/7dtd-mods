@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using HarmonyLib;
 using UnityEngine;
@@ -26,10 +27,18 @@ namespace MorePaints
         // hold the mod's textures. Only the opaque block layer gets them.
         private static void Prefix(int _idx, MeshDescriptionCollection _tac, bool _bLoadTextures)
         {
-            MeshDescription md = Opaque(_idx, _tac);
-            if (md != null && _bLoadTextures)
+            try
             {
-                PaintTextures.Expand(md);
+                MeshDescription md = Opaque(_idx, _tac);
+                if (md != null && _bLoadTextures)
+                {
+                    PaintTextures.Expand(md);
+                }
+            }
+            catch (Exception e)
+            {
+                // Never let a paint problem stop the game loading its blocks.
+                Debug.LogError("[MorePaints] Could not add the paint textures: " + e);
             }
         }
 
@@ -37,9 +46,16 @@ namespace MorePaints
         // texture. Runs on dedicated servers too, which use the table for block materials.
         private static void Postfix(TextureAtlasBlocks __instance, int _idx, MeshDescriptionCollection _tac)
         {
-            if (Opaque(_idx, _tac) != null)
+            try
             {
-                PaintTextures.AddUvs(__instance);
+                if (Opaque(_idx, _tac) != null)
+                {
+                    PaintTextures.AddUvs(__instance);
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[MorePaints] Could not add the paint texture ids: " + e);
             }
         }
 
@@ -66,7 +82,14 @@ namespace MorePaints
         // own, so free them here and leave the game nothing to unload.
         private static void Prefix(MeshDescription __instance)
         {
-            PaintTextures.Unload(__instance);
+            try
+            {
+                PaintTextures.Unload(__instance);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[MorePaints] Could not free the paint textures: " + e);
+            }
         }
     }
 }

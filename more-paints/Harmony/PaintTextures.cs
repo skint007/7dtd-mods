@@ -139,6 +139,7 @@ namespace MorePaints
 
             var watch = Stopwatch.StartNew();
             int first = d.depth;
+            int size = d.width;
             int extra = textures.Sum(t => t.SliceCount);
             Texture2DArray nd = null, nn = null, ns = null;
             try
@@ -171,7 +172,7 @@ namespace MorePaints
             md.TexNormal = normal = nn;
             md.TexSpecular = specular = ns;
             clientFirstSlice = first;
-            Debug.Log($"[MorePaints] Added {textures.Count} textures ({extra} slices from {first}) to the {d.width} px block textures in {watch.ElapsedMilliseconds} ms");
+            Debug.Log($"[MorePaints] Added {textures.Count} textures ({extra} slices from {first}) to the {size} px block textures in {watch.ElapsedMilliseconds} ms");
         }
 
         /// <summary>Frees the expanded arrays when the game unloads its block textures.</summary>

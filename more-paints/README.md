@@ -29,7 +29,7 @@ Another mod that uses the same ids will clash; the mod logs a warning for a text
 
 ## Status
 
-Built for game v3.5. Loads on a dedicated server. See the pull request for what was checked in a game client.
+Built for game v3.5. Tested in a v3.5 single-player game: all 20 textures draw on painted blocks, line up across blocks, and are lit by their normal maps. Building them adds about 3 seconds to world load. The mod also loads cleanly on a dedicated server. Not yet tried: the paint brush menu, changing texture quality in-game, and multiplayer.
 
 ## Installation
 
