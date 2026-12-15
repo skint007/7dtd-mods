@@ -81,7 +81,8 @@ namespace ContestedGround
         private static readonly Dictionary<int, State> down = new Dictionary<int, State>();
         private static readonly Dictionary<int, Help> helping = new Dictionary<int, Help>();
         private static readonly Dictionary<int, int> credit = new Dictionary<int, int>();
-        private static readonly HashSet<int> leftDowned = new HashSet<int>();
+        // Player id to seconds they had left when they logged off while down.
+        private static readonly Dictionary<int, float> leftDowned = new Dictionary<int, float>();
         private static float nextSnapshot;
         private static bool lastSnapshotEmpty = true;
 
@@ -160,6 +161,16 @@ namespace ContestedGround
                 return false;
             }
 
+            // A player's own game that took a downing blow the server hasn't heard of yet: the
+            // server treats them as up, so a headshot kills them there and must here too.
+            if (entity is EntityPlayerLocal && localDown && !IsServer && !heard.ContainsKey(entity.entityId)
+                && IsHeadshot(response) && (response.Fatal || response.Strength >= entity.Health)
+                && response.Source.damageType != EnumDamageTypes.Suicide)
+            {
+                response.Fatal = true;
+                return false;
+            }
+
             if (IsDowned(entity.entityId))
             {
                 if (Finishes(entity, response) && FinishCounts(entity, response))
@@ -173,7 +184,7 @@ namespace ContestedGround
                         if (player.isEntityRemote)
                         {
                             // Their game leaves finishing them to the server: tell it.
-                            SendEnd(player, DownedEnd.BledOut);
+                            SendEnd(player, DownedEnd.BledOut, response.Source.getEntityId());
                         }
                     }
                 }
@@ -372,7 +383,7 @@ namespace ContestedGround
                         // A player who logs off while down is still down when they come back.
                         if (state.IsPlayer && (entity == null || !entity.IsDead()))
                         {
-                            leftDowned.Add(id);
+                            leftDowned[id] = Mathf.Max(1f, state.Until - now);
                         }
 
                         if (entity == null || Npcs.Gone(entity))
@@ -397,7 +408,12 @@ namespace ContestedGround
             {
                 foreach (int helperId in helping.Keys.ToList())
                 {
-                    Help help = helping[helperId];
+                    // A pick-up finished earlier in this loop takes the other helpers off too.
+                    if (!helping.TryGetValue(helperId, out Help help))
+                    {
+                        continue;
+                    }
+
                     EntityAlive helper = world.GetEntity(helperId) as EntityAlive;
                     EntityAlive target = world.GetEntity(help.Target) as EntityAlive;
                     if (!CanHelp(helper, target, Reach + ReachSlack))
@@ -527,7 +543,10 @@ namespace ContestedGround
             }
 
             credit.Remove(killed.entityId);
-            return downer != -1 && downer != killed.entityId ? killed.world.GetEntity(downer) as EntityAlive : killer;
+            // Someone who downed them and has since left the world (logged off) can't be paid,
+            // so the kill goes to whoever finished them rather than to nobody.
+            EntityAlive downedBy = downer != -1 && downer != killed.entityId ? killed.world.GetEntity(downer) as EntityAlive : null;
+            return downedBy ?? killer;
         }
 
         /// <summary>Whether <paramref name="helper"/> is close enough and willing to pick up <paramref name="target"/>.</summary>
@@ -535,7 +554,34 @@ namespace ContestedGround
         {
             return helper != null && target != null && helper != target && !Npcs.Gone(helper) && !Npcs.Gone(target)
                 && helper.IsAlive() && !down.ContainsKey(helper.entityId) && target.IsAlive() && down.ContainsKey(target.entityId)
-                && (helper.position - target.position).sqrMagnitude <= range * range && Helps(helper, target);
+                && (helper.position - target.position).sqrMagnitude <= range * range && Helps(helper, target)
+                && ClearLine(helper.world, helper.getHeadPosition(), target.position + Vector3.up * 0.5f);
+        }
+
+        // Nothing solid between a helper and who they pick up: no doing it through a wall or a
+        // shut door.
+        private static bool ClearLine(World world, Vector3 from, Vector3 to)
+        {
+            Vector3 step = to - from;
+            int steps = Mathf.CeilToInt(step.magnitude / 0.25f);
+            Vector3i last = new Vector3i(int.MinValue, 0, 0);
+            for (int i = 1; i < steps; i++)
+            {
+                Vector3i cell = World.worldToBlockPos(from + step * ((float)i / steps));
+                if (cell == last)
+                {
+                    continue;
+                }
+
+                last = cell;
+                BlockValue block = world.GetBlock(cell);
+                if (!block.isair && block.Block.IsMovementBlocked(world, cell, block, BlockFace.None) && !block.Block.shape.IsTerrain())
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -665,7 +711,9 @@ namespace ContestedGround
                 return true;
             }
 
-            return EAICgRevive.OnTheWay.TryGetValue(targetId, out int helper) && helper != except;
+            // Only while that NPC is still up and about: one killed on the way never resets its task.
+            return EAICgRevive.OnTheWay.TryGetValue(targetId, out int helper) && helper != except
+                && GameManager.Instance.World.GetEntity(helper) is EntityAlive npc && !Npcs.Gone(npc) && npc.IsAlive() && !down.ContainsKey(helper);
         }
 
         /// <summary>Whether any enemy of <paramref name="npc"/> that's up and about is within <see cref="SafeRange"/> of a spot.</summary>
@@ -745,21 +793,29 @@ namespace ContestedGround
         /// <summary>Server: a player spawning back in after logging off while down goes down again.</summary>
         internal static void OnPlayerSpawned(EntityPlayer player, RespawnType reason)
         {
-            if (player == null || !leftDowned.Remove(player.entityId))
+            if (player == null || !leftDowned.TryGetValue(player.entityId, out float left))
             {
                 return;
             }
 
+            leftDowned.Remove(player.entityId);
             if (reason != RespawnType.Died && player.IsAlive())
             {
+                // With the time they had left, so logging off doesn't buy a fresh minute.
                 Enter(player, -1);
+                if (down.TryGetValue(player.entityId, out State state))
+                {
+                    state.Until = Time.time + left;
+                    SendSnapshot();
+                }
+
                 Standing.Notify(player, "You're still down.");
             }
         }
 
-        private static void SendEnd(EntityPlayer player, DownedEnd end)
+        private static void SendEnd(EntityPlayer player, DownedEnd end, int killer = -1)
         {
-            SingletonMonoBehaviour<ConnectionManager>.Instance.Clients.ForEntityId(player.entityId)?.SendPackage(NetPackageManager.GetPackage<NetPackageCgDownedEnd>().Setup(end));
+            SingletonMonoBehaviour<ConnectionManager>.Instance.Clients.ForEntityId(player.entityId)?.SendPackage(NetPackageManager.GetPackage<NetPackageCgDownedEnd>().Setup(end, killer));
         }
 
         private static void SendSnapshot()
@@ -778,7 +834,7 @@ namespace ContestedGround
             }
 
             float now = Time.time;
-            List<KeyValuePair<int, float>> list = down.Select(d => new KeyValuePair<int, float>(d.Key, Mathf.Max(0f, d.Value.Until - now))).ToList();
+            List<DownedEntry> list = down.Select(d => new DownedEntry { Id = d.Key, Left = Mathf.Max(0f, d.Value.Until - now), DownFor = now - d.Value.Since }).ToList();
             NetPackageCgDowned package = NetPackageManager.GetPackage<NetPackageCgDowned>().Setup(list, Enabled);
             if (client != null)
             {
@@ -806,7 +862,7 @@ namespace ContestedGround
         }
 
         /// <summary>Client: the server's list of who is down.</summary>
-        internal static void Heard(List<KeyValuePair<int, float>> list, bool enabled)
+        internal static void Heard(List<DownedEntry> list, bool enabled)
         {
             World world = GameManager.Instance.World;
             if (world == null || IsServer)
@@ -819,13 +875,12 @@ namespace ContestedGround
             HashSet<int> before = new HashSet<int>(heard.Keys);
             heard.Clear();
             float now = Time.time;
-            foreach (KeyValuePair<int, float> entry in list)
+            foreach (DownedEntry entry in list)
             {
-                heard[entry.Key] = now + entry.Value;
-                if (!heardSince.ContainsKey(entry.Key))
-                {
-                    heardSince[entry.Key] = now;
-                }
+                heard[entry.Id] = now + entry.Left;
+                // When they went down on the server's clock, so someone who joins late doesn't
+                // start the finishing grace again.
+                heardSince[entry.Id] = now - entry.DownFor;
             }
 
             foreach (int id in heardSince.Keys.Where(id => !heard.ContainsKey(id)).ToList())
@@ -858,7 +913,7 @@ namespace ContestedGround
         }
 
         /// <summary>Client: the server's word that the local player is up again or bled out.</summary>
-        internal static void Ended(DownedEnd end)
+        internal static void Ended(DownedEnd end, int killer)
         {
             EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
             if (player == null)
@@ -874,7 +929,7 @@ namespace ContestedGround
             }
             else
             {
-                LocalBleedOut(player);
+                LocalBleedOut(player, killer);
             }
         }
 
@@ -888,7 +943,7 @@ namespace ContestedGround
             localDown = true;
             helpingId = -1;
             Debug.Log($"[ContestedGround] {NameOf(player)} is down");
-            player.inventory?.ReleaseAll(player.playerInput);
+            CancelHeld(player);
             if (player.AttachedToEntity != null)
             {
                 player.Detach();
@@ -898,6 +953,26 @@ namespace ContestedGround
             player.Buffs.SetCustomVar(LeftCVar, SecondsLeft(player.entityId), _netSync: false);
             player.Buffs.AddBuff(BuffName);
             GameManager.ShowTooltip(player, "You're down and bleeding out. A friend can pick you up, or use a first aid kit.");
+        }
+
+        // Stops whatever the held item was doing without finishing it: releasing would fire a
+        // drawn bow.
+        private static void CancelHeld(EntityPlayerLocal player)
+        {
+            Inventory inventory = player.inventory;
+            ItemAction[] actions = inventory?.holdingItem?.Actions;
+            if (actions == null || inventory.holdingItemData == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < actions.Length && i < inventory.holdingItemData.actionData.Count; i++)
+            {
+                if (actions[i] != null && inventory.holdingItemData.actionData[i] != null)
+                {
+                    actions[i].CancelAction(inventory.holdingItemData.actionData[i]);
+                }
+            }
         }
 
         private static void LocalLeave(EntityPlayerLocal player)
@@ -921,12 +996,18 @@ namespace ContestedGround
             }
         }
 
-        private static void LocalBleedOut(EntityPlayerLocal player)
+        private static void LocalBleedOut(EntityPlayerLocal player, int killer = -1)
         {
             LocalLeave(player);
+            if (player.IsAlive() && killer != -1 && killer != player.entityId && player.world.GetEntity(killer) is EntityAlive)
+            {
+                // Whoever finished them off, so the death names them.
+                player.DamageEntity(new DamageSourceEntity(EnumDamageSource.Internal, EnumDamageTypes.Suicide, killer), 99999, false);
+            }
+
             if (player.IsAlive())
             {
-                // Not from whoever downed them: friendly fire rules could refuse it.
+                // Friendly fire rules can refuse a blow from someone: then without them.
                 player.DamageEntity(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide), 99999, false);
             }
         }
@@ -1238,6 +1319,14 @@ namespace ContestedGround
         SelfRevive,
     }
 
+    /// <summary>One downed entity in the server's list: seconds left, and seconds down so far.</summary>
+    internal struct DownedEntry
+    {
+        internal int Id;
+        internal float Left;
+        internal float DownFor;
+    }
+
     internal enum DownedEnd : byte
     {
         Revived,
@@ -1248,12 +1337,12 @@ namespace ContestedGround
     [Preserve]
     public class NetPackageCgDowned : NetPackage
     {
-        private readonly List<KeyValuePair<int, float>> list = new List<KeyValuePair<int, float>>();
+        private readonly List<DownedEntry> list = new List<DownedEntry>();
         private bool enabled;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        internal NetPackageCgDowned Setup(List<KeyValuePair<int, float>> _list, bool _enabled)
+        internal NetPackageCgDowned Setup(List<DownedEntry> _list, bool _enabled)
         {
             enabled = _enabled;
             list.Clear();
@@ -1268,7 +1357,7 @@ namespace ContestedGround
             int count = _reader.ReadInt32();
             for (int i = 0; i < count; i++)
             {
-                list.Add(new KeyValuePair<int, float>(_reader.ReadInt32(), _reader.ReadSingle()));
+                list.Add(new DownedEntry { Id = _reader.ReadInt32(), Left = _reader.ReadSingle(), DownFor = _reader.ReadSingle() });
             }
         }
 
@@ -1278,10 +1367,11 @@ namespace ContestedGround
             BinaryWriter writer = _writer;
             writer.Write(enabled);
             writer.Write(list.Count);
-            foreach (KeyValuePair<int, float> entry in list)
+            foreach (DownedEntry entry in list)
             {
-                writer.Write(entry.Key);
-                writer.Write(entry.Value);
+                writer.Write(entry.Id);
+                writer.Write(entry.Left);
+                writer.Write(entry.DownFor);
             }
         }
 
@@ -1299,31 +1389,36 @@ namespace ContestedGround
     public class NetPackageCgDownedEnd : NetPackage
     {
         private DownedEnd end;
+        private int killer;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        internal NetPackageCgDownedEnd Setup(DownedEnd _end)
+        internal NetPackageCgDownedEnd Setup(DownedEnd _end, int _killer)
         {
             end = _end;
+            killer = _killer;
             return this;
         }
 
         public override void read(PooledBinaryReader _reader)
         {
             end = (DownedEnd)_reader.ReadByte();
+            killer = _reader.ReadInt32();
         }
 
         public override void write(PooledBinaryWriter _writer)
         {
             base.write(_writer);
-            ((BinaryWriter)_writer).Write((byte)end);
+            BinaryWriter writer = _writer;
+            writer.Write((byte)end);
+            writer.Write(killer);
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
             if (_world != null)
             {
-                Downed.Ended(end);
+                Downed.Ended(end, killer);
             }
         }
     }

@@ -618,7 +618,9 @@ killing blow, on a player or a faction NPC, leaves them down instead:
 - Killing a faction's NPC only costs standing and base strength once they
   actually die, finished off or bled out, and it counts for whoever downed them.
   Downing and picking up someone again earns nothing.
-- Logging off while down doesn't save you: you're still down when you come back.
+- Logging off while down doesn't save you: you're still down when you come back,
+  with the time you had left. Players can't pick anyone up through a wall or a
+  shut door.
 
 The times are world settings (below). A downed prisoner who dies fails a Rescue
 contract, so pick them up.
