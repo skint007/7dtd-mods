@@ -597,26 +597,17 @@ namespace ContestedGround
         // shut door.
         private static bool ClearLine(World world, Vector3 from, Vector3 to)
         {
-            Vector3 step = to - from;
-            int steps = Mathf.CeilToInt(step.magnitude / 0.25f);
-            Vector3i last = new Vector3i(int.MinValue, 0, 0);
-            for (int i = 1; i < steps; i++)
+            // The game's own colliders, as a shot would see them: a plate floor or a table is
+            // no wall, a shut door is. Anyone's body in the way doesn't count.
+            Vector3 way = to - from;
+            float distance = way.magnitude;
+            if (distance < 0.5f)
             {
-                Vector3i cell = World.worldToBlockPos(from + step * ((float)i / steps));
-                if (cell == last)
-                {
-                    continue;
-                }
-
-                last = cell;
-                BlockValue block = world.GetBlock(cell);
-                if (!block.isair && block.Block.IsMovementBlocked(world, cell, block, BlockFace.None))
-                {
-                    return false;
-                }
+                return true;
             }
 
-            return true;
+            Ray ray = new Ray(from + way / distance * 0.4f, way);
+            return !Voxel.Raycast(world, ray, distance - 0.4f, -1612492829, 64, 0f) || Voxel.voxelRayHitInfo.tag.StartsWith("E_");
         }
 
         /// <summary>
@@ -1302,13 +1293,32 @@ namespace ContestedGround
         {
             private static bool Prefix(EntityAlive __instance)
             {
-                if (!IsServer || !(__instance is EntityCgNpc) || !__instance.IsAlive() || !down.TryGetValue(__instance.entityId, out State state))
+                // Not a prisoner: a Rescue contract despawns the one it frees.
+                if (!IsServer || !(__instance is EntityCgNpc) || Npcs.IsCaptive(__instance) || !__instance.IsAlive()
+                    || !down.TryGetValue(__instance.entityId, out State state))
                 {
                     return true;
                 }
 
                 BleedOut(__instance, state);
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// A downed NPC that leaves the world with its chunk (everyone rode off) won't be back to
+        /// bleed out: the kill counts now, for whoever downed it.
+        /// </summary>
+        [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.OnEntityUnload))]
+        private static class UnloadedWhileDown
+        {
+            private static void Prefix(EntityAlive __instance)
+            {
+                if (IsServer && __instance is EntityCgNpc && !__instance.IsDespawned && __instance.IsAlive() && down.ContainsKey(__instance.entityId))
+                {
+                    down.Remove(__instance.entityId);
+                    KillRewards.OnKilled(__instance, null);
+                }
             }
         }
 
