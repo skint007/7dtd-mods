@@ -17,6 +17,16 @@ namespace ContestedGround
         internal static void Update()
         {
             bool red = GameManager.Instance.World.aiDirector?.BloodMoonComponent?.BloodMoonActive == true;
+            // With enemy spawning off, vanilla still runs blood moon nights but sends nothing, so
+            // neither does the faction side: no specials, no losses for undefended bases.
+            bool now = red && GameStats.GetBool(EnumGameStats.IsSpawnEnemies);
+            if (now != Active)
+            {
+                Night(now);
+            }
+
+            // After the night's losses, so a faction whose last base fell at dawn is frozen
+            // before its jump.
             if (red != sky)
             {
                 sky = red;
@@ -25,15 +35,10 @@ namespace ContestedGround
                     Research.BloodMoonEnded();
                 }
             }
+        }
 
-            // With enemy spawning off, vanilla still runs blood moon nights but sends nothing, so
-            // neither does the faction side: no specials, no losses for undefended bases.
-            bool now = red && GameStats.GetBool(EnumGameStats.IsSpawnEnemies);
-            if (now == Active)
-            {
-                return;
-            }
-
+        private static void Night(bool now)
+        {
             Active = now;
             if (now)
             {

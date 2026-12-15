@@ -50,6 +50,15 @@ namespace ContestedGround
         private static readonly Dictionary<PlayerRecord, float> online = new Dictionary<PlayerRecord, float>();
         private static float nextUpdate;
         private static float lastUpdate;
+        // Remote players who've finished spawning (vanilla's PlayerSpawnedInWorld), so time on the
+        // loading screen doesn't count and the broadcast's message isn't lost there.
+        private static readonly HashSet<int> inWorld = new HashSet<int>();
+
+        /// <summary>A player finished spawning. Server only.</summary>
+        internal static void Spawned(EntityPlayer player) => inWorld.Add(player.entityId);
+
+        // The host's own player and test stand-ins have no client and no loading screen here.
+        private static bool InWorld(EntityPlayer player) => inWorld.Contains(player.entityId) || Samples.ClientOf(player) == null;
 
         /// <summary>
         /// Fires on the server when a player reaches a story step, with the faction it's about
@@ -120,6 +129,7 @@ namespace ContestedGround
         internal static void Stop()
         {
             online.Clear();
+            inWorld.Clear();
             lastUpdate = 0f;
         }
 
@@ -136,6 +146,7 @@ namespace ContestedGround
             float elapsed = lastUpdate > 0f ? Mathf.Min(now - lastUpdate, UpdateSeconds * 5f) : 0f;
             lastUpdate = now;
             List<EntityPlayer> players = GameManager.Instance.World.Players.list;
+            inWorld.RemoveWhere(id => !players.Any(p => p.entityId == id));
 
             foreach (EntityPlayer player in players.ToList())
             {
@@ -143,6 +154,11 @@ namespace ContestedGround
                 switch (record.Story)
                 {
                     case StoryStep.None:
+                        if (!InWorld(player))
+                        {
+                            break;
+                        }
+
                         online.TryGetValue(record, out float played);
                         online[record] = played += elapsed;
                         if (played >= Settings.BroadcastMinutes * 60f && player.IsAlive())

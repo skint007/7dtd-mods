@@ -80,6 +80,7 @@ namespace ContestedGround
             }
 
             SpawnGrace.OnSpawned(player, data.RespawnType);
+            Story.Spawned(player);
 
             // The client's copy of its faction state comes from its own save, which may be stale
             // or edited, so the server's goes out again.
