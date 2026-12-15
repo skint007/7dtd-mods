@@ -826,7 +826,7 @@ namespace ContestedGround
 
         // ---- the console ---------------------------------------------------------------------------------------------
 
-        /// <summary>"cg story [restock]": every story POI, how far away, and its objective; restock puts each loaded objective's item back.</summary>
+        /// <summary>"cg storypois [restock]": every story POI, how far away, and its objective; restock puts each loaded objective's item back.</summary>
         internal static void Command(EntityPlayer caller, string sub)
         {
             if (sub == "restock")

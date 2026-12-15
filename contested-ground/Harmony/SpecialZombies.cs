@@ -44,6 +44,9 @@ namespace ContestedGround
         private static float nextSnatchUpdate;
         // Snatcher entity id -> when it may pick a target again.
         private static readonly Dictionary<int, float> fleeing = new Dictionary<int, float>();
+        // Specials that were out on a blood moon, ours and the vanilla horde's. Vanilla clears
+        // IsBloodMoon on survivors at dawn, and these still drop their sample.
+        private static readonly HashSet<int> bloodMoonBorn = new HashSet<int>();
 
         internal static bool IsSpecial(Entity entity) => entity is EntityZombie && KindOf(entity) >= 0;
 
@@ -87,6 +90,7 @@ namespace ContestedGround
         {
             NightEnded();
             fleeing.Clear();
+            bloodMoonBorn.Clear();
         }
 
         internal static void Update()
@@ -113,6 +117,7 @@ namespace ContestedGround
                 }
             }
 
+            bloodMoonBorn.RemoveWhere(id => !(world.GetEntity(id) is EntityAlive alive) || alive.IsDead());
             if (BloodMoon.Active)
             {
                 SpawnWaves(now);
@@ -186,6 +191,10 @@ namespace ContestedGround
             world.SpawnEntityInWorld(zombie);
             zombie.IsBloodMoon = true;
             zombie.bIsChunkObserver = true;
+            if (BloodMoon.Active)
+            {
+                bloodMoonBorn.Add(zombie.entityId);
+            }
             zombie.SetInvestigatePosition(target.Center, 6000, isAlert: true);
             targets[zombie.entityId] = target.Id;
             return zombie;
@@ -313,10 +322,20 @@ namespace ContestedGround
             return sum / friends.Count;
         }
 
-        /// <summary>Specials drop a mutant sample that factions want.</summary>
+        /// <summary>
+        /// Specials drop mutant samples that factions want for standing and their cure research:
+        /// always on a blood moon, when the cloud is heavy, and only now and then on other
+        /// nights (<see cref="Settings.OffNightSampleChance"/>).
+        /// </summary>
         internal static void OnKilled(EntityAlive killed)
         {
             if (killed == null || !IsSpecial(killed) || KindOf(killed) < 0)
+            {
+                return;
+            }
+
+            bool bloodMoon = bloodMoonBorn.Remove(killed.entityId) | BloodMoon.Active | killed.IsBloodMoon;
+            if (!bloodMoon && Random.value >= Settings.OffNightSampleChance)
             {
                 return;
             }
@@ -326,6 +345,25 @@ namespace ContestedGround
             {
                 int count = KindOf(killed) == 0 ? 3 : 1;
                 GameManager.Instance.ItemDropServer(new ItemStack(sample, count), killed.position + Vector3.up, Vector3.zero, _lifetime: SampleLifetime);
+            }
+        }
+
+        /// <summary>
+        /// Vanilla clears IsBloodMoon on every enemy still out when the blood moon ends. Specials
+        /// among them are remembered first, so they still drop their sample after dawn.
+        /// </summary>
+        [HarmonyLib.HarmonyPatch(typeof(AIDirectorBloodMoonComponent), nameof(AIDirectorBloodMoonComponent.EndBloodMoon))]
+        private static class RememberBloodMoonSpecials
+        {
+            private static void Prefix()
+            {
+                foreach (Entity entity in GameManager.Instance.World?.Entities.list ?? new List<Entity>())
+                {
+                    if (entity is EntityZombie zombie && zombie.IsBloodMoon && zombie.IsAlive() && KindOf(zombie) >= 0)
+                    {
+                        bloodMoonBorn.Add(zombie.entityId);
+                    }
+                }
             }
         }
 

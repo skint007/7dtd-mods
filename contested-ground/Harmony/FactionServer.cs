@@ -42,6 +42,7 @@ namespace ContestedGround
             Territory = new Territory(GamePrefs.GetString(EnumGamePrefs.GameName).GetHashCode());
             Factions.ResetSlots();
             PlayerStore.Start();
+            Research.Start();
             // Saves from before the base POIs held trader compounds, which have no prefab.
             if (!TerritoryStore.Load(Territory) || Territory.Bases.Count == 0 || Territory.Bases.Any(b => BasePrefab.Find(b.Prefab) == null))
             {
@@ -59,6 +60,7 @@ namespace ContestedGround
             Debug.Log($"[ContestedGround] {Territory.Bases.Count} faction bases: " +
                 string.Join(", ", Factions.Active.Select(f => $"{f.Name} {Territory.Bases.Count(b => b.Owner == f)}")));
             Broadcast();
+            Research.Broadcast();
             StoryPois.Start();
         }
 
@@ -125,6 +127,9 @@ namespace ContestedGround
             Claims.Clear();
             KillRewards.Clear();
             SupplyChest.Clear();
+            Samples.Clear();
+            Story.Stop();
+            Research.Stop();
             StoryPois.Stop();
         }
 
@@ -158,6 +163,9 @@ namespace ContestedGround
             StoryPois.Update();
             NpcDebug.Update();
             SupplyChest.Update();
+            Research.Update();
+            Story.Update();
+            Samples.Update();
 
             World world = GameManager.Instance.World;
             if (world.worldTime >= nextWarTick)
@@ -310,6 +318,7 @@ namespace ContestedGround
                 broken.Add(faction);
             }
 
+            Research.Forget(faction);
             Changed();
             SaveSoon();
         }
@@ -318,6 +327,8 @@ namespace ContestedGround
         internal static void Disbanded(Faction faction)
         {
             broken.Remove(faction);
+            Research.Forget(faction);
+            Story.Forget(faction);
             Changed();
             SaveSoon();
         }
@@ -460,6 +471,7 @@ namespace ContestedGround
             {
                 client.SendPackage(NetPackageManager.GetPackage<NetPackageCgFactions>().Setup());
                 client.SendPackage(NetPackageManager.GetPackage<NetPackageCgBases>().Setup(Views()));
+                Research.SendTo(client);
             }
         }
     }

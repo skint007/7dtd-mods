@@ -32,6 +32,10 @@ namespace ContestedGround
         internal readonly Dictionary<string, DonationCredit> Credit = new Dictionary<string, DonationCredit>();
         // Dukes paid toward founding a faction that the server refused, kept for the next try.
         internal int FoundCredit;
+        // How far they've got in the story (Story.cs), and the faction it's about: the one whose
+        // scientist asked for them once Act 1 is over.
+        internal StoryStep Story;
+        internal Faction StoryFaction;
 
         internal int StandingWith(Faction faction) => Standing.TryGetValue(faction.Id, out int value) ? value : faction.StartingStanding;
     }
@@ -225,6 +229,8 @@ namespace ContestedGround
             Set(player, Contracts.BaseCVar, record.ContractBase);
             Set(player, Contracts.GiverCVar, record.ContractGiver?.Index ?? 0);
             Set(player, PlayerFactions.CreditCVar, record.FoundCredit);
+            Set(player, ContestedGround.Story.StepCVar, (int)record.Story);
+            Set(player, ContestedGround.Story.FactionCVar, record.StoryFaction?.Index ?? 0);
             Vector3i target = record.ContractTarget ?? default;
             Set(player, Contracts.TargetXCVar, target.x);
             Set(player, Contracts.TargetYCVar, record.ContractTarget.HasValue ? target.y + 1 : 0);
@@ -242,7 +248,8 @@ namespace ContestedGround
             bool Is(string name) => string.Equals(cvar, name, StringComparison.OrdinalIgnoreCase);
             return cvar != null && (cvar.StartsWith("cgStanding_", StringComparison.OrdinalIgnoreCase) || Is(Factions.MemberCVar)
                 || Is(Contracts.TypeCVar) || Is(Contracts.BaseCVar) || Is(Contracts.GiverCVar) || Is(NpcSpawner.HuntedCVar)
-                || Is(Contracts.TargetXCVar) || Is(Contracts.TargetYCVar) || Is(Contracts.TargetZCVar) || Is(PlayerFactions.CreditCVar));
+                || Is(Contracts.TargetXCVar) || Is(Contracts.TargetYCVar) || Is(Contracts.TargetZCVar) || Is(PlayerFactions.CreditCVar)
+                || Is(ContestedGround.Story.StepCVar) || Is(ContestedGround.Story.FactionCVar));
         }
 
         /// <summary>Reads the saved players section, replacing what <see cref="Start"/> set up.</summary>
@@ -276,6 +283,16 @@ namespace ContestedGround
 
                 record.ContractGiver = giver;
                 record.FoundCredit = e.HasAttribute("foundCredit") ? Int(e, "foundCredit") : 0;
+                // An unreadable step starts the story over rather than failing the whole save.
+                record.Story = int.TryParse(e.GetAttribute("story"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int story) ? (StoryStep)story : StoryStep.None;
+                // A story about a player faction the save doesn't have founded goes back to
+                // Act 1, so the player's next faction asks for them.
+                Faction storyFaction = Factions.ById(e.GetAttribute("storyFaction"));
+                record.StoryFaction = storyFaction != null && storyFaction.Active ? storyFaction : null;
+                if (record.Story >= StoryStep.Summoned && record.StoryFaction == null)
+                {
+                    record.Story = StoryStep.Broadcast;
+                }
                 foreach (XmlElement d in e.SelectNodes("Donation"))
                 {
                     record.Donations.Add(new Donation { Chest = Vector3i.Parse(d.GetAttribute("chest")), Faction = d.GetAttribute("faction"),
@@ -343,6 +360,16 @@ namespace ContestedGround
                     if (record.FoundCredit > 0)
                     {
                         e.SetAttribute("foundCredit", record.FoundCredit.ToString(CultureInfo.InvariantCulture));
+                    }
+
+                    if (record.Story != StoryStep.None)
+                    {
+                        e.SetAttribute("story", ((int)record.Story).ToString(CultureInfo.InvariantCulture));
+                    }
+
+                    if (record.StoryFaction != null)
+                    {
+                        e.SetAttribute("storyFaction", record.StoryFaction.Id);
                     }
 
                     foreach (Donation donation in record.Donations)

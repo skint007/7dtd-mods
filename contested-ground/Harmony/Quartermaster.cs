@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Scripting;
 
@@ -115,7 +116,8 @@ namespace ContestedGround
             }
         }
 
-        // Takes the mutant samples out of the local player's inventory and reports how many.
+        // Asks the server to take the mutant samples. It counts them in its copy of the
+        // player's inventory and has this game take them out (Samples.cs).
         private static void TurnIn()
         {
             EntityPlayerLocal local = GameManager.Instance.World.GetPrimaryPlayer();
@@ -131,17 +133,24 @@ namespace ContestedGround
                 return;
             }
 
-            // The server credits up to 10 at a time, so only hand over that many.
-            int count = Mathf.Min(Requests.MaxTurnIn, local.bag.GetItemCount(sample) + local.inventory.GetItemCount(sample));
-            if (count == 0)
+            if (local.bag.GetItemCount(sample) + local.inventory.GetItemCount(sample) == 0)
             {
                 GameManager.ShowTooltip(local, "You don't have any mutant samples.");
                 return;
             }
 
-            int fromBag = local.bag.DecItem(sample, count);
-            local.inventory.DecItem(sample, count - fromBag);
-            Requests.Send(RequestType.TurnIn, count);
+            // To this quartermaster, not whoever holds the base by the time the server hears: the
+            // one in the dialog, else the nearest one in reach.
+            EntityCgNpc quartermaster = local.PlayerUI?.xui?.Dialog?.Respondent as EntityCgNpc
+                ?? local.world.Entities.list.OfType<EntityCgNpc>().Where(n => n.Role == NpcRole.Quartermaster && n.IsAlive() && (n.position - local.position).sqrMagnitude < 25f)
+                    .OrderBy(n => (n.position - local.position).sqrMagnitude).FirstOrDefault();
+            if (quartermaster == null)
+            {
+                GameManager.ShowTooltip(local, "Hand samples to a quartermaster.", string.Empty, "ui_denied");
+                return;
+            }
+
+            Requests.Send(RequestType.TurnIn, quartermaster.entityId);
         }
 
         public override BaseDialogAction Clone()

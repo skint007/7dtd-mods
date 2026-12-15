@@ -32,7 +32,7 @@ SETTINGS = {"stability": 0.45, "similarity_boost": 0.75}
 # ElevenLabs premade voices, none of them used by the NPC voices (VoiceGen) or Common Sense. Premade voices retire on
 # 2026-12-31: recorded clips keep working, re-recording after that needs new ones here.
 VOICES = {
-    "okonjo": ("Xb7hH8MSUJpSbSDYk0k2", "Alice"),
+    "okafor": ("Xb7hH8MSUJpSbSDYk0k2", "Alice"),
     "technician": ("iP95p4xoKVk53GoZ742B", "Chris"),
     "brandt": ("cjVigY5qzO86Huf0OWal", "Eric"),
     "quill": ("hpp4J3VqNfWAUOO0d1Us", "Bella"),

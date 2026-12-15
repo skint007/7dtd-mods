@@ -113,7 +113,7 @@ s.back(27, G + 1, 24, "cntMedicineCabinetClosedRandomLootHelper", "east")
 s.back(27, G, 24, "utilitySink", "east")
 s.put(25, G, 24, "gurneyBed", 0)
 s.put(22, G, 24, "standIV", 0)
-s.place_case(21, G, 25, "cgStoryCaseClinic")       # Dr. Okonjo's case, left at the nurse station
+s.place_case(21, G, 25, "cgStoryCaseClinic")       # Dr. Okafor's case, left at the nurse station
 
 # ---- the ward: beds head to the wall in two rows, curtains between, IV stands --------------------------------------
 for x in (12, 15, 18, 21, 24):

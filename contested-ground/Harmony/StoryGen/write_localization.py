@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Writes the story POIs' rows of Config/Localization.csv from lore.py.
 
-Rows whose key starts with cgStory, cg_story_ or cg_groundzero are replaced; everything else is kept as it is.
-Run it after editing lore.py.
+The rows it writes replace any with the same key; everything else is kept as it is (other story keys such as
+cgStoryCategory belong to other code). Run it after editing lore.py.
 """
 import csv
 import io
@@ -13,7 +13,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lore  # noqa: E402
 
 CSV = Path(__file__).resolve().parents[2] / "Config" / "Localization.csv"
-OURS = ("cgStory", "cg_story_", "cg_groundzero")
 
 
 def rows():
@@ -39,7 +38,8 @@ def rows():
 
 def main():
     # Other rows are kept byte for byte (one row per line: no value in the file spans lines).
-    kept = [line for line in CSV.read_text(encoding="utf-8").splitlines(keepends=True) if not line.startswith(OURS)]
+    ours = {r[0] for r in rows()}
+    kept = [line for line in CSV.read_text(encoding="utf-8").splitlines(keepends=True) if line.split(",", 1)[0] not in ours]
     buf = io.StringIO()
     csv.writer(buf, lineterminator="\n").writerows(rows())
     CSV.write_text("".join(kept) + buf.getvalue(), encoding="utf-8")

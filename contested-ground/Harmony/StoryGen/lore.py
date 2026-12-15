@@ -9,7 +9,14 @@ treatment for brain injury whose carrier agent keeps nerve tissue firing. The pr
 variant that spreads by air and keeps a dead body moving (NB-7). A storm took the grid, a generator didn't start, the
 aerosol chamber lost negative pressure and NB-7 went up the stack. The clinics saw the fevers and then the dead getting
 up, the air stations tracked the cloud, and the team left through the evacuation sites, each with a piece of the
-research, to the factions. The original strain (NB-0) stayed in the core with the project lead.
+research, to the factions. The original strain (NB-0) stayed in the core with the project lead, Dr. Mara Quill, who
+kept the radio going: she is the voice of the lab's broadcast (cgLabBroadcast, Story.cs).
+
+The faction scientists are the ones Story.cs and the scientists' dialogs name, and the notes agree with what they say
+of themselves: Dr. Amara Okafor (the public health team, pulled out of a quarantine tent by Whiteriver), Dr. Victor
+Lang (deputy director, signed off on the aerosol program, took the data to the Duke), Dr. Priya Raman (process chemist,
+went with the Free Traders) and "Doc" Silas Grey (night-shift tech who cleaned the tanks that leaked, the Bandits).
+Brandt (the aerosol group), Petrakis (facilities) and Hart (missing) are lab staff who aren't faction scientists.
 """
 
 LAB = "Calder Ridge"
@@ -41,7 +48,7 @@ ITEMS = {
     "cgStoryEvacCase": ("Lab Equipment Case", "A hard case the Calder Ridge team left at the evacuation point."),
     "cgStoryStrainFreezer": ("Freezer 4", "The core's sample freezer. It still runs."),
     "cgStoryCase": ("Team Member's Case", "Someone from the Calder Ridge lab left this behind."),
-    "cgStoryCaseClinic": ("Dr. Okonjo's Case", "Someone from the Calder Ridge lab left this behind."),
+    "cgStoryCaseClinic": ("Dr. Okafor's Case", "Someone from the Calder Ridge lab left this behind."),
     "cgStoryCaseAir": ("Technician's Case", "Someone from the Calder Ridge lab left this behind."),
     "cgStoryCaseEvac": ("Dr. Brandt's Case", "Someone from the Calder Ridge lab left this behind."),
     "cgStoryCaseLab": ("Lab Team Member's Case", "Someone from the Calder Ridge lab left this behind."),
@@ -70,7 +77,7 @@ NOTES = {
         "included. It stays quiet in the living and it wakes in the dead. If a patient dies, destroy the brain. That is "
         "the only thing that stops it.\n\n"
         "I'm sorry I can't put more on paper.\n"
-        "Dr. Ruth Okonjo, clinical lead, Calder Ridge"),
+        "Dr. Amara Okafor, public health team, Calder Ridge"),
     "Clinic03": ("Supply Request",
         "We need body bags, restraints and a bone saw, not more saline.\n\n"
         "The lab sent a courier for our blood samples today. He wore a mask the whole time. None of us had one."),
@@ -92,8 +99,9 @@ NOTES = {
         "Calder Ridge staff, Evacuation Point C.\n"
         "Bus 1: admin and families.\n"
         "Bus 2: Dr. E. Brandt, aerosol group, 6 staff, cold boxes 1-3.\n"
-        "Bus 3: Dr. R. Okonjo, clinical group.\n"
-        "Truck 4: S. Petrakis, facilities.\n"
+        "Car: Dr. V. Lang, deputy director, drive copies.\n"
+        "Truck 4: Dr. P. Raman, process chemistry; S. Petrakis, facilities; S. Grey, night shift.\n"
+        "Dr. A. Okafor, public health: at field clinic three.\n"
         "Dr. M. Quill: stayed on site.\n"
         "Dr. L. Hart: not accounted for."),
     "Evac02": ("Command Post Order",
@@ -102,9 +110,10 @@ NOTES = {
         "In pen: The liaison never came. The drives are in the case upstairs."),
     "Evac03": ("Letter from Dr. Brandt",
         "Lena,\n\n"
-        "If you find this, we're splitting up. Ruth is going with the convoy to the river. Some people with trucks "
-        "and guns came for me, and I'm going with them because they asked nicely, for now. Sam won't say where he's "
-        "going.\n\n"
+        "If you find this, we're splitting up. Victor took his copies of the drives to the man with the most guns, "
+        "which is Victor all over. Priya went with the traders' convoy. Whiteriver's people got Amara out of the "
+        "clinic. Silas from the night shift just walked off with some rough-looking types and didn't look back. I'm "
+        "staying with what's left here until someone comes for it.\n\n"
         "Each of us took a piece of the work. None of us can finish it alone. That was Mara's idea. She said nobody "
         "should own the cure.\n"
         "Elias"),
@@ -116,23 +125,26 @@ NOTES = {
     "Lab02": ("Program Office Addendum (Sealed)",
         "Phase two motor activity in deceased subjects is of strategic interest.\n\n"
         "Develop a variant that passes person to person through the air and survives outdoors for weeks. Designate "
-        "it NB-7. Treatment work continues as cover."),
+        "it NB-7. Treatment work continues as cover.\n\n"
+        "Countersigned: V. Lang, deputy director"),
     "Lab03": ("Incident Report",
         "Tuesday, 02:14. The storm took the grid. Generator 2 did not start. Chamber B lost negative pressure for 41 "
-        "minutes. Exhaust filter bank 3 was out for service. NB-7 vented through the main stack. Wind WSW.\n\n"
+        "minutes. Exhaust filter bank 3 was out for service. NB-7 vented through the main stack. Wind WSW. Night "
+        "shift (S. Grey) reported Chamber B's seals weeping at 01:50 and was told to mop it up.\n\n"
         "I asked for that filter bank back in service three times.\n"
         "S. Petrakis, facilities"),
     "Lab04": ("Note on Freezer 4",
         "Freezer 4 holds NB-0, the original strain, from before the program office touched it. Every cure starts from "
         "here.\n\n"
-        "I sent the team out with the pieces. If you came this far, take it to whoever will give it away.\n"
+        "I sent the team out with the pieces, and I'll keep the radio going as long as the generator holds. If you "
+        "came this far, take it to whoever will give it away.\n"
         "Mara Quill"),
 }
 
 # log id -> (title, voice, text). Voices are ElevenLabs premade voices (generate_logs.py), not the NPC voices.
 LOGS = {
-    "Clinic": ("Audio Log: Dr. Okonjo", "okonjo",
-        "This is Dr. Ruth Okonjo, field clinic three. The fevers are the agent settling in, and they pass. Nobody "
+    "Clinic": ("Audio Log: Dr. Okafor", "okafor",
+        "This is Dr. Amara Okafor, field clinic three. The fevers are the agent settling in, and they pass. Nobody "
         "here is sick anymore, not the way we thought. We're carrying it, every one of us. I've packed the case "
         "files. Get them to someone still doing research. Someone who wants a cure, not a weapon."),
     "Air": ("Audio Log: Station 14", "technician",

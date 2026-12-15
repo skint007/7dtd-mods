@@ -105,7 +105,7 @@ namespace ContestedGround
             "cg posts <base>                    - check the base's sentry posts, sentry round, and quartermaster spot (needs it loaded)\n" +
             "cg chest <base> [add <item> <count>|wreck [count]|repair] - the supply chest and what the base needs; testing: stock it, break blocks, repair now\n" +
             "cg deaddrops                       - every trader compound and its Bandit dead drop; places missing ones in loaded compounds\n" +
-            "cg story [restock]                 - the story POIs (clinics, air stations, evacuation sites, ground zero), their objectives, and ground zero's specials; restock puts each loaded objective's item back\n" +
+            "cg storypois [restock]             - the story POIs (clinics, air stations, evacuation sites, ground zero), their objectives, and ground zero's specials; restock puts each loaded objective's item back\n" +
             "cg selftest                        - check the mod's XML loaded";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
@@ -391,7 +391,7 @@ namespace ContestedGround
                 case "deaddrops":
                     DeadDrops.Command(CommandUtil.Caller(sender));
                     break;
-                case "story":
+                case "storypois":
                     StoryPois.Command(CommandUtil.Caller(sender), Arg(1)?.ToLowerInvariant());
                     break;
                 case "rebuild":
