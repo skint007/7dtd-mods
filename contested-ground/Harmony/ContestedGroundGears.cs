@@ -73,6 +73,11 @@ namespace ContestedGround
             Settings.NpcBandageBelow = Mathf.Clamp(Read(combat, "NpcBandageBelow", Settings.NpcBandageBelow), 0.1f, 1f);
             Settings.NpcBandageQuiet = Mathf.Clamp(Read(combat, "NpcBandageQuiet", Settings.NpcBandageQuiet), 5f, 120f);
             Settings.NpcBandageHeal = Mathf.Clamp(Read(combat, "NpcBandageHeal", Settings.NpcBandageHeal), 0.05f, 1f);
+            Downed.Set(
+                Read(combat, "PlayerBleedOut", Downed.PlayerBleedOut),
+                Read(combat, "NpcBleedOut", Downed.NpcBleedOut),
+                Read(combat, "PickUpTime", Downed.PickUpSeconds),
+                Read(combat, "SelfReviveTime", Downed.SelfReviveSeconds));
 
             IWorldModSettingsCategory factions = worldSettings.GetCategory("Factions");
             Settings.WarPace = Mathf.Clamp(Read(factions, "WarPace", Settings.WarPace), 0f, 2f);

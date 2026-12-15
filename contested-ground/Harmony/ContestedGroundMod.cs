@@ -39,10 +39,12 @@ namespace ContestedGround
             if (IsServer)
             {
                 FactionServer.Update();
+                Downed.Update();
             }
 
             if (!GameManager.IsDedicatedServer)
             {
+                Downed.ClientUpdate();
                 SnatchDrag.Update();
                 BaseMarkers.UpdateContract();
                 FactionInfo.Update();
@@ -55,6 +57,7 @@ namespace ContestedGround
         private static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _)
         {
             FactionServer.Stop();
+            Downed.Clear();
             ClientTerritory.Clear();
             ClientStory.Clear();
             // The next game's server says which player factions it has.
@@ -73,6 +76,7 @@ namespace ContestedGround
             if (data.ClientInfo != null)
             {
                 FactionServer.SendTo(data.ClientInfo);
+                Downed.SendSettings(data.ClientInfo);
             }
 
             if (!(GameManager.Instance.World.GetEntity(data.EntityId) is EntityPlayer player))
@@ -81,6 +85,7 @@ namespace ContestedGround
             }
 
             SpawnGrace.OnSpawned(player, data.RespawnType);
+            Downed.OnPlayerSpawned(player, data.RespawnType);
             Story.Spawned(player);
 
             // The client's copy of its faction state comes from its own save, which may be stale

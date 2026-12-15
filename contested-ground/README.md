@@ -83,7 +83,8 @@ You gain standing by:
 - Donating building materials to its bases' supply chests, once repairs use them:
   1 standing per 250 dukes of materials used, at trader value, up to 10 a day.
 
-You lose standing by killing its NPCs, abandoning or failing its contracts, and
+You lose standing by killing its NPCs (see [Downed and bleeding
+out](#downed-and-bleeding-out)), abandoning or failing its contracts, and
 leaving it.
 
 ### Getting on with the Bandits
@@ -736,6 +737,40 @@ When a player hits a living target:
 This covers guns, bows, melee, and PvP. Perks add on top, and the world's
 Headshot Multiplier option still multiplies headshots.
 
+## Downed and bleeding out
+
+Everyone breathed in the agent, so only a headshot kills outright. Any other
+killing blow, on a player or a faction NPC, leaves them down instead. (With the
+game's Headshots Only or Headshot Finisher setting, a body shot on an NPC does
+what vanilla does and doesn't down it.)
+
+- **Players** who are down crawl slowly, can't use weapons, tools, ladders or
+  vehicles, and see the world blur and grey. The Downed buff counts down the 60
+  seconds until they bleed out and die (vanilla death and backpack). Another player can pick them up by
+  holding the interact key on them for 5 seconds. Faction NPCs pick up players in
+  their faction, an allied one, or Friendly with them. A first aid kit used on
+  yourself while down stops the bleeding and gets you up 10 seconds later;
+  bandages don't. You get up with a quarter of your health.
+- **NPCs** who are down fall to the ground and bleed out in 30 seconds. Their own
+  side and allies pick them up once no enemy of theirs is within about 15 m.
+  Players can pick up any NPC whose faction doesn't shoot them on sight, and
+  neutral wanderers.
+- Zombies and NPCs leave someone who is down alone. Players and faction NPCs can
+  still finish them off: any hit from one kills, and a headshot still counts as a
+  headshot. Zombies and animals can't (a vulture that still gets a peck in does
+  nothing). A
+  blow in the first second and a half doesn't count, so the rest of a burst or a
+  zombie's next swing doesn't finish you the moment you go down.
+- Killing a faction's NPC only costs standing and base strength once they
+  actually die, finished off or bled out, and it counts for whoever downed them.
+  Downing and picking up someone again earns nothing.
+- Logging off while down doesn't save you: you're still down when you come back,
+  with the time you had left. Players can't pick anyone up through a wall or a
+  shut door.
+
+The times are world settings (below). A downed prisoner who dies fails a Rescue
+contract, so pick them up.
+
 ## Settings
 
 With [Gears](https://github.com/s7092910/Gears) 8 installed, these are world
@@ -752,6 +787,10 @@ world, and the server sends them to everyone who joins.
 | NPCs bandage below | 70% health | 10% to 100% |
 | NPC bandage wait | 20 s out of a fight | 5 s to 120 s |
 | NPC bandage heal | 30% of full health | 5% to 100% |
+| Player bleed-out time | 60 s | 10 s to 300 s |
+| NPC bleed-out time | 30 s | 5 s to 300 s |
+| Pick-up time | 5 s | 1 s to 30 s |
+| First aid kit time while down | 10 s | 1 s to 60 s |
 | War pace | 100% | 0% (no distant war) to 200% |
 | NPC patrols | 100% | 0% (none) to 200% |
 | Blood moon specials | 100% | 0% (none) to 200% |
@@ -790,7 +829,9 @@ Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 Run `help cg` for details. The story has its own admin command, `cgstory`: on its
 own it lists every faction's research and where its scientist is, and
 `cgstory set`, `add`, `scientist`, `bloodmoon`, `player`, `broadcast`, `step`,
-`samples`, `turnin` and `meet` change or test it (`help cgstory`). To see NPCs in action:
+`samples`, `turnin` and `meet` change or test it (`help cgstory`). `cgdowned` lists
+who is down; `cgdowned hit <id> <damage> [head|body] [from id]` hits an entity as a
+blow would, and `cgdowned up <id>` picks someone up. To see NPCs in action:
 
 - `cg raid` sends a rival squad at the faction base you're nearest (you need to be
   within 200 m of it, and it needs guards to fight).

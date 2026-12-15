@@ -526,7 +526,7 @@ namespace ContestedGround
         {
             foreach (Entity entity in npc.world.Entities.list)
             {
-                if (entity is EntityCgNpc other && other != npc && other.IsAlive() && !Npcs.Gone(other) && npc.IsFriend(other)
+                if (entity is EntityCgNpc other && other != npc && other.IsAlive() && !Downed.IsDowned(other) && !Npcs.Gone(other) && npc.IsFriend(other)
                     && other.Role != NpcRole.Captive && other.Role != NpcRole.Quartermaster && other.Role != NpcRole.Scientist
                     && npc.GetDistanceSq(other) <= ChatRange * ChatRange && other.GetAttackTarget() == null
                     && !NpcSpawner.IsRaiding(other.entityId) && NpcSpawner.HuntOf(other.entityId) < 0)
