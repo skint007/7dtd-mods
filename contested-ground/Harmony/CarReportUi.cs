@@ -33,6 +33,20 @@ namespace ContestedGround
 
         internal static void Open(EntityPlayerLocal player, Vector3i pos)
         {
+            World world = GameManager.Instance.World;
+            if (!InReach(world, player, pos))
+            {
+                // further than the window works (the console's cgcar reaches 8 m): the report
+                // as it was before the window, as a tooltip
+                TEFeatureCgCar car = CarAt(world, pos);
+                if (car != null)
+                {
+                    CarActions.Tip(player, car.Report());
+                }
+
+                return;
+            }
+
             Pos = pos;
             reopenUntil = -1f;
             // after the radial menu (or the console) that asked has closed
@@ -57,6 +71,15 @@ namespace ContestedGround
         internal static void Replied()
         {
             if (reopenUntil < 0f || Time.time > reopenUntil)
+            {
+                return;
+            }
+
+            // a job's timer is still running: this is a late answer to an earlier job, and the
+            // running one's answer is the one to reopen on
+            EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
+            XUiC_Timer timer = player?.PlayerUI?.xui?.GetChildByType<XUiC_Timer>();
+            if (timer != null && player.PlayerUI.windowManager.IsWindowOpen(timer.windowGroup))
             {
                 return;
             }
@@ -372,7 +395,9 @@ namespace ContestedGround
                 inTheWay = (inTheWay + " It's in a trader's compound or someone else's land claim: you can work on it, but not take anything from it.").Trim();
             }
 
-            Set("stops", ready ? "Nothing is in the way: drive it away." : inTheWay);
+            Set("stops", !ready ? inTheWay
+                : gas > 0 ? "Nothing is in the way: drive it away."
+                : "Nothing is in the way, but the tank is dry: put gas in it before you go anywhere.");
 
             foreach (string[] button in Buttons)
             {
