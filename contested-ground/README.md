@@ -913,7 +913,10 @@ server, as a remote player:
 - The prisoner's green lock and the officer's red skull showed over their heads in
   view and on the compass, and only on the compass from outside a closed vault door.
 - A contract held through a server restart came back in the journal when the player
-  rejoined, tracked, without a "Contract started" popup.
+  rejoined, tracked, without a "Contract started" popup, and so did one after a quick
+  rejoin that kept the player's entity id.
+- Once the prisoner spawned, the on-screen waypoint gave way to the map-only marker,
+  and the lock showed over them in view but not from behind the outpost's wall.
 
 Not checked in-game: killing the officer yourself (the payout is the same code as
 before; the journal side is the same "completed" path as intel and rescue), robbery
