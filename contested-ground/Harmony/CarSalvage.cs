@@ -143,7 +143,10 @@ namespace ContestedGround
         private const byte Version = 2;
 
         internal string Vehicle = "";
+
+        // a block with a TintColor is that paint; one without takes whatever its look rolls
         internal Color Paint = Color.white;
+        internal bool Painted;
 
         // set once anything about the car changes; until then it is the roll
         internal bool Changed;
@@ -163,6 +166,7 @@ namespace ContestedGround
             if (block.tintColor.a > 0f)
             {
                 Paint = block.tintColor;
+                Painted = true;
             }
         }
 
@@ -185,6 +189,22 @@ namespace ContestedGround
         {
             base.UpgradeDowngradeFrom(_other);
             CopyFromInternal(_other);
+        }
+
+        /// <summary>
+        /// The seed of how this car looks (<see cref="CarLook"/>): rolled from where it stands,
+        /// so it is the same on every client without being sent, with the block's paint, if it
+        /// has one, in the low five bits. The car you drive away keeps it.
+        /// </summary>
+        internal int LookSeed()
+        {
+            int seed = (int)(CarRolls.Bits(ToWorldPos(), 40) & 0xFFFF);
+            if (Painted)
+            {
+                seed = (seed & ~31) | CarLook.NearestPaint(Paint);
+            }
+
+            return seed == 0 ? 32 : seed;
         }
 
         /// <summary>Fills in the roll when nothing has changed yet.</summary>
@@ -570,6 +590,8 @@ namespace ContestedGround
             }
         }
 
+        internal static uint Bits(Vector3i pos, int salt) => Hash(pos, salt);
+
         internal static float Unit(Vector3i pos, int salt) => (Hash(pos, salt) & 0xFFFFFF) / (float)0x1000000;
 
         internal static bool Chance(Vector3i pos, int salt, float p) => Unit(pos, salt) < p;
@@ -607,7 +629,7 @@ namespace ContestedGround
         }
     }
 
-    /// <summary>Shows a roadside car's state on its model: flat tyres sit low.</summary>
+    /// <summary>Shows a roadside car's state on its model: flat tyres sit low, and its look.</summary>
     internal static class CarModel
     {
         internal static void Refresh(TEFeatureCgCar car)
@@ -632,7 +654,7 @@ namespace ContestedGround
                 model.Find("Wheel" + i + "Flat")?.gameObject.SetActive(flat);
             }
 
-            UpdateLight.SetTintColor(model, car.Paint);
+            CarPaint.Apply(model, car.LookSeed(), false);
         }
     }
 
@@ -1217,7 +1239,9 @@ namespace ContestedGround
             "cgcar            - the state of the car you're looking at and its commands (* = available now)\n" +
             "cgcar <command>  - use one, as from its radial menu (e.g. cgcar TEFeatureCgFuel:cgSiphon)\n" +
             "cgcar enter | refuel - get in, or refuel from your pack, the salvaged car you drove away nearest you\n" +
-            "cgcar kit        - with the creative or debug menu on: the tools and parts to fix a car";
+            "cgcar kit        - with the creative or debug menu on: the tools and parts to fix a car\n" +
+            "cgcar place <block> - with the creative or debug menu on: that car block four metres ahead of you\n" +
+            "cgcar look [n]   - how the car you're looking at is dressed; with a number (creative or debug menu on), try look n on it";
 
         public override void Execute(System.Collections.Generic.List<string> args, CommandSenderInfo sender)
         {
@@ -1244,6 +1268,29 @@ namespace ContestedGround
                 }
 
                 CommandUtil.Out("Gave a siphon hose, wire tool, wrench, 4 repair kits, a battery, 4 tyres and 4 duct tape.");
+                return;
+            }
+
+            if (args.Count == 2 && args[0] == "place")
+            {
+                // for testing: a car block on the ground cell four metres ahead of you
+                if (!GameStats.GetBool(EnumGameStats.IsCreativeMenuEnabled) && !GamePrefs.GetBool(EnumGamePrefs.DebugMenuEnabled))
+                {
+                    CommandUtil.Out("cgcar place needs the creative menu (cm) or the debug menu (dm) on.");
+                    return;
+                }
+
+                BlockValue placed = Block.GetBlockValue(args[1]);
+                if (placed.isair || !placed.Block.GetBlockName().StartsWith("cgCar", System.StringComparison.Ordinal))
+                {
+                    CommandUtil.Out($"{args[1]} isn't one of the salvage car blocks.");
+                    return;
+                }
+
+                Vector3 ahead = player.position + Quaternion.Euler(0f, player.rotation.y, 0f) * Vector3.forward * 4f;
+                var cell = new Vector3i(Mathf.FloorToInt(ahead.x), Mathf.FloorToInt(player.position.y + 0.1f), Mathf.FloorToInt(ahead.z));
+                world.SetBlockRPC(cell, placed);
+                CommandUtil.Out($"Placed {args[1]} at {cell}.");
                 return;
             }
 
@@ -1353,6 +1400,34 @@ namespace ContestedGround
                     CommandUtil.Out($"  {(cmd.enabled ? "*" : " ")} {cmd.text}");
                 }
 
+                return;
+            }
+
+            if (args[0] == "look")
+            {
+                TEFeatureCgCar car = te.GetFeature<TEFeatureCgCar>();
+                Transform model = te.GetChunk()?.GetBlockEntity(pos)?.transform;
+                if (car == null || model == null)
+                {
+                    CommandUtil.Out("That car has no model here.");
+                    return;
+                }
+
+                int seed = car.LookSeed();
+                if (args.Count > 1)
+                {
+                    bool cheats = GamePrefs.GetBool(EnumGamePrefs.DebugMenuEnabled) || GameStats.GetBool(EnumGameStats.IsCreativeMenuEnabled);
+                    if (!cheats || !int.TryParse(args[1], out seed))
+                    {
+                        CommandUtil.Out("cgcar look <number> needs the creative menu (cm) or the debug menu (dm) on.");
+                        return;
+                    }
+
+                    // only on this client's model, and only until the car is next refreshed
+                    CarPaint.Apply(model, seed, false);
+                }
+
+                CommandUtil.Out(CarPaint.Describe(model, seed));
                 return;
             }
 

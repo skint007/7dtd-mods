@@ -1,8 +1,18 @@
-// Opaque shader for the mod's cars, the prop shader plus paint: the fourth channel of the RMOM map
-// says where the body is still painted, and there the colour is multiplied by _Color. The game sets
-// _Color on a block model from the block's TintColor (UpdateLight.SetTintColor, which reaches every
-// renderer, wheels included: their mask is 0); a driven car's colour is set by the mod. _MacroAO
-// is the light level the game feeds block models and entities (see CgProp.shader).
+// Opaque shader for the mod's cars. One bake per body wears a different way on every car:
+//
+//   _MainTex  what shows where there is no paint: trim, rubber, the interior, and under the paint
+//             (rust, primer, bare steel)
+//   _RMOM     roughness, metallic, occlusion; alpha = where the body is painted
+//   _Wear     r = where paint goes first, g = where grime sits, b = where dust settles;
+//             alpha = lamp parts that light up (1 a headlamp, 0.5 a tail lamp)
+//   _Livery   an atlas of side graphics; uv2 is the side-on projection they are laid on with
+//
+// and per car (the mod sets these in a property block from the car's look, CarLook.cs): the paint
+// (_Color), a second paint for the panels in _OddPanels (a bit per panel; the panel number is the
+// vertex colour's red), how far gone the paint is (_Rust), grime (_Dirt), dust (_Dust), how
+// glossy the paint still is (_Gloss), how sun-faded (_Fade), which livery (_LiveryCell) and
+// whether the lamps are on (_LightsOn). _MacroAO is the light level the game feeds block models
+// and entities (see CgProp.shader).
 Shader "ContestedGround/Car"
 {
     Properties
@@ -10,8 +20,22 @@ Shader "ContestedGround/Car"
         _MainTex ("Colour", 2D) = "white" {}
         [NoScaleOffset] [Normal] _Normal ("Normal", 2D) = "bump" {}
         [NoScaleOffset] _RMOM ("Roughness, metallic, occlusion, paint", 2D) = "white" {}
-        _Color ("Paint", Color) = (1, 1, 1, 1)
-        _PaintGain ("Paint gain over the baked grey", Range(0.5, 2)) = 1.35
+        [NoScaleOffset] _Wear ("Wear, grime, dust, glow", 2D) = "black" {}
+        [NoScaleOffset] _Livery ("Liveries", 2D) = "black" {}
+        _Color ("Paint", Color) = (0.6, 0.6, 0.6, 1)
+        _Color2 ("Paint of the odd panels", Color) = (0.4, 0.4, 0.4, 1)
+        _OddPanels ("Odd panels (a bit each)", Float) = 0
+        _Rust ("Paint gone", Range(0, 1)) = 0.3
+        _Dirt ("Grime", Range(0, 1)) = 0.4
+        _Dust ("Dust", Range(0, 1)) = 0.4
+        _Gloss ("Paint gloss", Range(0, 1)) = 0.75
+        _Gloss2 ("Gloss of the odd panels", Range(0, 1)) = 0.5
+        _Fade ("Sun fade", Range(0, 1)) = 0.2
+        _PaintMetal ("Paint flake", Range(0, 1)) = 0.25
+        _LiveryRect ("Where a livery sits on the side (x, y, width, height)", Vector) = (0, 0, 1, 1)
+        _LiveryGrid ("Livery atlas columns and rows", Vector) = (4, 4, 0, 0)
+        _LiveryCell ("Livery cell (-1 none)", Float) = -1
+        _LightsOn ("Lamps lit", Range(0, 1)) = 0
         _MacroAO ("Block light", Range(0, 1)) = 1
         _IndoorLight ("Ambient left at block light 0", Range(0, 1)) = 0.12
     }
@@ -22,30 +46,90 @@ Shader "ContestedGround/Car"
 
         CGPROGRAM
         #pragma surface surf Standard fullforwardshadows addshadow nolightmap nodynlightmap nodirlightmap nometa
-        #pragma target 3.0
+        #pragma target 3.5
 
         sampler2D _MainTex;
         sampler2D _Normal;
         sampler2D _RMOM;
+        sampler2D _Wear;
+        sampler2D _Livery;
         fixed4 _Color;
-        half _PaintGain;
+        fixed4 _Color2;
+        float _OddPanels;
+        half _Rust;
+        half _Dirt;
+        half _Dust;
+        half _Gloss;
+        half _Gloss2;
+        half _Fade;
+        half _PaintMetal;
+        float4 _LiveryRect;
+        float4 _LiveryGrid;
+        float _LiveryCell;
+        half _LightsOn;
         half _MacroAO;
         half _IndoorLight;
 
         struct Input
         {
             float2 uv_MainTex;
+            float2 uv2_Livery;
+            fixed4 color : COLOR;
         };
+
+        static const fixed3 DustColor = fixed3(0.36, 0.31, 0.25);
+        static const fixed3 GrimeColor = fixed3(0.10, 0.075, 0.05);
 
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
+            fixed4 under = tex2D(_MainTex, IN.uv_MainTex);
             fixed4 rmo = tex2D(_RMOM, IN.uv_MainTex);
-            fixed3 c = tex2D(_MainTex, IN.uv_MainTex).rgb;
-            o.Albedo = lerp(c, saturate(c * _Color.rgb * _PaintGain), rmo.a);
+            fixed4 wear = tex2D(_Wear, IN.uv_MainTex);
+
+            // the panel's paint
+            float panel = floor(IN.color.r * 255.0 + 0.5);
+            float odd = step(0.5, panel) * fmod(floor(_OddPanels / exp2(panel - 1.0) + 0.0001), 2.0);
+            fixed3 paint = lerp(_Color.rgb, _Color2.rgb, odd);
+            half gloss = lerp(_Gloss, _Gloss2, odd);
+
+            // a livery on the sides, over the paint and under the wear
+            float2 luv = (IN.uv2_Livery - _LiveryRect.xy) / _LiveryRect.zw;
+            float cell = max(_LiveryCell, 0.0);
+            float2 at = float2(fmod(cell, _LiveryGrid.x), floor(cell / _LiveryGrid.x));
+            float inside = step(0.0, _LiveryCell) * step(0.0, luv.x) * step(luv.x, 1.0) * step(0.0, luv.y) * step(luv.y, 1.0);
+            // cells count from the atlas's top left; v runs up from its bottom
+            fixed4 livery = tex2D(_Livery, float2(at.x + luv.x, _LiveryGrid.y - 1.0 - at.y + luv.y) / _LiveryGrid.xy);
+            paint = lerp(paint, livery.rgb, livery.a * inside * IN.color.g);
+
+            // sun fade where dust would lie: paler and greyer
+            half grey = dot(paint, half3(0.3, 0.5, 0.2));
+            paint = lerp(paint, lerp(paint, grey * 1.15 + 0.07, 0.65), wear.b * _Fade);
+
+            half bar = lerp(1.02, 0.42, _Rust);
+            half gone = smoothstep(bar, bar + 0.06, wear.r);
+            half left = rmo.a * (1.0 - gone);
+            fixed3 c = lerp(under.rgb, paint, left);
+            half rough = lerp(rmo.r, 1.0 - gloss + wear.b * _Fade * 0.4, left);
+            // bare metal and chrome at 0.6: fully metallic parts go near black in the game, whose
+            // reflections are too dim to light them
+            half metal = lerp(rmo.g * (1.0 - rmo.a) * 0.6, _PaintMetal, left);
+
+            half grime = saturate(wear.g * _Dirt * 1.6);
+            c = lerp(c, GrimeColor, grime * 0.85);
+            rough = lerp(rough, 0.9, grime);
+            half dust = saturate(wear.b * _Dust * 1.1);
+            c = lerp(c, DustColor, dust * 0.6);
+            rough = lerp(rough, 0.95, dust);
+            metal *= 1.0 - saturate(grime + dust);
+
+            o.Albedo = c;
             o.Normal = UnpackNormal(tex2D(_Normal, IN.uv_MainTex));
-            o.Smoothness = 1 - rmo.r;
-            o.Metallic = rmo.g;
+            o.Smoothness = 1.0 - saturate(rough);
+            o.Metallic = metal;
             o.Occlusion = rmo.b * lerp(_IndoorLight, 1, _MacroAO);
+            half head = step(0.75, wear.a);
+            half tail = step(0.25, wear.a) * (1.0 - head);
+            o.Emission = (head * half3(2.2, 2.1, 1.9) + tail * half3(1.4, 0.05, 0.03)) * _LightsOn * (1.0 - dust);
         }
         ENDCG
     }

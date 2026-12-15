@@ -7,13 +7,14 @@ namespace ContestedGround
     /// <summary>
     /// A car you got going by the road (<see cref="TEFeatureCgCar"/>). It drives like the
     /// game's 4x4 and is serviced the same way (repair kits, gas cans, a lock), but it was never
-    /// a kit you built, so it can't be picked up into your pack. Its paint rides in the item
-    /// value's seed (RGB565), which the game already saves and sends with the car.
+    /// a kit you built, so it can't be picked up into your pack. Its look (<see cref="CarLook"/>)
+    /// rides in the item value's seed, which the game already saves and sends with the car.
     /// </summary>
     [Preserve]
     public class EntityCgCar : EntityVJeep
     {
         private int paintedSeed = -1;
+        private bool paintedLights;
 
         public override bool AllowActivationCommand(ReadOnlySpan<char> _commandName, EntityPlayerLocal _playerFocusing)
         {
@@ -34,32 +35,19 @@ namespace ContestedGround
             }
 
             ItemValue value = vehicle?.itemValue;
-            if (value == null || value.Seed == paintedSeed || ModelTransform == null)
+            if (value == null || ModelTransform == null || (value.Seed == paintedSeed && IsHeadlightOn == paintedLights))
             {
                 return;
             }
 
             paintedSeed = value.Seed;
-            UpdateLight.SetTintColor(ModelTransform, FromSeed(value.Seed));
-        }
-
-        internal static ushort ToSeed(Color c)
-        {
-            int r = Mathf.Clamp(Mathf.RoundToInt(c.r * 31f), 0, 31);
-            int g = Mathf.Clamp(Mathf.RoundToInt(c.g * 63f), 0, 63);
-            int b = Mathf.Clamp(Mathf.RoundToInt(c.b * 31f), 0, 31);
-            int seed = (r << 11) | (g << 5) | b;
-            return (ushort)(seed == 0 ? 1 : seed);
-        }
-
-        internal static Color FromSeed(int seed)
-        {
-            return new Color(((seed >> 11) & 31) / 31f, ((seed >> 5) & 63) / 63f, (seed & 31) / 31f, 1f);
+            paintedLights = IsHeadlightOn;
+            CarPaint.Apply(ModelTransform, value.Seed, IsHeadlightOn);
         }
 
         /// <summary>
         /// On the server: replaces a roadside car that is ready to go with a car to drive, the
-        /// same place, way round and paint, its gas in the tank, its engine as its health and
+        /// same place, way round and look, its gas in the tank, its engine as its health and
         /// whatever was in the glovebox in the trunk.
         /// </summary>
         internal static bool FromBlock(World world, Vector3i pos, BlockValue block, TileEntityComposite te, TEFeatureCgCar car, EntityPlayer player)
@@ -89,7 +77,7 @@ namespace ContestedGround
             // (EntityVehicle.cFuelItemScale): the tank holds what siphoning would have given
             int gas = Mathf.Max(0, fuel?.Fuel ?? 0);
             value.Meta = Mathf.RoundToInt(gas / EntityVehicle.cFuelItemScale * 50f);
-            value.Seed = ToSeed(car.Paint);
+            value.Seed = (ushort)car.LookSeed();
 
             // the car to drive first: if it can't be made, the roadside car and its glovebox stay
             Entity entity = null;
