@@ -42,9 +42,10 @@
       <response id="done" text="dialog_trader_response_nevermind"/>
     </dialog>
 
-    <!-- Talking to any NPC (Harmony/NpcTalk.cs). The server writes each statement's text when
-         the player starts talking (Harmony/TalkLines.cs), so cgTalkPending only shows if that
-         never arrived. npc.xml's cgTalk entry points the dialog window here. -->
+    <!-- Talking to any NPC (Harmony/NpcTalk.cs). The server writes the greeting as the player
+         starts talking, and each answer when its topic is picked (the CgTalk action asks for it;
+         Harmony/TalkLines.cs), so cgTalkPending shows until it arrives. npc.xml's cgTalk entry
+         points the dialog window here, and windows.xml's cgDialogStatement shows the text. -->
     <dialog id="cgTalk" startstatementid="start">
       <statement id="start" text="cgTalkPending">
         <response_entry id="cg_talk_news"/>
@@ -82,11 +83,21 @@
         <response_entry id="cg_talk_more"/>
         <response_entry id="cg_talk_bye"/>
       </statement>
-      <response id="cg_talk_news" text="cgTalkNews" nextstatementid="news"/>
-      <response id="cg_talk_bases" text="cgTalkBases" nextstatementid="bases"/>
-      <response id="cg_talk_war" text="cgTalkWar" nextstatementid="war"/>
-      <response id="cg_talk_self" text="cgTalkSelf" nextstatementid="self"/>
-      <response id="cg_talk_lore" text="cgTalkLore" nextstatementid="lore"/>
+      <response id="cg_talk_news" text="cgTalkNews" nextstatementid="news">
+        <action type="ContestedGround.CgTalk, ContestedGround" id="news"/>
+      </response>
+      <response id="cg_talk_bases" text="cgTalkBases" nextstatementid="bases">
+        <action type="ContestedGround.CgTalk, ContestedGround" id="bases"/>
+      </response>
+      <response id="cg_talk_war" text="cgTalkWar" nextstatementid="war">
+        <action type="ContestedGround.CgTalk, ContestedGround" id="war"/>
+      </response>
+      <response id="cg_talk_self" text="cgTalkSelf" nextstatementid="self">
+        <action type="ContestedGround.CgTalk, ContestedGround" id="self"/>
+      </response>
+      <response id="cg_talk_lore" text="cgTalkLore" nextstatementid="lore">
+        <action type="ContestedGround.CgTalk, ContestedGround" id="lore"/>
+      </response>
       <response id="cg_talk_more" text="cgTalkSomethingElse" nextstatementid="more"/>
       <response id="cg_talk_bye" text="cgTalkBye"/>
     </dialog>

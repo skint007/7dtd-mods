@@ -7,7 +7,8 @@ namespace ContestedGround
 {
     /// <summary>
     /// What an NPC says when talked to (server only), one text per statement of the cgTalk
-    /// dialog: a greeting, the news, the bases nearby, the war, themselves, and the outbreak.
+    /// dialog: a greeting, then the news, the bases nearby, the war, themselves, or the outbreak,
+    /// each written when the player picks it.
     /// Lines are templates filled in from what the server knows (the territory, NpcNews, the
     /// blood moon), coloured by the NPC's personality and faction. Their own story comes from
     /// their entity id, so the same NPC always tells the same one, a little more each time.
@@ -33,21 +34,43 @@ namespace ContestedGround
             internal List<string> Heard;
         }
 
-        internal static string[] For(EntityCgNpc npc, EntityPlayer player)
+        /// <summary>What the NPC says as the player starts talking.</summary>
+        internal static string Greeting(EntityCgNpc npc, EntityPlayer player) => Tell(npc, player, Greeting);
+
+        /// <summary>The NPC's answer on a topic: 1 news, 2 bases, 3 war, 4 themselves, 5 the outbreak.</summary>
+        internal static string Topic(EntityCgNpc npc, EntityPlayer player, int topic)
+        {
+            switch (topic)
+            {
+                case 1:
+                    return Tell(npc, player, News);
+                case 2:
+                    return Tell(npc, player, Bases);
+                case 3:
+                    return Tell(npc, player, War);
+                case 4:
+                    return Tell(npc, player, Self);
+                case 5:
+                    return Tell(npc, player, Lore);
+                default:
+                    return "";
+            }
+        }
+
+        private static string Tell(EntityCgNpc npc, EntityPlayer player, System.Func<Talk, string> write)
         {
             if (!heard.TryGetValue(player.entityId, out List<string> list))
             {
                 heard[player.entityId] = list = new List<string>();
             }
 
-            Talk t = new Talk { Npc = npc, Player = player, Personality = NpcVoices.PersonalityOf(npc), Own = npc.Faction, Heard = list };
-            string[] texts = { Greeting(t), News(t), Bases(t), War(t), Self(t), Lore(t) };
+            string text = write(new Talk { Npc = npc, Player = player, Personality = NpcVoices.PersonalityOf(npc), Own = npc.Faction, Heard = list });
             while (list.Count > HeardKeep)
             {
                 list.RemoveAt(0);
             }
 
-            return texts;
+            return text;
         }
 
         internal static void Clear()
@@ -102,10 +125,10 @@ namespace ContestedGround
 
         private static readonly Dictionary<string, string> SpecialTails = new Dictionary<string, string>
         {
-            ["Tank"] = "Took a whole magazine and kept walking.",
-            ["Spitter"] = "Acid ate right through a gate.",
-            ["Snatcher"] = "It dragged somebody off the wall.",
-            ["Jogger"] = "Faster than you'd think. Much faster.",
+            ["Tank"] = "Those things soak up a whole magazine.",
+            ["Spitter"] = "Keep away from the acid.",
+            ["Snatcher"] = "They drag people off the walls, if you let them.",
+            ["Jogger"] = "They're faster than you'd think. Much faster.",
         };
 
         private static readonly string[] Quiet =
@@ -143,7 +166,8 @@ namespace ContestedGround
             {
                 NewsEvent e = NpcNews.Events[i];
                 FactionBase b = FactionServer.Territory?.Find(e.BaseId);
-                if (b == null || today - GameUtils.WorldTimeToDays(e.WorldTime) > NewsDays || !told.Add(e.BaseId * 8 + (int)e.Kind))
+                // The latest change about a base is news, not what it overtook. Specials apart.
+                if (b == null || today - GameUtils.WorldTimeToDays(e.WorldTime) > NewsDays || !told.Add(e.Kind == NewsKind.Special ? -e.BaseId : e.BaseId))
                 {
                     continue;
                 }
@@ -223,7 +247,8 @@ namespace ContestedGround
                         return null;
                     }
 
-                    return e.From == t.Own ? $"We lost {fort} {when}. Nobody holds it now." : $"{e.From.Name} lost {fort} {when}. Nobody holds it now.";
+                    string empty = b.Owner == null ? " Nobody holds it now." : "";
+                    return e.From == t.Own ? $"We lost {fort} {when}.{empty}" : $"{e.From.Name} lost {fort} {when}.{empty}";
                 case NewsKind.Attacked:
                     if (e.From == null)
                     {
@@ -317,7 +342,7 @@ namespace ContestedGround
 
             World world = GameManager.Instance.World;
             int today = GameUtils.WorldTimeToDays(world.worldTime);
-            int changed = NpcNews.Events.Count(e => (e.Kind == NewsKind.Taken || e.Kind == NewsKind.Fell) && today - GameUtils.WorldTimeToDays(e.WorldTime) <= 1);
+            int changed = NpcNews.Events.Where(e => (e.Kind == NewsKind.Taken || e.Kind == NewsKind.Fell) && today - GameUtils.WorldTimeToDays(e.WorldTime) <= 1).Select(e => e.BaseId).Distinct().Count();
             parts.Add(changed > 1 ? $"{changed} bases have changed hands since yesterday." : changed == 1 ? "One base changed hands since yesterday." : "The lines haven't moved in a while.");
 
             Faction member = Standing.MemberOf(t.Player);
@@ -337,7 +362,8 @@ namespace ContestedGround
             else
             {
                 int ours = held.TryGetValue(t.Own, out int n) ? n : 0;
-                int which = ours == most && leaders.Count == 1 ? 0 : ours == fewest || ours == 0 ? 1 : 2;
+                // Level with the leaders is neither ahead nor behind.
+                int which = ours == most ? (leaders.Count == 1 ? 0 : 2) : ours == fewest || ours == 0 ? 1 : 2;
                 parts.Add(Takes[t.Personality][which]);
             }
 

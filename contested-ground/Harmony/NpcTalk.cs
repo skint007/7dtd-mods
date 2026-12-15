@@ -4,16 +4,19 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Scripting;
-using Random = UnityEngine.Random;
 
 namespace ContestedGround
 {
     /// <summary>
     /// Talking to any NPC that isn't a quartermaster: guards, sentries, officers, patrols,
-    /// neutral wanderers and prisoners. Pressing talk asks the server (RequestType.Talk), which
-    /// checks the NPC will talk, writes what they say from what it knows (<see cref="TalkLines"/>)
-    /// and sends it back; the client puts it in the cgTalk dialog (Config/dialogs.xml) and opens
-    /// it. Quartermasters reach the same talk from their own dialog ("Heard anything lately?").
+    /// neutral wanderers and prisoners. Pressing talk asks the server (RequestType.Talk, topic
+    /// 0), which checks the NPC will talk, has them greet the player out loud and sends back what
+    /// they say first; the client puts it in the cgTalk dialog (Config/dialogs.xml) and opens it.
+    /// Each topic the player picks asks the server again (<see cref="DialogActionCgTalk"/>), which
+    /// checks again and writes the answer from what it knows (<see cref="TalkLines"/>), so only
+    /// what the player hears counts as heard. Quartermasters reach the same talk from their own
+    /// dialog ("Heard anything lately?"). The game's dialog window has no place for the NPC's
+    /// words, so <see cref="XUiC_CgDialogStatement"/> adds one.
     /// </summary>
     internal static class NpcTalk
     {
@@ -22,13 +25,15 @@ namespace ContestedGround
         // dialog through the NPC's npcID, which only quartermasters have, so it's lent to the NPC
         // while the window opens.
         internal const string NpcInfoId = "cgTalk";
-        // How close the server lets a talk start; the activation reach is about 3.5 m.
+        // How close the server lets a talk go on; the activation reach is about 3.5 m.
         private const float TalkRange = 6f;
+        // What a statement shows until the server's answer arrives (Localization cgTalkPending).
+        private const string Pending = "...";
 
-        /// <summary>The dialog's statements, in the order the server sends their text.</summary>
+        /// <summary>The dialog's statements by topic number: 0 is the greeting.</summary>
         internal static readonly string[] Statements = { "start", "news", "bases", "war", "self", "lore" };
 
-        /// <summary>Client: asks the server what the NPC says, or says in a tooltip why they won't talk.</summary>
+        /// <summary>Client: asks the server to talk, or says in a tooltip why the NPC won't.</summary>
         internal static void Talk(EntityCgNpc npc, EntityPlayerLocal player)
         {
             LocalPlayerUI ui = player?.PlayerUI;
@@ -44,7 +49,7 @@ namespace ContestedGround
                 return;
             }
 
-            Requests.Send(RequestType.Talk, npc.entityId);
+            Requests.Send(RequestType.Talk, npc.entityId, 0);
         }
 
         // What the client can tell by itself; the server checks again.
@@ -72,45 +77,67 @@ namespace ContestedGround
                 return $"{npc.Faction.Name} won't talk to you.";
             }
 
-            EntityAlive target = npc.GetAttackTarget();
-            if (target != null && target.IsAlive())
-            {
-                return $"{name} is fighting. Talk once it's over.";
-            }
-
-            return null;
+            return Fighting(npc) ? FightingText(npc) : null;
         }
 
-        /// <summary>
-        /// Server: a player asked to talk to an NPC. Sends them what the NPC says and has the
-        /// NPC greet them out loud, or returns why the NPC won't talk.
-        /// </summary>
-        internal static string Handle(EntityPlayer player, int npcId)
+        /// <summary>Whether the NPC has a live target (on the client, the target the server sent).</summary>
+        internal static bool Fighting(EntityCgNpc npc)
         {
-            if (!(GameManager.Instance.World.GetEntity(npcId) is EntityCgNpc npc) || Npcs.Gone(npc))
+            EntityAlive target = npc.GetAttackTarget();
+            return target != null && target.IsAlive() && !Npcs.Gone(target);
+        }
+
+        internal static string FightingText(EntityCgNpc npc) => $"{npc.LocalizedEntityName} is fighting. Talk once it's over.";
+
+        /// <summary>
+        /// Server: a player asked an NPC about a topic (0: started talking). Sends them the
+        /// answer, or returns why the NPC won't talk when they've only just asked.
+        /// </summary>
+        internal static string Handle(EntityPlayer player, int npcId, int topic)
+        {
+            if (topic < 0 || topic >= Statements.Length)
             {
-                return "They've gone.";
+                return null;
             }
 
-            string refusal = ServerRefusal(npc, player);
+            EntityCgNpc npc = GameManager.Instance.World.GetEntity(npcId) as EntityCgNpc;
+            string refusal = npc == null || Npcs.Gone(npc) ? "They've gone." : ServerRefusal(npc, player);
             if (refusal != null)
             {
-                return refusal;
+                // A tooltip doesn't show over an open dialog, so mid-talk the refusal is the answer.
+                if (topic > 0)
+                {
+                    Send(player, npcId, topic, refusal);
+                }
+
+                return topic == 0 ? refusal : null;
             }
 
-            NpcNews.Update();
-            string[] texts = TalkLines.For(npc, player);
-            NpcVoices.Greet(npc);
-            if (player is EntityPlayerLocal)
+            string text;
+            if (topic == 0)
             {
-                Show(npcId, texts);
+                text = TalkLines.Greeting(npc, player);
+                NpcVoices.Greet(npc);
             }
             else
             {
-                SingletonMonoBehaviour<ConnectionManager>.Instance.Clients.ForEntityId(player.entityId)?.SendPackage(NetPackageManager.GetPackage<NetPackageCgTalk>().Setup(npcId, texts));
+                text = TalkLines.Topic(npc, player, topic);
             }
 
+            Send(player, npcId, topic, text);
             return null;
+        }
+
+        private static void Send(EntityPlayer player, int npcId, int topic, string text)
+        {
+            if (player is EntityPlayerLocal)
+            {
+                Show(npcId, topic, text);
+            }
+            else
+            {
+                SingletonMonoBehaviour<ConnectionManager>.Instance.Clients.ForEntityId(player.entityId)?.SendPackage(NetPackageManager.GetPackage<NetPackageCgTalk>().Setup(npcId, topic, text));
+            }
         }
 
         /// <summary>Server: why the NPC won't talk to the player now, or null if they will.</summary>
@@ -122,16 +149,20 @@ namespace ContestedGround
                 return $"{name} is dead.";
             }
 
+            if (!player.IsAlive() || player.IsSpectator)
+            {
+                return "You can't talk right now.";
+            }
+
             if (npc.Faction != null && Standing.RankWith(player, npc.Faction) == Rank.Hostile)
             {
                 return $"{npc.Faction.Name} won't talk to you.";
             }
 
-            // In a fight: a live target, a hunt or a raid it's still on.
-            EntityAlive target = npc.GetAttackTarget();
-            if ((target != null && target.IsAlive() && !Npcs.Gone(target)) || NpcSpawner.HuntOf(npc.entityId) >= 0)
+            // In a fight: a live target, or a hunt it's on.
+            if (Fighting(npc) || NpcSpawner.HuntOf(npc.entityId) >= 0)
             {
-                return $"{name} is fighting. Talk once it's over.";
+                return FightingText(npc);
             }
 
             if (NpcSpawner.IsRaiding(npc.entityId))
@@ -139,7 +170,7 @@ namespace ContestedGround
                 return $"{name} is on a raid and won't stop to talk.";
             }
 
-            if (npc.GetDistanceSq(player) > TalkRange * TalkRange)
+            if (npc.GetDistanceSq(player) > TalkRange * TalkRange || !InView(npc, player))
             {
                 return $"Get closer to {name} to talk.";
             }
@@ -147,15 +178,53 @@ namespace ContestedGround
             return null;
         }
 
-        /// <summary>Client: the server's words for each statement arrived. Opens the dialog.</summary>
-        internal static void Show(int npcId, string[] texts)
+        // Whether nothing solid stands between the NPC's head and the player's.
+        private static bool InView(EntityCgNpc npc, EntityPlayer player)
         {
-            GameManager.Instance.StartCoroutine(Open(npcId, texts));
+            Vector3 from = npc.getHeadPosition(), to = player.getHeadPosition();
+            Vector3 direction = to - from;
+            if (direction.magnitude < 0.5f)
+            {
+                return true;
+            }
+
+            Ray ray = new Ray(from + direction.normalized * 0.2f, direction);
+            int layer = npc.GetModelLayer();
+            npc.SetModelLayer(2);
+            bool blocked = Voxel.Raycast(npc.world, ray, direction.magnitude - 0.4f, false, false);
+            npc.SetModelLayer(layer);
+            return !blocked;
+        }
+
+        /// <summary>Client: the server's words for a statement arrived. Topic 0 opens the dialog.</summary>
+        internal static void Show(int npcId, int topic, string text)
+        {
+            if (topic == 0)
+            {
+                GameManager.Instance.StartCoroutine(Open(npcId, text));
+                return;
+            }
+
+            // An answer for the dialog that's open with this NPC.
+            EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
+            if (player?.PlayerUI?.xui?.Dialog?.Respondent is EntityCgNpc npc && npc.entityId == npcId && Dialog.DialogList.TryGetValue(DialogId, out Dialog dialog))
+            {
+                SetText(dialog, topic, text);
+            }
+        }
+
+        private static void SetText(Dialog dialog, int topic, string text)
+        {
+            DialogStatement statement = dialog.GetStatement(Statements[topic]);
+            if (statement != null)
+            {
+                statement.Text = text;
+            }
         }
 
         // Waits a frame, and for a dialog that's closing (the quartermaster's, whose chat option
         // led here) to finish closing, since opening the window while it's open does nothing.
-        private static IEnumerator Open(int npcId, string[] texts)
+        private static IEnumerator Open(int npcId, string greeting)
         {
             yield return null;
             float until = Time.time + 1f;
@@ -172,13 +241,17 @@ namespace ContestedGround
                 yield break;
             }
 
-            for (int i = 0; i < Statements.Length && i < texts.Length; i++)
+            // It may have started a fight since the server said yes.
+            if (Fighting(npc))
             {
-                DialogStatement statement = dialog.GetStatement(Statements[i]);
-                if (statement != null)
-                {
-                    statement.Text = texts[i];
-                }
+                GameManager.ShowTooltip(player, FightingText(npc), string.Empty, "ui_denied");
+                yield break;
+            }
+
+            SetText(dialog, 0, greeting);
+            for (int i = 1; i < Statements.Length; i++)
+            {
+                SetText(dialog, i, Pending);
             }
 
             ui.xui.Dialog.Respondent = npc;
@@ -195,11 +268,99 @@ namespace ContestedGround
                 npc.npcID = own;
             }
         }
+
+        /// <summary>Client: a topic was picked. Shows "..." until the answer comes, and asks for it.</summary>
+        internal static void Ask(EntityPlayer player, string topic)
+        {
+            int index = System.Array.IndexOf(Statements, topic);
+            if (index <= 0 || !((player as EntityPlayerLocal)?.PlayerUI?.xui?.Dialog?.Respondent is EntityCgNpc npc) || !Dialog.DialogList.TryGetValue(DialogId, out Dialog dialog))
+            {
+                return;
+            }
+
+            SetText(dialog, index, Pending);
+            Requests.Send(RequestType.Talk, npc.entityId, index);
+        }
+    }
+
+    /// <summary>
+    /// A topic in the cgTalk dialog (Config/dialogs.xml), as type="ContestedGround.CgTalk,
+    /// ContestedGround" with id = news, bases, war, self or lore. Asks the server for the answer.
+    /// </summary>
+    [Preserve]
+    public class DialogActionCgTalk : BaseDialogAction
+    {
+        public override ActionTypes ActionType => ActionTypes.AddBuff;
+
+        public override void PerformAction(EntityPlayer player) => NpcTalk.Ask(player, ID);
+
+        public override BaseDialogAction Clone()
+        {
+            DialogActionCgTalk copy = new DialogActionCgTalk();
+            CopyValues(copy);
+            return copy;
+        }
+    }
+
+    /// <summary>
+    /// Shows what one of our NPCs is saying above the dialog's responses (window
+    /// cgDialogStatement in Config/XUi_InGame). The game's dialog window group only has the
+    /// response list, since its traders say their part out loud, so nothing showed a statement's
+    /// text. Empty and hidden for anyone else's dialog, so traders look as they did. Answers
+    /// arrive from the server after the statement opens, so it watches the text each frame. If the
+    /// NPC starts fighting, it closes the dialog.
+    /// </summary>
+    [Preserve]
+    public class XUiC_CgDialogStatement : XUiController
+    {
+        private string shown = "";
+
+        public override void OnOpen()
+        {
+            base.OnOpen();
+            shown = "";
+            RefreshBindings();
+        }
+
+        public override void Update(float _dt)
+        {
+            base.Update(_dt);
+            EntityCgNpc npc = xui.Dialog?.Respondent as EntityCgNpc;
+            if (npc != null && NpcTalk.Fighting(npc))
+            {
+                xui.playerUI.windowManager.Close("dialog");
+                GameManager.ShowTooltip(xui.playerUI.entityPlayer, NpcTalk.FightingText(npc), string.Empty, "ui_denied");
+                return;
+            }
+
+            string text = npc != null ? xui.Dialog.DialogWindowGroup?.CurrentDialog?.CurrentStatement?.Text ?? "" : "";
+            if (text != shown)
+            {
+                shown = text;
+                RefreshBindings();
+            }
+        }
+
+        public override bool GetBindingValueInternal(ref string value, string bindingName)
+        {
+            switch (bindingName)
+            {
+                case "statement":
+                    value = shown;
+                    return true;
+                case "hasstatement":
+                    value = (shown.Length > 0).ToString();
+                    return true;
+                default:
+                    return base.GetBindingValueInternal(ref value, bindingName);
+            }
+        }
     }
 
     /// <summary>
     /// Admin and testing: prints what an NPC would say to a player if they talked now, with
-    /// the reason if they wouldn't, without opening anything or saying a line out loud.
+    /// the reason if they wouldn't, without opening anything or saying a line out loud. It counts
+    /// as heard, like talking does.
     /// </summary>
     [Preserve]
     public class ConsoleCmdCgTalk : ConsoleCmdAbstract
@@ -226,42 +387,39 @@ namespace ContestedGround
                 return;
             }
 
-            NpcNews.Update();
             string refusal = NpcTalk.ServerRefusal(npc, player);
             CommandUtil.Out($"NPC {id} ({npc.LocalizedEntityName}, {NpcVoices.VoiceOf(npc)}, {NpcVoices.PersonalityOf(npc)}) to {player.EntityName}: {refusal ?? "would talk"}");
-            string[] texts = TalkLines.For(npc, player);
-            for (int i = 0; i < texts.Length; i++)
+            CommandUtil.Out($"  start: {TalkLines.Greeting(npc, player)}");
+            for (int i = 1; i < NpcTalk.Statements.Length; i++)
             {
-                CommandUtil.Out($"  {NpcTalk.Statements[i]}: {texts[i]}");
+                CommandUtil.Out($"  {NpcTalk.Statements[i]}: {TalkLines.Topic(npc, player, i)}");
             }
         }
     }
 
-    /// <summary>Server to client: what an NPC says, one text per <see cref="NpcTalk.Statements"/> entry.</summary>
+    /// <summary>Server to client: what an NPC says for one statement of the talk dialog.</summary>
     [Preserve]
     public class NetPackageCgTalk : NetPackage
     {
         private int npcId;
-        private string[] texts = new string[0];
+        private int topic;
+        private string text = "";
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        internal NetPackageCgTalk Setup(int _npcId, string[] _texts)
+        internal NetPackageCgTalk Setup(int _npcId, int _topic, string _text)
         {
             npcId = _npcId;
-            texts = _texts;
+            topic = _topic;
+            text = _text ?? "";
             return this;
         }
 
         public override void read(PooledBinaryReader _reader)
         {
             npcId = _reader.ReadInt32();
-            int count = _reader.ReadByte();
-            texts = new string[count];
-            for (int i = 0; i < count; i++)
-            {
-                texts[i] = _reader.ReadString();
-            }
+            topic = _reader.ReadByte();
+            text = _reader.ReadString();
         }
 
         public override void write(PooledBinaryWriter _writer)
@@ -269,19 +427,15 @@ namespace ContestedGround
             base.write(_writer);
             BinaryWriter writer = _writer;
             writer.Write(npcId);
-            int count = Mathf.Min(texts.Length, 32);
-            writer.Write((byte)count);
-            for (int i = 0; i < count; i++)
-            {
-                writer.Write(texts[i] ?? "");
-            }
+            writer.Write((byte)topic);
+            writer.Write(text);
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
-            if (_world != null)
+            if (_world != null && topic >= 0 && topic < NpcTalk.Statements.Length)
             {
-                NpcTalk.Show(npcId, texts);
+                NpcTalk.Show(npcId, topic, text);
             }
         }
     }

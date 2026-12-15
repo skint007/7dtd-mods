@@ -20,7 +20,7 @@ namespace ContestedGround
         TakeContract,
         // The client took a Bandit job note out of the player's inventory to read it.
         ReadNote,
-        // Arg: the entity id of an NPC the player wants to talk to (NpcTalk.cs).
+        // Args: the entity id of an NPC the player talks to, and the topic (0 starts talking; NpcTalk.cs).
         Talk,
     }
 
@@ -100,7 +100,7 @@ namespace ContestedGround
                     reply = BanditJobs.ReadNote(player);
                     break;
                 case RequestType.Talk:
-                    reply = NpcTalk.Handle(player, arg);
+                    reply = NpcTalk.Handle(player, arg, arg2);
                     break;
                 case RequestType.TurnIn:
                     // Only to a faction that would deal with the player.
