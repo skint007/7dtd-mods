@@ -13,7 +13,7 @@ namespace ContestedGround
     {
         public void InitMod(Mod mod)
         {
-            Debug.Log("[ContestedGround] Loading 0.17.0");
+            Debug.Log("[ContestedGround] Loading 0.19.0");
             new Harmony("com.skint007.contestedground").PatchAll(Assembly.GetExecutingAssembly());
             NpcVoices.Load(mod.Path);
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
@@ -52,6 +52,7 @@ namespace ContestedGround
                 FactionInfo.Update();
                 ContractPicker.Update();
                 FoundWindow.Update();
+                ClientStory.Update();
             }
         }
 
@@ -61,6 +62,7 @@ namespace ContestedGround
             Downed.Clear();
             Turning.Clear();
             ClientTerritory.Clear();
+            ClientStory.Clear();
             // The next game's server says which player factions it has.
             Factions.ResetSlots();
         }
@@ -88,6 +90,7 @@ namespace ContestedGround
             SpawnGrace.OnSpawned(player, data.RespawnType);
             Downed.OnPlayerSpawned(player, data.RespawnType);
             Turning.OnPlayerSpawned(player, data.RespawnType);
+            Story.Spawned(player);
 
             // The client's copy of its faction state comes from its own save, which may be stale
             // or edited, so the server's goes out again.

@@ -385,7 +385,10 @@ namespace ContestedGround
                 return;
             }
 
-            if (!Enabled || !(killed is EntityCgNpc npc) || npc is EntityCgTurned || Downed.IsHeadshot(killed.lastDamageResponse))
+            // A faction's scientist doesn't rise: the story needs them, and they come back after
+            // a fight as they always have (Story.cs).
+            if (!Enabled || !(killed is EntityCgNpc npc) || npc is EntityCgTurned || npc.Role == NpcRole.Scientist
+                || Downed.IsHeadshot(killed.lastDamageResponse))
             {
                 return;
             }

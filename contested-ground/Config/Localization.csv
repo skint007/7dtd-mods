@@ -21,7 +21,7 @@ cgDialogLeave,Dialogs,Dialog,,,,"I'm leaving my faction."
 cgDialogAbandon,Dialogs,Dialog,,,,"I'm dropping my contract."
 cgDialogFound,Dialogs,Dialog,,,,"I want to start a faction of my own."
 cgMutantSample,items,Item,,,,Mutant Sample
-cgMutantSampleDesc,items,Item,,,,"Tissue from a special zombie. Every faction wants these. Traders pay well, and handing them to a quartermaster earns standing."
+cgMutantSampleDesc,items,Item,,,,"Tissue from a special zombie. Every faction wants these for its cure research. Blood moon specials always drop them, others only now and then. Hand them to a quartermaster for standing and research, or sell them to a trader."
 cgBuffSnatchedName,buffs,Buff,,,,Snatched
 cgBuffSnatchedDesc,buffs,Buff,,,,"A snatcher has you. Kill it or get your friends to."
 cgBuffDownedName,buffs,Buff,,,,Downed
@@ -228,6 +228,52 @@ cgCarBoxTruckBeige,blocks,Block,,,,Salvage Box Truck (Beige)
 cgCarBoxTruckMaroon,blocks,Block,,,,Salvage Box Truck (Maroon)
 vehicleCgCarBoxTruck,entityclasses,Entity,,,,Box Truck
 vehicleCgCarBoxTruckPlaceable,items,Item,,,,Box Truck
+cgStoryCategory,UI,Menu,x,,,Story
+cgRivalResearchDays,UI,Menu,x,,,Rival research (game days)
+cgRivalResearchDaysTooltip,UI,Menu,x,,,"Game days an NPC faction takes to finish its cure research with no help from players, blood moon jumps included. Default: 60."
+cgBloodMoonResearch,UI,Menu,x,,,Blood moon research
+cgBloodMoonResearchTooltip,UI,Menu,x,,,"Research every NPC faction gets when a blood moon ends, out of 100. When blood moons come so often that this would cover more than 60% of the race, it's cut down so the race still takes about Rival research days. Default: 6."
+cgBloodMoonPlayerBonus,UI,Menu,x,,,Blood moon bonus for players' work
+cgBloodMoonPlayerBonusTooltip,UI,Menu,x,,,"When a blood moon ends, each faction gets this share again of the research players brought it since the last one. Default: 50%."
+cgSampleResearch,UI,Menu,x,,,Research per sample
+cgSampleResearchTooltip,UI,Menu,x,,,"Research each mutant sample handed to a quartermaster adds to its faction, out of 100. Default: 1."
+cgOffNightSampleChance,UI,Menu,x,,,Samples on other nights
+cgOffNightSampleChanceTooltip,UI,Menu,x,,,Chance a special killed outside a blood moon drops its sample. Blood moon specials always do. Default: 10%.
+cgBroadcastMinutes,UI,Menu,x,,,Lab broadcast delay (minutes)
+cgBroadcastMinutesTooltip,UI,Menu,x,,,Real minutes after a player first spawns before the lab's broadcast reaches them. Default: 3.
+cgNpc_whiteriver_scientist,entityclasses,Entity,,,,Dr. Amara Okafor
+cgNpc_duke_scientist,entityclasses,Entity,,,,Dr. Victor Lang
+cgNpc_traders_scientist,entityclasses,Entity,,,,Dr. Priya Raman
+cgNpc_bandits_scientist,entityclasses,Entity,,,,"""Doc"" Silas Grey"
+cgNpc_player1_scientist,entityclasses,Entity,,,,Scientist
+cgNpc_player2_scientist,entityclasses,Entity,,,,Scientist
+cgNpc_player3_scientist,entityclasses,Entity,,,,Scientist
+cgLabBroadcast,items,Item,,,,Lab Broadcast
+cgLabBroadcastDesc,items,Item,,,,"A transcript of a radio broadcast from the lab, caught on a hand radio:\n\n""...if anyone can hear this, this is the lab. What's in the air is ours. We made it, and we can unmake it: a cure can be made. The research team got out, and every faction out there took one of us in, or our data. Whoever puts the pieces together first decides what the cure is for. Help them. Bring them samples from the changed ones, the big ones that come with the red sky. And hurry. Nobody else is waiting.""\n\nGet on with a faction, Friendly or as a member, and its scientist will ask for you. Every base's quartermaster has contracts against its rivals that earn standing, and takes the specials' mutant samples for standing too. The Factions tab shows where you stand."
+cgScientistAskWho,Dialogs,Dialog,,,,Who are you?
+cgScientistAskWhy,Dialogs,Dialog,,,,Why does your faction want the cure?
+cgScientistAskNeed,Dialogs,Dialog,,,,What do you need?
+cgScientistAskResearch,Dialogs,Dialog,,,,How far along is the research?
+cgScientistStart_whiteriver,Dialogs,Dialog,,,,"Dr. Amara Okafor. Whiteriver keeps me alive, and I keep the cure moving. What can I do for you?"
+cgScientistWho_whiteriver,Dialogs,Dialog,,,,"I ran the lab's public health team: we tracked where the agent went once it got out. When the wind turned, Whiteriver's people pulled me out of a quarantine tent. I owe them, and I owe everyone who breathed it in."
+cgScientistWhy_whiteriver,Dialogs,Dialog,,,,"So we can give it away. Every dose, free, to anyone who'll take it. Settlements come back when people stop turning, and the roads get safer. That's the only ending I can live with."
+cgScientistNeed_whiteriver,Dialogs,Dialog,,,,"Samples from the specials, the Tanks and Spitters and the rest, blood moon ones most of all. The agent changes when the cloud is heavy, and that's when it shows me how it works. Hand them to any Whiteriver quartermaster. The others are racing us, and the Duke would sell it back to you."
+cgScientistStart_duke,Dialogs,Dialog,,,,"Lang. Deputy director, once. The Duke pays well for my time, so be quick."
+cgScientistWho_duke,Dialogs,Dialog,,,,I signed off on the aerosol program. When it got out I took the data to the only man with enough guns to keep it safe. Don't look at me like that. Somebody had to save the work.
+cgScientistWhy_duke,Dialogs,Dialog,,,,"The Duke will hand it out to people who earn it. Loyalty for life is a fair trade for not turning. Order comes back, the roads get checkpoints, and everyone knows who to thank."
+cgScientistNeed_duke,Dialogs,Dialog,,,,"Samples. The specials carry the agent at its strongest, especially on a red night. Bring them to a Duke quartermaster. Whiteriver would give the cure away and waste it, so don't let them get there first."
+cgScientistStart_traders,Dialogs,Dialog,,,,"Priya Raman. I make things for the Free Traders, medicine mostly. What do you need?"
+cgScientistWho_traders,Dialogs,Dialog,,,,"I was the lab's process chemist: I scaled things up. One vial is science, a million doses is a supply chain. The Traders understood that before anyone else did."
+cgScientistWhy_traders,Dialogs,Dialog,,,,"We'll sell it. Fairly, but we'll sell it. A cure made in bulk needs fuel, glass and people, and trade pays for all of it. Markets come back, and every trader stocks the cure."
+cgScientistNeed_traders,Dialogs,Dialog,,,,"Mutant samples, the more the better, and the ones from blood moon specials are worth the most to me. Any Free Trader quartermaster will take them. The Duke would put the cure behind a checkpoint. Let's beat him to it."
+cgScientistStart_bandits,Dialogs,Dialog,,,,Doc. Just Doc. You're either here to help or here to get shot.
+cgScientistWho_bandits,Dialogs,Dialog,,,,"Lab tech, night shift. I cleaned the tanks that leaked, if you want the joke. The Bandits found me before anyone else did, and they don't ask questions I don't want to answer."
+cgScientistWhy_bandits,Dialogs,Dialog,,,,"Whoever holds the cure holds everyone. The boss wants it to name a price, and if nobody pays, it burns. Either way, the Bandits decide."
+cgScientistNeed_bandits,Dialogs,Dialog,,,,"Samples from the specials. Blood moon ones, if you've got the nerve. Bring them to one of our quartermasters. And if you find another faction's research lying about, nobody here will stop you taking it."
+cgScientistStart_player,Dialogs,Dialog,,,,You got me out. I haven't forgotten. What do you need?
+cgScientistWho_player,Dialogs,Dialog,,,,I was on the lab's research team. After the leak another faction took me in and kept me. You brought me here instead.
+cgScientistWhy_player,Dialogs,Dialog,,,,"That's for all of you to decide, not me. Give it away, sell it, keep it: you'll choose when it's done. I just want it made."
+cgScientistNeed_player,Dialogs,Dialog,,,,"Samples from the specials, blood moon ones most of all. Hand them to our quartermaster. We started late, so every one counts."
 cgNpcBandages,UI,Menu,x,,,NPC bandages
 cgNpcBandagesTooltip,UI,Menu,x,,,"How many bandages each faction NPC carries. A hurt NPC uses one once it's out of a fight, and never gets more. Prisoners and quartermasters don't bandage. 0 turns it off. Default: 3."
 cgNpcBandageBelow,UI,Menu,x,,,NPCs bandage below
@@ -236,3 +282,17 @@ cgNpcBandageQuiet,UI,Menu,x,,,NPC bandage wait
 cgNpcBandageQuietTooltip,UI,Menu,x,,,"How long an NPC must go without a target and without being hurt before it bandages itself. Default: 20 s."
 cgNpcBandageHeal,UI,Menu,x,,,NPC bandage heal
 cgNpcBandageHealTooltip,UI,Menu,x,,,"How much of its full health an NPC gets back from each bandage. Default: 30%."
+cgUiCarEngine,UI,XUI,,,,Engine
+cgUiCarBattery,UI,XUI,,,,Battery
+cgUiCarTyres,UI,XUI,,,,Tyres
+cgUiCarTank,UI,XUI,,,,Gas tank
+cgUiCarGas,UI,XUI,,,,Gas
+cgUiCarIgnition,UI,XUI,,,,Ignition
+cgUiCarRepair,UI,XUI,,,,Repair
+cgUiCarFit,UI,XUI,,,,Fit one
+cgUiCarPatch,UI,XUI,,,,Patch
+cgUiCarTakeOut,UI,XUI,,,,Take it out
+cgUiCarTakeOne,UI,XUI,,,,Take one
+cgUiCarSiphon,UI,XUI,,,,Siphon
+cgUiCarHotwire,UI,XUI,,,,Hotwire
+cgUiCarDrive,UI,XUI,,,,Drive it away

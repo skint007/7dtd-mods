@@ -149,6 +149,50 @@ namespace ContestedGround
             return best;
         }
 
+        // What a player would call each paint in PaintHex, in the same order.
+        private static readonly string[] PaintNames =
+        {
+            "white", "white", "white", "silver", "silver", "silver", "grey", "grey",
+            "charcoal", "black", "black", "black", "red", "red", "maroon", "blue",
+            "blue", "navy", "light blue", "green", "dark green", "beige", "tan", "brown",
+            "brown", "gold", "yellow", "orange", "teal", "sage green", "maroon", "cream",
+        };
+
+        /// <summary>The name of the palette paint nearest a colour.</summary>
+        internal static string PaintName(Color c) => PaintNames[NearestPaint(c)];
+
+        /// <summary>
+        /// How the car looks, in words, for the report window: its paint and how it has been
+        /// kept, then anything odd about it (another car's panel, a livery, broken windows).
+        /// </summary>
+        internal string Words()
+        {
+            string kept = Rust < 0.12f ? "looked after" : Rust < 0.38f ? "used" : Rust < 0.65f ? "neglected" : "rusting away";
+            string paint = PaintName(Paint);
+            string text = char.ToUpperInvariant(paint[0]) + paint.Substring(1) + (Metal > 0.2f ? " metallic" : "") + ", " + kept + ".";
+            if (Livery >= 0)
+            {
+                text += " In a company's livery.";
+            }
+            else if (OddPanels != 0)
+            {
+                text += Gloss2 < 0.2f ? " One panel is still in primer." : $" One panel is {PaintName(Paint2)}, off another car.";
+            }
+
+            int broken = 0;
+            for (int b = Broken; b != 0; b &= b - 1)
+            {
+                broken++;
+            }
+
+            if (broken > 0)
+            {
+                text += broken == 1 ? " A window is broken." : $" {broken} windows are broken.";
+            }
+
+            return text;
+        }
+
         private struct Rng
         {
             private uint s;
