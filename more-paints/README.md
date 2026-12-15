@@ -21,8 +21,9 @@ paints.
 
 The game keeps all block textures in one set of texture arrays. When the game loads them, the mod builds
 larger copies that hold the vanilla textures plus its own, compressed to the same formats, and frees the
-originals, so it uses about as much video memory as 80 extra vanilla texture slices. It follows the texture
-quality setting, including changing it in-game. Loading the textures adds a few seconds to game start.
+originals, so it uses about as much video memory as 80 extra vanilla texture slices. It builds them at the
+texture quality you play at and rebuilds them when the setting changes. Loading the textures adds about 3 seconds
+to world load.
 
 The paints themselves are plain `painting.xml` entries: paint ids 200 to 219, texture ids 1000 to 1019.
 Another mod that uses the same ids will clash; the mod logs a warning for a texture id that is already taken.
