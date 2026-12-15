@@ -211,7 +211,7 @@ def after(b, spec, ctx):
         xa, xb = sorted((side * 0.64, side * (BED[2] + 0.005)))
         b.rbox((xa, Y(4.648 - 0.43), floor - 0.05), (xb, Y(4.648 + 0.43), floor + 0.20), 0.05, "under", segs=2, texel=0.3)
     # the high brake lamp over the cab's rear window
-    b.box((-0.13, Y(CAB0) + 0.004, 1.862), (0.13, Y(CAB0) + 0.022, 1.888), "lamp_red", skip="F", texel=0.4)
+    b.box((-0.13, Y(CAB0) + 0.004, 1.862), (0.13, Y(CAB0) + 0.022, 1.888), "lamp_stop", skip="F", texel=0.4)
 
 
 SPEC = dict(

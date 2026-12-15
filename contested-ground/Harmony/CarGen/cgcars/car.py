@@ -193,6 +193,7 @@ def materials(b, spec):
     mat("proj", kind="plexi", color=(0.5, 0.52, 0.55), rough=0.05, glow=1.0)
     mat("bulb_amber", kind="plexi", color=(0.75, 0.33, 0.03), rough=0.1)
     mat("lamp_red", kind="plexi", color=(0.42, 0.03, 0.025), rough=0.25, glow=0.5)
+    mat("lamp_stop", kind="plexi", color=(0.42, 0.03, 0.025), rough=0.25)  # a brake lamp: dark with the running lights
     mat("seat", kind="vinyl", color=spec.get("seat_color", (0.16, 0.13, 0.11)), rough=0.6, under=(0.42, 0.36, 0.22), chips=0.4)
     mat("dash", kind="plastic", color=(0.06, 0.055, 0.05), rough=0.65)
     mat("card", kind="plastic", color=spec.get("card_color", (0.11, 0.1, 0.09)), rough=0.7)

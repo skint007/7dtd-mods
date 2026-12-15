@@ -68,7 +68,7 @@ def extras(b, spec, ctx):
     for k in range(len(us) - 1):
         sk.face([top[k], top[k + 1], tip[k + 1], tip[k]], "paint")
         mid = abs(k - (len(us) - 2) / 2) < 3  # the third brake light, set in the middle of the edge
-        b.face([tuple(tip[k]), tuple(tip[k + 1]), tuple(low[k + 1]), tuple(low[k])], "lamp_red" if mid else "paint")
+        b.face([tuple(tip[k]), tuple(tip[k + 1]), tuple(low[k + 1]), tuple(low[k])], "lamp_stop" if mid else "paint")
         under.face([low[k], low[k + 1], root[k + 1], root[k]], "trim")
     for k, flip in ((0, True), (len(us) - 1, False)):
         tri = [tuple(top[k]), tuple(tip[k]), tuple(low[k]), tuple(root[k])]

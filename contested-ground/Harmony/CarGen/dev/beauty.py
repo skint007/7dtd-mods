@@ -114,6 +114,11 @@ for k, a in enumerate(args):
         VIEWS[nm] = tuple(float(x) for x in vals.split(","))
         views.append(nm)
 for v in views:
+    if VIEWS[v] is None:  # "in": from the driver's seat, looking down the road over the wheel
+        if not (meta and meta.get("seats")):
+            continue
+        sx, sy, sz = meta["seats"][0][:3]
+        VIEWS[v] = (sx, sy + 0.05, sz + 0.68, sx, sy - 3.0, sz + 0.5, 20)
     if len(VIEWS[v]) == 7:
         x, y, z, tx, ty, tz, lens = VIEWS[v]
         cam_d.lens = lens

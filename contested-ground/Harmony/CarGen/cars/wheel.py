@@ -5,7 +5,9 @@
   model to each car's tyre). Styles: "alloy" (five spokes), "multi" (ten thin spokes), "steel"
   (a pressed steel wheel with a hubcap), "truck" (a deep steel wheel with eight lugs), "trucka"
   (the same wheel in bright aluminium with round hand holes).
-- steer: a steering wheel facing -y, centred on the origin, the column along +y.
+- steer: a steering wheel centred on the origin, its rim in the xz plane. The Unity script mounts
+  it with +y toward the driver (the hub's pad) and -y toward the dash, where the car's own
+  column meets it.
 """
 import math
 
@@ -155,8 +157,8 @@ def steer():
         b.tube([(0, 0.025, 0), (rr * math.cos(t) * 0.5, 0.012, rr * math.sin(t) * 0.5), (rr * math.cos(t) * 0.96, 0.0, rr * math.sin(t) * 0.96)],
                0.014, "hub", 6)
     with b.at(rot=(-90, 0, 0)):
-        b.lathe([(0.0, -0.04), (0.062, -0.034), (0.07, 0.0), (0.055, 0.04), (0.035, 0.09)], "hub", 18, hard=50)
-    b.collider((-rr, -0.04, -rr), (rr, 0.08, rr))
+        b.lathe([(0.0, -0.04), (0.062, -0.034), (0.07, 0.0), (0.066, 0.03), (0.05, 0.046), (0.0, 0.052)], "hub", 18, hard=50)
+    b.collider((-rr, -0.04, -rr), (rr, 0.06, rr))
     return b
 
 
