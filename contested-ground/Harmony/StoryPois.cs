@@ -172,8 +172,8 @@ namespace ContestedGround
                 return false;
             }
 
-            // An unopened container rolls its loot when first opened, the item included (its loot ignores the loot
-            // abundance setting, so the single item can't round away); opening it marks it touched.
+            // An unopened container rolls its loot when first opened, and EnsureItemOnFirstOpen adds the item if the
+            // roll left it out (loot abundance below 100% can round a single item away).
             if (!storage.ItemGrid.Touched)
             {
                 return true;
@@ -192,7 +192,8 @@ namespace ContestedGround
             started = true;
             GroundZeroSpawner.Clear();
             DynamicPrefabDecorator deco = GameManager.Instance.GetDynamicPrefabDecorator();
-            if (deco == null)
+            // Never in the World Editor: saving there writes the decorator into the map's own prefabs.xml.
+            if (deco == null || GameManager.Instance.IsEditMode())
             {
                 return;
             }
@@ -286,6 +287,29 @@ namespace ContestedGround
             }
         }
 
+        /// <summary>
+        /// An objective container always holds its kind's item when its loot is first rolled: the game scales loot by the
+        /// Loot Abundance setting when a player opens a container, which can round a single item down to none.
+        /// </summary>
+        [HarmonyLib.HarmonyPatch(typeof(LootManager), nameof(LootManager.LootContainerOpened))]
+        private static class EnsureItemOnFirstOpen
+        {
+            private static void Prefix(TEFeatureStorage _tileEntity, out bool __state)
+            {
+                __state = _tileEntity != null && !_tileEntity.ItemGrid.Touched && _tileEntity.IsEmpty();
+            }
+
+            private static void Postfix(TEFeatureStorage _tileEntity, bool __state)
+            {
+                // The objective blocks' loot lists are named after them.
+                string item = __state ? kinds.FirstOrDefault(k => k.objective == _tileEntity.lootListName).item : null;
+                if (item != null && ItemClass.GetItem(item) is ItemValue value && !value.IsEmpty() && !_tileEntity.HasItem(value))
+                {
+                    _tileEntity.AddItem(new ItemStack(value, 1));
+                }
+            }
+        }
+
         [HarmonyLib.HarmonyPatch(typeof(DynamicPrefabDecorator), nameof(DynamicPrefabDecorator.Load))]
         private static class RestoreOnLoad
         {
@@ -301,7 +325,7 @@ namespace ContestedGround
                     yield return load.Current;
                 }
 
-                if (SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true)
+                if (SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true && !GameManager.Instance.IsEditMode())
                 {
                     try
                     {
