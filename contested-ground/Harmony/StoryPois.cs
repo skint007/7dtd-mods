@@ -670,13 +670,26 @@ namespace ContestedGround
             return null;
         }
 
-        // The world's trees and rocks are put back into each chunk as it's made (or lit from its saved records), over
-        // whatever a prefab put there: clear them from the whole lot. The tree records are saved apart from the chunks,
-        // so a lot whose chunks were saved can still have stale ones. This only edits those records. Call with the
-        // generation lock held.
+        // The world's trees and rocks are put back into each chunk as it's made, over whatever a prefab put there:
+        // clear them from the lot's chunks that haven't been made yet. Chunks that exist keep their records, which by
+        // then can include trees players planted. Call with the generation lock held.
         private static void ClearDecorations(World world, ChunkProviderGenerateWorld provider, Vector3i pos, Vector3i size)
         {
-            DecoManager.Instance?.ClearDecoObjectsInArea(new Vector3i(pos.x, 0, pos.z), new Vector3i(size.x, 256, size.z));
+            RegionFileManager saved = provider.m_RegionFileManager;
+            for (int cx = World.toChunkXZ(pos.x); cx <= World.toChunkXZ(pos.x + size.x - 1); cx++)
+            {
+                for (int cz = World.toChunkXZ(pos.z); cz <= World.toChunkXZ(pos.z + size.z - 1); cz++)
+                {
+                    if (world.GetChunkSync(cx, cz) != null || (saved != null && saved.ContainsChunkSync(WorldChunkCache.MakeChunkKey(cx, cz))))
+                    {
+                        continue;
+                    }
+
+                    int x0 = Math.Max(pos.x, cx * 16), x1 = Math.Min(pos.x + size.x, cx * 16 + 16);
+                    int z0 = Math.Max(pos.z, cz * 16), z1 = Math.Min(pos.z + size.z, cz * 16 + 16);
+                    DecoManager.Instance?.ClearDecoObjectsInArea(new Vector3i(x0, 0, z0), new Vector3i(x1 - x0, 256, z1 - z0));
+                }
+            }
         }
 
         // Whether a lot is open, flat ground nobody has seen; returns its ground height and how good it is (0..1).
@@ -900,20 +913,27 @@ namespace ContestedGround
         private const float MinSpawnDistance = 12f;
         private const float Margin = 4f;
 
-        private static readonly HashSet<int> alive = new HashSet<int>();
+        // Per lab (normally one; a custom map can ship several): its specials alive, when the next is due, who's inside.
+        private sealed class Lab
+        {
+            internal readonly HashSet<int> Alive = new HashSet<int>();
+            internal float NextSpawn;
+            internal int Inside;
+        }
+
+        private static readonly Dictionary<Vector3i, Lab> labs = new Dictionary<Vector3i, Lab>();
         private static float nextUpdate;
-        private static float nextSpawn;
-        private static int inside;
 
         internal static void Clear()
         {
-            alive.Clear();
-            nextSpawn = 0f;
-            inside = 0;
+            labs.Clear();
         }
 
-        internal static string Status(StoryPoi gz) =>
-            $"{inside} players inside, {alive.Count} specials alive, next in {Mathf.Max(0f, nextSpawn - Time.time):0} s (setting {Settings.GroundZeroSpecials:0.##}x)";
+        internal static string Status(StoryPoi gz)
+        {
+            Lab lab = labs.TryGetValue(gz.Position, out Lab l) ? l : new Lab();
+            return $"{lab.Inside} players inside, {lab.Alive.Count} specials alive, next in {Mathf.Max(0f, lab.NextSpawn - Time.time):0} s (setting {Settings.GroundZeroSpecials:0.##}x)";
+        }
 
         internal static void Update()
         {
@@ -925,51 +945,52 @@ namespace ContestedGround
 
             nextUpdate = now + UpdateSeconds;
             World world = GameManager.Instance.World;
-            alive.RemoveWhere(id => !(world.GetEntity(id) is EntityAlive e) || e.IsDead() || Npcs.Gone(e));
-            // Normally one; a world imported with more than one gets the same at each.
-            StoryPoi gz = null;
-            List<EntityPlayer> players = new List<EntityPlayer>();
-            foreach (StoryPoi lab in StoryPois.All.Where(p => p.Kind == StoryPoiKind.GroundZero))
+            foreach (StoryPoi gz in StoryPois.All.Where(p => p.Kind == StoryPoiKind.GroundZero))
             {
-                List<EntityPlayer> here = world.Players.list.Where(p => p.IsAlive() && lab.Contains(p.position, Margin)).ToList();
-                if (here.Count > players.Count)
+                if (!labs.TryGetValue(gz.Position, out Lab lab))
                 {
-                    gz = lab;
-                    players = here;
+                    labs[gz.Position] = lab = new Lab();
                 }
 
-                foreach (EntityPlayer p in here)
-                {
-                    p.Buffs.AddBuff(StoryPois.ThickAirBuff);
-                }
+                Update(world, gz, lab, now);
+            }
+        }
+
+        private static void Update(World world, StoryPoi gz, Lab lab, float now)
+        {
+            lab.Alive.RemoveWhere(id => !(world.GetEntity(id) is EntityAlive e) || e.IsDead() || Npcs.Gone(e));
+            List<EntityPlayer> players = world.Players.list.Where(p => p.IsAlive() && gz.Contains(p.position, Margin)).ToList();
+            lab.Inside = players.Count;
+            foreach (EntityPlayer p in players)
+            {
+                p.Buffs.AddBuff(StoryPois.ThickAirBuff);
             }
 
-            inside = players.Count;
-            if (gz == null)
+            if (players.Count == 0)
             {
                 // The first special comes a little after someone walks in, not the moment they do.
-                nextSpawn = 0f;
+                lab.NextSpawn = 0f;
                 return;
             }
 
-            if (nextSpawn == 0f)
+            if (lab.NextSpawn == 0f)
             {
-                nextSpawn = now + UnityEngine.Random.Range(10f, 20f);
+                lab.NextSpawn = now + UnityEngine.Random.Range(10f, 20f);
             }
 
             float setting = Settings.GroundZeroSpecials;
             int cap = Mathf.RoundToInt((BaseAlive + players.Count - 1) * setting);
             // Within the server's own zombie budget, like any spawn.
             bool full = GameStats.GetInt(EnumGameStats.EnemyCount) >= GamePrefs.GetInt(EnumGamePrefs.MaxSpawnedZombies);
-            if (setting <= 0f || now < nextSpawn || alive.Count >= cap || full || !GameStats.GetBool(EnumGameStats.IsSpawnEnemies))
+            if (setting <= 0f || now < lab.NextSpawn || lab.Alive.Count >= cap || full || !GameStats.GetBool(EnumGameStats.IsSpawnEnemies))
             {
                 return;
             }
 
-            nextSpawn = now + UnityEngine.Random.Range(MinDelay, MaxDelay) / Mathf.Max(0.1f, setting);
+            lab.NextSpawn = now + UnityEngine.Random.Range(MinDelay, MaxDelay) / Mathf.Max(0.1f, setting);
             if (Spawn(world, gz, players) is EntityAlive special)
             {
-                alive.Add(special.entityId);
+                lab.Alive.Add(special.entityId);
             }
         }
 
