@@ -43,9 +43,13 @@ namespace ContestedGround
     ///   contracts and POIs later.
     ///
     /// A broken faction's meter is frozen, a player faction's is locked until it has a
-    /// scientist, and a disbanded one's is forgotten. The first meter to reach
-    /// <see cref="Goal"/> wins the race: <see cref="Winner"/> is saved and <see cref="RaceWon"/>
-    /// fires once. After that no meter moves.
+    /// scientist, and a disbanded one's is forgotten.
+    ///
+    /// Winning: an NPC faction no player belongs to wins the moment its meter reaches
+    /// <see cref="Goal"/>. A faction with players (members, or a player faction) stops there:
+    /// its research is done, and it wins once its players make the cure (Cure.cs) by holding
+    /// its scientist's base through the blood moon that sets off. Either way the win saves
+    /// <see cref="Winner"/> and fires <see cref="RaceWon"/> once. After that no meter moves.
     /// </summary>
     internal static class Research
     {
@@ -83,9 +87,9 @@ namespace ContestedGround
         internal static bool Over => WinnerName != null;
 
         /// <summary>
-        /// Fires once, on the server, when a faction's meter reaches <see cref="Goal"/>. What
-        /// happens next is the cure finale's (issue #108). Not raised again for a winner read
-        /// from the save.
+        /// Fires once, on the server, when a faction wins the race: an NPC-only faction's meter
+        /// reaches <see cref="Goal"/>, or players hold their base through the cure's night
+        /// (<see cref="FinishCure"/>). Not raised again for a winner read from the save.
         /// </summary>
         internal static event Action<Faction> RaceWon;
 
@@ -124,6 +128,28 @@ namespace ContestedGround
             Changed();
             return true;
         }
+
+        /// <summary>
+        /// The strain was lost making the cure (Cure.cs): the faction has to fetch it from ground
+        /// zero again. Its research is kept. Server only.
+        /// </summary>
+        internal static void LoseStrain(Faction faction)
+        {
+            if (!HasStrain(faction))
+            {
+                return;
+            }
+
+            StateOf(faction).Strain = false;
+            Debug.Log($"[ContestedGround] {faction.Name} lost the original strain");
+            Changed();
+        }
+
+        /// <summary>
+        /// Whether the faction's research is done: its meter is full and the race isn't over. A
+        /// faction with players then has to make the cure to win (Cure.cs).
+        /// </summary>
+        internal static bool Finished(Faction faction) => !Over && faction != null && faction.Active && Get(faction) >= Goal;
 
         private static ResearchState StateOf(Faction faction)
         {
@@ -182,6 +208,13 @@ namespace ContestedGround
             }
 
             ResearchState state = StateOf(faction);
+            // Done is done: a faction waiting to make the cure gains nothing more, though a rival
+            // can still set it back.
+            if (amount > 0f && state.Value >= Goal)
+            {
+                return 0f;
+            }
+
             float before = state.Value;
             state.Value = Mathf.Clamp(before + amount, 0f, Goal);
             float change = state.Value - before;
@@ -199,7 +232,14 @@ namespace ContestedGround
             int quarterAfter = Mathf.FloorToInt(state.Value / (Goal / 4f));
             if (state.Value >= Goal)
             {
-                Win(faction);
+                if (Cure.MustMake(faction))
+                {
+                    ResearchDone(faction);
+                }
+                else
+                {
+                    Win(faction);
+                }
             }
             else if (quarterAfter > quarterBefore && quarterAfter > 0)
             {
@@ -344,8 +384,63 @@ namespace ContestedGround
             }
         }
 
+        // A faction with players finished its research: now they make the cure.
+        private static void ResearchDone(Faction faction)
+        {
+            Debug.Log($"[ContestedGround] {faction.Name} finished the cure research; its players have to make the cure");
+            Standing.Announce($"[{faction.Color}]{faction.Name}[-] has finished the cure research. Now they have to make it.");
+            foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
+            {
+                if (Standing.MemberOf(player) == faction)
+                {
+                    string next = HasStrain(faction)
+                        ? $"Talk to {Story.ScientistName(faction)} to make the cure. It sets off a blood moon at the base, and every rival comes for it."
+                        : "It still needs the original strain from ground zero: ask a quartermaster for the job.";
+                    Standing.Notify(player, "The cure research is finished.");
+                    Standing.Tell(player, $"{faction.Name}'s cure research is finished. {next}");
+                }
+            }
+        }
+
+        /// <summary>
+        /// The faction's players held its base through the cure's night: it wins the race.
+        /// Server only.
+        /// </summary>
+        internal static void FinishCure(Faction faction)
+        {
+            if (Over || faction == null || !faction.Active)
+            {
+                return;
+            }
+
+            StateOf(faction).Value = Goal;
+            Changed();
+            Win(faction);
+        }
+
+        // An NPC-only faction at the goal wins (players left it, or it was saved full); a
+        // faction with players waits for its cure. The first such faction wins.
+        private static void CheckFull()
+        {
+            if (Over)
+            {
+                return;
+            }
+
+            Faction full = Factions.Active.FirstOrDefault(f => Get(f) >= Goal && !Cure.MustMake(f) && !Cure.Making(f));
+            if (full != null)
+            {
+                Win(full);
+            }
+        }
+
         private static void Win(Faction faction)
         {
+            if (Over)
+            {
+                return;
+            }
+
             Winner = faction;
             WinnerName = faction.Name;
             WonDay = GameUtils.WorldTimeToDays(GameManager.Instance.World.worldTime);
@@ -471,6 +566,7 @@ namespace ContestedGround
                 nextScientistCheck = now + ScientistCheckSeconds;
                 UpdateScientists();
                 CheckSpots();
+                CheckFull();
             }
 
             if (sendPending && now >= nextSend)
@@ -541,7 +637,9 @@ namespace ContestedGround
 
                 states[faction] = new ResearchState
                 {
-                    Value = Unfinished(faction, Mathf.Clamp(Float(e, "value"), 0f, Goal)),
+                    // A full meter that hasn't won is a faction waiting to make the cure; one
+                    // nobody plays for any more wins on the first update (CheckFull).
+                    Value = Mathf.Clamp(Float(e, "value"), 0f, Goal),
                     Scientist = !faction.PlayerMade || e.GetAttribute("scientist") == "true",
                     Base = Int(e, "base"),
                     SinceBloodMoon = Float(e, "since"),
@@ -593,10 +691,6 @@ namespace ContestedGround
             root.AppendChild(section);
         }
 
-        // Only the winner's meter may be full; anyone else's would be stuck short of the win
-        // that Add only gives on crossing the goal.
-        private static float Unfinished(Faction faction, float value) => value >= Goal && faction != Winner ? Goal - 0.001f : value;
-
         // Missing or unreadable numbers read as 0, so a bad value can't make the whole save
         // unreadable (TerritoryStore would rebuild the bases).
         private static float Float(XmlElement e, string name) =>
@@ -616,7 +710,8 @@ namespace ContestedGround
                 FactionBase b = ScientistBase(faction);
                 string scientist = !HasScientist(faction) ? "no scientist (locked)" : b != null ? $"scientist at base #{b.Id} (tier {b.Tier})" : "scientist, no base";
                 string blocked = Blocked(faction);
-                text.AppendLine($"  {faction.Id}: {Get(faction):0.##}, {scientist}{(HasStrain(faction) ? ", has the strain" : "")}, {state?.SinceBloodMoon ?? 0f:0.##} from players since the blood moon{(blocked != null && !Over ? " - " + blocked : "")}");
+                string done = Finished(faction) ? (Cure.MustMake(faction) ? ", research done (players make the cure)" : ", research done") : "";
+                text.AppendLine($"  {faction.Id}: {Get(faction):0.##}{done}, {scientist}{(HasStrain(faction) ? ", has the strain" : "")}, {state?.SinceBloodMoon ?? 0f:0.##} from players since the blood moon{(blocked != null && !Over ? " - " + blocked : "")}");
             }
 
             return text.ToString().TrimEnd();
@@ -652,7 +747,7 @@ namespace ContestedGround
                     sentSpots[faction] = spot;
                 }
 
-                views.Add(new ResearchView { Faction = faction, Value = Get(faction), Scientist = HasScientist(faction), Base = b?.Id ?? 0, Spot = spot });
+                views.Add(new ResearchView { Faction = faction, Value = Get(faction), Scientist = HasScientist(faction), Strain = HasStrain(faction), Base = b?.Id ?? 0, Spot = spot });
             }
 
             return views;
@@ -664,20 +759,20 @@ namespace ContestedGround
             List<ResearchView> views = Views(remember: true);
             if (!GameManager.IsDedicatedServer)
             {
-                ClientResearch.Set(views, Winner, WinnerName);
+                ClientResearch.Set(views, Winner, WinnerName, Cure.View());
             }
 
             ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
             if (!connections.IsSinglePlayer)
             {
-                connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(views, Winner, WinnerName), _onlyClientsAttachedToAnEntity: true);
+                connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(views, Winner, WinnerName, Cure.View()), _onlyClientsAttachedToAnEntity: true);
             }
         }
 
         /// <summary>Sends the meters to one client, when its player spawns.</summary>
         internal static void SendTo(ClientInfo client)
         {
-            client?.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(Views(remember: false), Winner, WinnerName));
+            client?.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(Views(remember: false), Winner, WinnerName, Cure.View()));
         }
     }
 
@@ -687,6 +782,8 @@ namespace ContestedGround
         internal Faction Faction;
         internal float Value;
         internal bool Scientist;
+        // The scientist has the original strain, which making the cure needs.
+        internal bool Strain;
         // The scientist's base id, or 0, and where they stand (the base's middle until the
         // server has found the spot).
         internal int Base;
@@ -703,7 +800,10 @@ namespace ContestedGround
         // Set once the race is over, even if the winner has since disbanded.
         internal static string WinnerName { get; private set; }
 
-        internal static void Set(List<ResearchView> list, Faction winner, string winnerName)
+        /// <summary>The cure being made, if any.</summary>
+        internal static CureView Cure { get; private set; }
+
+        internal static void Set(List<ResearchView> list, Faction winner, string winnerName, CureView cure)
         {
             views.Clear();
             foreach (ResearchView view in list)
@@ -716,6 +816,7 @@ namespace ContestedGround
 
             Winner = winner;
             WinnerName = winnerName;
+            Cure = cure;
         }
 
         internal static ResearchView? Of(Faction faction) => faction != null && views.TryGetValue(faction, out ResearchView view) ? view : (ResearchView?)null;
@@ -725,6 +826,7 @@ namespace ContestedGround
             views.Clear();
             Winner = null;
             WinnerName = null;
+            Cure = default;
         }
     }
 
@@ -735,15 +837,17 @@ namespace ContestedGround
         private readonly List<ResearchView> views = new List<ResearchView>();
         private Faction winner;
         private string winnerName;
+        private CureView cure;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        internal NetPackageCgResearch Setup(List<ResearchView> _views, Faction _winner, string _winnerName)
+        internal NetPackageCgResearch Setup(List<ResearchView> _views, Faction _winner, string _winnerName, CureView _cure)
         {
             views.Clear();
             views.AddRange(_views);
             winner = _winner;
             winnerName = _winnerName;
+            cure = _cure;
             return this;
         }
 
@@ -752,6 +856,7 @@ namespace ContestedGround
             views.Clear();
             winner = Factions.ByIndex(_reader.ReadByte());
             winnerName = _reader.ReadBoolean() ? _reader.ReadString() : null;
+            cure = new CureView { Faction = Factions.ByIndex(_reader.ReadByte()), Base = _reader.ReadInt32(), Night = _reader.ReadBoolean() };
             int count = _reader.ReadByte();
             for (int i = 0; i < count; i++)
             {
@@ -760,6 +865,7 @@ namespace ContestedGround
                     Faction = Factions.ByIndex(_reader.ReadByte()),
                     Value = _reader.ReadSingle(),
                     Scientist = _reader.ReadBoolean(),
+                    Strain = _reader.ReadBoolean(),
                     Base = _reader.ReadInt32(),
                     Spot = new Vector3(_reader.ReadSingle(), _reader.ReadSingle(), _reader.ReadSingle()),
                 });
@@ -777,12 +883,16 @@ namespace ContestedGround
                 writer.Write(winnerName);
             }
 
+            writer.Write((byte)(cure.Faction?.Index ?? 0));
+            writer.Write(cure.Base);
+            writer.Write(cure.Night);
             writer.Write((byte)views.Count);
             foreach (ResearchView view in views)
             {
                 writer.Write((byte)(view.Faction?.Index ?? 0));
                 writer.Write(view.Value);
                 writer.Write(view.Scientist);
+                writer.Write(view.Strain);
                 writer.Write(view.Base);
                 writer.Write(view.Spot.x);
                 writer.Write(view.Spot.y);
@@ -794,7 +904,7 @@ namespace ContestedGround
         {
             if (_world != null && !SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
             {
-                ClientResearch.Set(views, winner, winnerName);
+                ClientResearch.Set(views, winner, winnerName, cure);
             }
         }
     }

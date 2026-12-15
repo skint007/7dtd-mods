@@ -539,9 +539,40 @@ reasons. The first to finish it decides what it's for.
   come every few days), and every faction
   gets half again of what players brought it since the last one. A faction with
   no bases has its research on hold.
-- **The race.** The first faction to reach 100% finishes the cure, and everyone
-  hears about it, whether they joined a faction or not. After that nobody else's
-  research moves. What the cure does next is still to come.
+- **The race.** An NPC faction nobody plays for wins the moment its research
+  reaches 100%. A faction with players in it (members, or a player faction) has
+  to make the cure itself first (below). Either way everyone hears about the win,
+  whether they joined a faction or not, and after that nobody else's research
+  moves. What the cure does next is still to come.
+
+### Making the cure
+
+When your faction's research reaches 100% and its scientist has the original
+strain from ground zero (a [story contract](#story-contracts)), any member can
+ask the scientist to make the cure: talk to them and pick "We have the research
+and the strain. Make the cure." Only one faction can be making it at a time.
+
+- **It sets off a blood moon tonight**, at the scientist's base (the faction's tier
+  5 base, or its highest tier one). Ask during the day and the sky goes red at
+  dusk; ask after dusk and it goes red at once. The blood moon that was due still
+  comes as planned. You can't start it during a blood moon.
+- **It's the worst night yet.** The horde is twice the size of a normal blood
+  moon's, and the base draws three times the specials.
+- **Every rival comes for it.** Every other faction that isn't your ally sends
+  squads at the base all night, a wave every couple of minutes, and their players
+  are told where it is, so they can join in. A base nobody is near loses strength
+  to them anyway.
+- **Hold the base until morning** and keep the scientist alive. When the red sky
+  clears with your faction still holding the base, the cure is made and your
+  faction wins the race.
+- **If the base falls or the scientist dies** that night, the strain is lost (it's
+  back at ground zero) and the research is kept. Fetch the strain again and try
+  another night.
+- A server restart in the middle of the night doesn't end it: the night carries
+  on when the server is back.
+
+The faction screen shows a faction whose research is done ("Research done: make
+the cure", or "needs the strain"), and the one making the cure tonight.
 
 ## The Contested Ground preset
 
@@ -878,6 +909,9 @@ world, and the server sends them to everyone who joins.
 | Research lost per wrecked lab | 5 | 0 to 20 |
 | Research per story site recovery | 6 | 0 to 20 |
 | Ground zero specials | 100% | 0% (none) to 200% |
+| Cure night horde | 2x | 1x to 4x |
+| Cure night specials | 3x | 1x to 5x |
+| Cure night raids | 100% | 0% (none) to 300% |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
 folder. Without Gears, the defaults apply.
@@ -907,8 +941,9 @@ Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 Run `help cg` for details. The story has its own admin command, `cgstory`: on its
 own it lists every faction's research and where its scientist is, and
 `cgstory set`, `add`, `scientist`, `bloodmoon`, `player`, `broadcast`, `step`,
-`samples`, `turnin` and `meet` change or test it, and `cgstory offers`, `take`,
-`give`, `drop` and `data` test story contracts (`help cgstory`). `cgdowned` lists
+`samples`, `turnin` and `meet` change or test it, `cgstory offers`, `take`,
+`give`, `drop` and `data` test story contracts, and `cgstory strain <faction>`
+and `cgstory cure [start <faction>|fail|finish]` test making the cure (`help cgstory`). `cgdowned` lists
 who is down; `cgdowned hit <id> <damage> [head|body] [from id]` hits an entity as a
 blow would, `cgdowned up <id>` picks someone up, and `cgdowned turning [on|off]`
 lists who is rising and turns downing and rising on or off (what the cure will do).
@@ -1090,6 +1125,23 @@ generated world, a stand-in player, and a v3.5 game client:
   brought. Taking Whiteriver's prison moved its scientist to its next base, a
   faction with no base froze, and a faction reaching 100 won the race for everyone.
   Meters, the winner and scientists' bases came back after a restart.
+
+Making the cure was checked on a v3.5 dedicated server with the 12-base generated
+world, a stand-in player who was a member of the Duke, and the base kept live with
+`cg observe`:
+
+- At 100 the Duke's research held ("research done") instead of winning, and the
+  cure was refused without the strain. With it, starting the cure set vanilla's
+  blood moon for that night (`BloodMoon SetDay: day 1`), and at dusk the red sky
+  came up with the horde's spawn groups doubled (2 to 4) and Whiteriver, the Free
+  Traders and the Bandits each sending waves of 5 at the base, up to 10 alive each.
+- Whiteriver's raiders took the base mid-night: the cure failed, the Duke lost the
+  strain and kept its 100. On another night, killing the scientist failed it too.
+  A base nobody was near lost strength to the attackers (91 to 82 in 30 s).
+- A restart mid-night carried on: the saved cure (`<Cure ... phase="night"/>`) was
+  read back and the night went on at the same base. Holding the base until the red
+  sky cleared made the cure and won the race for the Duke.
+- An NPC faction with no players (the Free Traders) won the moment it reached 100.
 
 Bandit jobs were checked with a v3.5 game client on a v3.5 dedicated server:
 

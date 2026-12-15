@@ -269,6 +269,16 @@ namespace ContestedGround
                 return Colored("Cure finished", "FFD040");
             }
 
+            if (ClientResearch.Cure.Faction == faction)
+            {
+                return Colored(ClientResearch.Cure.Night ? "Making the cure tonight!" : "Making the cure tonight", "FF6060");
+            }
+
+            if (ClientResearch.WinnerName == null && view.Value.Value >= Research.Goal)
+            {
+                return Colored(view.Value.Strain ? "Research done: make the cure" : "Research done: needs the strain", "FFD040");
+            }
+
             if (!view.Value.Scientist)
             {
                 return Colored("No scientist", "A0A0A0");

@@ -44,6 +44,7 @@ namespace ContestedGround
                 }
 
                 Research.Read(doc.DocumentElement);
+                Cure.Read(doc.DocumentElement);
 
                 territory.Bases.Clear();
                 territory.NextId = doc.DocumentElement.HasAttribute("nextId") ? Int(doc.DocumentElement, "nextId") : 1;
@@ -119,6 +120,7 @@ namespace ContestedGround
                 PlayerStore.Write(doc, root);
                 Turning.Write(doc, root);
                 Research.Write(doc, root);
+                Cure.Write(doc, root);
 
                 // Write next to the old file, then swap it in one step, so a crash at any point
                 // leaves a whole save behind.

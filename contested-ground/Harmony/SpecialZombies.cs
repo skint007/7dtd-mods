@@ -145,12 +145,13 @@ namespace ContestedGround
                     nextWave[b.Id] = due = now + WaveDelay();
                 }
 
-                if (now < due || targets.Count(t => t.Value == b.Id) >= MaxPerBase)
+                float scale = BloodMoonScale.Specials(b);
+                if (scale <= 0f || now < due || targets.Count(t => t.Value == b.Id) >= Mathf.Max(1, Mathf.RoundToInt(MaxPerBase * scale)))
                 {
                     continue;
                 }
 
-                nextWave[b.Id] = now + WaveDelay();
+                nextWave[b.Id] = now + WaveDelay() / scale;
                 Spawn(PickKind(), b);
             }
         }

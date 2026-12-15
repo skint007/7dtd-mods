@@ -54,6 +54,12 @@ namespace ContestedGround
         internal static float RecoverDataResearch = 6f;
         // Multiplies how often specials breed at ground zero while players are inside (StoryPois.cs). 0 stops them.
         internal static float GroundZeroSpecials = 1f;
+        // Making the cure (Cure.cs): the night's blood moon horde as a multiple of vanilla's,
+        internal static float CureHorde = 2f;
+        // specials at the scientist's base as a multiple of a blood moon's,
+        internal static float CureSpecials = 3f;
+        // and how many raiders rival factions send at it, as a multiple. 0 sends none.
+        internal static float CureRaids = 1f;
     }
 
     /// <summary>
@@ -109,6 +115,9 @@ namespace ContestedGround
             Settings.LabSabotageResearch = Mathf.Clamp(Read(story, "LabSabotageResearch", Settings.LabSabotageResearch), 0f, 20f);
             Settings.RecoverDataResearch = Mathf.Clamp(Read(story, "RecoverDataResearch", Settings.RecoverDataResearch), 0f, 20f);
             Settings.GroundZeroSpecials = Mathf.Clamp(Read(story, "GroundZeroSpecials", Settings.GroundZeroSpecials), 0f, 2f);
+            Settings.CureHorde = Mathf.Clamp(Read(story, "CureHorde", Settings.CureHorde), 1f, 4f);
+            Settings.CureSpecials = Mathf.Clamp(Read(story, "CureSpecials", Settings.CureSpecials), 1f, 5f);
+            Settings.CureRaids = Mathf.Clamp(Read(story, "CureRaids", Settings.CureRaids), 0f, 3f);
         }
 
         private static float Read(IWorldModSettingsCategory category, string name, float fallback)

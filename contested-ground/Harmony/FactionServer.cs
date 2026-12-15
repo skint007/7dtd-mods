@@ -43,6 +43,7 @@ namespace ContestedGround
             Factions.ResetSlots();
             PlayerStore.Start();
             Research.Start();
+            Cure.Clear();
             // Saves from before the base POIs held trader compounds, which have no prefab.
             if (!TerritoryStore.Load(Territory) || Territory.Bases.Count == 0 || Territory.Bases.Any(b => BasePrefab.Find(b.Prefab) == null))
             {
@@ -130,6 +131,7 @@ namespace ContestedGround
             Samples.Clear();
             Story.Stop();
             Research.Stop();
+            Cure.Clear();
             StoryPois.Stop();
         }
 

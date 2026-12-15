@@ -140,6 +140,21 @@
         <Formatter ui="0%" serialize="0.00" />
         <Description key="cgStoryGroundZeroSpecialsTooltip" />
       </Slider>
+      <Slider name="CureHorde" displayKey="cgCureHorde" type="float" defaultValue="2">
+        <Incremental increment="0.25" minValue="1" maxValue="4" />
+        <Formatter ui="0.##x" serialize="0.00" />
+        <Description key="cgCureHordeTooltip" />
+      </Slider>
+      <Slider name="CureSpecials" displayKey="cgCureSpecials" type="float" defaultValue="3">
+        <Incremental increment="0.5" minValue="1" maxValue="5" />
+        <Formatter ui="0.#x" serialize="0.00" />
+        <Description key="cgCureSpecialsTooltip" />
+      </Slider>
+      <Slider name="CureRaids" displayKey="cgCureRaids" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="3" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgCureRaidsTooltip" />
+      </Slider>
     </Category>
   </World>
 </ModSettings>

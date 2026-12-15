@@ -138,6 +138,7 @@ namespace ContestedGround
                 KillRewards.OnKilled(data.KilledEntitiy as EntityAlive, data.KillingEntity as EntityAlive);
                 SpecialZombies.OnKilled(data.KilledEntitiy as EntityAlive);
                 Turning.OnKilled(data.KilledEntitiy as EntityAlive);
+                Cure.OnKilled(data.KilledEntitiy as EntityAlive);
             }
         }
     }

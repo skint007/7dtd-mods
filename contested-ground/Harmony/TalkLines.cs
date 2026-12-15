@@ -569,6 +569,21 @@ namespace ContestedGround
                 return $"{Research.WinnerName} finished the research for the cure, they say. What comes next is theirs.";
             }
 
+            // The last night of the race (Cure.cs).
+            if (Cure.Faction is Faction maker)
+            {
+                FactionBase at = Cure.Base;
+                string where = at != null ? $" at {Fort(at)}" : "";
+                return maker == t.Own ? Pick(t, "race:cure:ours", new[] { $"Tonight's the night. We're making the cure{where}. Every rival out there will come for it.", $"Our scientist is making the cure{where}. We hold until morning or it's all for nothing." })
+                    : t.Own != null && maker.IsAllyOf(t.Own) ? $"{maker.Name} {Verb(maker, "is", "are")} making the cure{where} tonight. Good luck to them."
+                    : Pick(t, "race:cure:theirs", new[] { $"{maker.Name} {Verb(maker, "is", "are")} making the cure{where}. If they hold till morning, it's theirs.", $"Word is {maker.Name} {Verb(maker, "has", "have")} everything for the cure. Tonight decides it." });
+            }
+
+            if (t.Own != null && Research.Finished(t.Own))
+            {
+                return Research.HasStrain(t.Own) ? "Our scientist's done the research. All that's left is making the cure, and that means one long night." : "Our scientist's done the research. They need the strain from ground zero to finish it.";
+            }
+
             // Half the time, the broadcast: news to a player who hasn't heard it.
             if (Random.value < 0.5f)
             {

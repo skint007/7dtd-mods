@@ -30,11 +30,19 @@ namespace ContestedGround
             if (red != sky)
             {
                 sky = red;
-                if (!red)
+                if (red)
                 {
+                    Cure.SkyRed();
+                }
+                else
+                {
+                    // The cure first: holding out tonight wins the race before any meter jumps.
+                    Cure.Dawn();
                     Research.BloodMoonEnded();
                 }
             }
+
+            Cure.Update();
         }
 
         private static void Night(bool now)
@@ -42,7 +50,12 @@ namespace ContestedGround
             Active = now;
             if (now)
             {
-                Standing.Announce("Blood moon. Every faction base needs defenders tonight.");
+                // The cure's night has its own announcement.
+                if (Cure.Faction == null)
+                {
+                    Standing.Announce("Blood moon. Every faction base needs defenders tonight.");
+                }
+
                 SpecialZombies.NightStarted();
             }
             else
