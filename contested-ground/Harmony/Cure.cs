@@ -411,6 +411,27 @@ namespace ContestedGround
         }
 
         /// <summary>
+        /// The world is shutting down. NPCs aren't saved, so a scientist bleeding out on the
+        /// cure's night would come back whole: they count as lost now. Server only.
+        /// </summary>
+        internal static void ShuttingDown()
+        {
+            if (phase == Phase.None || faction == null)
+            {
+                return;
+            }
+
+            FactionBase b = Base;
+            bool bleeding = b != null && GameManager.Instance.World.Entities.list.OfType<EntityCgNpc>()
+                .Any(n => n.Role == NpcRole.Scientist && n.Faction == faction && n.IsAlive() && Downed.IsDowned(n) && !NpcSpawner.IsLeaving(n.entityId) && b.InCompound(n.position, 10f));
+            if (bleeding && RedSky())
+            {
+                // No block changes while the world shuts down: a strain job's holder restocks it.
+                Fail($"{Story.ScientistName(faction)} bled out", restock: false);
+            }
+        }
+
+        /// <summary>
         /// A base was captured or fell (FactionServer's report). The cure's base changing hands
         /// ends the cure even if its makers take it straight back. Server only.
         /// </summary>
@@ -436,7 +457,7 @@ namespace ContestedGround
         private static string Lost(FactionBase b) => b == null ? "the base is gone" : b.Owner == null ? $"base #{b.Id} fell" : $"{b.Owner.Name} took base #{b.Id}";
 
         // The base fell or the scientist died on the night: the strain is lost.
-        private static void Fail(string why)
+        private static void Fail(string why, bool restock = true)
         {
             Faction maker = faction;
             FactionBase b = Base;
@@ -445,7 +466,10 @@ namespace ContestedGround
             FactionServer.SaveNow();
             // Back where it came from, for the next one to fetch. Not loaded now, it's put back
             // when a strain job's holder comes near (StoryContracts).
-            StoryPois.Restock(StoryPois.GroundZero);
+            if (restock)
+            {
+                StoryPois.Restock(StoryPois.GroundZero);
+            }
             Debug.Log($"[ContestedGround] The cure failed for {maker.Name}: {why}");
             Standing.Announce($"[{maker.Color}]{maker.Name}[-] failed to make the cure: {why}. The strain is lost, back at ground zero.");
             foreach (EntityPlayer p in GameManager.Instance.World.Players.list)
@@ -554,15 +578,17 @@ namespace ContestedGround
         // Raid waves from every attacking faction while the base is live; losses as numbers while it isn't.
         private static void Attack(FactionBase b, float now)
         {
+            // The clock moves on whether or not anyone is attacking: time with no attackers
+            // doesn't build up into one big loss later.
+            ulong time = GameManager.Instance.World.worldTime;
+            ulong elapsed = time > lastDrain ? time - lastDrain : 0;
+            lastDrain = time;
             List<Faction> attackers = Attackers().ToList();
             if (attackers.Count == 0 || Settings.CureRaids <= 0f)
             {
                 return;
             }
 
-            ulong time = GameManager.Instance.World.worldTime;
-            ulong elapsed = time > lastDrain ? time - lastDrain : 0;
-            lastDrain = time;
             float drain = UndefendedDrainPerHour * Settings.CureRaids * elapsed / 1000f;
             if (!b.Live)
             {

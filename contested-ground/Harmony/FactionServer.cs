@@ -111,6 +111,7 @@ namespace ContestedGround
         {
             if (Territory != null)
             {
+                Cure.ShuttingDown();
                 TerritoryStore.Save(Territory);
             }
 
