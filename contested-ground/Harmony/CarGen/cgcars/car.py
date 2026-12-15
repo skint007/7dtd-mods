@@ -545,13 +545,27 @@ def build(spec):
         def sunk(k):
             return P[k] + push * depth if push is not None else P[k] - N[k] * depth
 
-        back = Skin(b, None)
-        for cs in plist:
-            back.face([sunk(k) for k in cs], ft.get("mat", "lamp"), texel=ft.get("texel", 0.5))
         count = {}
         for cs in plist:
             for k0, k1 in zip(cs, cs[1:] + cs[:1]):
                 count.setdefault(frozenset((k0, k1)), []).append((k0, k1))
+        # a painted recess (the plate's pocket in a trunk lid) is part of the panel round it, and
+        # takes that panel's number so it changes colour with it
+        votes = {}
+        for key, lst in count.items():
+            if len(lst) == 1:
+                for o, _, _ in edges.get(key, ()):
+                    votes[o] = votes.get(o, 0) + 1
+        panel_id = sorted(painted).index(max(votes, key=votes.get)) + 1 if votes else 0
+
+        def sink(skin, pts, mat, texel):
+            f = skin.face(pts, mat, texel=texel)
+            if f is not None and mat == "paint":
+                f[panel_layer] = panel_id
+
+        back = Skin(b, None)
+        for cs in plist:
+            sink(back, [sunk(k) for k in cs], ft.get("mat", "lamp"), ft.get("texel", 0.5))
         wall = Skin(b, None)
         for lst in count.values():
             if len(lst) == 1:
@@ -559,7 +573,7 @@ def build(spec):
                 # a lamp's housing has a dark surround unless the spec says otherwise. The edge runs
                 # counter-clockwise round the shape seen from outside, so this order faces the
                 # wall into the recess.
-                wall.face([P[k0], P[k1], sunk(k1), sunk(k0)], ft.get("wall", "trim_gloss" if kind == "lamp" else ft.get("mat", "lamp")), texel=0.3)
+                sink(wall, [P[k0], P[k1], sunk(k1), sunk(k0)], ft.get("wall", "trim_gloss" if kind == "lamp" else ft.get("mat", "lamp")), 0.3)
         sv = np.array([sunk(k) for cs in plist for k in cs])
         fwd = -1.0 if sv[:, 1].mean() < 0 else 1.0  # which way the end faces along y
 
