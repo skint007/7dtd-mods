@@ -30,6 +30,19 @@ namespace ContestedGround
         internal bool InCompound(Vector3 pos, float margin = 0f) =>
             Mathf.Abs(pos.x - Center.x) <= Size.x / 2f + margin && Mathf.Abs(pos.z - Center.z) <= Size.y / 2f + margin;
 
+        /// <summary>What a client is told about a base. Server only.</summary>
+        internal static BaseView Of(FactionBase b) => new BaseView
+        {
+            Id = b.Id,
+            Center = b.Center,
+            Radius = b.Radius,
+            Size = new Vector2(b.Size.x, b.Size.z),
+            Owner = b.Owner,
+            Strength = b.Strength,
+            Raider = b.RaidingFaction,
+            Tier = b.Tier,
+        };
+
         internal string Label => Owner != null ? $"{Owner.Name} tier {Tier} base ({Mathf.RoundToInt(Strength)}%)" : $"Fallen tier {Tier} base, open to claim";
     }
 
@@ -72,6 +85,8 @@ namespace ContestedGround
             if (!GameManager.IsDedicatedServer)
             {
                 BaseMarkers.Clear();
+                // The world is going away: so is the contract's journal entry.
+                ContractJournal.Reset();
             }
         }
     }

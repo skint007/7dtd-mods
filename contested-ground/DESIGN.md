@@ -54,6 +54,30 @@ The plan for the whole mod and how it's built. README.md describes what players 
   which would let a client grant itself anything. Contracts run on the server, keep
   their state there, and spawn their officer or prisoner only when the
   player gets close.
+- **Contracts show as display-only vanilla quests.** The server builds what the
+  holder should see, a `ContractView` (description, reward, objectives, waypoint,
+  and the person to mark), from the contract's live state every update, and sends
+  it when it changes (`ContractSync`). The client puts it in the journal as a
+  quest of class `cg_contract_<type>` (`Config/quests.xml`) whose objectives
+  (`ObjectiveCgStep`) only display the server's steps: they have no hooks, the
+  client never completes them, the quest has no rewards of its own, can't be
+  shared, and isn't saved with the character. The server's end message closes it
+  with vanilla's completed or failed popup, or removes it with an abandoned or
+  called-off one, and the journal's remove button asks the server to abandon.
+  This beat our own tracker and journal tab: vanilla's journal, HUD tracker,
+  Track button, waypoint styling and popups come for free and look right, and
+  nothing in them can pay out. A new contract type adds a case to
+  `Contracts.ViewOf` (ContractSteps.cs) and a quest class; story contracts can
+  name their own quest class in the view.
+- **Contract targets are marked only while you can see them.** The officer,
+  prisoner, or anyone a contract is about gets a compass marker once spawned,
+  and an icon over their head (kill, rescue, or escort) only while the holder has
+  a clear line of sight: the test vanilla AI uses to see someone, from the
+  player's eyes to the person's head or chest, which glass doesn't block. Through
+  walls would make an assassination too easy. There's no map marker for the
+  person, and the contract's on-screen waypoint drops to the map once they've
+  spawned, so nothing on screen points through walls. Only the holder sees them;
+  the party doesn't.
 - **Bandit jobs are the way back from Hostile with the Bandits.** Players start at -60
   with them, and every other standing source is closed at Hostile. Bandit dead drops
   at traders and job notes hand out Bandit jobs at any rank (`BanditJobs.cs`): rob a
@@ -185,6 +209,24 @@ The plan for the whole mod and how it's built. README.md describes what players 
   10 a game day per faction, through the usual standing change. The rest, and
   what offline donors earn, waits on the record in `ContestedGround.xml` and is
   paid on a later repair pass once allowed.
+- **NPC personalities ride on their voices.** Every voice line is an ElevenLabs clip
+  per voice, so recording each personality in all six voices would multiply the cost.
+  Each voice carries two of the six personalities and each personality one male and
+  one female voice; an NPC gets its voice from its entity id, then one of that voice's
+  two personalities. Personality lines are recorded only in those two voices; lines
+  everyone can say (roles, factions, news, the story, talking to each other) are in
+  all six. The news comes from `NpcNews`, which compares the territory with how it was
+  a few seconds earlier, so the war code doesn't report to it and nothing is saved. From
+  the distant war only changes of owner count, since its raids cost the attacker
+  strength as well as the target.
+- **Talk is written by the server.** Talking to an NPC asks the server, which checks
+  they'll talk and fills the cgTalk dialog's statements from templates and what it
+  knows: the territory, `NpcNews`, the blood moon day, and the NPC's personality and
+  entity id. The client only shows it. The game's dialog window finds its dialog
+  through the NPC's `npcID`, which only quartermasters have from their entity class,
+  so the talk lends the NPC the `cgTalk` npc.xml entry for the moment the window
+  opens. Story lore and hints don't depend on the story code; they say what the
+  Story section decides and point at the kind of places to look, not at given POIs.
 - **No zombie spawns in bases.** Biome and wandering horde spawns treat a base like
   a bedroll's dead zone. Blood moon hordes stay vanilla.
 - **A salvage car's report is a window.** "Look it over" opens it on the car
@@ -239,19 +281,22 @@ server with `cg posts`, which prints what's under, at and above every point.
 | NPC bodies and outfits | NpcModel.cs, NpcLooks.cs | Everywhere, same result |
 | Guards, patrols, raids, hunts | NpcSpawner.cs | Server |
 | NPCs bandaging themselves | NpcBandage.cs, Config/entityclasses.xml | Server; clients see the hand, animation, sound and health through vanilla sync |
-| NPC voices | NpcVoices.cs, Config/sounds.xml and Voices/ (both from Harmony/VoiceGen) | Server picks the line, clients play it |
+| NPC voices, personalities, news they talk about | NpcVoices.cs, NpcNews.cs, Config/sounds.xml and Voices/ (both from Harmony/VoiceGen) | Server picks the line, clients play it |
 | Kills to standing and strength | KillRewards.cs | Server |
 | Claiming fallen bases | Claims.cs | Server |
 | Founding and disbanding player factions | PlayerFactions.cs, Factions.cs, Config/dialogs.xml, Config/XUi_* | Server; the founding window on the client |
 | Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
 | Supply chests and base repairs | SupplyChest.cs, BaseRepair.cs, Config/blocks.xml, Config/loot.xml | Server; the chest refuses outsiders on their own game too |
 | Standing for supply chest donations | Donations.cs, SupplyChest.cs, PlayerStore.cs | Server |
-| Contracts | Contracts.cs | Server, markers on clients |
+| Contracts | Contracts.cs | Server |
+| Contract objectives and sync | ContractSteps.cs, ContractView.cs | Server builds and sends, clients draw |
+| Contract journal, tracker, waypoint and target markers | ContractQuest.cs, ContractMarkers.cs, Config/quests.xml, Config/nav_objects.xml | The holder's client, from what the server sent |
 | Bandit jobs: dead drops, job notes, robbery and sabotage targets | BanditJobs.cs, Config/blocks.xml, Config/items.xml, Config/loot.xml, Config/traders.xml | Server; the dead drop and the note's Read option on the player's game |
 | Contract window | ContractUi.cs, Config/XUi_* | Server sends offers, client picks, server re-checks the pick |
 | Salvage car report window | CarReportUi.cs, CarSalvage.cs, CarLook.cs, Config/XUi_* | Client shows the car as the server sent it; buttons go through the car's own commands to the server |
 | Base POIs, tiers, sentry posts and rounds | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
 | Quartermaster dialog | Quartermaster.cs, Requests.cs, Config/dialogs.xml, Config/npc.xml | Client, asks server |
+| Talking to any NPC | NpcTalk.cs, TalkLines.cs, NpcNews.cs, Config/dialogs.xml, Config/npc.xml | Server writes the lines, the client shows them |
 | Base list and markers | ClientTerritory.cs, BaseMarkers.cs | Server sends, clients draw |
 | Faction screen, HUD | FactionUi.cs, Config/XUi_* | Client (research from the server's copy) |
 | Blood moon tracking | BloodMoon.cs | Server |

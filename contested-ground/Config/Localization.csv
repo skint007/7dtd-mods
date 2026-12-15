@@ -12,6 +12,16 @@ cgDialogJoin,Dialogs,Dialog,,,,"I want to join you."
 cgDialogLeave,Dialogs,Dialog,,,,"I'm leaving my faction."
 cgDialogAbandon,Dialogs,Dialog,,,,"I'm dropping my contract."
 cgDialogFound,Dialogs,Dialog,,,,"I want to start a faction of my own."
+cgDialogChat,Dialogs,Dialog,,,,"Heard anything lately?"
+cgTalkPending,Dialogs,Dialog,,,,"..."
+cgTalkMore,Dialogs,Dialog,,,,"Anything else?"
+cgTalkNews,Dialogs,Dialog,,,,"Heard anything lately?"
+cgTalkBases,Dialogs,Dialog,,,,"What's around here?"
+cgTalkWar,Dialogs,Dialog,,,,"How's the war going?"
+cgTalkSelf,Dialogs,Dialog,,,,"Tell me about yourself."
+cgTalkLore,Dialogs,Dialog,,,,"What do you know about the outbreak?"
+cgTalkSomethingElse,Dialogs,Dialog,,,,"Something else."
+cgTalkBye,Dialogs,Dialog,,,,"Take care."
 cgMutantSample,items,Item,,,,Mutant Sample
 cgMutantSampleDesc,items,Item,,,,"Tissue from a special zombie. Every faction wants these for its cure research. Blood moon specials always drop them, others only now and then. Hand them to a quartermaster for standing and research, or sell them to a trader."
 cgBuffSnatchedName,buffs,Buff,,,,Snatched
@@ -284,6 +294,14 @@ cgUiCarTakeOne,UI,XUI,,,,Take one
 cgUiCarSiphon,UI,XUI,,,,Siphon
 cgUiCarHotwire,UI,XUI,,,,Hotwire
 cgUiCarDrive,UI,XUI,,,,Drive it away
+cgQuestCategory,Quest,Quest Info,,,,Contract
+cgQuestContract,Quest,Quest Info,,,,Contract
+cgQuestAssassinate,Quest,Quest Info,,,,Assassination
+cgQuestRescue,Quest,Quest Info,,,,Rescue
+cgQuestIntel,Quest,Quest Info,,,,Intel
+cgQuestRob,Quest,Quest Info,,,,Robbery
+cgQuestSabotage,Quest,Quest Info,,,,Sabotage
+cgQuestDescription,Quest,Quest Info,,,,A faction contract. The server keeps track of it.
 cg_story_clinic,POI,POIName,,x,,Calder Ridge Field Clinic
 cg_story_airstation,POI,POIName,,x,,Air Monitoring Station 14
 cg_story_evac,POI,POIName,,x,,Evacuation Point C
