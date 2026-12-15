@@ -125,15 +125,8 @@ if meta is not None:
                roof=round(info["hi"][2], 4), belt=meta["belt"], extra=meta.get("extra", {}),
                wheel_styles="+".join(meta.get("wheel_styles") or [meta.get("wheel_style", "alloy")]),
                panels=meta.get("panels", 0), odd_ok=meta.get("odd_ok", 0), windows=meta.get("windows", 0))
-    liv = meta.get("livery")
-    if liv:
-        # where a livery sits on the side, in the mesh's side-on uv (carbake.export_mesh): x0, x1 back
-        # from the front bumper, z0, z1 up from the ground
-        y0, y1, zmax = info["lo"][1], info["hi"][1], info["hi"][2]
-        u0 = (liv["x"][0] - meta["L"] / 2 - y0) / (y1 - y0)
-        u1 = (liv["x"][1] - meta["L"] / 2 - y0) / (y1 - y0)
-        car["livery_kind"] = liv["kind"]
-        car["livery_rect"] = [round(u0, 4), round(liv["z"][0] / zmax, 4), round(u1 - u0, 4), round((liv["z"][1] - liv["z"][0]) / zmax, 4)]
+    if meta.get("livery"):
+        car["livery_kind"] = meta["livery"]["kind"]
     with open(layout + ".tmp", "w") as f:
         json.dump(car, f, indent=1)
     os.replace(layout + ".tmp", layout)

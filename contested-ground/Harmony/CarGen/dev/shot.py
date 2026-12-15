@@ -3,7 +3,7 @@
     blender -b --factory-startup -P dev/shot.py -- <work_dir> <out.png> <name>[:key=value,...] ... [--views f,r] [--res 1100x620]
 
 Each car is name:paint=r/g/b,rust=0.4,dirt=0.4,dust=0.3,gloss=0.25,wheel=1,odd=3,paint2=r/g/b,
-livery=<png>@u0/v0/du/dv. Several cars are parked side by side.
+livery=<png of one livery, a cell cut from art/liveries.png>. Several cars are parked side by side.
 """
 import math
 import os
@@ -54,8 +54,7 @@ for item in args[2:]:
         elif k == "odd":
             look[k] = int(v)
         elif k == "livery":
-            img, rect = v.split("@")
-            look[k] = dict(image=img, rect=tuple(float(c) for c in rect.split("/")))
+            look[k] = dict(image=v.split("@")[0])
         else:
             look[k] = float(v)
     objs, car = carbake.load_car(work, name, look, wheel)

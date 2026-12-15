@@ -5,12 +5,15 @@
 //   _RMOM     roughness, metallic, occlusion; alpha = where the body is painted
 //   _Wear     r = where paint goes first, g = where grime sits, b = where dust settles;
 //             alpha = lamp parts that light up (1 a headlamp, 0.5 a tail lamp)
-//   _Livery   an atlas of side graphics; uv2 is the side-on projection they are laid on with
+//   _Livery   an atlas of side graphics; uv2 runs 0..1 across the panel one is laid on (front to
+//             back on the driver's side, back to front on the other, so it reads the same way)
 //
 // and per car (the mod sets these in a property block from the car's look, CarLook.cs): the paint
 // (_Color), a second paint for the panels in _OddPanels (a bit per panel; the panel number is the
 // vertex colour's red), how far gone the paint is (_Rust), grime (_Dirt), dust (_Dust), how
-// glossy the paint still is (_Gloss), how sun-faded (_Fade), which livery (_LiveryCell) and
+// glossy the paint still is (_Gloss), how sun-faded (_Fade), which livery (_LiveryCell), which
+// windows are broken (_Broken, a bit per window: the distant body's glass is opaque and carries
+// its window number in the vertex colour's blue, so a broken one can go dark like an opening) and
 // whether the lamps are on (_LightsOn). _MacroAO is the light level the game feeds block models
 // and entities (see CgProp.shader).
 Shader "ContestedGround/Car"
@@ -32,9 +35,9 @@ Shader "ContestedGround/Car"
         _Gloss2 ("Gloss of the odd panels", Range(0, 1)) = 0.5
         _Fade ("Sun fade", Range(0, 1)) = 0.2
         _PaintMetal ("Paint flake", Range(0, 1)) = 0.25
-        _LiveryRect ("Where a livery sits on the side (x, y, width, height)", Vector) = (0, 0, 1, 1)
         _LiveryGrid ("Livery atlas columns and rows", Vector) = (4, 4, 0, 0)
         _LiveryCell ("Livery cell (-1 none)", Float) = -1
+        _Broken ("Broken windows (a bit each)", Float) = 0
         _LightsOn ("Lamps lit", Range(0, 1)) = 0
         _MacroAO ("Block light", Range(0, 1)) = 1
         _IndoorLight ("Ambient left at block light 0", Range(0, 1)) = 0.12
@@ -63,9 +66,9 @@ Shader "ContestedGround/Car"
         half _Gloss2;
         half _Fade;
         half _PaintMetal;
-        float4 _LiveryRect;
         float4 _LiveryGrid;
         float _LiveryCell;
+        float _Broken;
         half _LightsOn;
         half _MacroAO;
         half _IndoorLight;
@@ -93,7 +96,7 @@ Shader "ContestedGround/Car"
             half gloss = lerp(_Gloss, _Gloss2, odd);
 
             // a livery on the sides, over the paint and under the wear
-            float2 luv = (IN.uv2_Livery - _LiveryRect.xy) / _LiveryRect.zw;
+            float2 luv = IN.uv2_Livery;
             float cell = max(_LiveryCell, 0.0);
             float2 at = float2(fmod(cell, _LiveryGrid.x), floor(cell / _LiveryGrid.x));
             float inside = step(0.0, _LiveryCell) * step(0.0, luv.x) * step(luv.x, 1.0) * step(0.0, luv.y) * step(luv.y, 1.0);
@@ -121,6 +124,12 @@ Shader "ContestedGround/Car"
             c = lerp(c, DustColor, dust * 0.6);
             rough = lerp(rough, 0.95, dust);
             metal *= 1.0 - saturate(grime + dust);
+
+            // the distant body's opaque glass: a broken window is a dark opening, not a pane
+            float window = floor(IN.color.b * 255.0 + 0.5);
+            float open = step(0.5, window) * fmod(floor(_Broken / exp2(window - 1.0) + 0.0001), 2.0);
+            c = lerp(c, fixed3(0.012, 0.011, 0.01), open);
+            rough = lerp(rough, 1.0, open);
 
             o.Albedo = c;
             o.Normal = UnpackNormal(tex2D(_Normal, IN.uv_MainTex));

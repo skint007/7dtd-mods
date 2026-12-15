@@ -8,11 +8,14 @@ namespace ContestedGround
     /// A car you got going by the road (<see cref="TEFeatureCgCar"/>). It drives like the
     /// game's 4x4 and is serviced the same way (repair kits, gas cans, a lock), but it was never
     /// a kit you built, so it can't be picked up into your pack. Its look (<see cref="CarLook"/>)
-    /// rides in the item value's seed, which the game already saves and sends with the car.
+    /// rides in the item value's metadata, which the game already saves and sends with the car.
     /// </summary>
     [Preserve]
     public class EntityCgCar : EntityVJeep
     {
+        /// <summary>The item value's metadata key that holds the car's look seed.</summary>
+        internal const string LookKey = "cgLook";
+
         private int paintedSeed = -1;
         private bool paintedLights;
 
@@ -35,14 +38,45 @@ namespace ContestedGround
             }
 
             ItemValue value = vehicle?.itemValue;
-            if (value == null || ModelTransform == null || (value.Seed == paintedSeed && IsHeadlightOn == paintedLights))
+            if (value == null || ModelTransform == null)
             {
                 return;
             }
 
-            paintedSeed = value.Seed;
+            int seed = LookOf(value, entityId);
+            if (seed == paintedSeed && IsHeadlightOn == paintedLights)
+            {
+                return;
+            }
+
+            paintedSeed = seed;
             paintedLights = IsHeadlightOn;
-            CarPaint.Apply(ModelTransform, value.Seed, IsHeadlightOn);
+            CarPaint.Apply(ModelTransform, seed, IsHeadlightOn);
+        }
+
+        /// <summary>
+        /// The look seed a driven car carries. A car salvaged before looks existed (0.14) has
+        /// none: its item seed is its paint as RGB565, so it keeps that paint, as a chosen one,
+        /// and rolls the rest from the same number. A car that was never a roadside car (spawned
+        /// from the creative menu) rolls a look from its entity id.
+        /// </summary>
+        internal static int LookOf(ItemValue value, int entityId)
+        {
+            if (value.TryGetMetadata(LookKey, out int look))
+            {
+                return look & 0xFFFF;
+            }
+
+            if (value.Seed == 0)
+            {
+                int rolled = (int)(((uint)entityId * 2654435761u) >> 12) & 0x7FFF;
+                return rolled == 0 ? 32 : rolled;
+            }
+
+            int old = value.Seed;
+            var paint = new Color(((old >> 11) & 31) / 31f, ((old >> 5) & 63) / 63f, (old & 31) / 31f, 1f);
+            int rest = (int)(((uint)old * 2654435761u) >> 12) & 0x7FE0;
+            return CarLook.PaintChosen | rest | CarLook.NearestPaint(paint);
         }
 
         /// <summary>
@@ -77,7 +111,7 @@ namespace ContestedGround
             // (EntityVehicle.cFuelItemScale): the tank holds what siphoning would have given
             int gas = Mathf.Max(0, fuel?.Fuel ?? 0);
             value.Meta = Mathf.RoundToInt(gas / EntityVehicle.cFuelItemScale * 50f);
-            value.Seed = (ushort)car.LookSeed();
+            value.SetMetadata(LookKey, car.LookSeed());
 
             // the car to drive first: if it can't be made, the roadside car and its glovebox stay
             Entity entity = null;

@@ -76,8 +76,9 @@ namespace ContestedGround
     /// How one car looks: its paint, how worn, dirty and faded it is, an odd panel from another
     /// car, a company's livery, which windows are broken, which wheels it wears. All of it comes
     /// from a 16-bit seed, the same on every client: a roadside car's is rolled from where it
-    /// stands (TEFeatureCgCar.LookSeed), and the car you drive carries it in its item value's
-    /// seed, which the game saves and sends. The low five bits are the paint.
+    /// stands (TEFeatureCgCar.LookSeed), and the car you drive carries it in its item value
+    /// (EntityCgCar.LookKey), which the game saves and sends. The low five bits are the paint;
+    /// the top bit says the paint was chosen (a block of that colour), so no livery replaces it.
     /// </summary>
     internal struct CarLook
     {
@@ -98,11 +99,14 @@ namespace ContestedGround
         // The paints cars come in, the common ones more than once so they turn up more often.
         private static readonly string[] PaintHex =
         {
-            "E9E9E6", "EDEDEA", "F2F1EC", "B4B7BA", "A9ACAF", "A3A7AA", "6B6F73", "55595D",
-            "3A3D40", "141517", "1B1C1F", "222326", "8E1B16", "A32219", "4E1C20", "1E3B66",
+            "E6E6E3", "EDEDEA", "F2F1EC", "B4B7BA", "A9ACAF", "A3A7AA", "62666B", "55595D",
+            "3A3D40", "141517", "1B1C1F", "222326", "8C1C17", "A32219", "4E1C20", "1E3B66",
             "27518A", "16233F", "7D9DB8", "2E4733", "1F3327", "B8A88A", "9A8A6C", "4A3527",
             "6E5B45", "A89460", "D4A914", "B5501B", "1F5A5E", "8FA58A", "5E1420", "D9D0B8",
         };
+
+        /// <summary>Set in a seed whose paint was chosen, not rolled.</summary>
+        internal const int PaintChosen = 0x8000;
 
         private static Color[] palette;
 
@@ -244,7 +248,7 @@ namespace ContestedGround
             // a company's van or truck: its livery and the paint that goes with it
             float liveryRoll = rng.Unit();
             int liveryPick = rng.Int(1024);
-            if (info.Liveries.Count > 0 && liveryRoll < info.LiveryChance)
+            if (info.Liveries.Count > 0 && liveryRoll < info.LiveryChance && (seed & PaintChosen) == 0)
             {
                 KeyValuePair<int, Color> livery = info.Liveries[liveryPick % info.Liveries.Count];
                 look.Livery = livery.Key;

@@ -198,10 +198,10 @@ namespace ContestedGround
         /// </summary>
         internal int LookSeed()
         {
-            int seed = (int)(CarRolls.Bits(ToWorldPos(), 40) & 0xFFFF);
+            int seed = (int)(CarRolls.Bits(ToWorldPos(), 40) & 0x7FFF);
             if (Painted)
             {
-                seed = (seed & ~31) | CarLook.NearestPaint(Paint);
+                seed = CarLook.PaintChosen | (seed & ~31) | CarLook.NearestPaint(Paint);
             }
 
             return seed == 0 ? 32 : seed;
@@ -1240,8 +1240,7 @@ namespace ContestedGround
             "cgcar <command>  - use one, as from its radial menu (e.g. cgcar TEFeatureCgFuel:cgSiphon)\n" +
             "cgcar enter | refuel - get in, or refuel from your pack, the salvaged car you drove away nearest you\n" +
             "cgcar kit        - with the creative or debug menu on: the tools and parts to fix a car\n" +
-            "cgcar place <block> - with the creative or debug menu on: that car block four metres ahead of you\n" +
-            "cgcar look [n]   - how the car you're looking at is dressed; with a number (creative or debug menu on), try look n on it";
+            "cgcar look [n]   - how the car you're looking at is dressed; with a number, try look n on it (on your screen only)";
 
         public override void Execute(System.Collections.Generic.List<string> args, CommandSenderInfo sender)
         {
@@ -1268,29 +1267,6 @@ namespace ContestedGround
                 }
 
                 CommandUtil.Out("Gave a siphon hose, wire tool, wrench, 4 repair kits, a battery, 4 tyres and 4 duct tape.");
-                return;
-            }
-
-            if (args.Count == 2 && args[0] == "place")
-            {
-                // for testing: a car block on the ground cell four metres ahead of you
-                if (!GameStats.GetBool(EnumGameStats.IsCreativeMenuEnabled) && !GamePrefs.GetBool(EnumGamePrefs.DebugMenuEnabled))
-                {
-                    CommandUtil.Out("cgcar place needs the creative menu (cm) or the debug menu (dm) on.");
-                    return;
-                }
-
-                BlockValue placed = Block.GetBlockValue(args[1]);
-                if (placed.isair || !placed.Block.GetBlockName().StartsWith("cgCar", System.StringComparison.Ordinal))
-                {
-                    CommandUtil.Out($"{args[1]} isn't one of the salvage car blocks.");
-                    return;
-                }
-
-                Vector3 ahead = player.position + Quaternion.Euler(0f, player.rotation.y, 0f) * Vector3.forward * 4f;
-                var cell = new Vector3i(Mathf.FloorToInt(ahead.x), Mathf.FloorToInt(player.position.y + 0.1f), Mathf.FloorToInt(ahead.z));
-                world.SetBlockRPC(cell, placed);
-                CommandUtil.Out($"Placed {args[1]} at {cell}.");
                 return;
             }
 
@@ -1416,14 +1392,14 @@ namespace ContestedGround
                 int seed = car.LookSeed();
                 if (args.Count > 1)
                 {
-                    bool cheats = GamePrefs.GetBool(EnumGamePrefs.DebugMenuEnabled) || GameStats.GetBool(EnumGameStats.IsCreativeMenuEnabled);
-                    if (!cheats || !int.TryParse(args[1], out seed))
+                    if (!int.TryParse(args[1], out seed) || seed < 0 || seed > 0xFFFF)
                     {
-                        CommandUtil.Out("cgcar look <number> needs the creative menu (cm) or the debug menu (dm) on.");
+                        CommandUtil.Out("cgcar look <number>: a number from 0 to 65535.");
                         return;
                     }
 
-                    // only on this client's model, and only until the car is next refreshed
+                    // only on this client's model, and only until the car is next refreshed:
+                    // nothing is saved or sent, so anyone may try it
                     CarPaint.Apply(model, seed, false);
                 }
 

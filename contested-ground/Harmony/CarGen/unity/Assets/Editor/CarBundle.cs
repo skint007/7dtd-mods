@@ -77,7 +77,6 @@ public static class CarBundle
         public float mass = 1400;
         public string[] wheel_styles = { "alloy" };
         public string livery_kind = "";
-        public float[] livery_rect = { 0f, 0f, 1f, 1f };
         public int panels;
         public int odd_ok;
         public int windows;
@@ -260,11 +259,6 @@ public static class CarBundle
         if (kind != null)
         {
             info.livery_kind = kind.Trim('"');
-        }
-
-        if (ValueStart(json, "livery_rect") > 0)
-        {
-            info.livery_rect = JsonVectors(json, "livery_rect", true)[0];
         }
 
         string panels = JsonMaybe(json, "panels");
@@ -580,7 +574,6 @@ public static class CarBundle
         {
             material.SetTexture("_Livery", liveryAtlas);
             material.SetVector("_LiveryGrid", new Vector4(liveryGrid.x, liveryGrid.y, 0f, 0f));
-            material.SetVector("_LiveryRect", new Vector4(info.livery_rect[0], info.livery_rect[1], info.livery_rect[2], info.livery_rect[3]));
         }
 
         AssetDatabase.CreateAsset(material, folder + "/" + name + ".mat");

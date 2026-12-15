@@ -7,9 +7,14 @@ will draw it. Builds on cgarcade's bake (unwrap, the Cycles bakes) and adds what
 - the mesh as CGM2: two index runs (opaque, then glass), a colour and a second uv per vertex:
 
       opaque  colour = (panel number / 255, how much of a livery shows, 0, 1)
-              uv2    = the side-on projection a livery is laid on with (reads forward on both sides)
+              uv2    = 0..1 across the rectangle a livery is laid on (the spec's `livery`): front
+                       to back on the driver's side, back to front on the other, so the same
+                       picture reads the same way on both; (-1, -1) on a car without one
       glass   colour = tint and opacity
               uv2    = (window number, 0)
+
+  The lighter mesh for distance has its glass in the opaque run (colour = (0, 0, window number /
+  255, 1)), so the shader can still show a broken window as a dark opening.
 """
 import json
 import math
@@ -77,9 +82,8 @@ def export_mesh(obj, builder, path, see_through=True):
     uvl = me.uv_layers["atlas"].data
     panel = me.attributes.get("panel")
     window = me.attributes.get("window")
-    zs = [v.co.z for v in me.vertices]
-    ys = [v.co.y for v in me.vertices]
-    y0, y1, z1 = min(ys), max(ys), max(max(zs), 1e-3)
+    car = getattr(builder, "car", None) or {}
+    spot = car.get("livery")  # where a livery sits: x=(x0, x1) back from the front bumper, z=(z0, z1)
     verts = {}
     out_v = []
     idx = {False: [], True: []}
@@ -89,6 +93,8 @@ def export_mesh(obj, builder, path, see_through=True):
         if is_glass:
             col = GLASS[key]
             wid = float(window.data[poly.index].value) if window else 0.0
+        elif key in GLASS:
+            col = (0.0, 0.0, (window.data[poly.index].value if window else 0) / 255.0, 1.0)
         else:
             pid = panel.data[poly.index].value if panel else 0
             # a livery lies on the painted sides, fading out as they turn toward the top or the ends
@@ -102,9 +108,12 @@ def export_mesh(obj, builder, path, see_through=True):
             n, t, s, uv = lp.normal, lp.tangent, lp.bitangent_sign, uvl[li].uv
             if is_glass:
                 uv2 = (wid, 0.0)
+            elif spot:
+                # x back from the front bumper = Blender y + half the car's length
+                u = (co.y + car["L"] / 2 - spot["x"][0]) / (spot["x"][1] - spot["x"][0])
+                uv2 = (u if co.x > 0 else 1.0 - u, (co.z - spot["z"][0]) / (spot["z"][1] - spot["z"][0]))
             else:
-                u = (co.y - y0) / (y1 - y0)
-                uv2 = (u if co.x > 0 else 1.0 - u, co.z / z1)
+                uv2 = (-1.0, -1.0)
             rec = (-co.x, co.z, -co.y, -n.x, n.z, -n.y, -t.x, t.z, -t.y, -s, uv.x, uv.y, *col, *uv2)
             k = tuple(round(v, 5) for v in rec)
             i = verts.get(k)
@@ -178,13 +187,11 @@ def car_material(paths, look, uv="atlas"):
         is_odd = g.smooth(g.math("ABSOLUTE", g.sub(pid, float(look["odd"]))), 0.6, 0.4)
         body = g.mix(is_odd, body, look.get("paint2", (0.35, 0.35, 0.34)))
     if look.get("livery"):
-        lv = look["livery"]  # dict(image=path, rect=(u0, v0, du, dv))
+        lv = look["livery"]  # dict(image=path): one livery's picture; uv2 already runs 0..1 over its panel
         uv2 = g.new("ShaderNodeUVMap", uv_map="side")
-        u0, v0, du, dv = lv["rect"]
-        where = g.vmap(uv2.outputs[0], loc=(-u0 / du, -v0 / dv, 0), scale=(1 / du, 1 / dv, 1))
         img = g.new("ShaderNodeTexImage", extension="CLIP")
         img.image = bpy.data.images.load(lv["image"], check_existing=True)
-        g.put(img.inputs["Vector"], where)
+        g.put(img.inputs["Vector"], uv2.outputs[0])
         body = g.mix(g.mul(img.outputs["Alpha"], rgb.outputs[1]), body, img.outputs["Color"])
     albedo = g.mix(left, col, body)
     rough = g.mixf(left, tex("rough").outputs[0], look.get("gloss", 0.25))
@@ -314,6 +321,8 @@ def dress(obj, builder, paths, look):
     """Swap an object's materials for the baked look."""
     me = obj.data
     keys = list(builder.slots)
+    # which material each face had, read before the slots go (clearing them resets every index)
+    was = [keys[p.material_index] if p.material_index < len(keys) else "" for p in me.polygons]
     me.materials.clear()
     me.materials.append(car_material(paths, look))
     slot = {}
@@ -321,8 +330,8 @@ def dress(obj, builder, paths, look):
         if key in GLASS:
             slot[key] = len(me.materials)
             me.materials.append(glass_material(key, paths, look))
-    for p in me.polygons:
-        p.material_index = slot.get(keys[p.material_index], 0) if p.material_index < len(keys) else 0
+    for p, key in zip(me.polygons, was):
+        p.material_index = slot.get(key, 0)
     # material indices now mean the new slots; remember the mapping so a second look can re-dress
     obj["cg_slots"] = json.dumps(["car"] + [k for k in keys if k in GLASS])
 

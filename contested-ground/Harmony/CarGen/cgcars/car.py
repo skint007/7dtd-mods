@@ -468,6 +468,7 @@ def build(spec):
 
     skin = Skin(b, P)
     gskin = Skin(b, None)
+    has_faces = set()  # the painted panels that came out with any faces
     recess = 0.005
     regions = {}
     edges = {}
@@ -478,6 +479,7 @@ def build(spec):
             f = skin.face([pos(k, o) for k in cs], "paint")
             if f is not None:
                 f[panel_layer] = sorted(painted).index(o) + 1
+                has_faces.add(o)
             for k0, k1 in zip(cs, cs[1:] + cs[:1]):
                 edges.setdefault(frozenset((k0, k1)), []).append((o, k0, k1))
         elif o.startswith("glass"):
@@ -718,7 +720,8 @@ def build(spec):
                 seats=seats, steer=steer, steer_tilt=spec.get("steer_tilt", 62), lights=meta_lights, extra={},
                 wheel_style=spec.get("wheel_style", "alloy"), wheel_styles=spec.get("wheel_styles"),
                 panels=len(painted),
-                odd_ok=sum(1 << i for i, n in enumerate(sorted(painted)) if n.startswith(("door_", "hood", "trunk", "bumper_"))),
+                odd_ok=sum(1 << i for i, n in enumerate(sorted(painted))
+                           if n in has_faces and n.startswith(("door_", "hood", "trunk", "bumper_"))),
                 windows=max([int(o.split(":")[1]) for _, o in pieces if o.startswith("glass")] or [0]),
                 livery=spec.get("livery"))
     track = spec.get("track_inset", 0.03)
