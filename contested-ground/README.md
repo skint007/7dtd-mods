@@ -61,7 +61,7 @@ Standing with each faction runs from -100 to 100:
 
 | Rank | Standing | At that faction's bases |
 | --- | --- | --- |
-| Hostile | -100 to -50 | The quartermaster won't talk to you, its NPCs shoot on sight, and it sends hunt squads after you near its land. |
+| Hostile | -100 to -50 | Its quartermaster and NPCs won't talk to you, its NPCs shoot on sight, and it sends hunt squads after you near its land. |
 | Unfriendly | -49 to -11 | No contracts. Its NPCs shoot on sight if you're a member of one of its rivals. |
 | Neutral | -10 to 24 | Contracts available. Its NPCs shoot on sight if you're a member of one of its rivals. |
 | Friendly | 25 to 59 | You can join. Its NPCs leave you alone even if you're a member of a rival, unless you attack them. |
@@ -87,7 +87,7 @@ leaving it.
 ### Getting on with the Bandits
 
 Everyone starts Hostile with the Bandits (-60), and they're rivals of everyone, so
-their quartermaster won't talk to you and their NPCs shoot on sight. They still
+their quartermaster and NPCs won't talk to you and their NPCs shoot on sight. They still
 deal with anyone through Bandit jobs, at any standing, Hostile included:
 
 - **Dead drops.** Every trader's yard has a Bandit dead drop: a dark mailbox near
@@ -153,6 +153,36 @@ another takes their place once the fighting stops. When a base changes hands, it
 old quartermaster walks out and leaves once nobody can see them, and won't talk
 to you on the way out. The new owner's quartermaster takes the desk once the old
 one has left it.
+
+### Talking to anyone
+
+Every NPC can be talked to, not only quartermasters: guards, sentries, officers,
+patrols, neutral wanderers and prisoners. Walk up and press the interact key. They
+won't talk if you're Hostile with their faction, while they're in a fight, on a hunt
+or a raid, or with another window open; a tooltip says which. A quartermaster's
+dialog has the same talk behind "Heard anything lately?".
+
+What they say is put together from what's going on in the world when you ask, so
+it changes as the war does:
+
+- **Heard anything lately?** The last few days' news: bases that changed hands,
+  fell or were attacked, specials seen near a base, and how close the next blood
+  moon is ("Sky's going red tonight").
+- **What's around here?** The three nearest bases, how far and which way, who
+  holds them and how strongly, and whether someone is attacking one right now.
+- **How's the war going?** Who holds the most bases, who's down to the fewest,
+  who has lost them all, how many changed hands since yesterday, and what this NPC
+  makes of it.
+- **Tell me about yourself.** Their name, what they did before, where they're
+  from, the first week, what they miss, and why they're with their side. The same
+  NPC always tells the same story, a little more each time you ask, in the words of
+  their personality.
+- **What do you know about the outbreak?** What people say about the lab leak and
+  the cure, what their faction wants the cure for, and hints at where to look.
+
+They greet you out loud as you start. They tell you things you haven't heard
+lately before repeating themselves. `cgtalk <npc id>` prints what an NPC would say
+to you, for testing.
 
 ### Founding a faction
 

@@ -95,6 +95,7 @@ namespace ContestedGround
             if (territory != watched)
             {
                 Clear();
+                TalkLines.Clear();
                 watched = territory;
             }
 

@@ -790,6 +790,9 @@ namespace ContestedGround
             return true;
         }
 
+        /// <summary>A greeting in the NPC's own words, if nobody near it is talking. For the talk dialog.</summary>
+        internal static bool Greet(EntityCgNpc npc) => Clips.Count > 0 && Say(npc, states.GetOrCreateValue(npc), ("friend", 1f), (PersonalityPool(PersonalityOf(npc), "friend"), 1f), (GreetPool(npc), 0.5f));
+
         private static bool Say(EntityCgNpc npc, State s, string pool) => Say(npc, s, (pool, 1f));
 
         // Each pool gets its weight, shared among its lines, so a long pool doesn't drown out a

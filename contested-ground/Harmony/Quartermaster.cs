@@ -77,8 +77,9 @@ namespace ContestedGround
     /// <summary>
     /// The quartermaster's faction options in their dialog (Config/dialogs.xml), as
     /// type="ContestedGround.Cg, ContestedGround" with id = standing, join, leave, contract,
-    /// abandon or turnin, plus found in the trader's dialog. Runs on the client: standing opens
-    /// the faction screen, found the founding window, and the rest ask the server.
+    /// abandon, turnin or chat, plus found in the trader's dialog. Runs on the client: standing
+    /// opens the faction screen, found the founding window, chat the talk any NPC has
+    /// (NpcTalk.cs), and the rest ask the server.
     /// </summary>
     [Preserve]
     public class DialogActionCg : BaseDialogAction
@@ -111,6 +112,14 @@ namespace ContestedGround
                 case "found":
                     // From the trader's dialog, which closes on this option.
                     FoundWindow.OpenSoon();
+                    break;
+                case "chat":
+                    // The dialog closes on this option; the talk dialog opens once the server answers.
+                    if ((player as EntityPlayerLocal)?.PlayerUI?.xui?.Dialog?.Respondent is EntityCgNpc npc)
+                    {
+                        Requests.Send(RequestType.Talk, npc.entityId);
+                    }
+
                     break;
             }
         }

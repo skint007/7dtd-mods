@@ -269,17 +269,16 @@ public class EntityCgNpc : EntitySurvivor
     // is online, which on a server includes the moment a raid starts after everyone logs off.
     public override bool canDespawn() => false;
 
-    // Quartermasters can be talked to (Quartermaster.cs); nobody else answers.
+    // Every NPC can be talked to: quartermasters about faction business (Quartermaster.cs),
+    // everyone else about the world and themselves (NpcTalk.cs). One who won't talk (Hostile,
+    // fighting) says why in a tooltip.
     public override void InitLocalActivationCommands(System.Action<EntityActivationCommand> _addCallback)
     {
         base.InitLocalActivationCommands(_addCallback);
-        if (Role == NpcRole.Quartermaster)
-        {
-            _addCallback(new EntityActivationCommand("talk", "talk"));
-        }
+        _addCallback(new EntityActivationCommand("talk", "talk"));
     }
 
-    // No talk prompt over a dead quartermaster. Vanilla's AllowActivationCommand takes a
+    // No talk prompt over a dead NPC. Vanilla's AllowActivationCommand takes a
     // ReadOnlySpan, which a net48 build can't name, so this is a postfix on EntityAlive's
     // version (ours inherits it) instead of an override. Talking is the NPCs' only command.
     [HarmonyLib.HarmonyPatch(typeof(EntityAlive), "AllowActivationCommand")]
@@ -296,9 +295,18 @@ public class EntityCgNpc : EntitySurvivor
 
     public override void OnEntityActivated(EntityActivationCommand _command, EntityPlayerLocal _playerFocusing)
     {
-        if (_command.commandId == "talk")
+        if (_command.commandId != "talk")
+        {
+            return;
+        }
+
+        if (Role == NpcRole.Quartermaster)
         {
             ContestedGround.Quartermaster.Talk(this, _playerFocusing);
+        }
+        else
+        {
+            ContestedGround.NpcTalk.Talk(this, _playerFocusing);
         }
     }
 
