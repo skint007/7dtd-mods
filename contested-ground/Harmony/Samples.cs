@@ -207,6 +207,9 @@ namespace ContestedGround
             float added = Research.AddFromPlayers(faction, count * Settings.SampleResearch, $"{count} samples from {player.EntityName}");
             string research = added > 0f ? $" Research +{added:0.#} ({Research.Get(faction):0}%)." : Research.Blocked(faction) is string why ? $" {why}" : "";
             Standing.Change(player, faction, count * StandingPerSample, $"{faction.Name} took {count} mutant sample{(count == 1 ? "" : "s")}.{research}");
+            // Vanilla may save the player without the samples before our next save: don't let a
+            // crash in between lose what they were paid.
+            FactionServer.SaveSoon();
         }
 
         /// <summary>Gives up on handovers the player's game never answered.</summary>

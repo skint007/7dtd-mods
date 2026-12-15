@@ -474,7 +474,7 @@ During a blood moon:
 | Zombie | What it does |
 | --- | --- |
 | Tank | Huge and very tough. Tears through walls and throws whoever it hits. |
-| Jogger | A fast runner that chases you down. Also shows up in normal hordes. |
+| Jogger | A fast runner that chases you down. Also shows up in blood moon hordes, and now and then in a wandering horde. |
 | Spitter | Spits acid that eats through walls. |
 | Snatcher | Grabs a player and drags them away from their group for a few seconds. Kill it to break free. |
 

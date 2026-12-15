@@ -161,11 +161,13 @@ namespace ContestedGround
 
                         break;
                     case StoryStep.Summoned:
-                        // Joining another faction before seeing the first one's scientist, or
-                        // the first one having nowhere to keep theirs while another Friendly
-                        // faction does: the other one asks instead.
+                        // Joining another faction before seeing the first one's scientist, or the
+                        // first one having nowhere to keep theirs, or turning on the player,
+                        // while another Friendly faction's scientist can see them: that one asks
+                        // instead.
                         Faction better = ActOneFaction(player, record);
-                        if (better != null && better != record.StoryFaction && (record.Member == better || (record.Member == null && Research.ScientistBase(record.StoryFaction) == null && Research.ScientistBase(better) != null)))
+                        bool stuck = Research.ScientistBase(record.StoryFaction) == null || Factions.RankOf(record.StandingWith(record.StoryFaction)) == Rank.Hostile;
+                        if (better != null && better != record.StoryFaction && (record.Member == better || (record.Member == null && stuck && Research.ScientistBase(better) != null)))
                         {
                             Summon(player, better);
                         }

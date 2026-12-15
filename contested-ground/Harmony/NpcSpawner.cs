@@ -354,10 +354,12 @@ namespace ContestedGround
                 SendAway(scientist, b);
             }
 
-            // The new one waits a little for the old one to leave, so there aren't two at once.
+            // The new one waits while the old one is still about (at their old base, which sends
+            // them off on its own turn here, or on their way out), so there aren't two at once.
+            // One that can't get away holds them up for a minute at most.
             World world = GameManager.Instance.World;
-            bool oldOneOut = leaving.Any(entry => now - entry.Value.since < LeavingDeskSeconds && world.GetEntity(entry.Key) is EntityCgNpc old
-                && old.Role == NpcRole.Scientist && old.Faction == b.Owner && old.IsAlive());
+            bool oldOneOut = world.Entities.list.OfType<EntityCgNpc>().Any(old => old.Role == NpcRole.Scientist && old.Faction == b.Owner && old.IsAlive()
+                && !group.Members.Contains(old.entityId) && (!leaving.TryGetValue(old.entityId, out (FactionBase from, float since) left) || now - left.since < LeavingDeskSeconds));
             if (home && scientists.Count == 0 && !oldOneOut && now - group.LastFight >= FightMemorySeconds && ScientistSpot(b, out Vector3 spot) && !LeavingNear(spot))
             {
                 EntityCgNpc scientist = Npcs.Spawn(b.Owner, NpcRole.Scientist, spot);
