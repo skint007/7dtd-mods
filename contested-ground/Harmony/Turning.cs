@@ -75,7 +75,14 @@ namespace ContestedGround
                 if (item != null && !item.IsEmpty() && item.ItemClass is ItemClassArmor)
                 {
                     // What shows is the wardrobe's cosmetic for the slot, if they picked one.
-                    ItemClass shown = player.equipment.GetCosmeticSlot(slot, false) as ItemClassArmor ?? item.ItemClass;
+                    ItemClass cosmetic = player.equipment.GetCosmeticSlot(slot, false);
+                    if (cosmetic != null && cosmetic == ItemClass.MissingItem)
+                    {
+                        // Hidden in the wardrobe: it doesn't show.
+                        continue;
+                    }
+
+                    ItemClass shown = cosmetic as ItemClassArmor ?? item.ItemClass;
                     look.Armor.Add(new KeyValuePair<string, int>(shown.Name, item.Quality));
                 }
             }
@@ -171,7 +178,9 @@ namespace ContestedGround
         private const float RiseMin = 5f;
         private const float RiseMax = 10f;
         // A player's pack reaches the server a moment after their death; wait this long for it.
-        private const float PackWait = 30f;
+        // A death pack follows the death within network latency. Short, so a pack dropped on
+        // quitting from the death screen (when the death dropped none) isn't taken for it.
+        private const float PackWait = 10f;
         // A carrier whose area unloaded comes back once a player is this close again: inside
         // the 48 m within which vanilla keeps a dynamic entity from despawning.
         private const float ReturnRange = 40f;
@@ -207,6 +216,8 @@ namespace ContestedGround
             internal readonly List<ItemStack> Pack = new List<ItemStack>();
             internal Vector3 Position;
             internal int EntityId = -1;
+            // Where they died: a death pack lands here, wherever the body has wandered since.
+            internal Vector3 DeathPosition;
             internal float PackUntil;
             // The death pack is spawned after the death, so with a newer id; one the player
             // dropped before (loaded back with its chunk) has an older one.
@@ -239,7 +250,8 @@ namespace ContestedGround
                     // Nobody rises any more: a player's body that hadn't yet leaves their pack
                     // where they died.
                     rising.Clear();
-                    foreach (Carrier carrier in carriers.Where(c => !c.Risen).ToList())
+                    // (Where the ground isn't loaded, Update drops it once it is.)
+                    foreach (Carrier carrier in carriers.Where(c => !c.Risen && Loaded(c.Position)).ToList())
                     {
                         carriers.Remove(carrier);
                         DropPack(carrier, carrier.Position);
@@ -294,6 +306,7 @@ namespace ContestedGround
                         carrier.Look = TurnedLook.Read(reader);
                     }
 
+                    carrier.DeathPosition = carrier.Position;
                     carrier.Pack.AddRange(ReadPack(e.GetAttribute("pack")));
                     carriers.Add(carrier);
                 }
@@ -418,6 +431,7 @@ namespace ContestedGround
                 OwnerKey = GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(player.entityId)?.PrimaryId?.CombinedString,
                 Look = TurnedLook.OfPlayer(player),
                 Position = player.position,
+                DeathPosition = player.position,
                 // No death pack comes at all with Drop On Death set to nothing or delete: don't
                 // take the next one, which would be a pack dropped on quitting.
                 PackUntil = DeathDropsPack ? Time.time + PackWait : 0f,
@@ -485,10 +499,23 @@ namespace ContestedGround
                 Carrier carrier = carriers[i];
                 if (carrier.EntityId == -1)
                 {
+                    // Turning went off before this body rose: its pack drops where they died, once
+                    // the ground there is loaded (a backpack in an unloaded chunk is never saved).
+                    if (!carrier.Risen && !Enabled)
+                    {
+                        if (Loaded(carrier.Position))
+                        {
+                            carriers.RemoveAt(i);
+                            DropPack(carrier, carrier.Position);
+                            FactionServer.SaveSoon();
+                        }
+
+                        continue;
+                    }
+
                     // Its area unloaded: back once a player is near and the ground there is loaded.
                     // A body still to rise when the world last stopped rises now, as one came back.
-                    if ((carrier.Risen || !rising.Any(r => r.Carrier == carrier)) && PlayerNear(world, carrier.Position)
-                        && world.GetChunkFromWorldPos(World.worldToBlockPos(carrier.Position)) != null)
+                    if ((carrier.Risen || !rising.Any(r => r.Carrier == carrier)) && PlayerNear(world, carrier.Position) && Loaded(carrier.Position))
                     {
                         carrier.EntityId = Spawn(carrier.Look, carrier.Position, 0f)?.entityId ?? -1;
                         carrier.Risen = true;
@@ -529,6 +556,8 @@ namespace ContestedGround
                 return option != EntityPlayerLocal.DropOption.None && option != EntityPlayerLocal.DropOption.DeleteAll;
             }
         }
+
+        private static bool Loaded(Vector3 position) => GameManager.Instance.World?.GetChunkFromWorldPos(World.worldToBlockPos(position)) != null;
 
         private static bool PlayerNear(World world, Vector3 position)
         {
@@ -601,6 +630,7 @@ namespace ContestedGround
             {
                 carrier.PackUntil = Time.time + PackWait;
                 carrier.PackMinId = EntityFactory.nextEntityID;
+                carrier.DeathPosition = player.position;
             }
         }
 
@@ -645,7 +675,7 @@ namespace ContestedGround
             }
 
             return carriers.LastOrDefault(c => c.PlayerId == pack.RefPlayerId && Time.time < c.PackUntil + 5f
-                && pack.entityId >= c.PackMinId && (pack.position - c.Position).sqrMagnitude < PackReach * PackReach);
+                && pack.entityId >= c.PackMinId && (pack.position - c.DeathPosition).sqrMagnitude < PackReach * PackReach);
         }
 
         private static void TakePack(EntityBackpack pack)
