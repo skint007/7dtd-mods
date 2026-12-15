@@ -265,7 +265,7 @@ SPEC = dict(
         dict(kind="panel", name="tailgate", view="rear", sides=None, reach=0.11, ring_min=0,
              outline=fillet([(-0.78, 0.70), (0.78, 0.70), (0.78, 1.60), (-0.78, 1.60)], 0.03)),
         dict(kind="lamp", name="tail", view="wrapr", depth=0.035, lens="lens_red", mat="lamp_red",
-             outline=fillet([(0.86, 0.88), (1.08, 0.88), (1.08, 1.34), (0.86, 1.34)], 0.03), inner=[(0.92, 0.97, 0.032, "proj")]),
+             outline=fillet([(0.86, 0.88), (1.08, 0.88), (1.08, 1.34), (0.86, 1.34)], 0.03), inner=[(0.92, 0.97, 0.032, "lamp_red")]),
         dict(kind="panel", name="fuel", view="side", sides=(1,), outline=rrect(4.21, 1.03, 4.39, 1.20, 0.025)),
     ],
 )

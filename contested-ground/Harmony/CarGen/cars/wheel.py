@@ -76,19 +76,23 @@ def wheel(style="alloy"):
     face = hw - 0.02  # where the wheel's face sits along the axle
     with b.at(rot=(0, 90, 0)):
         _tyre(b, rim_r, hw)
-        # the rim: outer lip, the barrel, inner lip
+        # the rim: outer lip, the barrel, inner lip. Each profile runs the way that turns its faces
+        # toward the eye: the lip and the barrel toward the axle and outboard, the disc outboard
         bright = alloy or style == "trucka"
         truck = style in ("truck", "trucka")
         lip = "rim" if bright else "steel"
-        b.lathe([(rim_r - 0.022, face - 0.03), (rim_r - 0.012, face + 0.004), (rim_r - 0.002, hw - 0.004), (rim_r + 0.004, hw - 0.012)],
+        b.lathe([(rim_r - 0.022, face - 0.03), (rim_r - 0.012, face + 0.004), (rim_r - 0.002, hw - 0.004), (rim_r + 0.004, hw - 0.012)][::-1],
                 lip, 36, hard=50)
-        b.lathe([(rim_r + 0.004, -hw + 0.012), (rim_r - 0.004, -hw + 0.004), (rim_r - 0.02, -hw + 0.02), (rim_r - 0.022, face - 0.03)],
+        b.lathe([(rim_r + 0.004, -hw + 0.012), (rim_r - 0.004, -hw + 0.004), (rim_r - 0.02, -hw + 0.02), (rim_r - 0.022, face - 0.03)][::-1],
                 "dark", 24, hard=50)
         # brake disc and hub behind the face
-        b.lathe([(0.0, face - 0.075), (0.145, face - 0.075), (0.145, face - 0.095)], "disc", 24, hard=30)
+        b.lathe([(0.0, face - 0.075), (0.145, face - 0.075), (0.145, face - 0.095)][::-1], "disc", 24, hard=30)
         with b.at(loc=(0.0, 0.118, face - 0.115)):
             b.box((-0.045, -0.03, 0.0), (0.045, 0.03, 0.06), "steel")
+        # the wheel's back, closed both ways: seen from outside between the spokes, and from under
+        # the car on the far side's wheels
         b.lathe([(0.0, -hw + 0.03), (rim_r - 0.02, -hw + 0.03)][::-1], "dark", 16)
+        b.lathe([(0.0, -hw + 0.028), (rim_r - 0.02, -hw + 0.028)], "dark", 16)
         if style == "alloy":
             for k in range(5):
                 a = 2 * math.pi * k / 5 + math.pi / 2
