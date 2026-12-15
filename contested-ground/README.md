@@ -83,7 +83,8 @@ You gain standing by:
 - Donating building materials to its bases' supply chests, once repairs use them:
   1 standing per 250 dukes of materials used, at trader value, up to 10 a day.
 
-You lose standing by killing its NPCs, abandoning or failing its contracts, and
+You lose standing by killing its NPCs (see [Downed and bleeding
+out](#downed-and-bleeding-out)), abandoning or failing its contracts, and
 leaving it.
 
 ### Getting on with the Bandits
@@ -590,6 +591,43 @@ On a blood moon every special drops a **mutant sample** (a Tank drops 3). On
 other nights only about 1 in 10 does. Traders buy them, and quartermasters take
 them for standing and cure research.
 
+## The lab and the story POIs
+
+The dead walk because of a lab leak: the Calder Ridge Laboratory was working on an
+inhaled treatment when a storm took out its power and the agent went up the
+exhaust stack. Four kinds of place out in the wilderness hold what the faction
+scientists need for a cure, and what the lab team left behind.
+
+| Place | Tier | What's there |
+| --- | --- | --- |
+| Calder Ridge Field Clinic | 2 | A grange hall turned field clinic, with triage tents out front. The clinic's case files are in the doctor's office. |
+| Air Monitoring Station 14 | 3 | A research station with a lattice weather tower. The filter cartridges from the day of the leak are on the lab's analysis bench. |
+| Evacuation Point C | 4 | A school gym where the lab staff were evacuated. The lab's hard drives are in an equipment case in the command post. |
+| Calder Ridge Laboratory (ground zero) | 5 | The lab itself, the biggest POI in the mod. The original strain is in Freezer 4, down in the core. |
+
+Quartermasters send you to them; vanilla traders don't. Each has drivable salvage
+cars or trucks parked outside, and loot of its own: medical supplies at the clinic,
+electronics at the station, ammo, car parts and repair kits at the evacuation point.
+
+Every world gets at least one of each, with ground zero exactly once. On a
+generated world they come from world generation, and the server places ground zero
+the first time the world starts. On Navezgane, pregenerated maps, or a world from
+before this version, the server places one of each kind on flat open ground away
+from towns, traders and roads, somewhere nobody has explored yet. It shows up once
+you get there.
+
+**Notes and audio logs.** Each place has a lab team member's case with notes and a
+pocket recorder in it. Read a note from your inventory (or use it in hand); it
+isn't used up. Play a recorder the same way, and play it again to stop it. Only
+you hear it, and its words are in the item's description. Together they tell what
+the lab was making, who paid for it, how it got out, and where the team went.
+
+**Ground zero.** The air is thickest at the lab. While anyone is inside its fence,
+the agent keeps changing the dead: specials (Tanks, Joggers, Spitters and
+Snatchers) turn up in its rooms every 30 to 60 seconds, a few at a time, and come
+looking for you, as long as the server is under its zombie limit. You'll see a green haze and a **Thick Air** note on the HUD while
+you're there.
+
 ## Starter kit
 
 A new character starts with a few extras on top of vanilla's starting items:
@@ -736,6 +774,65 @@ When a player hits a living target:
 This covers guns, bows, melee, and PvP. Perks add on top, and the world's
 Headshot Multiplier option still multiplies headshots.
 
+## Downed and bleeding out
+
+Everyone breathed in the agent, so only a headshot kills outright. Any other
+killing blow, on a player or a faction NPC, leaves them down instead. (With the
+game's Headshots Only or Headshot Finisher setting, a body shot on an NPC does
+what vanilla does and doesn't down it.)
+
+- **Players** who are down crawl slowly, can't use weapons, tools, ladders or
+  vehicles, and see the world blur and grey. The Downed buff counts down the 60
+  seconds until they bleed out and die (see [The dead rise](#the-dead-rise)).
+  Another player can pick them up by holding the interact key on them for 5
+  seconds. Faction NPCs pick up players in their faction, an allied one, or
+  Friendly with them. A first aid kit used on
+  yourself while down stops the bleeding and gets you up 10 seconds later;
+  bandages don't. You get up with a quarter of your health.
+- **NPCs** who are down fall to the ground and bleed out in 30 seconds. Their own
+  side and allies pick them up once no enemy of theirs is within about 15 m.
+  Players can pick up any NPC whose faction doesn't shoot them on sight, and
+  neutral wanderers.
+- Zombies and NPCs leave someone who is down alone. Players and faction NPCs can
+  still finish them off: any hit from one kills, and a headshot still counts as a
+  headshot. Zombies and animals can't (a vulture that still gets a peck in does
+  nothing). A
+  blow in the first second and a half doesn't count, so the rest of a burst or a
+  zombie's next swing doesn't finish you the moment you go down.
+- Killing a faction's NPC only costs standing and base strength once they
+  actually die, finished off or bled out, and it counts for whoever downed them.
+  Downing and picking up someone again earns nothing.
+- Logging off while down doesn't save you: you're still down when you come back,
+  with the time you had left. Players can't pick anyone up through a wall or a
+  shut door.
+
+The times are world settings (below). A downed prisoner who dies fails a Rescue
+contract, so pick them up.
+
+## The dead rise
+
+A player or faction NPC who dies of anything but a headshot gets back up 5 to 10
+seconds later as one of the turned. A turned body looks as it did in life, face,
+uniform and all, so a guard can rise inside its own base and you can tell whose
+it was. It moves slower than the living, claws with its bare hands, and goes after
+every player and NPC it sees, whatever their side. Its armor is only for show.
+Zombies, turrets and motion sensors treat it as a zombie. Killing it costs no
+standing, and it drops what the NPC would have.
+
+- **Players** who bleed out, or are finished off while down by anything but a
+  headshot, rise too, with their own face and the armor they died in. They respawn
+  as usual. The body carries the pack vanilla would have dropped: kill it and the
+  pack drops where it falls, as your backpack, marked on your map. Anyone can loot
+  it. If nobody is near, the body goes away and comes back with the pack when a
+  player is close again, across restarts too.
+- **Prisoners** who die still fail the Rescue contract. Their body is just another
+  turned.
+- **Scientists** go down like anyone, but don't rise: they come back after a fight
+  as before.
+
+Once the cure is out, nobody goes down or turns any more: a body shot just kills.
+Bodies that already turned stay.
+
 ## Settings
 
 With [Gears](https://github.com/s7092910/Gears) 8 installed, these are world
@@ -752,6 +849,10 @@ world, and the server sends them to everyone who joins.
 | NPCs bandage below | 70% health | 10% to 100% |
 | NPC bandage wait | 20 s out of a fight | 5 s to 120 s |
 | NPC bandage heal | 30% of full health | 5% to 100% |
+| Player bleed-out time | 60 s | 10 s to 300 s |
+| NPC bleed-out time | 30 s | 5 s to 300 s |
+| Pick-up time | 5 s | 1 s to 30 s |
+| First aid kit time while down | 10 s | 1 s to 60 s |
 | War pace | 100% | 0% (no distant war) to 200% |
 | NPC patrols | 100% | 0% (none) to 200% |
 | Blood moon specials | 100% | 0% (none) to 200% |
@@ -766,6 +867,7 @@ world, and the server sends them to everyone who joins.
 | Research per researcher brought home | 8 | 0 to 20 |
 | Research stolen per theft | 5 | 0 to 20 |
 | Research lost per wrecked lab | 5 | 0 to 20 |
+| Ground zero specials | 100% | 0% (none) to 200% |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
 folder. Without Gears, the defaults apply.
@@ -791,12 +893,16 @@ faction contract abandon story   drop your story contract (free)
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg capture`, `cg strength`, `cg standing`, `cg member`, `cg found`, `cg disband`, `cg npc`, `cg npcs`,
 `cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg chest`,
-`cg deaddrops`, `cg rebuild`, `cg say`, and `cg selftest`.
+`cg deaddrops`, `cg storypois`, `cg rebuild`, `cg say`, and `cg selftest`.
 Run `help cg` for details. The story has its own admin command, `cgstory`: on its
 own it lists every faction's research and where its scientist is, and
 `cgstory set`, `add`, `scientist`, `bloodmoon`, `player`, `broadcast`, `step`,
 `samples`, `turnin` and `meet` change or test it, and `cgstory offers`, `take`,
-`give`, `drop` and `data` test story contracts (`help cgstory`). To see NPCs in action:
+`give`, `drop` and `data` test story contracts (`help cgstory`). `cgdowned` lists
+who is down; `cgdowned hit <id> <damage> [head|body] [from id]` hits an entity as a
+blow would, `cgdowned up <id>` picks someone up, and `cgdowned turning [on|off]`
+lists who is rising and turns downing and rising on or off (what the cure will do).
+To see NPCs in action:
 
 - `cg raid` sends a rival squad at the faction base you're nearest (you need to be
   within 200 m of it, and it needs guards to fight).
@@ -807,6 +913,9 @@ own it lists every faction's research and where its scientist is, and
   anywhere; `cg disband <id or whole name>` ends one.
 - `cg deaddrops` lists every trader compound with its Bandit dead drop, and places
   any missing in the compounds that are loaded.
+- `cg storypois` lists the story POIs with where they are and where their objective
+  is, and how many specials ground zero has going. `cg storypois restock` puts the
+  data (or the strain) back in each loaded objective that lost it.
 - `cg chest <base>` shows the base's supply chest, what's in it that was
   donated and not used yet, and what the base needs, with costs. `cg chest <base> add resourceConcreteMix 50` stocks it,
   `cg chest <base> wreck 6` breaks blocks beside it, and `cg chest <base> repair`

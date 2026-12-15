@@ -74,6 +74,16 @@ namespace ContestedGround
                 return $"{name} is dead.";
             }
 
+            if (Downed.IsDowned(npc))
+            {
+                return $"{name} is down and bleeding.";
+            }
+
+            if (npc is EntityCgTurned)
+            {
+                return $"{name} only snarls.";
+            }
+
             if (!Dialog.DialogList.ContainsKey(DialogId) || NPCInfo.npcInfoList == null || !NPCInfo.npcInfoList.ContainsKey(NpcInfoId))
             {
                 Debug.LogWarning($"[ContestedGround] Can't talk to NPC {npc.entityId}: dialog '{DialogId}' or NPC info '{NpcInfoId}' is missing.");
@@ -196,6 +206,16 @@ namespace ContestedGround
             if (!npc.IsAlive())
             {
                 return $"{name} is dead.";
+            }
+
+            if (Downed.IsDowned(npc))
+            {
+                return $"{name} is down and bleeding.";
+            }
+
+            if (npc is EntityCgTurned)
+            {
+                return $"{name} only snarls.";
             }
 
             if (!player.IsAlive() || player.IsSpectator)

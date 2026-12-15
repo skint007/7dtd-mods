@@ -13,13 +13,16 @@ namespace ContestedGround
     {
         public void InitMod(Mod mod)
         {
-            Debug.Log("[ContestedGround] Loading 0.21.0");
+            Debug.Log("[ContestedGround] Loading 0.23.0");
             new Harmony("com.skint007.contestedground").PatchAll(Assembly.GetExecutingAssembly());
             NpcVoices.Load(mod.Path);
+            AudioLogs.Load(mod.Path);
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
             ModEvents.GameUpdate.RegisterHandler(OnGameUpdate);
             ModEvents.WorldShuttingDown.RegisterHandler(OnWorldShuttingDown);
             ModEvents.PlayerSpawnedInWorld.RegisterHandler(OnPlayerSpawnedInWorld);
+            ModEvents.PlayerSpawning.RegisterHandler(OnPlayerSpawning);
+            ModEvents.PlayerJoinedGame.RegisterHandler(OnPlayerJoinedGame);
             ModEvents.EntityKilled.RegisterHandler(OnEntityKilled);
         }
 
@@ -38,10 +41,13 @@ namespace ContestedGround
             if (IsServer)
             {
                 FactionServer.Update();
+                Downed.Update();
+                Turning.Update();
             }
 
             if (!GameManager.IsDedicatedServer)
             {
+                Downed.ClientUpdate();
                 SnatchDrag.Update();
                 BaseMarkers.UpdateContract();
                 FactionInfo.Update();
@@ -54,6 +60,8 @@ namespace ContestedGround
         private static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _)
         {
             FactionServer.Stop();
+            Downed.Clear();
+            Turning.Clear();
             ClientTerritory.Clear();
             ClientStory.Clear();
             // The next game's server says which player factions it has.
@@ -72,6 +80,7 @@ namespace ContestedGround
             if (data.ClientInfo != null)
             {
                 FactionServer.SendTo(data.ClientInfo);
+                Downed.SendSettings(data.ClientInfo);
             }
 
             if (!(GameManager.Instance.World.GetEntity(data.EntityId) is EntityPlayer player))
@@ -80,6 +89,8 @@ namespace ContestedGround
             }
 
             SpawnGrace.OnSpawned(player, data.RespawnType);
+            Downed.OnPlayerSpawned(player, data.RespawnType);
+            Turning.OnPlayerSpawned(player, data.RespawnType);
             Story.Spawned(player);
 
             // The client's copy of its faction state comes from its own save, which may be stale
@@ -100,6 +111,25 @@ namespace ContestedGround
             }
         }
 
+        // Fires on the server as a player starts entering the game, before their world and any
+        // entity in it reach them: turned bodies are built from looks they need first.
+        private static void OnPlayerJoinedGame(ref ModEvents.SPlayerJoinedGameData data)
+        {
+            if (IsServer)
+            {
+                Turning.SendLooks(data.ClientInfo);
+            }
+        }
+
+        // Again as their player is added, for bodies that rose while they were loading.
+        private static void OnPlayerSpawning(ref ModEvents.SPlayerSpawningData data)
+        {
+            if (IsServer)
+            {
+                Turning.SendLooks(data.ClientInfo);
+            }
+        }
+
         // Fires where the killed entity is simulated: the server for zombies and NPCs.
         private static void OnEntityKilled(ref ModEvents.SEntityKilledData data)
         {
@@ -107,6 +137,7 @@ namespace ContestedGround
             {
                 KillRewards.OnKilled(data.KilledEntitiy as EntityAlive, data.KillingEntity as EntityAlive);
                 SpecialZombies.OnKilled(data.KilledEntitiy as EntityAlive);
+                Turning.OnKilled(data.KilledEntitiy as EntityAlive);
             }
         }
     }

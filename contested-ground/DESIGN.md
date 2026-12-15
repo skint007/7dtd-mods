@@ -133,6 +133,34 @@ The plan for the whole mod and how it's built. README.md describes what players 
   next to the trader's building. The world save keeps it, and the trader's
   protection keeps players from breaking it; a compound is looked at again every 10
   minutes in case one was lost. Checked on all five vanilla traders.
+- **Ground zero is placed by the server, on every world.** rwgmixer `min_count`
+  only makes world generation prefer a prefab, and pregenerated maps and Navezgane
+  never run it. So `cg_groundzero` has no `Tags` (world generation skips it), and
+  when the faction server starts on a world without one, `StoryPois` picks a spot
+  from the world's height and road/water maps, which exist before any chunk does:
+  the lot and a 4-block border within the prefab's terrain layers of flat (8 for
+  ground zero, which has 8 under its floor), no road or water, 60 blocks from any
+  other POI, 300 from a trader and 800 from a spawn point (25, 150 and 400 if
+  nothing fits), every chunk of the lot never generated or saved. It adds the
+  prefab to the world's decorator the way world generation's `prefabs.xml` does,
+  and the game stamps it as players bring those chunks in. Spots are seeded by the
+  world and save names, so a test is repeatable; a last pass allows twice the rise
+  and closer neighbours, and a world explored so far that no lot is left untouched
+  gets none (each start tries again). What it placed is saved in
+  `ContestedGroundStoryPois.xml` (written to a temporary file and moved into place)
+  and added back to the decorator as soon as the world's chunk provider has started
+  (after any terrain cache rebuild, which reads the map's own prefabs and is shared by
+  every save), before any chunk is made, so chunks made later still get it. Notes,
+  logs and objective items are added on a container's first opening if Loot
+  Abundance rounded them away. The three smaller kinds come from world
+  generation (two to four each on a 6k map), and the server places one of any kind a
+  world has none of, the same way. Checked on Navezgane and a new generated world.
+- **Story POIs have no quest tags.** Quartermasters send players there through
+  story contracts; vanilla traders never do. A contract checks the objective block
+  (`StoryPois.Nearest(kind, pos)`, `.Objective`) and the item in it
+  (`StoryPois.DataItem(kind)`; the strain is `StoryPois.StrainItem`).
+  `StoryPois.Restock(poi)` puts the item back when players took it and loot doesn't
+  respawn, so the last strain can't be lost.
 - **A faction with no bases is broken, not deleted.** It stays in `Factions.All` with
   its members and standing, sends no new NPCs, and its raids and hunts end
   (`NpcSpawner`). Its NPCs in a fight (a living attack or revenge target within 80 m;
@@ -208,6 +236,49 @@ The plan for the whole mod and how it's built. README.md describes what players 
   10 a game day per faction, through the usual standing change. The rest, and
   what offline donors earn, waits on the record in `ContestedGround.xml` and is
   paid on a later repair pass once allowed.
+- **Downed instead of killed.** A killing blow that isn't a headshot leaves a player
+  or faction NPC down at 1 health (`Downed.cs`). The rule is one patch on
+  `EntityAlive.ProcessDamageResponseLocal`, which every machine that applies a hit
+  runs: the server for NPCs, a player's own game for its player, and each client's
+  copy of what it sees hit. So every copy turns the same blow into a downing one and
+  none shows a death the server didn't have. Someone down is ignored by AI
+  (a patch on `IsIgnoredByAI`, and whatever targeted them drops them), dies to any
+  hit from a player or NPC after the first 1.5 seconds (a blow already on its way
+  doesn't count; zombies' and animals' hits do nothing), and shrugs off bleeding,
+  falls and hunger. Whether a downed player is
+  finished off is the server's call: their own game waits to be told, since a blow
+  the server sent before it knew they were down would otherwise kill them on their
+  game and not on the server. The server keeps who is down,
+  the bleed-out timers, and pick-ups, and sends clients the list every 2 seconds and
+  on each change; clients lay a downed NPC down as a ragdoll and the downed player's
+  own game keeps them crouched and stops their weapons. A player's health belongs
+  to their game, so the server tells it when they're picked up or bled out, and it
+  says when it took a downing blow the server didn't see (falls, bleeding, or lower
+  health than the server's copy had). NPCs pick people up with their own AI task
+  (`EAICgRevive`), added in code so every NPC class has it. The kill counts when
+  they die and is paid to whoever downed them (`Downed.CreditFor` in
+  `KillRewards`), so picking someone up and downing them again earns nothing. Zombies
+  leave the downed alone so that playing alone, a first aid kit can still save you.
+- **The dead rise as the turned.** A faction NPC that dies of anything but a
+  headshot, and a player who bleeds out or is finished off while down, gets up 5 to
+  10 seconds later as a turned body (`Turning.cs`, `EntityCgTurned`). It's an NPC
+  body like the living ones, not a vanilla zombie, so it keeps the dead one's look:
+  an NPC's face and uniform, or a player's own profile and the armor they died in.
+  The server picks the look and sends it to every client before the body spawns
+  (with a reserved entity id), since the body is built when it arrives; a client
+  joining later gets every live body's look. It moves with the player animations,
+  slower, and claws with bare hands. It targets every living player and NPC, NPCs
+  of every faction fight it, and zombies ignore it (`EAITarget.check` postfix, and
+  the zombie entity flag stops their stray hits); turrets and motion sensors treat
+  it as a zombie. Its armor is only its look (no damage reduction or other
+  bonuses), it's never saved with the chunk, it can't finish off the downed, and it
+  isn't covered by faction spawn grace. Scientists don't rise. A player's pack: vanilla's death
+  backpack reaches the server as an entity to spawn; the server takes its items for
+  the body and removes it, and drops them as the player's backpack when the body
+  dies. Those bodies are saved in `ContestedGround.xml` with their look and pack,
+  and come back when a player is near. `Turning.Enabled` is the switch the cure
+  flips (`Turning.SetEnabled`): saved as `turning="false"` on the save's root, sent
+  to clients with the downed list, and with it off nobody goes down or rises.
 - **NPC personalities ride on their voices.** Every voice line is an ElevenLabs clip
   per voice, so recording each personality in all six voices would multiply the cost.
   Each voice carries two of the six personalities and each personality one male and
@@ -307,9 +378,14 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Story progress, the broadcast, scientists | Story.cs, PlayerStore.cs, NpcSpawner.cs, Config/npc.xml, Config/dialogs.xml, Config/items.xml | Server; the scientist's dialog and marker on the client |
 | Snatcher drag | SnatchDrag.cs | The snatched player's client |
 | Headshot damage | CombatDamage.cs | Wherever the attack runs |
+| Downed and bleeding out, picking people up | Downed.cs, KillRewards.cs, Config/buffs.xml, Config/items.xml | Server decides; every machine applies the downing rule; the player's game crawls and stops weapons |
+| The dead rising, turned bodies, the cure's switch | Turning.cs, Config/entityclasses.xml, Config/items.xml, TerritoryStore.cs | Server; every machine builds the body from the look the server sends |
 | Traders open all day | Config/traders.xml, TraderHours.cs, map label in Config/XUi_InGame | Everywhere |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
 | Commands, self test | Commands.cs, SelfTest.cs | Server |
+| Story POIs: placing ground zero and missing kinds, lookups for contracts, ground zero's specials | StoryPois.cs, Prefabs/POIs/cg_story_*, cg_groundzero, Config/rwgmixer.xml, Config/blocks.xml, Config/loot.xml, Config/buffs.xml | Server |
+| Story notes and audio logs | AudioLogs.cs, Config/items.xml, AudioLogs/ (from Harmony/StoryGen) | The player's client |
+| Story POI prefabs, notes and logs | Harmony/StoryGen (build scripts, lore.py, generate_logs.py) | Dev tools |
 | New character's starter kit | StarterKit.cs | The joining player's client |
 
 ## Known limits
@@ -336,6 +412,11 @@ server with `cg posts`, which prints what's under, at and above every point.
   player's inventory and for the player's level, which vanilla takes from the
   client too. A modified client could found one for free or below level 10. It
   can't make dukes out of it: a refused founding keeps the payment as credit.
+- **Downed players are trusted.** A player's game says when it took a downing blow
+  the server didn't see, and that it used a first aid kit, which the server takes
+  on trust like vanilla takes a player's health and inventory. A modified client
+  could claim a kit it doesn't have, or never go down at all, but the timers and
+  who may pick whom up are the server's.
 - **Arms vs chest.** The game tags arm hits as upper body with the chest, so body
   damage can't treat arms separately without more code.
 
@@ -347,7 +428,8 @@ over, as well as the land. The user accepted the whole story on 2026-12-15. It's
 being built in pieces, tracked in issue #117: the research meters, samples, the
 scientists and Act 1 first (#102, #105, #103), then story contracts (#104), story
 POIs (#106), ground zero (#107), making the cure (#108) and the world after it
-(#109). Downed and turning (#100, #101) are built on their own.
+(#109). Downed and turning (#100, #101) are built on their own and are in (see
+Decisions).
 
 ### Decided
 
@@ -468,11 +550,6 @@ POIs (#106), ground zero (#107), making the cure (#108) and the world after it
   and server-to-client orders have their own packages, apart from `RequestType`.
 
 ## Later
-
-- **Downed instead of killed**, for players and NPCs, as the Story section
-  describes. Playing alone, being downed is only a slower death, so it needs a
-  self-revive (a first aid kit used while down, on a timer) or hired NPCs who can
-  pick you up.
 
 - **Salvage cars.** Roadside cars that aren't wrecked can be repaired or hotwired
   and driven, with part condition, repair kits, and some gas in the tank to siphon

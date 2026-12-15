@@ -35,6 +35,26 @@
         <Formatter ui="0%" serialize="0.00" />
         <Description key="cgNpcBandageHealTooltip" />
       </Slider>
+      <Slider name="PlayerBleedOut" displayKey="cgPlayerBleedOut" type="float" defaultValue="60">
+        <Incremental increment="10" minValue="10" maxValue="300" />
+        <Formatter ui="0 s" serialize="0" />
+        <Description key="cgPlayerBleedOutTooltip" />
+      </Slider>
+      <Slider name="NpcBleedOut" displayKey="cgNpcBleedOut" type="float" defaultValue="30">
+        <Incremental increment="5" minValue="5" maxValue="300" />
+        <Formatter ui="0 s" serialize="0" />
+        <Description key="cgNpcBleedOutTooltip" />
+      </Slider>
+      <Slider name="PickUpTime" displayKey="cgPickUpTime" type="float" defaultValue="5">
+        <Incremental increment="1" minValue="1" maxValue="30" />
+        <Formatter ui="0 s" serialize="0" />
+        <Description key="cgPickUpTimeTooltip" />
+      </Slider>
+      <Slider name="SelfReviveTime" displayKey="cgSelfReviveTime" type="float" defaultValue="10">
+        <Incremental increment="1" minValue="1" maxValue="60" />
+        <Formatter ui="0 s" serialize="0" />
+        <Description key="cgSelfReviveTimeTooltip" />
+      </Slider>
     </Category>
     <Category name="Factions" displayKey="cgFactionsCategory">
       <Slider name="WarPace" displayKey="cgWarPace" type="float" defaultValue="1">
@@ -109,6 +129,11 @@
         <Incremental increment="1" minValue="0" maxValue="20" />
         <Formatter ui="0" serialize="0" />
         <Description key="cgLabSabotageResearchTooltip" />
+      </Slider>
+      <Slider name="GroundZeroSpecials" displayKey="cgStoryGroundZeroSpecials" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgStoryGroundZeroSpecialsTooltip" />
       </Slider>
     </Category>
   </World>

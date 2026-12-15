@@ -18,6 +18,24 @@
         <property name="Sphere" value=".15"/>
       </property>
     </item>
+    <!-- A turned body's bare hands (cgTurned), on the same simple melee action as cgNpcClub. -->
+    <item name="cgTurnedHands">
+      <property name="Extends" value="meleeHandPlayer"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="SellableToTrader" value="false"/>
+      <property class="Action0">
+        <property name="Class" value="Melee"/>
+        <property name="Delay" value="1.1"/>
+        <property name="Range" value="1.8"/>
+        <property name="Block_range" value="2"/>
+        <property name="Sphere" value=".15"/>
+      </property>
+      <!-- Harder than a player's fists: about what a walker's claws do. -->
+      <effect_group name="cgTurnedHands" tiered="false">
+        <passive_effect name="EntityDamage" operation="base_set" value="15"/>
+        <passive_effect name="BlockDamage" operation="base_set" value="8"/>
+      </effect_group>
+    </item>
     <item name="cgNpcPipePistol">
       <property name="Extends" value="gunHandgunT0PipePistol"/>
       <property name="CreativeMode" value="None"/>
@@ -313,4 +331,339 @@
     </item>
   </append>
   <!-- /CG_CARS -->
+  <!-- A first aid kit used on yourself while downed gets you back up (Harmony/Downed.cs reads the
+       cvar and asks the server, and clears it when the player isn't down). Bandages don't. -->
+  <append xpath="/items/item[@name='medicalFirstAidKit']">
+    <effect_group tiered="false">
+      <triggered_effect trigger="onSelfPrimaryActionEnd" action="ModifyCVar" cvar=".cgFirstAid" operation="set" value="1"/>
+    </effect_group>
+  </append>
+  <!-- Story POIs (Harmony/StoryPois.cs): what the lab team left behind. Notes and audio logs
+       piece the leak together; the data and the strain are what the faction scientists need
+       (story contracts check for them by the cgStoryData and cgStoryStrain tags). All of it is
+       found in the cg_story_* POIs and at ground zero (cg_groundzero), in the cases and
+       objective blocks of Config/blocks.xml. -->
+  <append xpath="/items">
+    <!-- A note: read it from the inventory or in hand. The text shows in the read prompt and
+         stays in the item's description; reading doesn't use it up. -->
+    <item name="cgStoryNoteMaster">
+      <property name="Extends" value="blankNoteMaster"/>
+      <property name="CreativeMode" value="None"/>
+      <property name="Tags" value="cgStoryNote"/>
+      <property name="CustomIcon" value="questMaster"/>
+      <property name="CustomIconTint" value="C8D8B0"/>
+      <property name="Stacknumber" value="1"/>
+      <property name="EconomicValue" value="10"/>
+      <property name="Weight" value="0"/>
+      <property name="NoScrapping" value="true"/>
+      <property name="SoundPickup" value="map_grab"/>
+      <property name="SoundPlace" value="map_place"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteClinic01">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteClinic01Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteClinic01"/>
+        <property name="PromptDescription" value="cgStoryNoteClinic01Desc"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteClinic02">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteClinic02Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteClinic02"/>
+        <property name="PromptDescription" value="cgStoryNoteClinic02Desc"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteClinic03">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteClinic03Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteClinic03"/>
+        <property name="PromptDescription" value="cgStoryNoteClinic03Desc"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteAir01">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteAir01Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteAir01"/>
+        <property name="PromptDescription" value="cgStoryNoteAir01Desc"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteAir02">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteAir02Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteAir02"/>
+        <property name="PromptDescription" value="cgStoryNoteAir02Desc"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteAir03">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteAir03Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteAir03"/>
+        <property name="PromptDescription" value="cgStoryNoteAir03Desc"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteEvac01">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteEvac01Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteEvac01"/>
+        <property name="PromptDescription" value="cgStoryNoteEvac01Desc"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteEvac02">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteEvac02Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteEvac02"/>
+        <property name="PromptDescription" value="cgStoryNoteEvac02Desc"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteEvac03">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteEvac03Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteEvac03"/>
+        <property name="PromptDescription" value="cgStoryNoteEvac03Desc"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteLab01">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteLab01Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteLab01"/>
+        <property name="PromptDescription" value="cgStoryNoteLab01Desc"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteLab02">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteLab02Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteLab02"/>
+        <property name="PromptDescription" value="cgStoryNoteLab02Desc"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteLab03">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteLab03Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteLab03"/>
+        <property name="PromptDescription" value="cgStoryNoteLab03Desc"/>
+      </property>
+    </item>
+    <item name="cgStoryNoteLab04">
+      <property name="Extends" value="cgStoryNoteMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryNoteLab04Desc"/>
+      <property class="Action0">
+        <property name="Class" value="Eat"/>
+        <property name="Consume" value="false"/>
+        <property name="Delay" value="1.0"/>
+        <property name="Sound_start" value="read_mod"/>
+        <property name="Sound_in_head" value="true"/>
+        <property name="PromptTitle" value="cgStoryNoteLab04"/>
+        <property name="PromptDescription" value="cgStoryNoteLab04Desc"/>
+      </property>
+    </item>
+
+    <!-- An audio log: a pocket recorder. Play it (inventory or in hand) to hear it; play it
+         again to stop. Only you hear it. The description holds what it says. -->
+    <item name="cgStoryLogMaster">
+      <property name="CreativeMode" value="None"/>
+      <property name="Tags" value="cgStoryLog"/>
+      <property name="HoldType" value="21"/>
+      <property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+      <property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+      <property name="Material" value="Mplastics"/>
+      <property name="CustomIcon" value="radioHam"/>
+      <property name="CustomIconTint" value="A0B0A0"/>
+      <property name="Stacknumber" value="1"/>
+      <property name="EconomicValue" value="10"/>
+      <property name="Weight" value="0"/>
+      <property name="SellableToTrader" value="false"/>
+      <property name="NoScrapping" value="true"/>
+      <property name="Group" value="Special Items"/>
+      <property class="Action0">
+        <property name="Class" value="ContestedGround.CgAudioLog, ContestedGround"/>
+        <property name="Delay" value="0.5"/>
+      </property>
+    </item>
+    <item name="cgStoryLogClinic">
+      <property name="Extends" value="cgStoryLogMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryLogClinicDesc"/>
+      <property class="Action0">
+        <property name="Class" value="ContestedGround.CgAudioLog, ContestedGround"/>
+        <property name="Delay" value="0.5"/>
+        <property name="Clip" value="log_clinic"/>
+      </property>
+    </item>
+    <item name="cgStoryLogAir">
+      <property name="Extends" value="cgStoryLogMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryLogAirDesc"/>
+      <property class="Action0">
+        <property name="Class" value="ContestedGround.CgAudioLog, ContestedGround"/>
+        <property name="Delay" value="0.5"/>
+        <property name="Clip" value="log_air"/>
+      </property>
+    </item>
+    <item name="cgStoryLogEvac">
+      <property name="Extends" value="cgStoryLogMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryLogEvacDesc"/>
+      <property class="Action0">
+        <property name="Class" value="ContestedGround.CgAudioLog, ContestedGround"/>
+        <property name="Delay" value="0.5"/>
+        <property name="Clip" value="log_evac"/>
+      </property>
+    </item>
+    <item name="cgStoryLogLab01">
+      <property name="Extends" value="cgStoryLogMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryLogLab01Desc"/>
+      <property class="Action0">
+        <property name="Class" value="ContestedGround.CgAudioLog, ContestedGround"/>
+        <property name="Delay" value="0.5"/>
+        <property name="Clip" value="log_lab01"/>
+      </property>
+    </item>
+    <item name="cgStoryLogLab02">
+      <property name="Extends" value="cgStoryLogMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="DescriptionKey" value="cgStoryLogLab02Desc"/>
+      <property class="Action0">
+        <property name="Class" value="ContestedGround.CgAudioLog, ContestedGround"/>
+        <property name="Delay" value="0.5"/>
+        <property name="Clip" value="log_lab02"/>
+      </property>
+    </item>
+
+    <!-- What the research needs. One of each kind lies in each story POI's objective block. -->
+    <item name="cgStoryDataMaster">
+      <property name="CreativeMode" value="None"/>
+      <property name="Tags" value="cgStoryData"/>
+      <property name="Meshfile" value="@:Other/Items/Misc/sackPrefab.prefab"/>
+      <property name="DropMeshfile" value="@:Other/Items/Misc/sack_droppedPrefab.prefab"/>
+      <property name="Material" value="Morganic"/>
+      <property name="Stacknumber" value="5"/>
+      <property name="EconomicValue" value="1"/>
+      <property name="SellableToTrader" value="false"/>
+      <property name="NoScrapping" value="true"/>
+      <property name="Weight" value="1"/>
+      <property name="Group" value="Special Items"/>
+    </item>
+    <item name="cgStoryPatientFiles">
+      <property name="Extends" value="cgStoryDataMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="bookMedicalJournal"/>
+      <property name="DescriptionKey" value="cgStoryPatientFilesDesc"/>
+    </item>
+    <item name="cgStoryAirFilters">
+      <property name="Extends" value="cgStoryDataMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="resourceWaterFilter"/>
+      <property name="CustomIconTint" value="9A9A8A"/>
+      <property name="DescriptionKey" value="cgStoryAirFiltersDesc"/>
+    </item>
+    <item name="cgStoryLabDrives">
+      <property name="Extends" value="cgStoryDataMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="CustomIcon" value="decoLaptopClosed"/>
+      <property name="DescriptionKey" value="cgStoryLabDrivesDesc"/>
+    </item>
+    <!-- The original strain from ground zero's core: the last thing the cure needs. -->
+    <item name="cgStoryOriginalStrain">
+      <property name="Extends" value="cgStoryDataMaster"/>
+      <property name="CreativeMode" value="Player"/>
+      <property name="Tags" value="cgStoryStrain"/>
+      <property name="Stacknumber" value="1"/>
+      <property name="CustomIcon" value="blackLungSerum"/>
+      <property name="CustomIconTint" value="90E070"/>
+      <property name="DescriptionKey" value="cgStoryOriginalStrainDesc"/>
+    </item>
+  </append>
 </configs>
