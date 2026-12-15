@@ -216,3 +216,17 @@ cgCarBoxTruckBeige,blocks,Block,,,,Salvage Box Truck (Beige)
 cgCarBoxTruckMaroon,blocks,Block,,,,Salvage Box Truck (Maroon)
 vehicleCgCarBoxTruck,entityclasses,Entity,,,,Box Truck
 vehicleCgCarBoxTruckPlaceable,items,Item,,,,Box Truck
+cgUiCarEngine,UI,XUI,,,,Engine
+cgUiCarBattery,UI,XUI,,,,Battery
+cgUiCarTyres,UI,XUI,,,,Tyres
+cgUiCarTank,UI,XUI,,,,Gas tank
+cgUiCarGas,UI,XUI,,,,Gas
+cgUiCarIgnition,UI,XUI,,,,Ignition
+cgUiCarRepair,UI,XUI,,,,Repair
+cgUiCarFit,UI,XUI,,,,Fit one
+cgUiCarPatch,UI,XUI,,,,Patch
+cgUiCarTakeOut,UI,XUI,,,,Take it out
+cgUiCarTakeOne,UI,XUI,,,,Take one
+cgUiCarSiphon,UI,XUI,,,,Siphon
+cgUiCarHotwire,UI,XUI,,,,Hotwire
+cgUiCarDrive,UI,XUI,,,,Drive it away

@@ -22,4 +22,10 @@
   <append xpath="/xui/window_group[@name='toolbelt']">
     <window name="cgHud"/>
   </append>
+  <!-- A salvage car's report, from "Look it over" on the car. -->
+  <append xpath="/xui">
+    <window_group name="cgCarReport">
+      <window name="cgCarReportWindow"/>
+    </window_group>
+  </append>
 </configs>

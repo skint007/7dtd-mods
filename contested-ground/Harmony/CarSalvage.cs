@@ -140,6 +140,7 @@ namespace ContestedGround
         internal const int BatteryStarts = 25;
         internal const int TankHolds = 35;
         internal const int EnginePerKit = 30;
+        internal const int TankPatchTape = 2;
         private const byte Version = 2;
 
         internal string Vehicle = "";
@@ -440,7 +441,7 @@ namespace ContestedGround
             Vector3i pos = ToWorldPos();
             if (CommandIs(_commandName, "cgInspect"))
             {
-                CarActions.Tip(_player, Report());
+                CarReport.Open(_player, pos);
                 return true;
             }
 
@@ -485,7 +486,7 @@ namespace ContestedGround
 
             if (CommandIs(_commandName, "cgTank"))
             {
-                return Repair(_player, pos, CarAction.Tank, 4f, DuctTape, 2, "You need 2 duct tape to patch the tank.");
+                return Repair(_player, pos, CarAction.Tank, 4f, DuctTape, TankPatchTape, $"You need {TankPatchTape} duct tape to patch the tank.");
             }
 
             if (CommandIs(_commandName, "cgTakeBattery"))
@@ -674,17 +675,20 @@ namespace ContestedGround
     /// <summary>The client half: checks, timers, inventory, and the request to the server.</summary>
     internal static class CarActions
     {
-        internal static bool Has(EntityPlayerLocal player, string item, int count = 1)
+        internal static bool Has(EntityPlayerLocal player, string item, int count = 1) => Count(player, item) >= count;
+
+        /// <summary>How many of an item the player has in their pack and toolbelt.</summary>
+        internal static int Count(EntityPlayerLocal player, string item)
         {
             ItemValue value = ItemClass.GetItem(item);
             if (value.IsEmpty())
             {
-                return false;
+                return 0;
             }
 
             // counting modded ones too: a wrench with a grip on it is still a wrench
             XUiM_PlayerInventory inventory = player.PlayerUI.xui.PlayerInventory;
-            return inventory.Backpack.GetItemCount(value, -1, -1, false) + inventory.Toolbelt.GetItemCount(value, false, -1, -1, false) >= count;
+            return inventory.Backpack.GetItemCount(value, -1, -1, false) + inventory.Toolbelt.GetItemCount(value, false, -1, -1, false);
         }
 
         internal static bool HasAny(EntityPlayerLocal player, string[] items)
@@ -836,6 +840,9 @@ namespace ContestedGround
             {
                 Tip(player, text, denied);
             }
+
+            // a button in the report window started this: put the window back on the car
+            CarReport.Replied();
         }
     }
 
@@ -873,7 +880,7 @@ namespace ContestedGround
                 CarAction.Tank => TEFeatureCgCar.DuctTape,
                 _ => null,
             };
-            int paidCount = action == CarAction.Tank ? 2 : 1;
+            int paidCount = action == CarAction.Tank ? TEFeatureCgCar.TankPatchTape : 1;
             void Refuse(string text) => Answer(text, paid, paid == null ? 0 : paidCount, true, paid != null);
 
             if ((player.position - (pos.ToVector3() + Vector3.one * 0.5f)).magnitude > Reach)

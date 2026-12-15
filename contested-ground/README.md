@@ -544,8 +544,14 @@ rolls everything.
 
 Hold E on one for what you can do with it:
 
-- **Look it over**: the engine, battery, tyres and gas tank, how much gas is in
-  it, and whether the keys are in it.
+- **Look it over**: opens the car's report. It shows the car, its paint and
+  how it has been kept, then a row each for the engine, battery, tyres, gas tank,
+  gas and ignition: a bar for its condition, what fixing it takes, and whether
+  you have that on you. At the bottom it says what still stops the car from
+  being driven. Its buttons do what the hold-E menu does (repair, fit, take out,
+  siphon, hotwire, drive it away). After a timed job the report opens again on the
+  same car. It keeps up with changes while open, someone else's too, and closes
+  when you walk away.
 - **Siphon the gas** with a siphon hose (crafted from polymer scrap and duct
   tape, or found in garages and cars). The gas comes out into gas cans.
 - **Hotwire** it with a wire tool, if the keys aren't in it (about one in eight
