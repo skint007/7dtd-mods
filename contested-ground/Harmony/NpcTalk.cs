@@ -27,7 +27,7 @@ namespace ContestedGround
         internal const string NpcInfoId = "cgTalk";
         // How close the server lets a talk start (the activation reach is about 3.5 m), and how
         // far a patrol or wanderer may have walked on while the player reads.
-        private const float TalkRange = 6f, KeepTalkingRange = 30f;
+        private const float TalkRange = 6f, KeepTalkingRange = 30f, ArmsReach = 3f;
         // What a statement shows until the server's answer arrives (Localization cgTalkPending).
         private const string Pending = "...";
 
@@ -193,19 +193,35 @@ namespace ContestedGround
             return null;
         }
 
-        // Whether no block stands between the NPC's head and the player's.
+        // Whether the player can see the NPC past the blocks: a clear line from the player's eyes
+        // to the NPC's head, chest or middle. Within arm's reach it's taken as seen: an NPC
+        // standing in a window or doorway has its frame across every line, yet the player's
+        // interact ray reached them.
         private static bool InView(EntityCgNpc npc, EntityPlayer player)
         {
-            Vector3 from = npc.getHeadPosition(), to = player.getHeadPosition();
-            Vector3 direction = to - from;
-            if (direction.magnitude < 0.5f)
+            if (npc.GetDistanceSq(player) <= ArmsReach * ArmsReach)
             {
                 return true;
             }
 
-            // Blocks only, as explosions test cover: someone walking past doesn't count.
-            Ray ray = new Ray(from + direction.normalized * 0.2f, direction);
-            return !Voxel.Raycast(npc.world, ray, direction.magnitude - 0.4f, 65536, 66, 0f);
+            Vector3 from = player.getHeadPosition();
+            foreach (Vector3 to in new[] { npc.getHeadPosition(), npc.getChestPosition(), npc.position + Vector3.up * 0.9f })
+            {
+                Vector3 direction = to - from;
+                if (direction.magnitude < 0.5f)
+                {
+                    return true;
+                }
+
+                // Blocks only, as explosions test cover: someone walking past doesn't count.
+                Ray ray = new Ray(from, direction);
+                if (!Voxel.Raycast(npc.world, ray, direction.magnitude - 0.3f, 65536, 66, 0f))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Client: the server's words for a statement arrived. Topic 0 opens the dialog.</summary>

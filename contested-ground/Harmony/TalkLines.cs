@@ -153,7 +153,7 @@ namespace ContestedGround
         private static string News(Talk t)
         {
             List<string> parts = new List<string>();
-            string sky = Sky();
+            string sky = Sky(t);
             if (sky != null)
             {
                 parts.Add(sky);
@@ -205,18 +205,23 @@ namespace ContestedGround
         }
 
         // What the air says about the next blood moon, or null if it's days off.
-        private static string Sky()
+        private static string Sky(Talk t)
         {
             switch (NpcNews.DaysToBloodMoon())
             {
                 case -1:
-                    return "It's a blood moon! Why are we standing here talking?";
+                    return Pick(t, "sky:now", new[] { "It's a blood moon! Why are we standing here talking?", "Blood moon's on. Keep your back to a wall and your eyes open." });
                 case 0:
-                    return "Sky's going red tonight. The air gets thick before a blood moon, you can taste it. Find walls.";
+                    return Pick(t, "sky:tonight", new[]
+                    {
+                        "Sky's going red tonight. The air gets thick before a blood moon, you can taste it. Find walls.",
+                        "Blood moon tonight. You can smell it on the wind already.",
+                        "Tonight the sky goes red. Get somewhere with walls before dark.",
+                    });
                 case 1:
-                    return "Blood moon tomorrow night, by the look of the air.";
+                    return Pick(t, "sky:tomorrow", new[] { "Blood moon tomorrow night, by the look of the air.", "The air's turning. Tomorrow night, I'd say." });
                 case 2:
-                    return "The air's getting heavy. A blood moon in a couple of days, maybe.";
+                    return Pick(t, "sky:soon", new[] { "The air's getting heavy. A blood moon in a couple of days, maybe.", "Couple more days and the sky goes red. The air always tells you." });
                 default:
                     return null;
             }
