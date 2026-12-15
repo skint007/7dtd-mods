@@ -216,6 +216,14 @@ cgCarBoxTruckBeige,blocks,Block,,,,Salvage Box Truck (Beige)
 cgCarBoxTruckMaroon,blocks,Block,,,,Salvage Box Truck (Maroon)
 vehicleCgCarBoxTruck,entityclasses,Entity,,,,Box Truck
 vehicleCgCarBoxTruckPlaceable,items,Item,,,,Box Truck
+cgNpcBandages,UI,Menu,x,,,NPC bandages
+cgNpcBandagesTooltip,UI,Menu,x,,,"How many bandages each faction NPC carries. A hurt NPC uses one once it's out of a fight, and never gets more. Prisoners and quartermasters don't bandage. 0 turns it off. Default: 3."
+cgNpcBandageBelow,UI,Menu,x,,,NPCs bandage below
+cgNpcBandageBelowTooltip,UI,Menu,x,,,"An NPC bandages itself once its health is below this share of its full health. Default: 70%."
+cgNpcBandageQuiet,UI,Menu,x,,,NPC bandage wait
+cgNpcBandageQuietTooltip,UI,Menu,x,,,"How long an NPC must go without a target and without being hurt before it bandages itself. Default: 20 s."
+cgNpcBandageHeal,UI,Menu,x,,,NPC bandage heal
+cgNpcBandageHealTooltip,UI,Menu,x,,,"How much of its full health an NPC gets back from each bandage. Default: 30%."
 cgUiCarEngine,UI,XUI,,,,Engine
 cgUiCarBattery,UI,XUI,,,,Battery
 cgUiCarTyres,UI,XUI,,,,Tyres

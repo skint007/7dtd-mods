@@ -366,6 +366,13 @@ veterans take 0.6 seconds. Back on a target they just lost a clear shot at, any 
 them fires again within 0.3 seconds.
 Officers are always veterans. Zombies go after NPCs the way they go after bandits.
 
+A hurt NPC patches itself up once the fight is over. Below 70% health, with nobody
+to fight and no damage taken for 20 seconds, it stops, takes out a bandage, and gets
+30% of its health back. Each NPC carries 3 bandages and never gets more, so hit and
+run still wears guards down. Hit it or turn up while it's bandaging and it drops
+everything to fight, keeping the bandage. Prisoners and quartermasters don't bandage.
+The numbers are world settings (see [Settings](#settings)).
+
 ### NPC voices
 
 NPCs talk, out loud, for everyone nearby to hear. Each one has one of six voices,
@@ -606,6 +613,10 @@ world, and the server sends them to everyone who joins.
 | --- | --- | --- |
 | Headshot damage | 3x | 1x to 5x (vanilla 2x) |
 | Body damage | 75% | 25% to 100% (vanilla 100%) |
+| NPC bandages | 3 | 0 (none) to 10 |
+| NPCs bandage below | 70% health | 10% to 100% |
+| NPC bandage wait | 20 s out of a fight | 5 s to 120 s |
+| NPC bandage heal | 30% of full health | 5% to 100% |
 | War pace | 100% | 0% (no distant war) to 200% |
 | NPC patrols | 100% | 0% (none) to 200% |
 | Blood moon specials | 100% | 0% (none) to 200% |
@@ -800,6 +811,19 @@ Bandit jobs were checked with a v3.5 game client on a v3.5 dedicated server:
 Not checked in-game: breaking the generator with a weapon, the job note in a
 trader's window, and picking the work option in the quartermaster's dialog (the
 same request was sent directly).
+
+NPC bandages were checked on a v3.5 dedicated server with the area kept active:
+
+- Hurt NPCs bandaged 20 seconds later for 30% of their health (a gunner from 80 to
+  134 of 180, a fighter from 100 to 160 of 200), again right away while still under
+  70%, and not after their third. A prisoner and a quartermaster stayed hurt.
+- A zombie arriving mid-bandage stopped it with the bandage kept and the gun back
+  in hand. The gunner bandaged 21 seconds after the zombie died.
+- A bandage cut a guard's walk short, and the walk carried on afterwards.
+- Seen from a v3.5 game client on that server: the NPC's gun turned into a bandage,
+  it brought both hands together at its chest to wrap it, the gun came back, and
+  its health bar went from 80 to 134 of 180. Whether the bandage sound reaches the
+  client wasn't checked (the test client plays no audio).
 
 A dedicated server with nobody connected never builds terrain collision, so NPCs
 can't move there and their AI doesn't run. Whether sentries actually manage the
