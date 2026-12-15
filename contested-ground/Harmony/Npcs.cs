@@ -17,6 +17,9 @@ namespace ContestedGround
         Sentry,
         // Stands near the middle of a base and talks to players (Quartermaster.cs).
         Quartermaster,
+        // Works on the faction's cure research at its best base, beside the quartermaster, and
+        // talks to players about it (Story.cs). Doesn't fight.
+        Scientist,
     }
 
     /// <summary>Who's who among the NPCs, and spawning them. Server only unless noted.</summary>

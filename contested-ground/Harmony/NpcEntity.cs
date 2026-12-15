@@ -289,11 +289,11 @@ public class EntityCgNpc : EntitySurvivor
     // is online, which on a server includes the moment a raid starts after everyone logs off.
     public override bool canDespawn() => false;
 
-    // Quartermasters can be talked to (Quartermaster.cs); nobody else answers.
+    // Quartermasters (Quartermaster.cs) and scientists (Story.cs) can be talked to; nobody else answers.
     public override void InitLocalActivationCommands(System.Action<EntityActivationCommand> _addCallback)
     {
         base.InitLocalActivationCommands(_addCallback);
-        if (Role == NpcRole.Quartermaster)
+        if (Role == NpcRole.Quartermaster || Role == NpcRole.Scientist)
         {
             _addCallback(new EntityActivationCommand("talk", "talk"));
         }
@@ -316,7 +316,11 @@ public class EntityCgNpc : EntitySurvivor
 
     public override void OnEntityActivated(EntityActivationCommand _command, EntityPlayerLocal _playerFocusing)
     {
-        if (_command.commandId == "talk")
+        if (_command.commandId == "talk" && Role == NpcRole.Scientist)
+        {
+            ContestedGround.Scientist.Talk(this, _playerFocusing);
+        }
+        else if (_command.commandId == "talk")
         {
             ContestedGround.Quartermaster.Talk(this, _playerFocusing);
         }
@@ -829,7 +833,7 @@ public class EAICgShoot : EAIBase
     private void Step()
     {
         NpcRole role = ((EntityCgNpc)theEntity).Role;
-        if (role == NpcRole.Sentry || role == NpcRole.Quartermaster)
+        if (role == NpcRole.Sentry || role == NpcRole.Quartermaster || role == NpcRole.Scientist)
         {
             return;
         }
