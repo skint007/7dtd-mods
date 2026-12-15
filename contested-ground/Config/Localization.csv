@@ -220,7 +220,7 @@ cgStoryCategory,UI,Menu,x,,,Story
 cgRivalResearchDays,UI,Menu,x,,,Rival research (game days)
 cgRivalResearchDaysTooltip,UI,Menu,x,,,"Game days an NPC faction takes to finish its cure research with no help from players, blood moon jumps included. Default: 60."
 cgBloodMoonResearch,UI,Menu,x,,,Blood moon research
-cgBloodMoonResearchTooltip,UI,Menu,x,,,"Research every NPC faction gets when a blood moon ends, out of 100. Default: 6."
+cgBloodMoonResearchTooltip,UI,Menu,x,,,"Research every NPC faction gets when a blood moon ends, out of 100. When blood moons come so often that this would cover more than 60% of the race, it's cut down so the race still takes about Rival research days. Default: 6."
 cgBloodMoonPlayerBonus,UI,Menu,x,,,Blood moon bonus for players' work
 cgBloodMoonPlayerBonusTooltip,UI,Menu,x,,,"When a blood moon ends, each faction gets this share again of the research players brought it since the last one. Default: 50%."
 cgSampleResearch,UI,Menu,x,,,Research per sample

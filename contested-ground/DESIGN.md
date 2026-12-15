@@ -322,7 +322,8 @@ POIs (#106), ground zero (#107), making the cure (#108) and the world after it
 
   Rival NPC factions fill their meters off-screen, the way distant wars already run
   as numbers: on its own, an NPC faction finishes in about 60 game days. Every meter
-  jumps on a blood moon, about 6 for an NPC faction, plus a share of what players
+  jumps on a blood moon, about 6 for an NPC faction (less when blood moons come so
+  often that jumps alone would cover most of the race), plus a share of what players
   brought it since the last one, so each red night is a step in the race. A player
   faction's meter stays locked until it has a scientist, and fills only from its
   players' work. A broken faction's meter freezes until it holds a base again. A

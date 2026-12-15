@@ -44,6 +44,9 @@ namespace ContestedGround
         private static float nextSnatchUpdate;
         // Snatcher entity id -> when it may pick a target again.
         private static readonly Dictionary<int, float> fleeing = new Dictionary<int, float>();
+        // Specials that were out on a blood moon, ours and the vanilla horde's. Vanilla clears
+        // IsBloodMoon on survivors at dawn, and these still drop their sample.
+        private static readonly HashSet<int> bloodMoonBorn = new HashSet<int>();
 
         internal static bool IsSpecial(Entity entity) => entity is EntityZombie && KindOf(entity) >= 0;
 
@@ -87,6 +90,7 @@ namespace ContestedGround
         {
             NightEnded();
             fleeing.Clear();
+            bloodMoonBorn.Clear();
         }
 
         internal static void Update()
@@ -113,8 +117,17 @@ namespace ContestedGround
                 }
             }
 
+            bloodMoonBorn.RemoveWhere(id => !(world.GetEntity(id) is EntityAlive alive) || alive.IsDead());
             if (BloodMoon.Active)
             {
+                foreach (Entity entity in world.Entities.list)
+                {
+                    if (entity is EntityZombie zombie && zombie.IsBloodMoon && KindOf(zombie) >= 0)
+                    {
+                        bloodMoonBorn.Add(zombie.entityId);
+                    }
+                }
+
                 SpawnWaves(now);
                 DrainBases(world);
             }
@@ -186,6 +199,10 @@ namespace ContestedGround
             world.SpawnEntityInWorld(zombie);
             zombie.IsBloodMoon = true;
             zombie.bIsChunkObserver = true;
+            if (BloodMoon.Active)
+            {
+                bloodMoonBorn.Add(zombie.entityId);
+            }
             zombie.SetInvestigatePosition(target.Center, 6000, isAlert: true);
             targets[zombie.entityId] = target.Id;
             return zombie;
@@ -325,7 +342,8 @@ namespace ContestedGround
                 return;
             }
 
-            if (!BloodMoon.Active && !killed.IsBloodMoon && Random.value >= Settings.OffNightSampleChance)
+            bool bloodMoon = bloodMoonBorn.Remove(killed.entityId) | BloodMoon.Active | killed.IsBloodMoon;
+            if (!bloodMoon && Random.value >= Settings.OffNightSampleChance)
             {
                 return;
             }

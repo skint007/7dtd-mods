@@ -417,7 +417,8 @@ reasons. The first to finish it decides what it's for.
 - **Research.** Each faction has a cure research meter, 0 to 100%, shown on the
   faction screen. Mutant samples handed to a quartermaster add to it (1% each). The
   NPC factions also work on their own: left alone, one finishes in about 60 game
-  days. When a blood moon ends, every NPC faction gets 6% more, and every faction
+  days. When a blood moon ends, every NPC faction gets 6% more (less if blood moons
+  come every few days), and every faction
   gets half again of what players brought it since the last one. A faction with
   no bases has its research on hold.
 - **The race.** The first faction to reach 100% finishes the cure, and everyone

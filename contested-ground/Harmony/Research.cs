@@ -50,6 +50,8 @@ namespace ContestedGround
         // Off-screen research is added once a game hour.
         private const ulong DripInterval = 1000;
         private const float ScientistCheckSeconds = 5f;
+        // The most of the race blood moon jumps alone may cover for an NPC faction.
+        private const float MaxJumpShare = 0.6f;
 
         private static readonly Dictionary<Faction, ResearchState> states = new Dictionary<Faction, ResearchState>();
         // Where clients were last told each faction's scientist stands, so a spot found once the
@@ -320,13 +322,32 @@ namespace ContestedGround
         internal static float DripPerDay()
         {
             float days = Mathf.Max(1f, Settings.RivalResearchDays);
-            // Blood moons come every BloodMoonFrequency days plus 0 to BloodMoonRange more
-            // (AIDirectorBloodMoonComponent), and bring no jump with enemy spawning off.
+            return Mathf.Max(0f, Goal - BloodMoonsIn(days) * NpcJump()) / days;
+        }
+
+        // How many blood moons to expect in so many game days. They come every
+        // BloodMoonFrequency days plus 0 to BloodMoonRange more (AIDirectorBloodMoonComponent),
+        // and bring no jump with enemy spawning off.
+        private static float BloodMoonsIn(float days)
+        {
             int frequency = GamePrefs.GetInt(EnumGamePrefs.BloodMoonFrequency);
-            float interval = frequency + Mathf.Max(0, GamePrefs.GetInt(EnumGamePrefs.BloodMoonRange)) / 2f;
-            bool jumping = frequency > 0 && GameStats.GetBool(EnumGameStats.IsSpawnEnemies);
-            float jumps = jumping ? days / interval * Settings.BloodMoonResearch : 0f;
-            return Mathf.Max(0f, Goal - jumps) / days;
+            if (frequency <= 0 || !GameStats.GetBool(EnumGameStats.IsSpawnEnemies))
+            {
+                return 0f;
+            }
+
+            return days / (frequency + Mathf.Max(0, GamePrefs.GetInt(EnumGamePrefs.BloodMoonRange)) / 2f);
+        }
+
+        /// <summary>
+        /// The blood moon jump for an NPC faction: the setting, cut down when blood moons come so
+        /// often that jumps alone would cover more than <see cref="MaxJumpShare"/> of the race in
+        /// RivalResearchDays, so the race still takes about that long.
+        /// </summary>
+        internal static float NpcJump()
+        {
+            float moons = BloodMoonsIn(Mathf.Max(1f, Settings.RivalResearchDays));
+            return moons > 0f ? Mathf.Min(Settings.BloodMoonResearch, Goal * MaxJumpShare / moons) : Settings.BloodMoonResearch;
         }
 
         /// <summary>Applies the blood moon jump to every meter. Server only.</summary>
@@ -335,7 +356,7 @@ namespace ContestedGround
             foreach (Faction faction in Factions.Active.ToList())
             {
                 ResearchState state = StateOf(faction);
-                float jump = (faction.PlayerMade ? 0f : Settings.BloodMoonResearch) + state.SinceBloodMoon * Settings.BloodMoonPlayerBonus;
+                float jump = (faction.PlayerMade ? 0f : NpcJump()) + state.SinceBloodMoon * Settings.BloodMoonPlayerBonus;
                 state.SinceBloodMoon = 0f;
                 Add(faction, jump, "blood moon");
             }
@@ -449,10 +470,9 @@ namespace ContestedGround
                     continue;
                 }
 
-                // Only the winner is at the goal: anyone else there would be stuck short of a win.
                 states[faction] = new ResearchState
                 {
-                    Value = Mathf.Clamp(Float(e, "value"), 0f, faction == Winner ? Goal : Goal - 0.01f),
+                    Value = Unfinished(faction, Mathf.Clamp(Float(e, "value"), 0f, Goal)),
                     Scientist = !faction.PlayerMade || e.GetAttribute("scientist") == "true",
                     Base = Int(e, "base"),
                     SinceBloodMoon = Float(e, "since"),
@@ -497,6 +517,10 @@ namespace ContestedGround
             root.AppendChild(section);
         }
 
+        // Only the winner's meter may be full; anyone else's would be stuck short of the win
+        // that Add only gives on crossing the goal.
+        private static float Unfinished(Faction faction, float value) => value >= Goal && faction != Winner ? Goal - 0.001f : value;
+
         // Missing or unreadable numbers read as 0, so a bad value can't make the whole save
         // unreadable (TerritoryStore would rebuild the bases).
         private static float Float(XmlElement e, string name) =>
@@ -509,7 +533,7 @@ namespace ContestedGround
         internal static string Report()
         {
             System.Text.StringBuilder text = new System.Text.StringBuilder();
-            text.AppendLine($"Race: {(Over ? $"won by {WinnerName} on day {WonDay}" : "on")}. Off-screen research {DripPerDay():0.##} a day; blood moon jump {Settings.BloodMoonResearch:0.#} plus {Settings.BloodMoonPlayerBonus:0%} of players' work.");
+            text.AppendLine($"Race: {(Over ? $"won by {WinnerName} on day {WonDay}" : "on")}. Off-screen research {DripPerDay():0.##} a day; blood moon jump {NpcJump():0.##} plus {Settings.BloodMoonPlayerBonus:0%} of players' work.");
             foreach (Faction faction in Factions.Active)
             {
                 states.TryGetValue(faction, out ResearchState state);
@@ -539,14 +563,19 @@ namespace ContestedGround
             }
         }
 
-        private static List<ResearchView> Views()
+        // Remember says the views go to everyone, so CheckSpots knows what all clients have.
+        private static List<ResearchView> Views(bool remember)
         {
             List<ResearchView> views = new List<ResearchView>();
             foreach (Faction faction in Factions.All)
             {
                 FactionBase b = ScientistBase(faction);
                 Vector3 spot = SpotOf(b);
-                sentSpots[faction] = spot;
+                if (remember)
+                {
+                    sentSpots[faction] = spot;
+                }
+
                 views.Add(new ResearchView { Faction = faction, Value = Get(faction), Scientist = HasScientist(faction), Base = b?.Id ?? 0, Spot = spot });
             }
 
@@ -556,7 +585,7 @@ namespace ContestedGround
         /// <summary>Sends the meters to every client, and to the host's own copy.</summary>
         internal static void Broadcast()
         {
-            List<ResearchView> views = Views();
+            List<ResearchView> views = Views(remember: true);
             if (!GameManager.IsDedicatedServer)
             {
                 ClientResearch.Set(views, Winner, WinnerName);
@@ -572,7 +601,7 @@ namespace ContestedGround
         /// <summary>Sends the meters to one client, when its player spawns.</summary>
         internal static void SendTo(ClientInfo client)
         {
-            client?.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(Views(), Winner, WinnerName));
+            client?.SendPackage(NetPackageManager.GetPackage<NetPackageCgResearch>().Setup(Views(remember: false), Winner, WinnerName));
         }
     }
 

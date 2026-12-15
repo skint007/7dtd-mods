@@ -515,10 +515,9 @@ namespace ContestedGround
                     if (!sample.IsEmpty() && count > 0)
                     {
                         int fromBag = local.bag.DecItem(sample, count);
-                        if (fromBag < count)
-                        {
-                            local.inventory.DecItem(sample, count - fromBag);
-                        }
+                        int fromBelt = fromBag < count ? local.inventory.DecItem(sample, count - fromBag) : 0;
+                        // The server pays for what was taken.
+                        StoryRequests.Send(StoryRequest.SamplesRemoved, fromBag + fromBelt);
                     }
 
                     break;
@@ -585,6 +584,8 @@ namespace ContestedGround
     {
         // Arg: the scientist's entity id. The player opened their dialog.
         Met,
+        // Arg: how many samples the player's game took out for the handover the server asked for.
+        SamplesRemoved,
     }
 
     internal static class StoryRequests
@@ -614,6 +615,9 @@ namespace ContestedGround
             {
                 case StoryRequest.Met:
                     Story.Met(player, arg);
+                    break;
+                case StoryRequest.SamplesRemoved:
+                    Samples.Removed(player, arg);
                     break;
             }
         }
