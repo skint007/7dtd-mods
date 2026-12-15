@@ -242,7 +242,8 @@ namespace ContestedGround
                 }
             }
 
-            foreach (var k in kinds)
+            // Ground zero first: it needs the biggest clearing, and a smaller POI mustn't take the only one.
+            foreach (var k in kinds.OrderBy(k => k.kind == StoryPoiKind.GroundZero ? 0 : 1))
             {
                 if (pois.Any(p => p.Kind == k.kind) || unreadable)
                 {
@@ -500,7 +501,15 @@ namespace ContestedGround
         private static bool FreeFor(World world, Vector3i pos, BlockValue bv)
         {
             BlockValue here = world.GetBlock(pos);
-            if (!here.isair)
+            // What the objective breaks down into when damaged (a decorative shell with no storage) is its own leftover.
+            bool shell = false;
+            BlockValue down = bv.Block.DowngradeBlock;
+            for (int i = 0; i < 8 && !down.isair && !shell; i++, down = down.Block.DowngradeBlock)
+            {
+                shell = here.type == down.type && !here.ischild;
+            }
+
+            if (!here.isair && !shell)
             {
                 if (here.ischild || !(world.GetTileEntity(pos) is TileEntityComposite te) || te.PlayerPlaced
                     || (te.GetFeature<TEFeatureStorage>() is TEFeatureStorage storage && !storage.IsEmpty()))
