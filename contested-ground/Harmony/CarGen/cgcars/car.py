@@ -733,9 +733,10 @@ def build(spec):
     # firewall and back wall: fans from the floor's middle to the inner section
     for row, facing in ((rows[0], 1), (rows[-1], -1)):
         ring = [Pi[row, j] for j in range(jw[-1], jw[1] + 1)]
-        y = float(np.mean([p[1] for p in ring]))
         loop = [(ring[0][0], ring[0][1], zf)] + [tuple(p) for p in ring] + [(ring[-1][0], ring[-1][1], zf)]
-        c = (0.0, y, zf)
+        # the fan's centre lies on the floor's own end edge (the straight line between the wall's
+        # two feet), so wall and floor meet along it with no gap
+        c = (0.0, 0.5 * (ring[0][1] + ring[-1][1]), zf)
         for p0, p1 in zip(loop[:-1], loop[1:]):
             # facing the cabin: the firewall looks back (+y), the back wall forward
             ny = (p0[2] - c[2]) * (p1[0] - c[0]) - (p0[0] - c[0]) * (p1[2] - c[2])
