@@ -612,6 +612,10 @@ namespace ContestedGround
                     break;
                 }
             }
+
+            // The player's game may save their inventory without what they handed over before our
+            // next save: don't let a crash in between lose what this paid or recorded.
+            FactionServer.SaveSoon();
         }
 
         /// <summary>

@@ -795,6 +795,12 @@ namespace ContestedGround
                 if (targets.TryGetValue(gone, out int id))
                 {
                     targets.Remove(gone);
+                    // Left bleeding out, they'd come back whole: they're lost, as if they'd died.
+                    if (Downed.IsDowned(id))
+                    {
+                        FailAway(gone.Item1, gone.Item2);
+                    }
+
                     Despawn(id);
                 }
 
