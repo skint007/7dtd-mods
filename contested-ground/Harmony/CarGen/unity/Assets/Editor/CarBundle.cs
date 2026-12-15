@@ -47,6 +47,7 @@ public static class CarBundle
             case "multi": return "cgCarWheelMulti";
             case "steel": return "cgCarWheelSteel";
             case "truck": return "cgCarWheelTruck";
+            case "trucka": return "cgCarWheelTruckAlu";
             default: return "cgCarWheel";
         }
     }

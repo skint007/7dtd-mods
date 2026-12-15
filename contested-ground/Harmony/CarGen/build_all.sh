@@ -11,7 +11,7 @@ mkdir -p "$1"
 work="$(realpath "$1")"; shift
 art="$(realpath "${ART:-$here/art}")"
 # model and the size of its colour map
-all=(wheel:alloy=1024 wheel:multi=1024 wheel:steel=1024 wheel:truck=1024 wheel:steer=512 hatch=2048 sedan=2048 wagon=2048 pickup=2048 van=2048 boxtruck=2048)
+all=(wheel:alloy=1024 wheel:multi=1024 wheel:steel=1024 wheel:truck=1024 wheel:trucka=1024 wheel:steer=512 hatch=2048 sedan=2048 wagon=2048 pickup=2048 van=2048 boxtruck=2048)
 want=("$@")
 for w in "${want[@]}"; do
   if [[ ! " ${all[*]%=*} " == *" $w "* ]]; then

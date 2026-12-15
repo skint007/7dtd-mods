@@ -41,7 +41,8 @@ DUST = (0.36, 0.31, 0.25)
 GRIME = (0.10, 0.075, 0.05)
 
 
-# what a car seen from a distance can do without: the cabin, seams, seals and lamp innards
+# what a car seen from a distance can do without: the cabin, seams, seals, small brackets and lamp
+# innards. A part big enough to miss wears "chassis" or "flap" instead of "frame" or "rubber".
 LOD_DROP = {"gap", "rubber", "frame", "carpet", "card", "liner", "seat", "dash", "proj", "bulb_amber"}
 
 
@@ -301,7 +302,8 @@ def load_car(work, name, look=None, wheel=None):
     objs = [load_baked(work, name, look)]
     styles = car.get("wheel_styles", "alloy").split("+")
     style = styles[(wheel or 0) % len(styles)]
-    wname = {"multi": "cgCarWheelMulti", "steel": "cgCarWheelSteel", "truck": "cgCarWheelTruck"}.get(style, "cgCarWheel")
+    wname = {"multi": "cgCarWheelMulti", "steel": "cgCarWheelSteel", "truck": "cgCarWheelTruck",
+             "trucka": "cgCarWheelTruckAlu"}.get(style, "cgCarWheel")
     wobj = load_baked(work, wname, look)
     s = car["wheel_r"] / 0.33
     sx = car["wheel_w"] / 0.22

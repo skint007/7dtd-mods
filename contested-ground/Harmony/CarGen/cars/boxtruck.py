@@ -32,7 +32,7 @@ SPEC = dict(
     name="cgCarBoxTruck", title="Box Truck", mass=4200,
     L=L, W=2 * BW, shell_L=SL,
     axles=(AX_F, AX_R), half_track=[TRACK_F, TRACK_R], wheel_r=TYRE_R, wheel_w=TYRE_W, arch_gap=0.07,
-    wheel_style="truck", wheel_styles=["truck"], dual=[1],
+    wheel_style="truck", wheel_styles=["truck", "trucka"], dual=[1],
     livery=dict(kind="box", x=(BOX0 + 0.25, BOX1 - 0.25), z=(1.05, 2.75)),
     lines=dict(
         zt=[(0, 1.155), (0.10, 1.175), (0.7, 1.285), (1.27, 1.355, 0.03), (1.54, 1.955, 0.06), (2.0, 2.04, 0.25), (SL, 2.04)],
@@ -235,7 +235,7 @@ def after(b, spec, ctx):
                 x = sx * (0.14 + n * 0.3)
                 b.box((x - 0.022, yd, z0 + 0.04), (x + 0.022, yd + 0.006, z0 + 0.075), "alu", skip="F", texel=0.15)  # hinge leaves
     for sx in (-1, 1):  # the tracks' seals down each side
-        b.box((sx * door_w - 0.02, yd - 0.01, door_z0), (sx * door_w + 0.02, yd + 0.012, door_z1), "rubber", skip="F", texel=0.2)
+        b.box((sx * door_w - 0.02, yd - 0.01, door_z0), (sx * door_w + 0.02, yd + 0.012, door_z1), "flap", skip="F", texel=0.2)
     # latch and pull strap
     b.box((0.30, yd, door_z0 + 0.035), (0.62, yd + 0.016, door_z0 + 0.15), "alu", skip="F", texel=0.3)
     b.tube([(0.36, yd + 0.035, door_z0 + 0.07), (0.56, yd + 0.035, door_z0 + 0.07)], 0.011, "chrome", 6, texel=0.3)
@@ -339,7 +339,7 @@ def after(b, spec, ctx):
 
     # ================= the rear: sill, lamps, step bumper =================
     ys = Y(BOX1)
-    b.box((-BW + 0.01, ys - 0.10, 0.60), (BW - 0.01, ys - 0.004, 0.80), "frame", skip="F", texel=0.4)  # the rear sill channel
+    b.box((-BW + 0.01, ys - 0.10, 0.60), (BW - 0.01, ys - 0.004, 0.80), "chassis", skip="F", texel=0.4)  # the rear sill channel
     b.box((-0.42, ys - 0.004, 0.655), (0.42, ys + 0.004, 0.775), "gap", skip="F", texel=0.2)  # the ramp's slot
     b.box((-0.40, ys - 0.03, 0.675), (0.40, ys + 0.012, 0.735), "alu", skip="F", texel=0.3)  # the ramp's end
     b.tube([(-0.10, ys + 0.012, 0.705), (-0.10, ys + 0.04, 0.705), (0.10, ys + 0.04, 0.705), (0.10, ys + 0.012, 0.705)], 0.008, "frame", 5, texel=0.2)
@@ -355,10 +355,10 @@ def after(b, spec, ctx):
             if k == 0:
                 meta["lights"]["tail"].append((cx * 0.8, ys, 0.70))
     # the step bumper on two brackets off the chassis
-    b.rbox((-BW + 0.03, ys, 0.40), (BW - 0.03, Y(L), 0.50), 0.014, "frame", segs=2, texel=0.5)
+    b.rbox((-BW + 0.03, ys, 0.40), (BW - 0.03, Y(L), 0.50), 0.014, "chassis", segs=2, texel=0.5)
     b.box((-BW + 0.10, ys + 0.012, 0.50), (BW - 0.10, Y(L) - 0.012, 0.506), "alu", skip="D", texel=0.4)  # tread plate
     for sx in (-1, 1):
-        b.box((sx * RAIL_W - 0.04, ys - 0.20, 0.44), (sx * RAIL_W + 0.04, ys + 0.004, 0.62), "frame", texel=0.3)
+        b.box((sx * RAIL_W - 0.04, ys - 0.20, 0.44), (sx * RAIL_W + 0.04, ys + 0.004, 0.62), "chassis", texel=0.3)
     # licence plate under the sill, with its lamp
     zp = 0.555
     b.box((-0.17, ys - 0.012, zp - 0.09), (0.17, ys + 0.0, zp + 0.09), "trim", texel=0.3)
@@ -369,7 +369,7 @@ def after(b, spec, ctx):
     # ================= the chassis under the box =================
     z0, z1 = FRAME_Z
     for sx in (-1, 1):
-        b.box((sx * RAIL_W - 0.04, Y(1.95), z0), (sx * RAIL_W + 0.04, ys - 0.02, z1), "frame", texel=0.3)  # frame rail
+        b.box((sx * RAIL_W - 0.04, Y(1.95), z0), (sx * RAIL_W + 0.04, ys - 0.02, z1), "chassis", texel=0.3)  # frame rail
         b.box((sx * RAIL_W - 0.05, Y(BOX0 + 0.02), z1), (sx * RAIL_W + 0.05, ys - 0.02, z1 + 0.07), "under", texel=0.25)  # the box's long sill
     for x in (2.62, 3.35, 4.20, 5.55, 6.10):
         b.box((-RAIL_W + 0.04, Y(x) - 0.035, z0 + 0.03), (RAIL_W - 0.04, Y(x) + 0.035, z1 - 0.03), "frame", texel=0.25)
@@ -404,7 +404,7 @@ def after(b, spec, ctx):
             b.cyl(0.17, 0.10, "under", 12, texel=0.3)
         # mud flaps behind the rear wheels
         f0, f1 = sorted((sx * 0.62, sx * (BW - 0.035)))
-        b.box((f0, ya + 0.56, 0.20), (f1, ya + 0.575, 0.74), "rubber", texel=0.5)
+        b.box((f0, ya + 0.56, 0.20), (f1, ya + 0.575, 0.74), "flap", texel=0.5)
         b.box((f0, ya + 0.555, 0.72), (f1, ya + 0.585, 0.80), "frame", texel=0.25)
     # the fuel tank behind the axle, between the rails; exhaust down the passenger's side
     b.rbox((-RAIL_W + 0.06, ya + 0.36, 0.33), (RAIL_W - 0.06, ya + 1.10, 0.60), 0.035, "under", segs=2, texel=0.4)
@@ -427,7 +427,7 @@ def after(b, spec, ctx):
     b.rbox((-0.26, Y(0.50), 0.25), (0.26, Y(1.25), 0.45), 0.04, "under", segs=2, texel=0.35)
     b.rbox((-0.17, Y(1.25), 0.30), (0.17, Y(2.25), 0.52), 0.05, "under", segs=2, texel=0.35)
     for sx in (-1, 1):
-        b.box((sx * RAIL_W - 0.04, Y(0.30), 0.40), (sx * RAIL_W + 0.04, Y(1.95), z1), "frame", skip="T", texel=0.25)
+        b.box((sx * RAIL_W - 0.04, Y(0.30), 0.40), (sx * RAIL_W + 0.04, Y(1.95), z1), "chassis", skip="T", texel=0.25)
         with b.at(loc=(sx * 0.62, yf, TYRE_R), rot=(0, 90 * sx, 0)):
             b.cyl(0.16, 0.10, "under", 12, texel=0.3)
 

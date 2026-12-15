@@ -3,7 +3,8 @@
 - wheels: a tyre on a rim, radius R and WIDTH wide, the axle along x through the origin and the
   outside face on +x (the Unity script mirrors the wheels on the car's other side and scales the
   model to each car's tyre). Styles: "alloy" (five spokes), "multi" (ten thin spokes), "steel"
-  (a pressed steel wheel with a hubcap), "truck" (a deep steel wheel with eight lugs).
+  (a pressed steel wheel with a hubcap), "truck" (a deep steel wheel with eight lugs), "trucka"
+  (the same wheel in bright aluminium with round hand holes).
 - steer: a steering wheel facing -y, centred on the origin, the column along +y.
 """
 import math
@@ -13,7 +14,9 @@ from cgarcade.build import Builder
 R, WIDTH = 0.33, 0.22
 VIEWS = ((60, 10), (-60, 20))
 LOOK = ((62, 8), (90, 0))
-STYLES = ("alloy", "multi", "steel", "truck")
+STYLES = ("alloy", "multi", "steel", "truck", "trucka")
+NAMES = {"alloy": "cgCarWheel", "multi": "cgCarWheelMulti", "steel": "cgCarWheelSteel", "truck": "cgCarWheelTruck",
+         "trucka": "cgCarWheelTruckAlu"}  # carbake.load_car and CarBundle.cs know these names too
 
 
 def _tyre(b, rim_r, hw):
@@ -56,7 +59,7 @@ def _spoke(b, ang, r0, r1, w0, w1, z0, z1, t, mat, bow=0.0, ang1=None):
 
 
 def wheel(style="alloy"):
-    b = Builder({"alloy": "cgCarWheel", "multi": "cgCarWheelMulti", "steel": "cgCarWheelSteel", "truck": "cgCarWheelTruck"}[style])
+    b = Builder(NAMES[style])
     b.block = dict(title="Car Wheel", wear=1.1)
     def mat(key, **kw):
         b.material(key, live=True, floor_dirt=0.0, **kw)
@@ -74,7 +77,9 @@ def wheel(style="alloy"):
     with b.at(rot=(0, 90, 0)):
         _tyre(b, rim_r, hw)
         # the rim: outer lip, the barrel, inner lip
-        lip = "rim" if alloy else "steel"
+        bright = alloy or style == "trucka"
+        truck = style in ("truck", "trucka")
+        lip = "rim" if bright else "steel"
         b.lathe([(rim_r - 0.022, face - 0.03), (rim_r - 0.012, face + 0.004), (rim_r - 0.002, hw - 0.004), (rim_r + 0.004, hw - 0.012)],
                 lip, 36, hard=50)
         b.lathe([(rim_r + 0.004, -hw + 0.012), (rim_r - 0.004, -hw + 0.004), (rim_r - 0.02, -hw + 0.02), (rim_r - 0.022, face - 0.03)],
@@ -104,24 +109,27 @@ def wheel(style="alloy"):
             with b.at(loc=(0, 0, face + 0.004)):
                 b.lathe([(0.026, 0), (0.024, 0.006), (0.0, 0.008)], "cap", 12, hard=50)
         else:
-            deep = 0.035 if style == "truck" else 0.012
+            deep = 0.035 if truck else 0.012
             # a pressed steel disc, dished, with slots round it
             b.lathe([(rim_r - 0.022, face - 0.03), (rim_r - 0.05, face - 0.02 - deep), (0.13, face - 0.012 - deep),
-                     (0.10, face - 0.002 - deep * 0.4), (0.07, face + 0.002), (0.0, face + 0.002)], "steel", 28, hard=35)
-            slots = 8 if style == "truck" else 12
+                     (0.10, face - 0.002 - deep * 0.4), (0.07, face + 0.002), (0.0, face + 0.002)], lip, 28, hard=35)
+            slots = {"truck": 8, "trucka": 10}.get(style, 12)
             for k in range(slots):
                 a = 2 * math.pi * (k + 0.5) / slots
                 rr = (rim_r - 0.05 + 0.13) / 2 + 0.012
                 with b.at(loc=(rr * math.cos(a), rr * math.sin(a), face - 0.014 - deep), rot=(0, 0, math.degrees(a))):
-                    b.box((-0.016, -0.011, 0.0), (0.016, 0.011, 0.003), "dark", skip="D")
-            nuts = 8 if style == "truck" else 5
+                    if style == "trucka":
+                        b.cyl(0.017, 0.003, "dark", 10, caps="T")
+                    else:
+                        b.box((-0.016, -0.011, 0.0), (0.016, 0.011, 0.003), "dark", skip="D")
+            nuts = 8 if truck else 5
             for k in range(nuts):
                 a = 2 * math.pi * k / nuts
                 with b.at(loc=(0.085 * math.cos(a), 0.085 * math.sin(a), face - deep * 0.4)):
                     b.cyl(0.011, 0.016, "cap", 6)
-            if style == "truck":
+            if truck:
                 with b.at(loc=(0, 0, face + 0.002)):
-                    b.lathe([(0.06, 0), (0.058, 0.035), (0.04, 0.05), (0.0, 0.052)], "steel", 14, hard=40)
+                    b.lathe([(0.06, 0), (0.058, 0.035), (0.04, 0.05), (0.0, 0.052)], "cap" if style == "trucka" else "steel", 14, hard=40)
             else:
                 with b.at(loc=(0, 0, face + 0.002)):
                     b.lathe([(0.068, 0), (0.064, 0.012), (0.04, 0.022), (0.0, 0.025)], "cap", 20, hard=50)

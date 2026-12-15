@@ -1,7 +1,7 @@
 # CarGen
 
 Builds the salvage cars (Harmony/CarSalvage.cs, EntityCgCar.cs, CarLook.cs): one model per car
-type, the wheels (four styles) and steering wheel they share, the livery atlas, and the asset
+type, the wheels (five styles) and steering wheel they share, the livery atlas, and the asset
 bundle the mod ships, `../../Resources/CgCars.unity3d`. It reuses ArcadeGen's builder, worn
 materials and bake (`../ArcadeGen/cgarcade`).
 

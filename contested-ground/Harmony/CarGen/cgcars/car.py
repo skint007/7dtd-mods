@@ -15,7 +15,7 @@ Shape (see shell.py for how a section is put together):
                    track_inset how far the tyre's face sits inside the body; half_track=[...] the
                    distance out to the tyre's face per axle, for axles the shell doesn't reach
   dual             axles (0 the front) that wear a second wheel inboard of each one, turning with it
-  wheel_style      "alloy", "multi", "steel" or "truck" (cars/wheel.py); wheel_styles=[...] the
+  wheel_style      "alloy", "multi", "steel", "truck" or "trucka" (cars/wheel.py); wheel_styles=[...] the
                    ones a car of this type can turn up on (the first is the usual one)
   livery           where side graphics go: kind ("van", "box", "door", "taxi": which set of the
                    atlas), x=(x0, x1), z=(z0, z1) the rectangle on the body side
@@ -66,7 +66,9 @@ What is on it:
                                    across = w + distance back from that end, so a lamp can wrap
                                    round onto the fender
                      kind="panel"   a separate painted panel (a fuel door); a name that is already a
-                                    panel joins it (name="trunk" drawn on the tail)
+                                    panel joins it (name="trunk" drawn on the tail); drawn on
+                                    both sides without meeting in the middle it is one panel a
+                                    side (name_l, name_r)
                      kind="recess"  sunk in by depth along the normal, or along push=(X, Y, Z) in
                                     Blender space ((0, 1, 0) is back into the nose, (0, 0, -1) down:
                                     a pickup's bed); mat its material, wall the walls'; bars=n slats
@@ -177,6 +179,7 @@ def materials(b, spec):
     mat("trim", kind="plastic", color=(0.035, 0.035, 0.037), rough=0.6, scratch=0.5)
     mat("trim_gloss", kind="plastic", color=(0.012, 0.012, 0.013), rough=0.12, scratch=0.5)
     mat("rubber", kind="rubber", color=(0.02, 0.02, 0.02), rough=0.8)
+    mat("flap", kind="rubber", color=(0.02, 0.02, 0.02), rough=0.8)  # the same rubber on parts seen from afar (mud flaps)
     mat("chrome", kind="chrome", rust=0.25)
     mat("under", kind="paint_metal", color=(0.05, 0.048, 0.045), rough=0.8, rust=0.9)
     mat("glass", kind="plexi", color=(0.03, 0.04, 0.04), rough=0.06, scratch=0.5)
@@ -192,7 +195,8 @@ def materials(b, spec):
     mat("card", kind="plastic", color=spec.get("card_color", (0.11, 0.1, 0.09)), rough=0.7)
     mat("carpet", kind="felt", color=(0.09, 0.08, 0.07))
     mat("liner", kind="felt", color=(0.42, 0.39, 0.34), chips=0.0)
-    mat("frame", kind="paint_metal", color=(0.05, 0.05, 0.05), rust=0.6)
+    mat("frame", kind="paint_metal", color=(0.05, 0.05, 0.05), rust=0.6)  # small parts: dropped from the distant mesh
+    mat("chassis", kind="paint_metal", color=(0.05, 0.05, 0.05), rust=0.6)  # the same paint on parts seen from afar
     mat("gap", kind="rubber", color=(0.004, 0.004, 0.004), rough=0.95)
     mat("grille", kind="plastic", color=(0.012, 0.012, 0.013), rough=0.55, scratch=0.2)
     mat("plate", kind="print", image="plate.png", under="steel", rough=0.4, chips=0.4, peel=0.0, fade=0.4)
@@ -364,8 +368,7 @@ def build(spec):
             repl = set(painted)
         else:
             repl = None
-        if ft["kind"] == "panel":
-            painted.add(ft["name"])
+        made = []
         for side in (sides or (0,)):
             # an outline is drawn on the driver's side: in the side and top views that is the same
             # outline for both sides, in the others it is mirrored
@@ -380,7 +383,15 @@ def build(spec):
             name = ft["name"]
             if ft["kind"] == "glass":
                 name = f"glass:{ft['window'] + (0 if side >= 0 else 1)}"
-            cuts.append((inside, on, name, repl))
+            made.append([inside, on, name, repl, side])
+        if ft["kind"] == "panel":
+            # a panel drawn on both sides that doesn't join up over the centre line is two panels
+            # (a van's front doors), so one of them can be the odd one on its own
+            if len(made) == 2 and not ((made[0][0] | made[0][1]) & (made[1][0] | made[1][1])).any():
+                for m in made:
+                    m[2] = f"{ft['name']}_{'l' if m[4] > 0 else 'r'}"
+            painted.update(m[2] for m in made)
+        cuts.extend(tuple(m[:4]) for m in made)
 
     P = sh.to_blender(grid.points())
     N = grid_normals(P)
