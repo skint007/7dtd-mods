@@ -148,7 +148,13 @@ namespace ContestedGround
                 bv.meta = 0;
                 // One change, not air and then the block: the game can drop a block put back in the frame it went.
                 GameManager.Instance.SetBlocksRPC(new List<BlockChangeInfo> { new BlockChangeInfo(pos, bv, MarchingCubes.DensityAir) });
-                return world.GetBlock(pos).Block?.GetBlockName() == ObjectiveBlock(poi.Kind);
+                if (world.GetBlock(pos).Block?.GetBlockName() != ObjectiveBlock(poi.Kind))
+                {
+                    return false;
+                }
+
+                // The new container can come up marked as already looted (the game carries those flags over from a
+                // container that stood there), so it's checked like any other below.
             }
 
             if (!(world.GetTileEntity(pos) is TileEntityComposite te) || !(te.GetFeature<TEFeatureStorage>() is TEFeatureStorage storage))
@@ -198,8 +204,9 @@ namespace ContestedGround
                 return;
             }
 
-            // RestoreSaved normally ran as the decorator loaded, before any chunk could be made; this catches a
-            // decorator loaded some other way.
+            // RestoreSaved normally ran as the world's chunk provider started, before any chunk could be made; this
+            // catches a provider started some other way.
+            World world = GameManager.Instance.World;
             RestoreSaved(deco);
             List<PrefabInstance> all = new List<PrefabInstance>();
             deco.GetAllPrefabs(all);
@@ -208,6 +215,16 @@ namespace ContestedGround
                 PrefabInstance pi = all.FirstOrDefault(p => p.boundingBoxPosition == pos && Name(p) == name);
                 if (pi != null)
                 {
+                    // Again each start: a crash between saving the manifest and saving the cleared trees would grow
+                    // them back through the lab.
+                    if (world.ChunkCache.ChunkProvider is ChunkProviderGenerateWorld provider)
+                    {
+                        lock (provider.diagnosticLock)
+                        {
+                            ClearDecorations(world, provider, pos, pi.boundingBoxSize);
+                        }
+                    }
+
                     Register(pi, placed: true);
                 }
             }
@@ -263,9 +280,9 @@ namespace ContestedGround
         private static bool unreadable;
 
         /// <summary>
-        /// Adds what earlier starts placed back to the world's decorator. Runs as soon as the decorator has loaded the
-        /// world's prefabs.xml (<see cref="RestoreOnLoad"/>), before the first chunk is made, so chunks of a lot nobody
-        /// reached yet still get the prefab. Safe to call again. Server only.
+        /// Adds what earlier starts placed back to the world's decorator. Runs as soon as the world's chunk provider
+        /// has started (<see cref="RestoreOnLoad"/>), before the first chunk is made, so chunks of a lot nobody reached
+        /// yet still get the prefab. Safe to call again. Server only.
         /// </summary>
         internal static void RestoreSaved(DynamicPrefabDecorator deco)
         {
@@ -288,11 +305,12 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// An objective container always holds its kind's item when its loot is first rolled: the game scales loot by the
-        /// Loot Abundance setting when a player opens a container, which can round a single item down to none.
+        /// A story container (an objective, a team member's case) always holds what its loot list always gives (the
+        /// data or strain, the notes and the log) when its loot is first rolled: the game scales loot by the Loot
+        /// Abundance setting when a player opens a container, which can round a single item down to none.
         /// </summary>
         [HarmonyLib.HarmonyPatch(typeof(LootManager), nameof(LootManager.LootContainerOpened))]
-        private static class EnsureItemOnFirstOpen
+        private static class EnsureItemsOnFirstOpen
         {
             private static void Prefix(TEFeatureStorage _tileEntity, out bool __state)
             {
@@ -301,31 +319,81 @@ namespace ContestedGround
 
             private static void Postfix(TEFeatureStorage _tileEntity, bool __state)
             {
-                // The objective blocks' loot lists are named after them.
-                string item = __state ? kinds.FirstOrDefault(k => k.objective == _tileEntity.lootListName).item : null;
-                if (item != null && ItemClass.GetItem(item) is ItemValue value && !value.IsEmpty() && !_tileEntity.HasItem(value))
+                if (!__state || _tileEntity.lootListName == null || !_tileEntity.lootListName.StartsWith("cgStory"))
                 {
-                    _tileEntity.AddItem(new ItemStack(value, 1));
+                    return;
+                }
+
+                foreach (ItemValue value in RequiredItems(_tileEntity.lootListName))
+                {
+                    if (!_tileEntity.HasItem(value))
+                    {
+                        _tileEntity.AddItem(new ItemStack(value, 1));
+                    }
                 }
             }
         }
 
-        [HarmonyLib.HarmonyPatch(typeof(DynamicPrefabDecorator), nameof(DynamicPrefabDecorator.Load))]
+        /// <summary>
+        /// The items a story loot list always gives: single items at full chance, in the list itself or in its own
+        /// count="all" groups (named cgStory*), not the random extras.
+        /// </summary>
+        internal static List<ItemValue> RequiredItems(string lootList)
+        {
+            List<ItemValue> items = new List<ItemValue>();
+            LootContainer container = LootContainer.GetLootContainer(lootList, false);
+            if (container != null)
+            {
+                Collect(container.itemsToSpawn, items);
+            }
+
+            return items;
+        }
+
+        private static void Collect(List<LootContainer.LootEntry> entries, List<ItemValue> items)
+        {
+            foreach (LootContainer.LootEntry e in entries)
+            {
+                if (e.group != null)
+                {
+                    if (e.group.name != null && e.group.name.StartsWith("cgStory"))
+                    {
+                        Collect(e.group.items, items);
+                    }
+                }
+                else if (e.item?.itemValue is ItemValue value && !value.IsEmpty() && !e.forceProb && e.prob >= 1f)
+                {
+                    items.Add(value);
+                }
+            }
+        }
+
+        // After the world's chunk provider has finished starting up: by then it has rebuilt any terrain cache it needed
+        // from the world's own prefabs (CopyWorldPrefabHeightsIntoHeightMap writes them into the map's shared
+        // dtm_processed.raw, so a save's lab must not be among them), and no chunk has been asked for yet.
+        [HarmonyLib.HarmonyPatch]
         private static class RestoreOnLoad
         {
-            private static void Postfix(DynamicPrefabDecorator __instance, ref System.Collections.IEnumerator __result)
+            private static IEnumerable<System.Reflection.MethodBase> TargetMethods()
+            {
+                yield return HarmonyLib.AccessTools.Method(typeof(ChunkProviderGenerateWorldFromRaw), nameof(ChunkProviderGenerateWorldFromRaw.Init));
+                yield return HarmonyLib.AccessTools.Method(typeof(ChunkProviderGenerateWorldFromImage), nameof(ChunkProviderGenerateWorldFromImage.Init));
+            }
+
+            private static void Postfix(ChunkProviderAbstract __instance, ref System.Collections.IEnumerator __result)
             {
                 __result = Then(__result, __instance);
             }
 
-            private static System.Collections.IEnumerator Then(System.Collections.IEnumerator load, DynamicPrefabDecorator deco)
+            private static System.Collections.IEnumerator Then(System.Collections.IEnumerator init, ChunkProviderAbstract provider)
             {
-                while (load.MoveNext())
+                while (init.MoveNext())
                 {
-                    yield return load.Current;
+                    yield return init.Current;
                 }
 
-                if (SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true && !GameManager.Instance.IsEditMode())
+                if (SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true && !GameManager.Instance.IsEditMode()
+                    && provider.GetDynamicPrefabDecorator() is DynamicPrefabDecorator deco)
                 {
                     try
                     {
@@ -497,18 +565,7 @@ namespace ContestedGround
                     return null;
                 }
 
-                for (int cx = World.toChunkXZ(b.x); cx <= World.toChunkXZ(b.x + turned.size.x - 1); cx++)
-                {
-                    for (int cz = World.toChunkXZ(b.z); cz <= World.toChunkXZ(b.z + turned.size.z - 1); cz++)
-                    {
-                        // The world's trees and rocks are put back into each chunk as it's made, over whatever a
-                        // prefab put there: clear them from the lot first.
-                        int x0 = Math.Max(b.x, cx * 16), x1 = Math.Min(b.x + turned.size.x, cx * 16 + 16);
-                        int z0 = Math.Max(b.z, cz * 16), z1 = Math.Min(b.z + turned.size.z, cz * 16 + 16);
-                        DecoManager.Instance?.ClearDecoObjectsInArea(new Vector3i(x0, 0, z0), new Vector3i(x1 - x0, 256, z1 - z0));
-                    }
-                }
-
+                ClearDecorations(world, provider, pos, turned.size);
                 pi = AddToDecorator(deco, name, pos, b.rot);
             }
 
@@ -518,6 +575,27 @@ namespace ContestedGround
             }
 
             return pi;
+        }
+
+        // The world's trees and rocks are put back into each chunk as it's made, over whatever a prefab put there:
+        // clear them from the lot's chunks that haven't been made yet. Call with the generation lock held.
+        private static void ClearDecorations(World world, ChunkProviderGenerateWorld provider, Vector3i pos, Vector3i size)
+        {
+            RegionFileManager saved = provider.m_RegionFileManager;
+            for (int cx = World.toChunkXZ(pos.x); cx <= World.toChunkXZ(pos.x + size.x - 1); cx++)
+            {
+                for (int cz = World.toChunkXZ(pos.z); cz <= World.toChunkXZ(pos.z + size.z - 1); cz++)
+                {
+                    if (world.GetChunkSync(cx, cz) != null || (saved != null && saved.ContainsChunkSync(WorldChunkCache.MakeChunkKey(cx, cz))))
+                    {
+                        continue;
+                    }
+
+                    int x0 = Math.Max(pos.x, cx * 16), x1 = Math.Min(pos.x + size.x, cx * 16 + 16);
+                    int z0 = Math.Max(pos.z, cz * 16), z1 = Math.Min(pos.z + size.z, cz * 16 + 16);
+                    DecoManager.Instance?.ClearDecoObjectsInArea(new Vector3i(x0, 0, z0), new Vector3i(x1 - x0, 256, z1 - z0));
+                }
+            }
         }
 
         // Whether a lot is open, flat ground nobody has seen; returns its ground height and how good it is (0..1).

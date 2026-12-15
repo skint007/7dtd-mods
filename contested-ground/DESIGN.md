@@ -86,8 +86,11 @@ The plan for the whole mod and how it's built. README.md describes what players 
   and closer neighbours, and a world explored so far that no lot is left untouched
   gets none (each start tries again). What it placed is saved in
   `ContestedGroundStoryPois.xml` (written to a temporary file and moved into place)
-  and added back to the decorator as soon as it loads the world's prefabs, before any
-  chunk is made, so chunks made later still get it. The three smaller kinds come from world
+  and added back to the decorator as soon as the world's chunk provider has started
+  (after any terrain cache rebuild, which reads the map's own prefabs and is shared by
+  every save), before any chunk is made, so chunks made later still get it. Notes,
+  logs and objective items are added on a container's first opening if Loot
+  Abundance rounded them away. The three smaller kinds come from world
   generation (two to four each on a 6k map), and the server places one of any kind a
   world has none of, the same way. Checked on Navezgane and a new generated world.
 - **Story POIs have no quest tags.** Quartermasters send players there through
