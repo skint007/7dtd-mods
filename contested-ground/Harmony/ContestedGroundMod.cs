@@ -87,6 +87,7 @@ namespace ContestedGround
 
             SpawnGrace.OnSpawned(player, data.RespawnType);
             Downed.OnPlayerSpawned(player, data.RespawnType);
+            Turning.OnPlayerSpawned(player, data.RespawnType);
 
             // The client's copy of its faction state comes from its own save, which may be stale
             // or edited, so the server's goes out again.

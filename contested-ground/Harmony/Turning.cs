@@ -74,7 +74,9 @@ namespace ContestedGround
                 ItemValue item = player.equipment.GetSlotItem(slot);
                 if (item != null && !item.IsEmpty() && item.ItemClass is ItemClassArmor)
                 {
-                    look.Armor.Add(new KeyValuePair<string, int>(item.ItemClass.Name, item.Quality));
+                    // What shows is the wardrobe's cosmetic for the slot, if they picked one.
+                    ItemClass shown = player.equipment.GetCosmeticSlot(slot, false) as ItemClassArmor ?? item.ItemClass;
+                    look.Armor.Add(new KeyValuePair<string, int>(shown.Name, item.Quality));
                 }
             }
 
@@ -199,6 +201,8 @@ namespace ContestedGround
         private sealed class Carrier
         {
             internal int PlayerId = -1;
+            // The owner's persistent id, for their map when they're offline as the pack drops.
+            internal string OwnerKey;
             internal TurnedLook Look;
             internal readonly List<ItemStack> Pack = new List<ItemStack>();
             internal Vector3 Position;
@@ -276,6 +280,7 @@ namespace ContestedGround
                     Carrier carrier = new Carrier
                     {
                         PlayerId = int.Parse(e.GetAttribute("player"), CultureInfo.InvariantCulture),
+                        OwnerKey = e.GetAttribute("owner"),
                         Position = StringParsers.ParseVector3(e.GetAttribute("pos")),
                         // Saved before rising still rises: next time a player is near.
                         Risen = true,
@@ -308,6 +313,7 @@ namespace ContestedGround
                 Vector3 position = world?.GetEntity(carrier.EntityId) is EntityAlive alive && alive.IsAlive() ? alive.position : carrier.Position;
                 XmlElement e = doc.CreateElement("Turned");
                 e.SetAttribute("player", carrier.PlayerId.ToString(CultureInfo.InvariantCulture));
+                e.SetAttribute("owner", carrier.OwnerKey ?? "");
                 e.SetAttribute("pos", string.Format(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##},{2:0.##}", position.x, position.y, position.z));
                 using (MemoryStream stream = new MemoryStream())
                 {
@@ -398,6 +404,7 @@ namespace ContestedGround
             Carrier carrier = new Carrier
             {
                 PlayerId = player.entityId,
+                OwnerKey = GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(player.entityId)?.PrimaryId?.CombinedString,
                 Look = TurnedLook.OfPlayer(player),
                 Position = player.position,
                 // No death pack comes at all with Drop On Death set to nothing or delete: don't
@@ -504,7 +511,8 @@ namespace ContestedGround
         {
             get
             {
-                EntityPlayerLocal.DropOption option = (EntityPlayerLocal.DropOption)GamePrefs.GetInt(EnumGamePrefs.DropOnDeath);
+                // The sandbox option vanilla reads (SandboxOptionManager sets it), not the old game pref.
+                EntityPlayerLocal.DropOption option = EntityPlayerLocal.DropOnDeathOption;
                 return option != EntityPlayerLocal.DropOption.None && option != EntityPlayerLocal.DropOption.DeleteAll;
             }
         }
@@ -550,6 +558,23 @@ namespace ContestedGround
             GameManager.Instance.World.SpawnEntityInWorld(turned);
             NpcDebug.Log(turned, $"rises: {look.Name}");
             return turned;
+        }
+
+        /// <summary>
+        /// Server: a player respawning after death has had their death pack sent already; a pack
+        /// from them after this is a different one (dropped on quitting, say).
+        /// </summary>
+        internal static void OnPlayerSpawned(EntityPlayer player, RespawnType reason)
+        {
+            if (player == null || reason != RespawnType.Died)
+            {
+                return;
+            }
+
+            foreach (Carrier carrier in carriers.Where(c => c.PlayerId == player.entityId))
+            {
+                carrier.PackUntil = 0f;
+            }
         }
 
         /// <summary>Server: every turned body's look, for a client joining.</summary>
@@ -639,12 +664,20 @@ namespace ContestedGround
                 entityName = string.Format(Localization.Get("playersBackpack"), carrier.Look.Name),
                 id = -1,
             };
-            GameManager.Instance.RequestToSpawnEntityServer(data);
+            Entity dropped = GameManager.Instance.SpawnEntityServer(data);
             pack.OnEntityUnload();
-            // Vanilla refreshes the map of a host's own player itself.
-            if (GameManager.Instance.World?.GetEntity(carrier.PlayerId) is EntityPlayerLocal owner && GameManager.Instance.persistentLocalPlayer != null)
+            PersistentPlayerList players = GameManager.Instance.persistentPlayers;
+            if (dropped != null && players != null && players.GetPlayerDataFromEntityID(carrier.PlayerId) == null && !string.IsNullOrEmpty(carrier.OwnerKey))
             {
-                owner.SetDroppedBackpackPositions(GameManager.Instance.persistentLocalPlayer.GetDroppedBackpackPositions());
+                // Vanilla only finds an owner who is online: mark it for an offline one too.
+                PersistentPlayerData owner = players.Players.Values.FirstOrDefault(p => p.PrimaryId?.CombinedString == carrier.OwnerKey);
+                owner?.AddDroppedBackpack(dropped.entityId, new Vector3i(dropped.position), GameUtils.WorldTimeToTotalMinutes(GameManager.Instance.World.worldTime));
+            }
+
+            // Vanilla refreshes the map of a host's own player itself.
+            if (GameManager.Instance.World?.GetEntity(carrier.PlayerId) is EntityPlayerLocal host && GameManager.Instance.persistentLocalPlayer != null)
+            {
+                host.SetDroppedBackpackPositions(GameManager.Instance.persistentLocalPlayer.GetDroppedBackpackPositions());
             }
         }
 
