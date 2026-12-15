@@ -18,6 +18,12 @@ namespace ContestedGround
             ContractType type = TypeOf(player, slot);
             FactionBase target = FactionServer.Territory?.Find(BaseOf(player, slot));
             Faction giver = GiverOf(player, slot);
+            // A story POI job has no target base: its place is a story POI.
+            if (IsPoiJob(type) && giver != null)
+            {
+                return PoiJobView(player, slot, type, giver);
+            }
+
             if (type == ContractType.None || target == null || giver == null)
             {
                 return null;

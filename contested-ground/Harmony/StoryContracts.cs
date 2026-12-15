@@ -39,14 +39,19 @@ namespace ContestedGround
         // The story contracts a quartermaster has for a player, against the bases nearest its own.
         private static IEnumerable<ContractOffer> StoryOffers(Territory territory, EntityPlayer player, Faction giver, FactionBase here)
         {
-            // Nothing left to race for.
+            Faction spare = Standing.MemberOf(player);
+            bool trusted = spare == giver || Standing.RankWith(player, giver) >= Rank.Friendly;
+            // The race is won: nothing left to research, but the winner's cure still needs the strain.
             if (Research.Over)
             {
+                if (trusted && giver == Research.Winner && Research.ScientistBase(giver) != null && !Research.HasStrain(giver) && PoiFor(ContractType.Strain, here.Center) != null)
+                {
+                    yield return new ContractOffer { Type = ContractType.Strain, Giver = giver };
+                }
+
                 yield break;
             }
 
-            Faction spare = Standing.MemberOf(player);
-            bool trusted = spare == giver || Standing.RankWith(player, giver) >= Rank.Friendly;
             bool scientist = Research.HasScientist(giver);
             Vector3 pos = here.Center;
             FactionBase nearest = RivalBases(territory, giver, pos, spare).FirstOrDefault();
@@ -83,6 +88,187 @@ namespace ContestedGround
             {
                 yield return new ContractOffer { Type = ContractType.SabotageLab, BaseId = labs[0].Id, Giver = giver };
             }
+
+            // The story POIs: data or equipment from the nearest field clinic, air monitoring
+            // station or evacuation site, and the strain from ground zero once per faction. Their
+            // scientist needs a base to bring it to.
+            if (trusted && Research.ScientistBase(giver) != null)
+            {
+                if (PoiFor(ContractType.RecoverData, pos) != null)
+                {
+                    yield return new ContractOffer { Type = ContractType.RecoverData, Giver = giver };
+                }
+
+                if (!Research.HasStrain(giver) && PoiFor(ContractType.Strain, pos) != null)
+                {
+                    yield return new ContractOffer { Type = ContractType.Strain, Giver = giver };
+                }
+            }
+        }
+
+        /// <summary>Whether a contract type sends the player to a story POI rather than a base.</summary>
+        internal static bool IsPoiJob(ContractType type) => type == ContractType.RecoverData || type == ContractType.Strain;
+
+        // The story POI a job of this type offered from here goes to: the nearest one with an
+        // objective, ground zero for the strain.
+        private static StoryPoi PoiFor(ContractType type, Vector3 from) => type == ContractType.Strain
+            ? (StoryPois.GroundZero?.Objective != null ? StoryPois.GroundZero : null)
+            : StoryPois.All.Where(p => p.Kind != StoryPoiKind.GroundZero && p.Objective != null)
+                .OrderBy(p => new Vector2(p.Center.x - from.x, p.Center.z - from.z).sqrMagnitude).FirstOrDefault();
+
+        private static StoryPoi PoiOf(HeldContract job) => job.Poi is Vector3i at ? StoryPois.All.FirstOrDefault(p => p.Position == at) : null;
+
+        /// <summary>A story POI by kind, as players know it: "the field clinic".</summary>
+        internal static string PlaceName(StoryPoiKind kind) => kind switch
+        {
+            StoryPoiKind.Clinic => "the field clinic",
+            StoryPoiKind.AirStation => "the air monitoring station",
+            StoryPoiKind.Evac => "the evacuation site",
+            _ => "ground zero",
+        };
+
+        private static string ItemName(string item) => ItemClass.GetItemClass(item)?.GetLocalizedItemName() ?? item;
+
+        private static string DescribePoiJob(EntityPlayer player, ContractType type)
+        {
+            HeldContract job = PlayerStore.Of(player).Job(ContractSlot.Story);
+            StoryPoi poi = PoiOf(job);
+            if (poi == null)
+            {
+                return null;
+            }
+
+            string item = ItemName(StoryPois.DataItem(poi.Kind));
+            string scientist = Story.ScientistName(job.Giver);
+            FactionBase home = Research.ScientistBase(job.Giver);
+            if (job.Freed)
+            {
+                return home != null
+                    ? $"Bring the {item} to {scientist} at base #{home.Id}. It's {Mathf.RoundToInt(home.DistanceTo(player.position))} m away and marked on your map."
+                    : $"Keep the {item} until {job.Giver?.Name} holds a base for its scientist.";
+            }
+
+            float distance = new Vector2(poi.Center.x - player.position.x, poi.Center.z - player.position.z).magnitude;
+            return $"Get the {item} from {PlaceName(poi.Kind)} and bring it to {scientist}. It's {Mathf.RoundToInt(distance)} m away and marked on your map.";
+        }
+
+        // A story POI job: get the POI's item (the objective container is restocked whenever
+        // the holder comes near, so there's always one), then bring it to the giver's scientist,
+        // who takes it.
+        private static void UpdatePoiJob(EntityPlayer player, ContractType type, Faction giver)
+        {
+            const ContractSlot slot = ContractSlot.Story;
+            HeldContract job = PlayerStore.Of(player).Job(slot);
+            StoryPoi poi = PoiOf(job);
+            if (poi == null)
+            {
+                End(player, slot, ContractOutcome.CalledOff, "Your story contract was called off: the place it sent you to is gone.");
+                return;
+            }
+
+            string item = StoryPois.DataItem(poi.Kind);
+            int have = Samples.CountItem(player, item, out bool known);
+            if (!job.Freed)
+            {
+                if (!poi.Contains(player.position, 40f))
+                {
+                    return;
+                }
+
+                StoryPois.Restock(poi);
+                SetTarget(player, poi.Objective, slot);
+                // It counts once they have it while they're there: they went and got it.
+                if (known && have > 0 && poi.Contains(player.position, 20f))
+                {
+                    job.Freed = true;
+                    SetTarget(player, null, slot);
+                    PlayerStore.Changed(player);
+                    FactionBase to = Research.ScientistBase(giver);
+                    Standing.Notify(player, to != null
+                        ? $"You have the {ItemName(item)}. Bring it to {Story.ScientistName(giver)} at base #{to.Id}."
+                        : $"You have the {ItemName(item)}. {giver.Name} holds no base for its scientist right now: keep it until it does.");
+                }
+
+                return;
+            }
+
+            if (known && have == 0)
+            {
+                // Dropped, stored or lost on the way: go and get it again.
+                job.Freed = false;
+                PlayerStore.Changed(player);
+                Standing.Notify(player, $"You don't have the {ItemName(item)} any more. Get it back from {PlaceName(poi.Kind)}.");
+                return;
+            }
+
+            FactionBase home = Research.ScientistBase(giver);
+            if (known && home != null && home.InCompound(player.position))
+            {
+                // The scientist takes it. Inventories are the player's game's, as with samples.
+                Story.Take(player, item, 1);
+                Complete(player, slot, null, giver);
+            }
+        }
+
+        // The journal entry for a story POI job (ViewOf).
+        private static ContractView PoiJobView(EntityPlayer player, ContractSlot slot, ContractType type, Faction giver)
+        {
+            HeldContract job = PlayerStore.Of(player).Job(slot);
+            StoryPoi poi = PoiOf(job);
+            if (poi == null)
+            {
+                return null;
+            }
+
+            FactionBase home = Research.ScientistBase(giver);
+            string item = ItemName(StoryPois.DataItem(poi.Kind));
+            string place = PlaceName(poi.Kind);
+            string scientist = Story.ScientistName(giver);
+            ContractView view = new ContractView
+            {
+                Serial = ContractSync.SerialOf(player, slot),
+                Slot = slot,
+                Type = type,
+                QuestId = ContractView.QuestIdOf(type),
+                Giver = giver,
+            };
+            PoiContractText(type, giver, out _, out _, out view.Reward);
+            string from = $"{FactionInfo.Name(giver)} story contract.";
+            view.Description = type == ContractType.Strain
+                ? $"{from} The cure needs the original strain, and it's in the freezer at the core of ground zero, where the air is thickest and the specials breed. Bring it to {scientist}" + (home != null ? $" at base #{home.Id}." : ".")
+                : $"{from} {scientist} needs the {item} from {place}. Get it out of the {ItemName(StoryPois.ObjectiveBlock(poi.Kind))}, then bring it to them" + (home != null ? $" at base #{home.Id}." : ".");
+            view.Goto($"Go to {place}", job.Freed || poi.Contains(player.position, 20f));
+            view.Check($"Get the {item}", job.Freed);
+            if (job.Freed && home != null)
+            {
+                view.Goto($"Bring it to {scientist} at base #{home.Id}", false);
+                view.Waypoint = NpcSpawner.ScientistAt(home, out Vector3 spot) ? spot : home.Center;
+                view.BaseId = home.Id;
+            }
+            else
+            {
+                view.Check($"Bring it to {scientist}", false);
+                view.Waypoint = TargetOf(player, slot) is Vector3i at ? at.ToVector3CenterXZ() + Vector3.up * 0.5f : poi.Center;
+            }
+
+            return view;
+        }
+
+        /// <summary>The window's and faction screen's text for a story POI job, held or on offer. Client and server.</summary>
+        internal static void PoiContractText(ContractType type, Faction giver, out string title, out string job, out string reward)
+        {
+            int pay = Pay(type);
+            if (type == ContractType.Strain)
+            {
+                title = "The original strain";
+                job = $"Get the original strain from the freezer at the core of ground zero and bring it to {FactionInfo.Possessive(giver)} scientist. It's marked on your map.";
+                reward = $"{pay} standing with {FactionInfo.Name(giver)}, and its scientist has what the cure needs.";
+                return;
+            }
+
+            title = "Recover research";
+            job = $"Get the research data or equipment from the nearest story site and bring it to {FactionInfo.Possessive(giver)} scientist. It's marked on your map.";
+            reward = $"{pay} standing with {FactionInfo.Name(giver)}, and {Settings.RecoverDataResearch:0.#} research.";
         }
 
         private static string DescribeStory(EntityPlayer player, ContractType type, FactionBase target)
@@ -227,7 +413,7 @@ namespace ContestedGround
         private static void CompleteStory(EntityPlayer player, ContractType type, FactionBase target, Faction giver)
         {
             int pay = Pay(type);
-            Faction rival = target.Owner;
+            Faction rival = target?.Owner;
             switch (type)
             {
                 case ContractType.RescueScientist:
@@ -259,6 +445,17 @@ namespace ContestedGround
                     break;
                 }
 
+                case ContractType.RecoverData:
+                {
+                    float added = Research.AddFromPlayers(giver, Settings.RecoverDataResearch, $"{player.EntityName} recovered research from a story site");
+                    Standing.Change(player, giver, pay, $"Story contract complete: {Story.ScientistName(giver)} has what you brought.{ResearchNote(giver, added)}");
+                    break;
+                }
+
+                case ContractType.Strain:
+                    Research.DeliverStrain(giver);
+                    Standing.Change(player, giver, pay, $"Story contract complete: {Story.ScientistName(giver)} has the original strain, the last thing the cure needs.");
+                    break;
                 case ContractType.SabotageLab:
                 {
                     float lost = rival != null ? -Research.Add(rival, -Settings.LabSabotageResearch, $"{player.EntityName} wrecked its lab for {giver.Name}") : 0f;
@@ -280,7 +477,7 @@ namespace ContestedGround
                 End(player, slot, ContractOutcome.Dropped);
             }
 
-            SetContract(player, slot, type, target.Id, giver);
+            SetContract(player, slot, type, target.Id, giver, IsPoiJob(type) ? PoiFor(type, target.Center)?.Position : null);
             return Describe(player);
         }
 

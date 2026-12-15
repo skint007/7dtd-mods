@@ -130,6 +130,11 @@
         <Formatter ui="0" serialize="0" />
         <Description key="cgLabSabotageResearchTooltip" />
       </Slider>
+      <Slider name="RecoverDataResearch" displayKey="cgRecoverDataResearch" type="float" defaultValue="6">
+        <Incremental increment="1" minValue="0" maxValue="20" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgRecoverDataResearchTooltip" />
+      </Slider>
       <Slider name="GroundZeroSpecials" displayKey="cgStoryGroundZeroSpecials" type="float" defaultValue="1">
         <Incremental increment="0.25" minValue="0" maxValue="2" />
         <Formatter ui="0%" serialize="0.00" />

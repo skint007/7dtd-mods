@@ -112,6 +112,14 @@ namespace ContestedGround
             Faction giver = Contracts.GiverOf(player, slot);
             BaseView? target = FindBase(Contracts.BaseOf(player, slot));
             title = job = reward = "";
+            if (Contracts.IsPoiJob(type) && giver != null)
+            {
+                // Its place is a story POI, which the journal marks.
+                Contracts.PoiContractText(type, giver, out title, out job, out reward);
+                title = $"{title} for {Name(giver)}";
+                return true;
+            }
+
             if (type == ContractType.None || giver == null || !target.HasValue)
             {
                 return false;

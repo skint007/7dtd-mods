@@ -109,5 +109,25 @@
       <property name="repeatable" value="true"/>
       <property name="add_to_tier_complete" value="false"/>
     </quest>
+    <quest id="cg_contract_recoverdata">
+      <property name="name_key" value="cgQuestRecoverData"/>
+      <property name="subtitle_key" value="cgQuestRecoverData"/>
+      <property name="description_key" value="cgQuestStoryDescription"/>
+      <property name="icon" value="ui_game_symbol_resource"/>
+      <property name="category_key" value="cgQuestStoryCategory"/>
+      <property name="shareable" value="false"/>
+      <property name="repeatable" value="true"/>
+      <property name="add_to_tier_complete" value="false"/>
+    </quest>
+    <quest id="cg_contract_strain">
+      <property name="name_key" value="cgQuestStrain"/>
+      <property name="subtitle_key" value="cgQuestStrain"/>
+      <property name="description_key" value="cgQuestStoryDescription"/>
+      <property name="icon" value="ui_game_symbol_medical"/>
+      <property name="category_key" value="cgQuestStoryCategory"/>
+      <property name="shareable" value="false"/>
+      <property name="repeatable" value="true"/>
+      <property name="add_to_tier_complete" value="false"/>
+    </quest>
   </append>
 </configs>

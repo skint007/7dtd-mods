@@ -28,6 +28,11 @@ namespace ContestedGround
         StealResearch,
         // Wreck the lab equipment beside a rival's scientist.
         SabotageLab,
+        // Get the research data or equipment from a story POI (StoryPois.cs) and bring it to
+        // the giver's scientist.
+        RecoverData,
+        // Get the original strain from ground zero's core and bring it to the giver's scientist.
+        Strain,
     }
 
     /// <summary>
@@ -57,9 +62,12 @@ namespace ContestedGround
         // The block a job points at, for the map marker. Not saved: the job finds it again.
         internal Vector3i? Target;
         // Story escorts: the person was freed and walks with the holder, and where they were
-        // last seen, so they're back there after the holder leaves and returns. Saved.
+        // last seen, so they're back there after the holder leaves and returns. For a story POI
+        // job, Freed means the holder has what it's after and is taking it home. Saved.
         internal bool Freed;
         internal Vector3? LastSeen;
+        // A story POI job's place, by the POI's corner (StoryPoi.Position). Saved.
+        internal Vector3i? Poi;
 
         internal void Clear()
         {
@@ -69,6 +77,7 @@ namespace ContestedGround
             Target = null;
             Freed = false;
             LastSeen = null;
+            Poi = null;
         }
     }
 
@@ -134,6 +143,8 @@ namespace ContestedGround
             ContractType.Researcher => 25,
             ContractType.StealResearch => 20,
             ContractType.SabotageLab => 20,
+            ContractType.RecoverData => 20,
+            ContractType.Strain => 30,
             _ => BanditJobStanding,
         };
 
@@ -237,13 +248,14 @@ namespace ContestedGround
         }
 
         // Sets a player's contract in a slot, or clears it with ContractType.None. Server only.
-        private static void SetContract(EntityPlayer player, ContractSlot slot, ContractType type, int baseId, Faction giver)
+        private static void SetContract(EntityPlayer player, ContractSlot slot, ContractType type, int baseId, Faction giver, Vector3i? poi = null)
         {
             HeldContract job = PlayerStore.Of(player).Job(slot);
             job.Clear();
             job.Type = type;
             job.Base = baseId;
             job.Giver = type == ContractType.None ? null : giver;
+            job.Poi = type == ContractType.None ? null : poi;
             PlayerStore.Changed(player);
             if (slot == ContractSlot.Regular)
             {
@@ -269,6 +281,11 @@ namespace ContestedGround
         internal static string Describe(EntityPlayer player, ContractSlot slot)
         {
             ContractType type = TypeOf(player, slot);
+            if (IsPoiJob(type))
+            {
+                return DescribePoiJob(player, type);
+            }
+
             FactionBase target = FactionServer.Territory?.Find(BaseOf(player, slot));
             if (type == ContractType.None || target == null)
             {
@@ -432,7 +449,18 @@ namespace ContestedGround
 
             Faction giver = offers[pick].Giver;
             ContractSlot slot = SlotOf(type);
-            SetContract(player, slot, type, baseId, giver);
+            Vector3i? poi = null;
+            if (IsPoiJob(type))
+            {
+                // The same place the offer was for: the one nearest the base they're standing in.
+                poi = PoiFor(type, FactionServer.Territory.At(player.position, 30f)?.Center ?? player.position)?.Position;
+                if (poi == null)
+                {
+                    return "That job isn't on offer any more. Ask the quartermaster again.";
+                }
+            }
+
+            SetContract(player, slot, type, baseId, giver, poi);
             return slot == ContractSlot.Story
                 ? $"{giver.Name} story contract: " + Describe(player, slot)
                 : $"{giver.Name} contract: " + Describe(player, slot);
@@ -785,6 +813,12 @@ namespace ContestedGround
             World world = GameManager.Instance.World;
             FactionBase target = FactionServer.Territory.Find(BaseOf(player, slot));
             Faction giver = GiverOf(player, slot);
+            if (IsPoiJob(type) && giver != null)
+            {
+                UpdatePoiJob(player, type, giver);
+                return;
+            }
+
             if (target == null || giver == null)
             {
                 End(player, slot, ContractOutcome.CalledOff, "Your contract was called off: its target is gone.");

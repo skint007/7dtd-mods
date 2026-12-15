@@ -307,6 +307,7 @@ namespace ContestedGround
                 storyJob.Base = e.HasAttribute("storyContractBase") ? Int(e, "storyContractBase") : 0;
                 storyJob.Freed = e.GetAttribute("storyFreed") == "true";
                 storyJob.LastSeen = TryVector(e.GetAttribute("storyLastSeen"));
+                storyJob.Poi = TryVector(e.GetAttribute("storyPoi")) is Vector3 poi ? new Vector3i(Mathf.RoundToInt(poi.x), Mathf.RoundToInt(poi.y), Mathf.RoundToInt(poi.z)) : (Vector3i?)null;
                 Faction storyGiver = Factions.ById(e.GetAttribute("storyContractGiver"));
                 if (storyJob.Type != ContractType.None && (storyGiver == null || !storyGiver.Active))
                 {
@@ -406,6 +407,11 @@ namespace ContestedGround
                         if (story.Freed)
                         {
                             e.SetAttribute("storyFreed", "true");
+                        }
+
+                        if (story.Poi is Vector3i poi)
+                        {
+                            e.SetAttribute("storyPoi", string.Format(CultureInfo.InvariantCulture, "{0},{1},{2}", poi.x, poi.y, poi.z));
                         }
 
                         if (story.LastSeen is Vector3 seen)

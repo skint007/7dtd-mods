@@ -507,7 +507,17 @@ Decisions).
   to steal and the equipment to wreck are blocks the server puts beside the rival's
   scientist when the holder comes near, the way the Bandit generator goes beside the
   quartermaster. A theft moves what it takes to the giver, except for the Bandits,
-  who pay standing and keep none. The amounts are world settings.
+  who pay standing and keep none. Two more send players to the story POIs
+  (`StoryPois.cs`): recover a clinic's, air station's or evacuation site's data or
+  equipment, and fetch the original strain from ground zero. The POI's objective is
+  restocked (`StoryPois.Restock`) when the holder comes near; the job counts the item
+  once the holder has it while on the lot (the server's copy of their inventory, as
+  with samples), and pays when they walk into the giver's scientist's base, where
+  their game is told to hand it over. As with samples, inventories are the player's
+  game's, so a modified client could keep the item. The strain is recorded on the
+  faction (`Research.HasStrain`, `StrainDelivered`, saved) for the cure (#108), is
+  offered once per faction, and after the race only by the winner. The amounts are
+  world settings.
 
   Rival NPC factions fill their meters off-screen, the way distant wars already run
   as numbers: on its own, an NPC faction finishes in about 60 game days. Every meter

@@ -406,3 +406,7 @@ cgStoryLogLab01,items,Item,,,,"Audio Log: Dr. Quill, Day Six"
 cgStoryLogLab01Desc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""Mara Quill, day six. Something in the chamber is changing them. The air in here is the thickest anywhere, and the dead that breathe it come back wrong. Bigger. Faster. I can hear them in the vents. I've sealed the core."""
 cgStoryLogLab02,items,Item,,,,"Audio Log: Dr. Quill, Last"
 cgStoryLogLab02Desc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""If you're hearing this, you got past them. Freezer four. Take the original strain. Make the cure, and put it back into the air the way this went out. And whoever you work for, don't let them keep it."""
+cgQuestRecoverData,Quest,Quest Info,,,,Recover research
+cgQuestStrain,Quest,Quest Info,,,,The original strain
+cgRecoverDataResearch,UI,Menu,x,,,Research per story site recovery
+cgRecoverDataResearchTooltip,UI,Menu,x,,,"Research the data or equipment from a field clinic, air monitoring station or evacuation site adds when it's brought to a faction's scientist, out of 100. Default: 6."

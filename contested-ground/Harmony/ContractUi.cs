@@ -208,7 +208,7 @@ namespace ContestedGround
             for (int i = 0; i < ContractPicker.Offers.Count; i++)
             {
                 ContractOffer offer = ContractPicker.Offers[i];
-                if (Contracts.TypeOf(player, Contracts.SlotOf(offer.Type)) == ContractType.None && FactionInfo.FindBase(offer.BaseId).HasValue)
+                if (Contracts.TypeOf(player, Contracts.SlotOf(offer.Type)) == ContractType.None && (Contracts.IsPoiJob(offer.Type) || FactionInfo.FindBase(offer.BaseId).HasValue))
                 {
                     rows.Add(new Row { Offer = i });
                 }
@@ -305,12 +305,19 @@ namespace ContestedGround
             {
                 ContractOffer offer = ContractPicker.Offers[row.Offer];
                 target = FactionInfo.FindBase(offer.BaseId);
-                if (!target.HasValue)
+                if (Contracts.IsPoiJob(offer.Type))
+                {
+                    Contracts.PoiContractText(offer.Type, offer.Giver, out title, out job, out reward);
+                }
+                else if (!target.HasValue)
                 {
                     return "";
                 }
+                else
+                {
+                    FactionInfo.ContractText(offer.Type, offer.Giver, target.Value, player.position, out title, out job, out reward);
+                }
 
-                FactionInfo.ContractText(offer.Type, offer.Giver, target.Value, player.position, out title, out job, out reward);
                 story = Contracts.IsStory(offer.Type);
                 if (story)
                 {

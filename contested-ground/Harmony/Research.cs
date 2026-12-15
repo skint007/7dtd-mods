@@ -22,6 +22,9 @@ namespace ContestedGround
         // Research players brought in since the last blood moon. Part of it is added again
         // when the blood moon ends (Settings.BloodMoonPlayerBonus).
         internal float SinceBloodMoon;
+        // A player brought its scientist the original strain from ground zero (a story
+        // contract), which making the cure needs.
+        internal bool Strain;
     }
 
     /// <summary>
@@ -88,6 +91,39 @@ namespace ContestedGround
 
         /// <summary>Fires on the server when a faction gets a scientist (<see cref="GrantScientist"/>).</summary>
         internal static event Action<Faction> ScientistGranted;
+
+        /// <summary>Fires on the server when a faction's scientist gets the original strain (<see cref="DeliverStrain"/>).</summary>
+        internal static event Action<Faction> StrainDelivered;
+
+        /// <summary>Whether a player brought the faction's scientist the original strain from ground zero.</summary>
+        internal static bool HasStrain(Faction faction) => faction != null && states.TryGetValue(faction, out ResearchState state) && state.Strain;
+
+        /// <summary>
+        /// The faction's scientist has the original strain: what the story contract to fetch it
+        /// calls. Returns false if they had it already. Server only.
+        /// </summary>
+        internal static bool DeliverStrain(Faction faction)
+        {
+            if (faction == null || !faction.Active || HasStrain(faction))
+            {
+                return false;
+            }
+
+            StateOf(faction).Strain = true;
+            Debug.Log($"[ContestedGround] {Story.Possessive(faction.Name)} scientist has the original strain");
+            Standing.Announce($"[{faction.Color}]{faction.Name}[-] has the original strain from ground zero.");
+            try
+            {
+                StrainDelivered?.Invoke(faction);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[ContestedGround] A strain handler failed: {ex}");
+            }
+
+            Changed();
+            return true;
+        }
 
         private static ResearchState StateOf(Faction faction)
         {
@@ -509,6 +545,7 @@ namespace ContestedGround
                     Scientist = !faction.PlayerMade || e.GetAttribute("scientist") == "true",
                     Base = Int(e, "base"),
                     SinceBloodMoon = Float(e, "since"),
+                    Strain = e.GetAttribute("strain") == "true",
                 };
             }
         }
@@ -533,6 +570,11 @@ namespace ContestedGround
                 if (entry.Key.PlayerMade && entry.Value.Scientist)
                 {
                     e.SetAttribute("scientist", "true");
+                }
+
+                if (entry.Value.Strain)
+                {
+                    e.SetAttribute("strain", "true");
                 }
 
                 if (entry.Value.Base != 0)
@@ -574,7 +616,7 @@ namespace ContestedGround
                 FactionBase b = ScientistBase(faction);
                 string scientist = !HasScientist(faction) ? "no scientist (locked)" : b != null ? $"scientist at base #{b.Id} (tier {b.Tier})" : "scientist, no base";
                 string blocked = Blocked(faction);
-                text.AppendLine($"  {faction.Id}: {Get(faction):0.##}, {scientist}, {state?.SinceBloodMoon ?? 0f:0.##} from players since the blood moon{(blocked != null && !Over ? " - " + blocked : "")}");
+                text.AppendLine($"  {faction.Id}: {Get(faction):0.##}, {scientist}{(HasStrain(faction) ? ", has the strain" : "")}, {state?.SinceBloodMoon ?? 0f:0.##} from players since the blood moon{(blocked != null && !Over ? " - " + blocked : "")}");
             }
 
             return text.ToString().TrimEnd();

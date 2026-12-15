@@ -299,6 +299,33 @@ namespace ContestedGround
         };
 
         /// <summary>
+        /// Takes items out of a player's toolbelt and pack: through their own game for a remote
+        /// player, which keeps its inventory, directly for the host's own player (or a stand-in).
+        /// Server only.
+        /// </summary>
+        internal static void Take(EntityPlayer player, string item, int count)
+        {
+            ItemValue value = ItemClass.GetItem(item);
+            if (value.IsEmpty() || count <= 0)
+            {
+                return;
+            }
+
+            ClientInfo client = Samples.ClientOf(player);
+            if (client != null)
+            {
+                client.SendPackage(NetPackageManager.GetPackage<NetPackageCgStoryToClient>().Setup(StoryOp.TakeItem, count, item));
+                return;
+            }
+
+            int fromPack = player.bag.DecItem(value, count);
+            if (fromPack < count)
+            {
+                player.inventory.DecItem(value, count - fromPack);
+            }
+        }
+
+        /// <summary>
         /// Puts items in a player's pack: through their own game for a remote player, directly
         /// for the host's own player (or a stand-in with no client). Server only.
         /// </summary>
@@ -571,6 +598,18 @@ namespace ContestedGround
                     }
 
                     break;
+                case StoryOp.TakeItem:
+                    ItemValue taken = ItemClass.GetItem(item);
+                    if (!taken.IsEmpty() && count > 0)
+                    {
+                        int fromPack = local.bag.DecItem(taken, count);
+                        if (fromPack < count)
+                        {
+                            local.inventory.DecItem(taken, count - fromPack);
+                        }
+                    }
+
+                    break;
             }
         }
     }
@@ -581,6 +620,8 @@ namespace ContestedGround
         Give,
         // Take mutant samples out of the player's inventory for a turn-in the server checked.
         TakeSamples,
+        // Take an item out of the player's inventory: what a story contract had them bring home.
+        TakeItem,
     }
 
     /// <summary>Server to client: something the story needs done on the player's own game.</summary>
@@ -902,7 +943,7 @@ namespace ContestedGround
                     CommandUtil.Out(why ?? $"{offers.Count} offers for {player.EntityName}:");
                     for (int i = 0; i < offers.Count; i++)
                     {
-                        CommandUtil.Out($"  {i}: {offers[i].Type} for {offers[i].Giver.Name} at {FactionServer.Territory.Find(offers[i].BaseId)?.Label}");
+                        CommandUtil.Out($"  {i}: {offers[i].Type} for {offers[i].Giver.Name} at {FactionServer.Territory.Find(offers[i].BaseId)?.Label ?? "a story POI"}");
                     }
 
                     CommandUtil.Out(Contracts.Describe(player));

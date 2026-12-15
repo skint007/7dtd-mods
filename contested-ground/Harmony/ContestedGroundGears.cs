@@ -50,6 +50,8 @@ namespace ContestedGround
         internal static float StealResearch = 5f;
         // and a wrecked lab takes from the rival.
         internal static float LabSabotageResearch = 5f;
+        // Research data or equipment from a story POI adds.
+        internal static float RecoverDataResearch = 6f;
         // Multiplies how often specials breed at ground zero while players are inside (StoryPois.cs). 0 stops them.
         internal static float GroundZeroSpecials = 1f;
     }
@@ -105,6 +107,7 @@ namespace ContestedGround
             Settings.ResearcherResearch = Mathf.Clamp(Read(story, "ResearcherResearch", Settings.ResearcherResearch), 0f, 20f);
             Settings.StealResearch = Mathf.Clamp(Read(story, "StealResearch", Settings.StealResearch), 0f, 20f);
             Settings.LabSabotageResearch = Mathf.Clamp(Read(story, "LabSabotageResearch", Settings.LabSabotageResearch), 0f, 20f);
+            Settings.RecoverDataResearch = Mathf.Clamp(Read(story, "RecoverDataResearch", Settings.RecoverDataResearch), 0f, 20f);
             Settings.GroundZeroSpecials = Mathf.Clamp(Read(story, "GroundZeroSpecials", Settings.GroundZeroSpecials), 0f, 2f);
         }
 

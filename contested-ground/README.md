@@ -294,6 +294,13 @@ nothing: you can take it again. Failing one costs nothing either.
 | Bring back a researcher | Free a researcher held at a rival base, then bring them to your faction's scientist alive. They follow you, and get in the car you drive if it has a free seat. If they die, the contract fails. | 25 standing and 8 research. |
 | Steal research | Reach a rival's scientist and take the research data beside them (press the interact key on the laptop). | 20 standing, and up to 5 of the rival's research moves to the faction that asked. |
 | Sabotage a lab | Wreck the lab equipment beside a rival's scientist while you're near the base. | 20 standing, and the rival loses 5 research. |
+| Recover research | Go to the nearest field clinic, air monitoring station or evacuation site, take the data or equipment from its records cabinet, sampler analysis bench or lab equipment case, and bring it to your faction's scientist. | 20 standing and 6 research. |
+| The original strain | Take the original strain from the freezer at the core of ground zero and bring it to your faction's scientist. Once per faction. | 30 standing, and the scientist has what the cure needs. |
+
+The story site's objective is stocked again whenever you come near on the job, so
+there's always one to take. It counts once you have it while you're there; if you
+lose it on the way home, go back for another. The scientist takes it when you walk
+into their base. Once the race is won, only the winner offers the strain.
 
 The Bandits offer the theft from Neutral, like their other jobs, and pay only
 standing for it: the rival still loses the research. A player faction's quartermaster
@@ -867,6 +874,7 @@ world, and the server sends them to everyone who joins.
 | Research per researcher brought home | 8 | 0 to 20 |
 | Research stolen per theft | 5 | 0 to 20 |
 | Research lost per wrecked lab | 5 | 0 to 20 |
+| Research per story site recovery | 6 | 0 to 20 |
 | Ground zero specials | 100% | 0% (none) to 200% |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
