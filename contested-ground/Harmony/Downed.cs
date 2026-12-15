@@ -187,6 +187,7 @@ namespace ContestedGround
                         if (player.isEntityRemote)
                         {
                             // Their game leaves finishing them to the server: tell it.
+                            owedDeath.Add(player.entityId);
                             SendEnd(player, DownedEnd.BledOut, response.Source.getEntityId());
                         }
                     }
@@ -203,7 +204,7 @@ namespace ContestedGround
             }
 
             if (!Enabled || response.Source.damageType == EnumDamageTypes.Suicide || IsHeadshot(response)
-                || !(response.Fatal || response.Strength >= entity.Health))
+                || !(response.Fatal || response.Strength >= entity.Health) || HeadshotOnlyIgnores(entity, response))
             {
                 return false;
             }
@@ -238,6 +239,19 @@ namespace ContestedGround
             return heardSince.TryGetValue(entity.entityId, out float since) && Time.time - since >= FinishGrace;
         }
 
+        // Vanilla's Headshots Only setting (and its perk effect) zeroes a body hit on an enemy
+        // after this runs: such a hit doesn't down anyone (EntityAlive.ProcessDamageResponseLocal).
+        private static bool HeadshotOnlyIgnores(EntityAlive entity, DamageResponse response)
+        {
+            if (entity is EntityPlayer || !entity.EntityClass.bIsEnemyEntity || entity.HasAnyTags(EntityAlive.noheadTag) || IsHeadshot(response))
+            {
+                return false;
+            }
+
+            EntityAlive attacker = entity.world.GetEntity(response.Source.getEntityId()) as EntityAlive;
+            return (EntityAlive.IsHeadshotOnly && attacker is EntityPlayer) || EffectManager.GetValue(PassiveEffects.HeadShotOnly, null, 0f, attacker) > 0f;
+        }
+
         // A blow from someone, or the bleed-out itself. Not a buff's damage over time.
         private static bool Finishes(EntityAlive entity, DamageResponse response)
         {
@@ -247,7 +261,10 @@ namespace ContestedGround
             }
 
             int from = response.Source.getEntityId();
-            return response.Source.BuffClass == null && from != -1 && from != entity.entityId && entity.world.GetEntity(from) is EntityAlive;
+            // Players and NPCs only: zombies and animals leave the downed be, and one that
+            // still lands a blow (a vulture picks players without asking the AI) doesn't count.
+            Entity attacker = entity.world.GetEntity(from);
+            return response.Source.BuffClass == null && from != -1 && from != entity.entityId && (attacker is EntityPlayer || attacker is EntityCgNpc);
         }
 
         [HarmonyPatch(typeof(EntityAlive), nameof(EntityAlive.ProcessDamageResponseLocal))]
@@ -815,7 +832,7 @@ namespace ContestedGround
             }
 
             leftDowned.Remove(player.entityId);
-            if (reason != RespawnType.Died && player.IsAlive())
+            if (reason != RespawnType.Died && player.IsAlive() && Enabled)
             {
                 // With the time they had left, so logging off doesn't buy a fresh minute.
                 Enter(player, -1);
@@ -1071,6 +1088,12 @@ namespace ContestedGround
 
                 // Crawling: kept crouched, at 1 health so any blow finishes them.
                 player.CrouchingLocked = true;
+                if (player.AttachedToEntity != null)
+                {
+                    // No getting into a vehicle (or onto anything else) while down.
+                    player.Detach();
+                }
+
                 if (player.Health > 1)
                 {
                     player.Health = 1;
@@ -1121,7 +1144,9 @@ namespace ContestedGround
                 promptedFor = -1;
             }
 
-            bool held = target != null && player.playerInput != null && player.playerInput.Activate.IsPressed;
+            // Keyboard interact is bound in the permanent action set, a pad's in the other.
+            PlayerActionsLocal input = player.playerInput;
+            bool held = target != null && input != null && (input.Activate.IsPressed || input.PermanentActions.Activate.IsPressed);
             if (held)
             {
                 if (helpingId != target.entityId)
@@ -1187,6 +1212,12 @@ namespace ContestedGround
             else
             {
                 entity.emodel.DisableRagdoll(true);
+                // The ragdoll turned the animator off; only a get-up or a respawn turns it on.
+                Animator animator = entity.emodel.avatarController?.GetAnimator();
+                if (animator != null)
+                {
+                    animator.enabled = true;
+                }
             }
         }
 
@@ -1216,6 +1247,24 @@ namespace ContestedGround
                     __result = true;
                 }
             }
+        }
+
+        /// <summary>
+        /// What's already under way when they go down stops too: a burst's remaining rounds and a
+        /// melee swing land from the holding update, not from a trigger press.
+        /// </summary>
+        [HarmonyPatch]
+        private static class NoHoldingUpdatesWhileDown
+        {
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(ItemActionRanged), nameof(ItemActionRanged.OnHoldingUpdate))]
+            private static bool Ranged(ItemActionData _actionData) => !Stopped(_actionData);
+
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(ItemActionDynamicMelee), nameof(ItemActionDynamicMelee.OnHoldingUpdate))]
+            private static bool Melee(ItemActionData _actionData) => !Stopped(_actionData);
+
+            private static bool Stopped(ItemActionData data) => localDown && data?.invData?.holdingEntity is EntityPlayerLocal;
         }
 
         /// <summary>A downed player can't fight. Using a first aid kit on themselves is all they can do.</summary>

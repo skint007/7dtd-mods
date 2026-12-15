@@ -164,7 +164,8 @@ The plan for the whole mod and how it's built. README.md describes what players 
   copy of what it sees hit. So every copy turns the same blow into a downing one and
   none shows a death the server didn't have. Someone down is ignored by AI
   (a patch on `IsIgnoredByAI`, and whatever targeted them drops them), dies to any
-  hit from someone after the first 1.5 seconds (a blow already on its way doesn't
+  hit from a player or NPC after the first 1.5 seconds (zombies' and animals' hits
+  do nothing) (a blow already on its way doesn't
   count), and shrugs off bleeding, falls and hunger. Whether a downed player is
   finished off is the server's call: their own game waits to be told, since a blow
   the server sent before it knew they were down would otherwise kill them on their
