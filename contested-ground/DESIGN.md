@@ -163,8 +163,12 @@ The plan for the whole mod and how it's built. README.md describes what players 
   runs: the server for NPCs, a player's own game for its player, and each client's
   copy of what it sees hit. So every copy turns the same blow into a downing one and
   none shows a death the server didn't have. Someone down is ignored by AI
-  (`SetIgnoredByAI`, and whatever targeted them drops them), dies to any hit from
-  someone, and shrugs off bleeding, falls and hunger. The server keeps who is down,
+  (a patch on `IsIgnoredByAI`, and whatever targeted them drops them), dies to any
+  hit from someone after the first 1.5 seconds (a blow already on its way doesn't
+  count), and shrugs off bleeding, falls and hunger. Whether a downed player is
+  finished off is the server's call: their own game waits to be told, since a blow
+  the server sent before it knew they were down would otherwise kill them on their
+  game and not on the server. The server keeps who is down,
   the bleed-out timers, and pick-ups, and sends clients the list every 2 seconds and
   on each change; clients lay a downed NPC down as a ragdoll and the downed player's
   own game keeps them crouched and stops their weapons. A player's health belongs

@@ -44,6 +44,8 @@ namespace ContestedGround
         /// <summary>How far NPCs look for someone of theirs to pick up.</summary>
         internal const float LookRange = 30f;
         private const float SnapshotEvery = 2f;
+        // Blows in the first moments down don't finish anyone (FinishCounts).
+        private const float FinishGrace = 1.5f;
 
         internal const string BuffName = "cgBuffDowned";
         internal const string LeftCVar = ".cgDownedLeft";
@@ -62,6 +64,7 @@ namespace ContestedGround
         private sealed class State
         {
             internal int Downer;
+            internal float Since;
             internal float Until;
             internal float SelfReviveAt;
             internal bool IsPlayer;
@@ -85,6 +88,7 @@ namespace ContestedGround
         // Clients (not the host): who the server says is down, with when they bleed out on this
         // machine's clock, and whether the local player has the downed effects on.
         private static readonly Dictionary<int, float> heard = new Dictionary<int, float>();
+        private static readonly Dictionary<int, float> heardSince = new Dictionary<int, float>();
         private static bool localDown;
         private static int helpingId = -1;
         private static int promptedFor = -1;
@@ -98,9 +102,9 @@ namespace ContestedGround
 
         /// <summary>
         /// Whether a killing blow downs instead of killing. Always for now; the cure will turn
-        /// this off (DESIGN.md, Story).
+        /// this off (DESIGN.md, Story). Clients get it from the server.
         /// </summary>
-        internal static bool Enabled => true;
+        internal static bool Enabled { get; private set; } = true;
 
         internal static bool IsHeadshot(DamageResponse response) => (response.HitBodyPart & EnumBodyPartHit.Head) != EnumBodyPartHit.None;
 
@@ -132,7 +136,9 @@ namespace ContestedGround
             helping.Clear();
             credit.Clear();
             leftDowned.Clear();
+            Enabled = true;
             heard.Clear();
+            heardSince.Clear();
             EAICgRevive.OnTheWay.Clear();
             localDown = false;
             helpingId = -1;
@@ -156,9 +162,20 @@ namespace ContestedGround
 
             if (IsDowned(entity.entityId))
             {
-                if (Finishes(entity, response))
+                if (Finishes(entity, response) && FinishCounts(entity, response))
                 {
                     response.Fatal = true;
+                    if (IsServer && entity is EntityPlayer player && response.Source.damageType != EnumDamageTypes.Suicide)
+                    {
+                        Debug.Log($"[ContestedGround] {NameOf(player)} is finished off by {NpcDebug.Name(entity.world.GetEntity(response.Source.getEntityId()))}{(IsHeadshot(response) ? " (headshot)" : "")}");
+                        Forget(player.entityId, player);
+
+                        if (player.isEntityRemote)
+                        {
+                            // Their game leaves finishing them to the server: tell it.
+                            SendEnd(player, DownedEnd.BledOut);
+                        }
+                    }
                 }
                 else
                 {
@@ -182,6 +199,29 @@ namespace ContestedGround
             response.Stun = EnumEntityStunType.None;
             response.Dismember = false;
             return true;
+        }
+
+        // A blow that lands in the first moments down was most likely already on its way, like a
+        // zombie's next swing or the rest of a burst: it doesn't finish them. The server decides
+        // for players, whose own game waits to hear it (DownedEnd). Clients go by when they heard.
+        private static bool FinishCounts(EntityAlive entity, DamageResponse response)
+        {
+            if (response.Source.damageType == EnumDamageTypes.Suicide)
+            {
+                return true;
+            }
+
+            if (IsServer)
+            {
+                return down.TryGetValue(entity.entityId, out State state) && Time.time - state.Since >= FinishGrace;
+            }
+
+            if (entity is EntityPlayerLocal)
+            {
+                return false;
+            }
+
+            return heardSince.TryGetValue(entity.entityId, out float since) && Time.time - since >= FinishGrace;
         }
 
         // A blow from someone, or the bleed-out itself. Not a buff's damage over time.
@@ -237,6 +277,7 @@ namespace ContestedGround
             {
                 // Until the server's list comes: a second blow from here finishes them.
                 heard[entity.entityId] = Time.time + NpcBleedOut;
+                heardSince[entity.entityId] = Time.time;
             }
         }
 
@@ -254,6 +295,7 @@ namespace ContestedGround
             down[id] = new State
             {
                 Downer = downer,
+                Since = Time.time,
                 Until = Time.time + (isPlayer ? PlayerBleedOut : NpcBleedOut),
                 IsPlayer = isPlayer,
             };
@@ -414,13 +456,16 @@ namespace ContestedGround
         {
             Forget(entity.entityId, entity);
             NpcDebug.Log(entity, "bled out");
-            if (entity is EntityPlayerLocal local)
+            if (entity is EntityPlayer player)
             {
-                LocalBleedOut(local);
-            }
-            else if (entity is EntityPlayer player)
-            {
-                SendEnd(player, DownedEnd.BledOut);
+                if (player is EntityPlayerLocal local)
+                {
+                    LocalBleedOut(local);
+                }
+                else
+                {
+                    SendEnd(player, DownedEnd.BledOut);
+                }
             }
             else
             {
@@ -670,6 +715,12 @@ namespace ContestedGround
                     break;
                 case DownedRequest.Died:
                     Forget(id, player);
+                    if (player.IsAlive() && player.isEntityRemote)
+                    {
+                        // The blow that killed them here never killed this copy: catch up.
+                        player.Kill(DamageResponse.New(new DamageSource(EnumDamageSource.Internal, EnumDamageTypes.Suicide), true));
+                    }
+
                     break;
                 case DownedRequest.HelpStart:
                     StartHelp(player, player.world.GetEntity(arg) as EntityAlive);
@@ -714,6 +765,12 @@ namespace ContestedGround
         private static void SendSnapshot()
         {
             lastSnapshotEmpty = down.Count == 0;
+            SendSettings(null);
+        }
+
+        /// <summary>Server: who is down and whether anyone goes down at all, to one client or (null) all.</summary>
+        internal static void SendSettings(ClientInfo client)
+        {
             ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
             if (connections == null || connections.IsSinglePlayer)
             {
@@ -722,7 +779,15 @@ namespace ContestedGround
 
             float now = Time.time;
             List<KeyValuePair<int, float>> list = down.Select(d => new KeyValuePair<int, float>(d.Key, Mathf.Max(0f, d.Value.Until - now))).ToList();
-            connections.SendPackage(NetPackageManager.GetPackage<NetPackageCgDowned>().Setup(list), _onlyClientsAttachedToAnEntity: true);
+            NetPackageCgDowned package = NetPackageManager.GetPackage<NetPackageCgDowned>().Setup(list, Enabled);
+            if (client != null)
+            {
+                client.SendPackage(package);
+            }
+            else
+            {
+                connections.SendPackage(package, _onlyClientsAttachedToAnEntity: true);
+            }
         }
 
         // ---- Clients ----
@@ -741,7 +806,7 @@ namespace ContestedGround
         }
 
         /// <summary>Client: the server's list of who is down.</summary>
-        internal static void Heard(List<KeyValuePair<int, float>> list)
+        internal static void Heard(List<KeyValuePair<int, float>> list, bool enabled)
         {
             World world = GameManager.Instance.World;
             if (world == null || IsServer)
@@ -749,12 +814,23 @@ namespace ContestedGround
                 return;
             }
 
+            Enabled = enabled;
+
             HashSet<int> before = new HashSet<int>(heard.Keys);
             heard.Clear();
             float now = Time.time;
             foreach (KeyValuePair<int, float> entry in list)
             {
                 heard[entry.Key] = now + entry.Value;
+                if (!heardSince.ContainsKey(entry.Key))
+                {
+                    heardSince[entry.Key] = now;
+                }
+            }
+
+            foreach (int id in heardSince.Keys.Where(id => !heard.ContainsKey(id)).ToList())
+            {
+                heardSince.Remove(id);
             }
 
             EntityPlayerLocal player = world.GetPrimaryPlayer();
@@ -791,6 +867,7 @@ namespace ContestedGround
             }
 
             heard.Remove(player.entityId);
+            heardSince.Remove(player.entityId);
             if (end == DownedEnd.Revived)
             {
                 LocalRevive(player);
@@ -810,6 +887,7 @@ namespace ContestedGround
 
             localDown = true;
             helpingId = -1;
+            Debug.Log($"[ContestedGround] {NameOf(player)} is down");
             player.inventory?.ReleaseAll(player.playerInput);
             if (player.AttachedToEntity != null)
             {
@@ -866,6 +944,7 @@ namespace ContestedGround
             {
                 if (player.IsDead())
                 {
+                    Debug.Log($"[ContestedGround] {NameOf(player)} died while down");
                     LocalLeave(player);
                     if (!IsServer)
                     {
@@ -1170,11 +1249,13 @@ namespace ContestedGround
     public class NetPackageCgDowned : NetPackage
     {
         private readonly List<KeyValuePair<int, float>> list = new List<KeyValuePair<int, float>>();
+        private bool enabled;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        internal NetPackageCgDowned Setup(List<KeyValuePair<int, float>> _list)
+        internal NetPackageCgDowned Setup(List<KeyValuePair<int, float>> _list, bool _enabled)
         {
+            enabled = _enabled;
             list.Clear();
             list.AddRange(_list);
             return this;
@@ -1183,6 +1264,7 @@ namespace ContestedGround
         public override void read(PooledBinaryReader _reader)
         {
             list.Clear();
+            enabled = _reader.ReadBoolean();
             int count = _reader.ReadInt32();
             for (int i = 0; i < count; i++)
             {
@@ -1194,6 +1276,7 @@ namespace ContestedGround
         {
             base.write(_writer);
             BinaryWriter writer = _writer;
+            writer.Write(enabled);
             writer.Write(list.Count);
             foreach (KeyValuePair<int, float> entry in list)
             {
@@ -1206,7 +1289,7 @@ namespace ContestedGround
         {
             if (_world != null)
             {
-                Downed.Heard(list);
+                Downed.Heard(list, enabled);
             }
         }
     }

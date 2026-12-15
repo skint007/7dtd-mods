@@ -612,7 +612,9 @@ killing blow, on a player or a faction NPC, leaves them down instead:
   Players can pick up any NPC whose faction doesn't shoot them on sight, and
   neutral wanderers.
 - Zombies and NPCs leave someone who is down alone. Anyone can still finish them
-  off: any hit from someone kills, and a headshot still counts as a headshot.
+  off: any hit from someone kills, and a headshot still counts as a headshot. A
+  blow in the first second and a half doesn't count, so the rest of a burst or a
+  zombie's next swing doesn't finish you the moment you go down.
 - Killing a faction's NPC only costs standing and base strength once they
   actually die, finished off or bled out, and it counts for whoever downed them.
   Downing and picking up someone again earns nothing.

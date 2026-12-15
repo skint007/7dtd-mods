@@ -73,6 +73,7 @@ namespace ContestedGround
             if (data.ClientInfo != null)
             {
                 FactionServer.SendTo(data.ClientInfo);
+                Downed.SendSettings(data.ClientInfo);
             }
 
             if (!(GameManager.Instance.World.GetEntity(data.EntityId) is EntityPlayer player))
