@@ -61,7 +61,7 @@ SPEC = dict(
     nose=dict(lean_up=0.11, lean_z=(0.52, 0.60), tuck=0.0, tuck_z=(0.40, 0.30), sweep=0.03, reach=0.6),
     flare=0.016,
     fine=[(1.22, 1.60)],
-    cabin=(1.27, 2.32), floor=0.62, seat_h=0.32, steer_tilt=48, steer_reach=0.36, steer_up=0.06,
+    cabin=(1.27, 2.32), floor=0.62, seat_h=0.32, steer_tilt=48, steer_reach=0.36, steer_up=0.06, dash_depth=0.2,
     glass=dict(windshield=(1.30, 1.51), side=[(1.40, 2.22)]),
     exact=[1.23, 2.29, 1.21],
     seats=[(0.42, 1.98, "bucket"), (-0.42, 1.98, "bucket")],

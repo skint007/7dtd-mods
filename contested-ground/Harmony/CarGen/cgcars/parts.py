@@ -135,14 +135,16 @@ def interior(b, spec, Y, xin, belt, zf):
             drv = sx
     drv = 0.38 if drv is None else drv
     d0 = Y(cab0)
-    # the dash: a deep shelf under the windshield, a cowl over the instruments, a centre stack
+    # the dash: a shelf under the windshield (dash_depth back from the cabin's front: shallower in
+    # a short cab, so it stays ahead of the steering wheel), a cowl over the instruments, a centre stack
     top = belt + 0.02
-    b.rbox((-xin, d0 - 0.02, top - 0.28), (xin, d0 + 0.5, top), 0.05, "dash", segs=2, texel=0.4)
-    b.rbox((drv - 0.2, d0 + 0.36, top - 0.03), (drv + 0.2, d0 + 0.56, top + 0.06), 0.04, "dash", segs=2, texel=0.4)
-    b.rbox((-0.14, d0 + 0.4, zf + 0.05), (0.14, d0 + 0.6, top - 0.05), 0.03, "dash", segs=2, texel=0.4)
+    dd = d0 + spec.get("dash_depth", 0.5)
+    b.rbox((-xin, d0 - 0.02, top - 0.28), (xin, dd, top), 0.05, "dash", segs=2, texel=0.4)
+    b.rbox((drv - 0.2, dd - 0.14, top - 0.03), (drv + 0.2, dd + 0.06, top + 0.06), 0.04, "dash", segs=2, texel=0.4)
+    b.rbox((-0.14, dd - 0.1, zf + 0.05), (0.14, dd + 0.1, top - 0.05), 0.03, "dash", segs=2, texel=0.4)
     # the console between the front seats
     first = seats[0][1] if seats else d0 + 1.0
-    b.rbox((-0.11, d0 + 0.5, zf), (0.11, first + 0.25, zf + 0.28), 0.03, "dash", segs=2, texel=0.3)
+    b.rbox((-0.11, dd, zf), (0.11, first + 0.25, zf + 0.28), 0.03, "dash", segs=2, texel=0.3)
     steer = (drv, d0 + spec.get("steer_reach", 0.72), top + spec.get("steer_up", 0.0))
-    b.tube([(drv, d0 + 0.4, top - 0.1), steer], 0.03, "dash", 6)
+    b.tube([(drv, dd - 0.1, top - 0.1), steer], 0.03, "dash", 6)
     return seats, steer

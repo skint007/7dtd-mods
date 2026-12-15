@@ -51,7 +51,10 @@ What is on it:
   cabin            (x0, x1) the hollow part: firewall to the back wall; floor its height; wall the
                    thickness of the shell there
   seats            [(w across, x along, "bucket" or "bench")], the driver first (w > 0 is the
-                   driver's side)
+                   driver's side); seat_h the cushion's height off the floor
+  dash_depth       how far the dash reaches back from the cabin's front (0.5); steer_reach how far
+                   back the steering wheel sits (0.72), steer_up its height over the dash, steer_tilt
+                   its angle. Keep the wheel clear behind the dash (steer_reach - dash_depth > 0.15)
   glass            windshield=(x0, x1), backlight=(x0, x1): the top between those sections;
                    side=[(x0, x1), ...]: the strip between belt and rail between those sections
   pillar_black     the door frames between side windows in gloss black
