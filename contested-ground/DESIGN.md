@@ -10,6 +10,13 @@ The plan for the whole mod and how it's built. README.md describes what players 
   (`EAICgShoot`), and walking a post (`EAICgPatrol`). Vanilla bandits
   (`EntityBandit`) are unfinished zombie code that kills itself on a timer, and the
   commented-out vanilla survivor template doesn't load in v3.4.
+- **NPCs see the way zombies do.** How far an NPC sees is its class's `SightRange`
+  (60 m, as far as `EAICgFactionTarget` looks; sentries 65 m), and players also have to
+  pass vanilla's light check (`CanSeeStealth`), so shadow and night hide them until
+  closer. `EntityCgNpc.GetSeeDistance` does what `EntityAlive`'s does: the inherited
+  `EntityNPC` one returns a fixed 80 m and never sets `sightRange`, the number the light
+  check divides by. Left at 0 (as it was until #130), every player failed the check,
+  so NPCs never spotted a player and only fought back once hit. Turned bodies inherit it.
 - **NPCs bandage themselves, a few times.** An NPC below 70% health that has had no
   target and taken no damage for 20 seconds stops, takes a bandage in hand, plays the
   player body's use animation and the bandage sound, and gets 30% of its health back

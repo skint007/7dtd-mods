@@ -40,6 +40,9 @@
       <property name="Weight" value="70"/>
       <property name="WalkType" value="7"/>
       <property name="MaxViewAngle" value="180"/>
+      <!-- How far they see (EntityCgNpc.GetSeeDistance): as far as CgFactionTarget looks for
+           targets. Players in shadow or at night are only spotted closer, as with zombies. -->
+      <property name="SightRange" value="60"/>
       <property name="LookAtAngle" value="60"/>
       <property name="HandItem" value="cgNpcClub"/>
       <!-- About 2.35 m/s per 1.0 of speed: walk 1.5 m/s, run 3.45 m/s, slower than a player
