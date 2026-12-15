@@ -304,3 +304,84 @@ cgUiCarTakeOne,UI,XUI,,,,Take one
 cgUiCarSiphon,UI,XUI,,,,Siphon
 cgUiCarHotwire,UI,XUI,,,,Hotwire
 cgUiCarDrive,UI,XUI,,,,Drive it away
+cgQuestCategory,Quest,Quest Info,,,,Contract
+cgQuestContract,Quest,Quest Info,,,,Contract
+cgQuestAssassinate,Quest,Quest Info,,,,Assassination
+cgQuestRescue,Quest,Quest Info,,,,Rescue
+cgQuestIntel,Quest,Quest Info,,,,Intel
+cgQuestRob,Quest,Quest Info,,,,Robbery
+cgQuestSabotage,Quest,Quest Info,,,,Sabotage
+cgQuestDescription,Quest,Quest Info,,,,A faction contract. The server keeps track of it.
+cg_story_clinic,POI,POIName,,x,,Calder Ridge Field Clinic
+cg_story_airstation,POI,POIName,,x,,Air Monitoring Station 14
+cg_story_evac,POI,POIName,,x,,Evacuation Point C
+cg_groundzero,POI,POIName,,x,,Calder Ridge Laboratory
+cgStoryGroundZeroSpecials,UI,Menu,,,,Ground zero specials
+cgStoryGroundZeroSpecialsTooltip,UI,Menu,,,,"How often specials breed at ground zero, the Calder Ridge lab, while players are inside. 0% stops them. Default: 100%."
+cgStoryThickAirName,UI,Buff,,,,Thick Air
+cgStoryThickAirDesc,UI,Buff,,,,The agent hangs thick in the air here. The dead that breathe it come back wrong.
+cgStoryContextPlay,UI,UI,,,,Play
+cgStoryPatientFiles,items,Item,,,,Field Clinic Case Files
+cgStoryPatientFilesDesc,items,Item,,,,"The clinic's files on the first patients: temperatures, blood work and the times the dead got up. A faction scientist needs these for the cure."
+cgStoryAirFilters,items,Item,,,,Sampler Filter Cartridges
+cgStoryAirFiltersDesc,items,Item,,,,"Filter cartridges from the monitoring station's air sampler, grey with what the wind carried on the day of the leak. A faction scientist needs these for the cure."
+cgStoryLabDrives,items,Item,,,,Calder Ridge Hard Drives
+cgStoryLabDrivesDesc,items,Item,,,,"Hard drives the lab team carried out when they were evacuated: the research, or part of it. A faction scientist needs these for the cure."
+cgStoryOriginalStrain,items,Item,,,,Original Strain (NB-0)
+cgStoryOriginalStrainDesc,items,Item,,,,A sealed cold case from the core of the Calder Ridge lab: the agent as it was before the program office changed it. Every cure starts from this.
+cgStoryClinicRecords,blocks,Block,,,,Clinic Records Cabinet
+cgStoryClinicRecordsDesc,blocks,Block,,,,Where the field clinic kept its case files.
+cgStoryAirSampler,blocks,Block,,,,Sampler Analysis Bench
+cgStoryAirSamplerDesc,blocks,Block,,,,Where the monitoring station's filter cartridges were analysed.
+cgStoryEvacCase,blocks,Block,,,,Lab Equipment Case
+cgStoryEvacCaseDesc,blocks,Block,,,,A hard case the Calder Ridge team left at the evacuation point.
+cgStoryStrainFreezer,blocks,Block,,,,Freezer 4
+cgStoryStrainFreezerDesc,blocks,Block,,,,The core's sample freezer. It still runs.
+cgStoryCase,blocks,Block,,,,Team Member's Case
+cgStoryCaseDesc,blocks,Block,,,,Someone from the Calder Ridge lab left this behind.
+cgStoryCaseClinic,blocks,Block,,,,Dr. Okafor's Case
+cgStoryCaseClinicDesc,blocks,Block,,,,Someone from the Calder Ridge lab left this behind.
+cgStoryCaseAir,blocks,Block,,,,Technician's Case
+cgStoryCaseAirDesc,blocks,Block,,,,Someone from the Calder Ridge lab left this behind.
+cgStoryCaseEvac,blocks,Block,,,,Dr. Brandt's Case
+cgStoryCaseEvacDesc,blocks,Block,,,,Someone from the Calder Ridge lab left this behind.
+cgStoryCaseLab,blocks,Block,,,,Lab Team Member's Case
+cgStoryCaseLabDesc,blocks,Block,,,,Someone from the Calder Ridge lab left this behind.
+cgStoryCaseCore,blocks,Block,,,,Dr. Quill's Case
+cgStoryCaseCoreDesc,blocks,Block,,,,Someone from the Calder Ridge lab left this behind.
+cgStoryNoteClinic01,items,Item,,,,Triage Board
+cgStoryNoteClinic01Desc,items,Item,,,,"Day 2. 41 in. Fevers, all from out past the ridge road.\nDay 3. 112 in. Fevers break on their own after a day. Nobody knows why.\nDay 4. Mrs. Alvarez died at 3:10 am. At 3:40 she sat up. Orderly Kim bitten.\nDay 5. We carry the dead out back and lock the shed. DO NOT OPEN THE SHED."
+cgStoryNoteClinic02,items,Item,,,,Letter from Calder Ridge
+cgStoryNoteClinic02Desc,items,Item,,,,"To the clinic staff,\n\nYou were told this is a fever. It isn't. Everyone who breathed the air after Tuesday carries it, you and me included. It stays quiet in the living and it wakes in the dead. If a patient dies, destroy the brain. That is the only thing that stops it.\n\nI'm sorry I can't put more on paper.\nDr. Amara Okafor, public health team, Calder Ridge"
+cgStoryNoteClinic03,items,Item,,,,Supply Request
+cgStoryNoteClinic03Desc,items,Item,,,,"We need body bags, restraints and a bone saw, not more saline.\n\nThe lab sent a courier for our blood samples today. He wore a mask the whole time. None of us had one."
+cgStoryNoteAir01,items,Item,,,,Sensor Printout
+cgStoryNoteAir01Desc,items,Item,,,,"AQ-14, particulate channel 3, Tuesday.\n06:00  0.2\n06:20  0.3\n06:40  41.7  SENSOR FAULT?\n07:00  188.0\n07:20  190.4\nWind WSW 22 kph.\n\nIn pen: Not a fault. Same reading at AQ-11 and AQ-9, downwind, each about an hour later."
+cgStoryNoteAir02,items,Item,,,,Order from the Program Office
+cgStoryNoteAir02Desc,items,Item,,,,To all monitoring stations: a routine calibration event is under way at Calder Ridge. Stations are to be powered down and their data purged. Do not contact the county.\n\nIn pen underneath: I kept the filters.
+cgStoryNoteAir03,items,Item,,,,Technician's Notebook
+cgStoryNoteAir03Desc,items,Item,,,,"The filters from Tuesday are grey with it. Under the scope it looks like pollen with a hook on it. It's built to ride the wind.\n\nFourteen stations, and it crossed every one of them in four days. Nobody builds something like that by accident."
+cgStoryNoteEvac01,items,Item,,,,Evacuation Manifest
+cgStoryNoteEvac01Desc,items,Item,,,,"Calder Ridge staff, Evacuation Point C.\nBus 1: admin and families.\nBus 2: Dr. E. Brandt, aerosol group, 6 staff, cold boxes 1-3.\nCar: Dr. V. Lang, deputy director, drive copies.\nTruck 4: Dr. P. Raman, process chemistry; S. Petrakis, facilities; S. Grey, night shift.\nDr. A. Okafor, public health: at field clinic three.\nDr. M. Quill: stayed on site.\nDr. L. Hart: not accounted for."
+cgStoryNoteEvac02,items,Item,,,,Command Post Order
+cgStoryNoteEvac02Desc,items,Item,,,,No one from the lab leaves this site without the program office's say-so. Hard drives and samples are to be handed to the military liaison.\n\nIn pen: The liaison never came. The drives are in the case upstairs.
+cgStoryNoteEvac03,items,Item,,,,Letter from Dr. Brandt
+cgStoryNoteEvac03Desc,items,Item,,,,"Lena,\n\nIf you find this, we're splitting up. Victor took his copies of the drives to the man with the most guns, which is Victor all over. Priya went with the traders' convoy. Whiteriver's people got Amara out of the clinic. Silas from the night shift just walked off with some rough-looking types and didn't look back. I'm staying with what's left here until someone comes for it.\n\nEach of us took a piece of the work. None of us can finish it alone. That was Mara's idea. She said nobody should own the cure.\nElias"
+cgStoryNoteLab01,items,Item,,,,Project NIMBUS Summary
+cgStoryNoteLab01Desc,items,Item,,,,NIMBUS is an inhaled treatment for brain injury. Its carrier agent settles in nerve tissue and keeps damaged neurons firing while they repair.\n\nPhase two result: subjects who had been brain-dead for hours showed motor activity. We are calling this restoration.
+cgStoryNoteLab02,items,Item,,,,Program Office Addendum (Sealed)
+cgStoryNoteLab02Desc,items,Item,,,,"Phase two motor activity in deceased subjects is of strategic interest.\n\nDevelop a variant that passes person to person through the air and survives outdoors for weeks. Designate it NB-7. Treatment work continues as cover.\n\nCountersigned: V. Lang, deputy director"
+cgStoryNoteLab03,items,Item,,,,Incident Report
+cgStoryNoteLab03Desc,items,Item,,,,"Tuesday, 02:14. The storm took the grid. Generator 2 did not start. Chamber B lost negative pressure for 41 minutes. Exhaust filter bank 3 was out for service. NB-7 vented through the main stack. Wind WSW. Night shift (S. Grey) reported Chamber B's seals weeping at 01:50 and was told to mop it up.\n\nI asked for that filter bank back in service three times.\nS. Petrakis, facilities"
+cgStoryNoteLab04,items,Item,,,,Note on Freezer 4
+cgStoryNoteLab04Desc,items,Item,,,,"Freezer 4 holds NB-0, the original strain, from before the program office touched it. Every cure starts from here.\n\nI sent the team out with the pieces, and I'll keep the radio going as long as the generator holds. If you came this far, take it to whoever will give it away.\nMara Quill"
+cgStoryLogClinic,items,Item,,,,Audio Log: Dr. Okafor
+cgStoryLogClinicDesc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""This is Dr. Amara Okafor, field clinic three. The fevers are the agent settling in, and they pass. Nobody here is sick anymore, not the way we thought. We're carrying it, every one of us. I've packed the case files. Get them to someone still doing research. Someone who wants a cure, not a weapon."""
+cgStoryLogAir,items,Item,,,,Audio Log: Station 14
+cgStoryLogAirDesc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""Station fourteen, nine days on. The readings never went back to zero. They rise and fall with the weather. Last night the sky went red over the ridge and the count tripled, and the dead were screaming at it. I think the cloud comes back. I think that's what the red nights are."""
+cgStoryLogEvac,items,Item,,,,Audio Log: Dr. Brandt
+cgStoryLogEvacDesc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""Brandt, evacuation point C. We left the original strain behind. Mara wouldn't let it leave the core. Without it, every batch we make is a copy of a copy. Whoever finishes this will have to go back to Calder Ridge, into the worst of the air. I'm sorry."""
+cgStoryLogLab01,items,Item,,,,"Audio Log: Dr. Quill, Day Six"
+cgStoryLogLab01Desc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""Mara Quill, day six. Something in the chamber is changing them. The air in here is the thickest anywhere, and the dead that breathe it come back wrong. Bigger. Faster. I can hear them in the vents. I've sealed the core."""
+cgStoryLogLab02,items,Item,,,,"Audio Log: Dr. Quill, Last"
+cgStoryLogLab02Desc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""If you're hearing this, you got past them. Freezer four. Take the original strain. Make the cure, and put it back into the air the way this went out. And whoever you work for, don't let them keep it."""

@@ -610,7 +610,8 @@ namespace ContestedGround
             }
 
             string newTerritory = FactionInfo.Territory(player);
-            string newContract = FactionInfo.Contract(player, out string title, out string job, out _) ? $"{title}: {job}" : "";
+            // The quest journal and tracker show the contract once the server has sent it.
+            string newContract = !ContractJournal.Shown && FactionInfo.Contract(player, out string title, out string job, out _) ? $"{title}: {job}" : "";
             Faction hunter = Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(NpcSpawner.HuntedCVar)));
             string newHunted = hunter != null ? FactionInfo.Colored($"{hunter.Name} hunters are tracking you!{NearestOf(player, hunter)}", "E04040") : "";
             if (newTerritory != territory || newContract != contract || newHunted != hunted)

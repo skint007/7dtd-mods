@@ -54,6 +54,30 @@ The plan for the whole mod and how it's built. README.md describes what players 
   which would let a client grant itself anything. Contracts run on the server, keep
   their state there, and spawn their officer or prisoner only when the
   player gets close.
+- **Contracts show as display-only vanilla quests.** The server builds what the
+  holder should see, a `ContractView` (description, reward, objectives, waypoint,
+  and the person to mark), from the contract's live state every update, and sends
+  it when it changes (`ContractSync`). The client puts it in the journal as a
+  quest of class `cg_contract_<type>` (`Config/quests.xml`) whose objectives
+  (`ObjectiveCgStep`) only display the server's steps: they have no hooks, the
+  client never completes them, the quest has no rewards of its own, can't be
+  shared, and isn't saved with the character. The server's end message closes it
+  with vanilla's completed or failed popup, or removes it with an abandoned or
+  called-off one, and the journal's remove button asks the server to abandon.
+  This beat our own tracker and journal tab: vanilla's journal, HUD tracker,
+  Track button, waypoint styling and popups come for free and look right, and
+  nothing in them can pay out. A new contract type adds a case to
+  `Contracts.ViewOf` (ContractSteps.cs) and a quest class; story contracts can
+  name their own quest class in the view.
+- **Contract targets are marked only while you can see them.** The officer,
+  prisoner, or anyone a contract is about gets a compass marker once spawned,
+  and an icon over their head (kill, rescue, or escort) only while the holder has
+  a clear line of sight: the test vanilla AI uses to see someone, from the
+  player's eyes to the person's head or chest, which glass doesn't block. Through
+  walls would make an assassination too easy. There's no map marker for the
+  person, and the contract's on-screen waypoint drops to the map once they've
+  spawned, so nothing on screen points through walls. Only the holder sees them;
+  the party doesn't.
 - **Bandit jobs are the way back from Hostile with the Bandits.** Players start at -60
   with them, and every other standing source is closed at Hostile. Bandit dead drops
   at traders and job notes hand out Bandit jobs at any rank (`BanditJobs.cs`): rob a
@@ -82,6 +106,34 @@ The plan for the whole mod and how it's built. README.md describes what players 
   next to the trader's building. The world save keeps it, and the trader's
   protection keeps players from breaking it; a compound is looked at again every 10
   minutes in case one was lost. Checked on all five vanilla traders.
+- **Ground zero is placed by the server, on every world.** rwgmixer `min_count`
+  only makes world generation prefer a prefab, and pregenerated maps and Navezgane
+  never run it. So `cg_groundzero` has no `Tags` (world generation skips it), and
+  when the faction server starts on a world without one, `StoryPois` picks a spot
+  from the world's height and road/water maps, which exist before any chunk does:
+  the lot and a 4-block border within the prefab's terrain layers of flat (8 for
+  ground zero, which has 8 under its floor), no road or water, 60 blocks from any
+  other POI, 300 from a trader and 800 from a spawn point (25, 150 and 400 if
+  nothing fits), every chunk of the lot never generated or saved. It adds the
+  prefab to the world's decorator the way world generation's `prefabs.xml` does,
+  and the game stamps it as players bring those chunks in. Spots are seeded by the
+  world and save names, so a test is repeatable; a last pass allows twice the rise
+  and closer neighbours, and a world explored so far that no lot is left untouched
+  gets none (each start tries again). What it placed is saved in
+  `ContestedGroundStoryPois.xml` (written to a temporary file and moved into place)
+  and added back to the decorator as soon as the world's chunk provider has started
+  (after any terrain cache rebuild, which reads the map's own prefabs and is shared by
+  every save), before any chunk is made, so chunks made later still get it. Notes,
+  logs and objective items are added on a container's first opening if Loot
+  Abundance rounded them away. The three smaller kinds come from world
+  generation (two to four each on a 6k map), and the server places one of any kind a
+  world has none of, the same way. Checked on Navezgane and a new generated world.
+- **Story POIs have no quest tags.** Quartermasters send players there through
+  story contracts; vanilla traders never do. A contract checks the objective block
+  (`StoryPois.Nearest(kind, pos)`, `.Objective`) and the item in it
+  (`StoryPois.DataItem(kind)`; the strain is `StoryPois.StrainItem`).
+  `StoryPois.Restock(poi)` puts the item back when players took it and loot doesn't
+  respawn, so the last strain can't be lost.
 - **A faction with no bases is broken, not deleted.** It stays in `Factions.All` with
   its members and standing, sends no new NPCs, and its raids and hunts end
   (`NpcSpawner`). Its NPCs in a fight (a living attack or revenge target within 80 m;
@@ -259,7 +311,9 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
 | Supply chests and base repairs | SupplyChest.cs, BaseRepair.cs, Config/blocks.xml, Config/loot.xml | Server; the chest refuses outsiders on their own game too |
 | Standing for supply chest donations | Donations.cs, SupplyChest.cs, PlayerStore.cs | Server |
-| Contracts | Contracts.cs | Server, markers on clients |
+| Contracts | Contracts.cs | Server |
+| Contract objectives and sync | ContractSteps.cs, ContractView.cs | Server builds and sends, clients draw |
+| Contract journal, tracker, waypoint and target markers | ContractQuest.cs, ContractMarkers.cs, Config/quests.xml, Config/nav_objects.xml | The holder's client, from what the server sent |
 | Bandit jobs: dead drops, job notes, robbery and sabotage targets | BanditJobs.cs, Config/blocks.xml, Config/items.xml, Config/loot.xml, Config/traders.xml | Server; the dead drop and the note's Read option on the player's game |
 | Contract window | ContractUi.cs, Config/XUi_* | Server sends offers, client picks, server re-checks the pick |
 | Salvage car report window | CarReportUi.cs, CarSalvage.cs, CarLook.cs, Config/XUi_* | Client shows the car as the server sent it; buttons go through the car's own commands to the server |
@@ -279,6 +333,9 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Traders open all day | Config/traders.xml, TraderHours.cs, map label in Config/XUi_InGame | Everywhere |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
 | Commands, self test | Commands.cs, SelfTest.cs | Server |
+| Story POIs: placing ground zero and missing kinds, lookups for contracts, ground zero's specials | StoryPois.cs, Prefabs/POIs/cg_story_*, cg_groundzero, Config/rwgmixer.xml, Config/blocks.xml, Config/loot.xml, Config/buffs.xml | Server |
+| Story notes and audio logs | AudioLogs.cs, Config/items.xml, AudioLogs/ (from Harmony/StoryGen) | The player's client |
+| Story POI prefabs, notes and logs | Harmony/StoryGen (build scripts, lore.py, generate_logs.py) | Dev tools |
 | New character's starter kit | StarterKit.cs | The joining player's client |
 
 ## Known limits

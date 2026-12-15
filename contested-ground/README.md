@@ -135,7 +135,8 @@ top bar), or type `factions` in the console (F1). It shows:
   and whether it's under attack.
 
 The HUD in the top left shows the base or territory you're in and your rank there,
-your contract, and a warning when a hunt squad is after you.
+and a warning when a hunt squad is after you. Your contract is in the quest tracker
+(see [Contracts](#contracts)).
 
 ### The quartermaster
 
@@ -235,9 +236,32 @@ down and you can ask again.
 If you already have a contract, the window shows it instead, with a button to
 abandon it.
 
-Your contract's target is marked on your map. If the target base falls you can
-still finish the job, and if the giver's side takes it first, the contract pays
-out. If the giver loses every base, see [A faction with no bases](#a-faction-with-no-bases).
+If the target base falls you can still finish the job, and if the giver's side
+takes it first, the contract pays out. If the giver loses every base, see
+[A faction with no bases](#a-faction-with-no-bases).
+
+#### Tracking a contract
+
+A contract you take goes in your quest journal (Contract started) and is tracked
+on the HUD like a vanilla quest. The
+journal entry has the job, its objectives and the reward. The tracker ticks the
+objectives off as they happen: the distance to the base, then for a rescue
+"Clear the guards near the prisoner: 2 left" and "Reach the prisoner", or for intel
+the seconds left to scout. Track and untrack it in the journal like any quest, and
+its **Remove** button abandons the contract, the same as the faction screen's
+button. When the contract ends you get the vanilla popup: Contract completed,
+Contract failed, Contract abandoned, or Contract called off when the target base
+changed hands or fell.
+
+The contract's waypoint is on the map and compass, with the distance on screen
+while it's tracked: the target base, or the supply chest or generator a Bandit job
+is about. Once the officer or prisoner has spawned, the compass points at them
+instead, and an icon over their head marks them while you can see them: a red
+skull for an officer to kill, a green open lock for a prisoner to free. Walls,
+floors and terrain hide it; glass doesn't. Only you see your contract's markers.
+
+Your contract isn't saved with your character: the server keeps it and puts it
+back in your journal when you join.
 
 | Contract | What to do | Reward |
 | --- | --- | --- |
@@ -530,6 +554,43 @@ On a blood moon every special drops a **mutant sample** (a Tank drops 3). On
 other nights only about 1 in 10 does. Traders buy them, and quartermasters take
 them for standing and cure research.
 
+## The lab and the story POIs
+
+The dead walk because of a lab leak: the Calder Ridge Laboratory was working on an
+inhaled treatment when a storm took out its power and the agent went up the
+exhaust stack. Four kinds of place out in the wilderness hold what the faction
+scientists need for a cure, and what the lab team left behind.
+
+| Place | Tier | What's there |
+| --- | --- | --- |
+| Calder Ridge Field Clinic | 2 | A grange hall turned field clinic, with triage tents out front. The clinic's case files are in the doctor's office. |
+| Air Monitoring Station 14 | 3 | A research station with a lattice weather tower. The filter cartridges from the day of the leak are on the lab's analysis bench. |
+| Evacuation Point C | 4 | A school gym where the lab staff were evacuated. The lab's hard drives are in an equipment case in the command post. |
+| Calder Ridge Laboratory (ground zero) | 5 | The lab itself, the biggest POI in the mod. The original strain is in Freezer 4, down in the core. |
+
+Quartermasters send you to them; vanilla traders don't. Each has drivable salvage
+cars or trucks parked outside, and loot of its own: medical supplies at the clinic,
+electronics at the station, ammo, car parts and repair kits at the evacuation point.
+
+Every world gets at least one of each, with ground zero exactly once. On a
+generated world they come from world generation, and the server places ground zero
+the first time the world starts. On Navezgane, pregenerated maps, or a world from
+before this version, the server places one of each kind on flat open ground away
+from towns, traders and roads, somewhere nobody has explored yet. It shows up once
+you get there.
+
+**Notes and audio logs.** Each place has a lab team member's case with notes and a
+pocket recorder in it. Read a note from your inventory (or use it in hand); it
+isn't used up. Play a recorder the same way, and play it again to stop it. Only
+you hear it, and its words are in the item's description. Together they tell what
+the lab was making, who paid for it, how it got out, and where the team went.
+
+**Ground zero.** The air is thickest at the lab. While anyone is inside its fence,
+the agent keeps changing the dead: specials (Tanks, Joggers, Spitters and
+Snatchers) turn up in its rooms every 30 to 60 seconds, a few at a time, and come
+looking for you, as long as the server is under its zombie limit. You'll see a green haze and a **Thick Air** note on the HUD while
+you're there.
+
 ## Starter kit
 
 A new character starts with a few extras on top of vanilla's starting items:
@@ -740,6 +801,7 @@ world, and the server sends them to everyone who joins.
 | Research per sample | 1 | 0 to 5 |
 | Samples on other nights | 10% | 0% to 100% |
 | Lab broadcast delay (minutes) | 3 | 0 to 30 |
+| Ground zero specials | 100% | 0% (none) to 200% |
 
 On a dedicated server, Gears keeps them in `WorldModSettings.xml` in the save
 folder. Without Gears, the defaults apply.
@@ -763,7 +825,7 @@ faction contract abandon drop your contract
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg capture`, `cg strength`, `cg standing`, `cg member`, `cg found`, `cg disband`, `cg npc`, `cg npcs`,
 `cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg chest`,
-`cg deaddrops`, `cg rebuild`, `cg say`, and `cg selftest`.
+`cg deaddrops`, `cg storypois`, `cg rebuild`, `cg say`, and `cg selftest`.
 Run `help cg` for details. The story has its own admin command, `cgstory`: on its
 own it lists every faction's research and where its scientist is, and
 `cgstory set`, `add`, `scientist`, `bloodmoon`, `player`, `broadcast`, `step`,
@@ -780,6 +842,9 @@ blow would, and `cgdowned up <id>` picks someone up. To see NPCs in action:
   anywhere; `cg disband <id or whole name>` ends one.
 - `cg deaddrops` lists every trader compound with its Bandit dead drop, and places
   any missing in the compounds that are loaded.
+- `cg storypois` lists the story POIs with where they are and where their objective
+  is, and how many specials ground zero has going. `cg storypois restock` puts the
+  data (or the strain) back in each loaded objective that lost it.
 - `cg chest <base>` shows the base's supply chest, what's in it that was
   donated and not used yet, and what the base needs, with costs. `cg chest <base> add resourceConcreteMix 50` stocks it,
   `cg chest <base> wreck 6` breaks blocks beside it, and `cg chest <base> repair`
@@ -967,6 +1032,35 @@ Bandit jobs were checked with a v3.5 game client on a v3.5 dedicated server:
   3. With the Bandits broken, a dead drop still gives jobs, the faction screen says
   so, and dropping one costs nothing.
 - The faction screen shows how to get on with the Bandits.
+
+Contract tracking was checked with a v3.5 game client joined to a v3.5 dedicated
+server, as a remote player:
+
+- Taking an intel, rescue or assassination contract from a quartermaster showed
+  "Contract started", put it in the quest journal with the server's description,
+  objectives and reward, and tracked it on the HUD with the distance counting down.
+  The old one-line HUD contract went away.
+- The tracker followed the server: the walk to the base ticked off on arrival, intel
+  counted its seconds down, and a rescue showed "Clear the guards near the prisoner:
+  2 left" until both jailers were gone.
+- Finishing intel and a rescue showed "Contract completed" and kept them in the
+  journal as completed; a prisoner killed with `kill` showed "Contract failed"; the
+  journal's Remove button and the faction request showed "Contract abandoned"; a
+  target base that fell showed "Contract called off". Each took the entry off the
+  tracker, and the officer or prisoner and jailers went with it.
+- The prisoner's green lock and the officer's red skull showed over their heads in
+  view and on the compass, and only on the compass from outside a closed vault door.
+- A contract held through a server restart came back in the journal when the player
+  rejoined, tracked, without a "Contract started" popup, and so did one after a quick
+  rejoin that kept the player's entity id.
+- Once the prisoner spawned, the on-screen waypoint gave way to the map-only marker,
+  and the lock showed over them in view but not from behind the outpost's wall.
+
+Not checked in-game: killing the officer yourself (the payout is the same code as
+before; the journal side is the same "completed" path as intel and rescue), robbery
+and sabotage in the journal, a host's own contract on a listen server (the server
+calls the journal directly instead of sending it), and two players with contracts
+at once.
 
 Not checked in-game: breaking the generator with a weapon, the job note in a
 trader's window, and picking the work option in the quartermaster's dialog (the

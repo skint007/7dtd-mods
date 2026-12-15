@@ -41,6 +41,8 @@ namespace ContestedGround
         internal static float OffNightSampleChance = 0.1f;
         // Real minutes after a player first spawns before the lab's broadcast reaches them.
         internal static float BroadcastMinutes = 3f;
+        // Multiplies how often specials breed at ground zero while players are inside (StoryPois.cs). 0 stops them.
+        internal static float GroundZeroSpecials = 1f;
     }
 
     /// <summary>
@@ -90,6 +92,7 @@ namespace ContestedGround
             Settings.SampleResearch = Mathf.Clamp(Read(story, "SampleResearch", Settings.SampleResearch), 0f, 5f);
             Settings.OffNightSampleChance = Mathf.Clamp(Read(story, "OffNightSampleChance", Settings.OffNightSampleChance), 0f, 1f);
             Settings.BroadcastMinutes = Mathf.Clamp(Read(story, "BroadcastMinutes", Settings.BroadcastMinutes), 0f, 30f);
+            Settings.GroundZeroSpecials = Mathf.Clamp(Read(story, "GroundZeroSpecials", Settings.GroundZeroSpecials), 0f, 2f);
         }
 
         private static float Read(IWorldModSettingsCategory category, string name, float fallback)
