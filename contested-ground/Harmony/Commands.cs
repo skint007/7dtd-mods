@@ -51,7 +51,8 @@ namespace ContestedGround
             "faction join            - join the faction whose base you're at (needs Friendly)\n" +
             "faction leave           - leave your faction (costs standing, unless it has no bases left)\n" +
             "faction contract        - show your contract, or open the list of contracts at the base or Bandit dead drop you're at\n" +
-            "faction contract abandon - drop your contract (costs a little standing)";
+            "faction contract list   - open the list of contracts here even with a contract\n" +
+            "faction contract abandon [story] - drop your contract (costs a little standing), or your story contract (free)";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
         {
@@ -67,8 +68,11 @@ namespace ContestedGround
             {
                 "join" => Requests.Handle(player, RequestType.Join, 0, default),
                 "leave" => Requests.Handle(player, RequestType.Leave, 0, default),
-                "contract" when args.Count > 1 && args[1].ToLowerInvariant() == "abandon" => Requests.Handle(player, RequestType.AbandonContract, 0, default),
-                "contract" => Contracts.TypeOf(player) != ContractType.None ? Contracts.Describe(player) : Requests.Handle(player, RequestType.Contract, 0, default),
+                "contract" when args.Count > 1 && args[1].ToLowerInvariant() == "abandon" =>
+                    Requests.Handle(player, RequestType.AbandonContract, args.Count > 2 && args[2].ToLowerInvariant() == "story" ? (int)ContractSlot.Story : 0, default),
+                "contract" when args.Count > 1 && args[1].ToLowerInvariant() == "list" => Requests.Handle(player, RequestType.Contract, 0, default),
+                "contract" => Contracts.TypeOf(player) != ContractType.None || Contracts.TypeOf(player, ContractSlot.Story) != ContractType.None
+                    ? Contracts.Describe(player) : Requests.Handle(player, RequestType.Contract, 0, default),
                 _ => Requests.StandingReport(player),
             };
             CommandUtil.Out(reply ?? (sub == "contract" ? "Pick a contract in the window." : "Done."));

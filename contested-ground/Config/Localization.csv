@@ -302,3 +302,22 @@ cgQuestIntel,Quest,Quest Info,,,,Intel
 cgQuestRob,Quest,Quest Info,,,,Robbery
 cgQuestSabotage,Quest,Quest Info,,,,Sabotage
 cgQuestDescription,Quest,Quest Info,,,,A faction contract. The server keeps track of it.
+cgUiDrop,UI,XUI,,,,Drop
+cgQuestStoryCategory,Quest,Quest Info,,,,Story contract
+cgQuestStoryDescription,Quest,Quest Info,,,,A story contract for the race to the cure. The server keeps track of it.
+cgQuestRescueScientist,Quest,Quest Info,,,,Rescue a scientist
+cgQuestResearcher,Quest,Quest Info,,,,Bring back a researcher
+cgQuestStealResearch,Quest,Quest Info,,,,Steal research
+cgQuestSabotageLab,Quest,Quest Info,,,,Sabotage a lab
+cgResearchData,blocks,Block,,,,Research Data
+cgResearchDataDesc,blocks,Block,,,,"A scientist's laptop, full of their cure research. Someone wants it taken."
+cgLabEquipment,blocks,Block,,,,Lab Equipment
+cgLabEquipmentDesc,blocks,Block,,,,"A scientist's work bench for the cure research. Wrecking it sets their research back."
+cgScientistRescueResearch,UI,Menu,x,,,Research per rescued scientist
+cgScientistRescueResearchTooltip,UI,Menu,x,,,"Research a rescued scientist adds to an NPC faction (or a player faction that has its scientist already), out of 100. A player faction's first rescue brings it its scientist instead. Default: 5."
+cgResearcherResearch,UI,Menu,x,,,Research per researcher brought home
+cgResearcherResearchTooltip,UI,Menu,x,,,"Research a researcher brought to their faction's scientist adds, out of 100. Default: 8."
+cgStealResearch,UI,Menu,x,,,Research stolen per theft
+cgStealResearchTooltip,UI,Menu,x,,,"Research a story contract to steal takes from the rival and gives the faction that asked (the Bandits keep none), out of 100. Default: 5."
+cgLabSabotageResearch,UI,Menu,x,,,Research lost per wrecked lab
+cgLabSabotageResearchTooltip,UI,Menu,x,,,"Research a rival loses when its lab equipment is wrecked, out of 100. Default: 5."

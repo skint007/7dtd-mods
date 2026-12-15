@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Scripting;
@@ -6,59 +7,71 @@ using UnityEngine.Scripting;
 namespace ContestedGround
 {
     /// <summary>
-    /// Shows the player's contract as a vanilla quest: an entry in the quest journal, tracked on
-    /// the HUD with its objectives, a waypoint, and the vanilla popups when it starts, completes,
-    /// fails or is dropped. The quest only displays what the server sends
-    /// (<see cref="ContractView"/>): its objectives have no hooks of their own and never finish
-    /// it, it pays nothing, and it isn't saved with the character, so a client can't use it to
-    /// grant itself anything. Abandoning it from the journal asks the server, like the contract
-    /// window does. Client (and host) only.
+    /// Shows the player's contracts as vanilla quests: an entry in the quest journal for each
+    /// (the regular contract and the story contract), tracked on the HUD with its objectives, a
+    /// waypoint, and the vanilla popups when it starts, completes, fails or is dropped. The quests
+    /// only display what the server sends (<see cref="ContractView"/>): their objectives have no
+    /// hooks of their own and never finish them, they pay nothing, and they aren't saved with
+    /// the character, so a client can't use them to grant itself anything. Abandoning one from
+    /// the journal asks the server, like the contract window does. Client (and host) only.
     /// </summary>
     internal static class ContractJournal
     {
-        // Quest data variables: the contract's serial marks a quest as ours.
+        // Quest data variables: the contract's serial marks a quest as ours, and the slot says
+        // which of the player's contracts it is.
         internal const string SerialVar = "cgContract";
+        internal const string SlotVar = "cgSlot";
         private const string DescriptionVar = "cgDescription";
         private const string RewardVar = "cgReward";
         // The quest class for contract types without one of their own.
         internal const string GenericQuest = "cg_contract";
 
-        private static Quest quest;
-        private static ContractView view;
-        // A view that came before the local player existed, applied once it does.
-        private static ContractView pending;
-        private static bool pendingNew;
+        // What the journal shows for one contract slot.
+        private sealed class Entry
+        {
+            internal Quest Quest;
+            internal ContractView View;
+            internal readonly ContractMarkers Markers = new ContractMarkers();
+            // A view that came before the local player existed, applied once it does.
+            internal ContractView Pending;
+            internal bool PendingNew;
+
+            internal bool Shown => Quest != null && Quest.Active;
+        }
+
+        private static readonly Entry[] entries = { new Entry(), new Entry() };
 
         /// <summary>Whether a quest is a contract's.</summary>
         internal static bool Owns(Quest q) => q != null && q.DataVariables.ContainsKey(SerialVar);
 
-        /// <summary>Whether the journal shows the player's contract right now.</summary>
-        internal static bool Shown => quest != null && quest.Active;
+        /// <summary>The slot of a contract's quest.</summary>
+        internal static ContractSlot SlotOf(Quest q) => q != null && q.DataVariables.TryGetValue(SlotVar, out string slot) && slot == "1" ? ContractSlot.Story : ContractSlot.Regular;
 
-        /// <summary>The contract the journal shows, or null.</summary>
-        internal static ContractView Current => Shown ? view : null;
+        /// <summary>Whether the journal shows the player's contract in a slot right now.</summary>
+        internal static bool Shown(ContractSlot slot) => entries[(int)slot].Shown;
 
         /// <summary>Shows a contract from the server, as new (with the started popup) or as an update.</summary>
         internal static void Apply(ContractView next, bool isNew)
         {
+            Entry entry = entries[(int)next.Slot];
             EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
             if (player?.QuestJournal == null)
             {
-                pending = next;
-                pendingNew |= isNew;
+                entry.Pending = next;
+                entry.PendingNew |= isNew;
                 return;
             }
 
             QuestJournal journal = player.QuestJournal;
             string questId = QuestClass.GetQuest(next.QuestId) != null ? next.QuestId : GenericQuest;
             // Another contract, or the old entry went away: start over without a popup.
-            if (quest != null && (view == null || view.Serial != next.Serial || quest.ID != questId || !quest.Active || !journal.quests.Contains(quest)))
+            if (entry.Quest != null && (entry.View == null || entry.View.Serial != next.Serial || entry.Quest.ID != questId || !entry.Quest.Active || !journal.quests.Contains(entry.Quest)))
             {
-                Drop(journal);
+                Drop(journal, entry);
             }
 
-            view = next;
-            if (quest == null)
+            entry.View = next;
+            if (entry.Quest == null)
             {
                 Quest q = QuestClass.CreateQuest(questId);
                 if (q == null)
@@ -68,9 +81,10 @@ namespace ContestedGround
                 }
 
                 q.DataVariables[SerialVar] = next.Serial.ToString();
+                q.DataVariables[SlotVar] = ((int)next.Slot).ToString();
                 Fill(q, next);
                 q.Position = next.Waypoint;
-                quest = q;
+                entry.Quest = q;
                 journal.AddQuest(q, Quest.QuestSource.QuestSystem, notify: isNew);
                 // A contract just taken is what the player wants to follow, so it's tracked even
                 // over a challenge. One they had already (they joined, or the host loaded the
@@ -83,25 +97,26 @@ namespace ContestedGround
             }
             else
             {
-                Fill(quest, next);
-                journal.RefreshQuest(quest);
+                Fill(entry.Quest, next);
+                journal.RefreshQuest(entry.Quest);
             }
 
-            ContractMarkers.Apply(quest, view);
+            entry.Markers.Apply(entry.Quest, entry.View);
         }
 
         /// <summary>
-        /// Ends the contract the journal shows, with the vanilla popup for how it ended. A contract
-        /// that ended before it ever reached the journal (the target base changed hands while the
-        /// player was away) still gets its popup, from the quest class the server names.
+        /// Ends the contract the journal shows with this serial, with the vanilla popup for how it
+        /// ended. A contract that ended before it ever reached the journal (the target base
+        /// changed hands while the player was away) still gets its popup, from the quest class
+        /// the server names.
         /// </summary>
         internal static void End(int serial, ContractOutcome outcome, string questId)
         {
             EntityPlayerLocal player = GameManager.Instance.World?.GetPrimaryPlayer();
-            if (pending != null && pending.Serial == serial)
+            foreach (Entry pending in entries.Where(e => e.Pending != null && e.Pending.Serial == serial))
             {
-                pending = null;
-                pendingNew = false;
+                pending.Pending = null;
+                pending.PendingNew = false;
             }
 
             if (player == null)
@@ -109,9 +124,10 @@ namespace ContestedGround
                 return;
             }
 
-            if (player.QuestJournal == null || quest == null || view == null || view.Serial != serial || !quest.Active)
+            Entry entry = entries.FirstOrDefault(e => e.Quest != null && e.View != null && e.View.Serial == serial);
+            if (player.QuestJournal == null || entry == null || !entry.Quest.Active)
             {
-                if ((quest == null || view == null || view.Serial != serial) && QuestClass.GetQuest(questId ?? "") is QuestClass shown)
+                if (entry == null && QuestClass.GetQuest(questId ?? "") is QuestClass shown)
                 {
                     bool good = outcome == ContractOutcome.Completed;
                     GameManager.ShowTooltip(player, $"{shown.Category} {Ending(outcome)}: {shown.Name}", string.Empty, good ? "quest_subtask_complete" : "quest_failed");
@@ -120,10 +136,10 @@ namespace ContestedGround
                 return;
             }
 
-            Quest q = quest;
-            ContractMarkers.Clear(q);
-            quest = null;
-            view = null;
+            Quest q = entry.Quest;
+            entry.Markers.Clear(q);
+            entry.Quest = null;
+            entry.View = null;
             switch (outcome)
             {
                 case ContractOutcome.Completed:
@@ -146,29 +162,35 @@ namespace ContestedGround
             }
         }
 
-        /// <summary>Applies a view that came early, and keeps the markers up to date. Every frame.</summary>
+        /// <summary>Applies views that came early, and keeps the markers up to date. Every frame.</summary>
         internal static void Update()
         {
-            if (pending != null && GameManager.Instance.World?.GetPrimaryPlayer()?.QuestJournal != null)
+            foreach (Entry entry in entries)
             {
-                ContractView next = pending;
-                bool isNew = pendingNew;
-                pending = null;
-                pendingNew = false;
-                Apply(next, isNew);
-            }
+                if (entry.Pending != null && GameManager.Instance.World?.GetPrimaryPlayer()?.QuestJournal != null)
+                {
+                    ContractView next = entry.Pending;
+                    bool isNew = entry.PendingNew;
+                    entry.Pending = null;
+                    entry.PendingNew = false;
+                    Apply(next, isNew);
+                }
 
-            ContractMarkers.Update(Shown ? quest : null);
+                entry.Markers.Update(entry.Shown ? entry.Quest : null);
+            }
         }
 
         /// <summary>Forgets everything, for a world shutting down.</summary>
         internal static void Reset()
         {
-            ContractMarkers.Forget();
-            quest = null;
-            view = null;
-            pending = null;
-            pendingNew = false;
+            foreach (Entry entry in entries)
+            {
+                entry.Markers.Forget();
+                entry.Quest = null;
+                entry.View = null;
+                entry.Pending = null;
+                entry.PendingNew = false;
+            }
         }
 
         // The word a popup uses for how a contract ended, like vanilla's "Quest completed".
@@ -180,13 +202,13 @@ namespace ContestedGround
             _ => "called off",
         };
 
-        // Removes the shown quest without a popup.
-        private static void Drop(QuestJournal journal)
+        // Removes an entry's quest without a popup.
+        private static void Drop(QuestJournal journal, Entry entry)
         {
-            ContractMarkers.Clear(quest);
-            Remove(journal, quest);
-            quest = null;
-            view = null;
+            entry.Markers.Clear(entry.Quest);
+            Remove(journal, entry.Quest);
+            entry.Quest = null;
+            entry.View = null;
         }
 
         // Takes a quest out of the journal, and off the HUD tracker: vanilla's forced removal
@@ -297,7 +319,7 @@ namespace ContestedGround
                     return true;
                 }
 
-                Requests.Send(RequestType.AbandonContract);
+                Requests.Send(RequestType.AbandonContract, (int)SlotOf(q));
                 // As vanilla's remove does: the entry is about to go.
                 __instance.questList.SelectedEntry = null;
                 return false;

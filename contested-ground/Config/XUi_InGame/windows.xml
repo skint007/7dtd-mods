@@ -87,11 +87,18 @@
           <label depth="3" pos="0,0" width="580" height="30" font_size="28" upper_case="true" text="CONTRACT" text_key="cgUiContract" color="[lightGrey]"/>
           <rect pos="0,-36" width="580" height="176">
             <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
-            <rect visible="{hascontract}">
-              <label depth="4" pos="10,-6" width="560" height="30" font_size="26" text="{contracttitle}"/>
-              <label depth="4" pos="10,-40" width="560" height="70" font_size="22" text="{contractjob}"/>
-              <label depth="4" pos="10,-110" width="400" height="56" font_size="20" text="{contractreward}" color="[lightGrey]"/>
-              <simplebutton name="btnAbandon" depth="5" pos="430,-134" width="140" height="34" font_size="24" caption_key="cgUiAbandon"/>
+            <!-- Your contract on top, your story contract below. -->
+            <rect pos="0,0" height="88" visible="{hascontract}">
+              <label depth="4" pos="10,-4" width="430" height="26" font_size="22" text="{contracttitle}" overflow="shrinkcontent"/>
+              <label depth="4" pos="10,-30" width="560" height="34" font_size="18" text="{contractjob}" overflow="shrinkcontent"/>
+              <label depth="4" pos="10,-64" width="560" height="20" font_size="16" text="{contractreward}" color="[lightGrey]" overflow="shrinkcontent"/>
+              <simplebutton name="btnAbandon" depth="5" pos="450,-2" width="120" height="28" font_size="20" caption_key="cgUiAbandon"/>
+            </rect>
+            <rect pos="0,-88" height="88" visible="{hasstory}">
+              <label depth="4" pos="10,-4" width="430" height="26" font_size="22" text="{storytitle}" color="255,208,64,255" overflow="shrinkcontent"/>
+              <label depth="4" pos="10,-30" width="560" height="34" font_size="18" text="{storyjob}" overflow="shrinkcontent"/>
+              <label depth="4" pos="10,-64" width="560" height="20" font_size="16" text="{storyreward}" color="[lightGrey]" overflow="shrinkcontent"/>
+              <simplebutton name="btnAbandonStory" depth="5" pos="450,-2" width="120" height="28" font_size="20" caption_key="cgUiDrop"/>
             </rect>
             <label depth="4" pos="10,-10" width="560" height="150" font_size="22" text_key="cgUiNoContract" color="[lightGrey]" visible="{nocontract}"/>
           </rect>
@@ -202,8 +209,8 @@
 
     <!-- The contract window (Harmony/ContractUi.cs, XUiC_CgContractsWindow), opened by asking a
          quartermaster for work, checking a Bandit dead drop, or reading a job note: the
-         contracts on offer (up to 10: the Bandit quartermaster's five kinds against two bases),
-         or your contract with a button to abandon it. -->
+         contracts you hold (your contract and your story contract), each with a button to drop it,
+         then the contracts on offer for a slot you have free, ten rows a page. -->
     <window name="cgContractsWindow" width="760" height="726" pos="-380,363" anchor="Center" depth="20" cursor_area="true" controller="ContestedGround.CgContractsWindow, ContestedGround">
       <rect name="header" height="43" depth="1">
         <headerbg/>
@@ -220,7 +227,8 @@
           <label depth="4" pos="18,-2" width="440" height="24" font_size="22" text="{o0title}"/>
           <label depth="4" pos="18,-24" width="570" height="18" font_size="18" text="{o0job}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-40" width="570" height="18" font_size="17" text="{o0reward}" color="[lightGrey]" overflow="shrinkcontent"/>
-          <simplebutton name="btnTake0" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake"/>
+          <simplebutton name="btnTake0" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake" visible="{o0take}"/>
+          <simplebutton name="btnDrop0" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiDrop" visible="{o0drop}"/>
         </rect>
         <rect pos="10,-70" width="740" height="58" visible="{o1visible}">
           <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
@@ -228,7 +236,8 @@
           <label depth="4" pos="18,-2" width="440" height="24" font_size="22" text="{o1title}"/>
           <label depth="4" pos="18,-24" width="570" height="18" font_size="18" text="{o1job}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-40" width="570" height="18" font_size="17" text="{o1reward}" color="[lightGrey]" overflow="shrinkcontent"/>
-          <simplebutton name="btnTake1" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake"/>
+          <simplebutton name="btnTake1" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake" visible="{o1take}"/>
+          <simplebutton name="btnDrop1" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiDrop" visible="{o1drop}"/>
         </rect>
         <rect pos="10,-132" width="740" height="58" visible="{o2visible}">
           <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
@@ -236,7 +245,8 @@
           <label depth="4" pos="18,-2" width="440" height="24" font_size="22" text="{o2title}"/>
           <label depth="4" pos="18,-24" width="570" height="18" font_size="18" text="{o2job}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-40" width="570" height="18" font_size="17" text="{o2reward}" color="[lightGrey]" overflow="shrinkcontent"/>
-          <simplebutton name="btnTake2" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake"/>
+          <simplebutton name="btnTake2" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake" visible="{o2take}"/>
+          <simplebutton name="btnDrop2" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiDrop" visible="{o2drop}"/>
         </rect>
         <rect pos="10,-194" width="740" height="58" visible="{o3visible}">
           <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
@@ -244,7 +254,8 @@
           <label depth="4" pos="18,-2" width="440" height="24" font_size="22" text="{o3title}"/>
           <label depth="4" pos="18,-24" width="570" height="18" font_size="18" text="{o3job}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-40" width="570" height="18" font_size="17" text="{o3reward}" color="[lightGrey]" overflow="shrinkcontent"/>
-          <simplebutton name="btnTake3" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake"/>
+          <simplebutton name="btnTake3" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake" visible="{o3take}"/>
+          <simplebutton name="btnDrop3" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiDrop" visible="{o3drop}"/>
         </rect>
         <rect pos="10,-256" width="740" height="58" visible="{o4visible}">
           <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
@@ -252,7 +263,8 @@
           <label depth="4" pos="18,-2" width="440" height="24" font_size="22" text="{o4title}"/>
           <label depth="4" pos="18,-24" width="570" height="18" font_size="18" text="{o4job}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-40" width="570" height="18" font_size="17" text="{o4reward}" color="[lightGrey]" overflow="shrinkcontent"/>
-          <simplebutton name="btnTake4" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake"/>
+          <simplebutton name="btnTake4" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake" visible="{o4take}"/>
+          <simplebutton name="btnDrop4" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiDrop" visible="{o4drop}"/>
         </rect>
         <rect pos="10,-318" width="740" height="58" visible="{o5visible}">
           <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
@@ -260,7 +272,8 @@
           <label depth="4" pos="18,-2" width="440" height="24" font_size="22" text="{o5title}"/>
           <label depth="4" pos="18,-24" width="570" height="18" font_size="18" text="{o5job}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-40" width="570" height="18" font_size="17" text="{o5reward}" color="[lightGrey]" overflow="shrinkcontent"/>
-          <simplebutton name="btnTake5" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake"/>
+          <simplebutton name="btnTake5" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake" visible="{o5take}"/>
+          <simplebutton name="btnDrop5" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiDrop" visible="{o5drop}"/>
         </rect>
         <rect pos="10,-380" width="740" height="58" visible="{o6visible}">
           <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
@@ -268,7 +281,8 @@
           <label depth="4" pos="18,-2" width="440" height="24" font_size="22" text="{o6title}"/>
           <label depth="4" pos="18,-24" width="570" height="18" font_size="18" text="{o6job}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-40" width="570" height="18" font_size="17" text="{o6reward}" color="[lightGrey]" overflow="shrinkcontent"/>
-          <simplebutton name="btnTake6" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake"/>
+          <simplebutton name="btnTake6" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake" visible="{o6take}"/>
+          <simplebutton name="btnDrop6" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiDrop" visible="{o6drop}"/>
         </rect>
         <rect pos="10,-442" width="740" height="58" visible="{o7visible}">
           <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
@@ -276,7 +290,8 @@
           <label depth="4" pos="18,-2" width="440" height="24" font_size="22" text="{o7title}"/>
           <label depth="4" pos="18,-24" width="570" height="18" font_size="18" text="{o7job}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-40" width="570" height="18" font_size="17" text="{o7reward}" color="[lightGrey]" overflow="shrinkcontent"/>
-          <simplebutton name="btnTake7" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake"/>
+          <simplebutton name="btnTake7" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake" visible="{o7take}"/>
+          <simplebutton name="btnDrop7" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiDrop" visible="{o7drop}"/>
         </rect>
         <rect pos="10,-504" width="740" height="58" visible="{o8visible}">
           <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
@@ -284,7 +299,8 @@
           <label depth="4" pos="18,-2" width="440" height="24" font_size="22" text="{o8title}"/>
           <label depth="4" pos="18,-24" width="570" height="18" font_size="18" text="{o8job}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-40" width="570" height="18" font_size="17" text="{o8reward}" color="[lightGrey]" overflow="shrinkcontent"/>
-          <simplebutton name="btnTake8" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake"/>
+          <simplebutton name="btnTake8" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake" visible="{o8take}"/>
+          <simplebutton name="btnDrop8" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiDrop" visible="{o8drop}"/>
         </rect>
         <rect pos="10,-566" width="740" height="58" visible="{o9visible}">
           <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
@@ -292,16 +308,15 @@
           <label depth="4" pos="18,-2" width="440" height="24" font_size="22" text="{o9title}"/>
           <label depth="4" pos="18,-24" width="570" height="18" font_size="18" text="{o9job}" overflow="shrinkcontent"/>
           <label depth="4" pos="18,-40" width="570" height="18" font_size="17" text="{o9reward}" color="[lightGrey]" overflow="shrinkcontent"/>
-          <simplebutton name="btnTake9" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake"/>
-        </rect>
-        <rect pos="10,-8" width="740" height="176" visible="{hascontract}">
-          <sprite depth="2" sprite="menu_empty" color="[darkestGrey]" type="sliced"/>
-          <label depth="4" pos="10,-6" width="720" height="30" font_size="26" text="{contracttitle}"/>
-          <label depth="4" pos="10,-40" width="720" height="70" font_size="22" text="{contractjob}"/>
-          <label depth="4" pos="10,-110" width="560" height="56" font_size="20" text="{contractreward}" color="[lightGrey]"/>
-          <simplebutton name="btnAbandon" depth="5" pos="590,-134" width="140" height="34" font_size="24" caption_key="cgUiAbandon"/>
+          <simplebutton name="btnTake9" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiTake" visible="{o9take}"/>
+          <simplebutton name="btnDrop9" depth="5" pos="600,-12" width="130" height="34" font_size="24" caption_key="cgUiDrop" visible="{o9drop}"/>
         </rect>
         <label depth="4" pos="20,-18" width="720" height="60" font_size="22" text_key="cgUiNoOffers" color="[lightGrey]" visible="{nooffers}"/>
+        <rect pos="10,-636" width="400" height="34" visible="{paging}">
+          <simplebutton name="btnPrev" depth="5" pos="0,0" width="60" height="34" font_size="24" caption="&lt;"/>
+          <label depth="4" pos="70,-4" width="120" height="28" font_size="22" justify="center" text="{page}"/>
+          <simplebutton name="btnNext" depth="5" pos="200,0" width="60" height="34" font_size="24" caption="&gt;"/>
+        </rect>
         <simplebutton name="btnClose" depth="5" pos="610,-636" width="140" height="34" font_size="24" caption_key="xuiClose"/>
       </rect>
     </window>

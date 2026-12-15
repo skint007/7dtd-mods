@@ -12,6 +12,7 @@ namespace ContestedGround
         Leave,
         // Opens the contract window: the offers here, or the player's contract.
         Contract,
+        // Arg: the slot (ContractSlot) of the contract to drop: 0 regular, 1 story.
         AbandonContract,
         // Arg: the quartermaster's entity id. Hand in mutant samples; the server counts them
         // itself (Samples.cs).
@@ -23,6 +24,8 @@ namespace ContestedGround
         ReadNote,
         // Args: the entity id of an NPC the player talks to, and the topic (0 starts talking; NpcTalk.cs).
         Talk,
+        // The player takes the research data beside them, for a story contract to steal it.
+        TakeData,
     }
 
     /// <summary>
@@ -78,9 +81,9 @@ namespace ContestedGround
                     break;
                 case RequestType.Contract:
                     List<ContractOffer> offers = Contracts.Offers(player, out string why);
-                    if (offers.Count > 0 || Contracts.TypeOf(player) != ContractType.None)
+                    if (offers.Count > 0 || Contracts.TypeOf(player) != ContractType.None || Contracts.TypeOf(player, ContractSlot.Story) != ContractType.None)
                     {
-                        // The window lists the offers, or shows the contract the player has.
+                        // The window lists the offers and the contracts the player has.
                         ContractPicker.SendTo(player, offers);
                     }
                     else
@@ -93,7 +96,10 @@ namespace ContestedGround
                     reply = Contracts.Take(player, (ContractType)(arg & 255), arg2, arg >> 8);
                     break;
                 case RequestType.AbandonContract:
-                    reply = Contracts.Abandon(player);
+                    reply = Contracts.Abandon(player, arg == (int)ContractSlot.Story ? ContractSlot.Story : ContractSlot.Regular);
+                    break;
+                case RequestType.TakeData:
+                    reply = Contracts.TakeData(player);
                     break;
                 case RequestType.ReadNote:
                     reply = BanditJobs.ReadNote(player);

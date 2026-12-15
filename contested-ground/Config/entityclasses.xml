@@ -790,4 +790,9 @@
   <set xpath="/entity_classes/entity_class[starts-with(@name, 'cgNpc_') and contains(@name, '_sentry')]/property[@name='AITask-2']/@value">CgBandage, ContestedGround</set>
   <set xpath="/entity_classes/entity_class[starts-with(@name, 'cgNpc_') and contains(@name, '_sentry')]/property[@name='AITask-3']/@value">CgWatch, ContestedGround</set>
   <set xpath="/entity_classes/entity_class[starts-with(@name, 'cgNpc_') and contains(@name, '_sentry')]/property[@name='AITask-4']/@value">Look</set>
+
+  <!-- Captives walk once a contract lets them go (Harmony/Escorts.cs): out with their rescuer,
+       home with a story contract's holder, or off where nobody sees them. CgFollow does nothing
+       until then, so a prisoner nobody has freed stays put. -->
+  <set xpath="/entity_classes/entity_class[contains(@name, '_captive')]/property[@name='AITask-1']/@value">CgFollow, ContestedGround</set>
 </configs>

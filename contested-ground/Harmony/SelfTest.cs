@@ -131,6 +131,18 @@ namespace ContestedGround
             Check(EAIManager.GetType("CgShoot, ContestedGround") == typeof(EAICgShoot), "AI task CgShoot");
             Check(EAIManager.GetType("CgPatrol, ContestedGround") == typeof(EAICgPatrol), "AI task CgPatrol");
             Check(EAIManager.GetType("CgWatch, ContestedGround") == typeof(EAICgWatch), "AI task CgWatch");
+            Check(EAIManager.GetType("CgFollow, ContestedGround") == typeof(EAICgFollow), "AI task CgFollow");
+            // Captives walk with CgFollow once a contract lets them go (Escorts.cs).
+            foreach (Faction faction in Factions.All)
+            {
+                string captive = Npcs.ClassName(faction, NpcRole.Captive);
+                EntityClass ec = EntityClass.list.TryGetValue(EntityClass.FromString(captive), out EntityClass found) ? found : null;
+                Check(ec != null && ec.Properties.GetString("AITask-1") == "CgFollow, ContestedGround", $"{captive} follows with CgFollow");
+            }
+
+            // Story contracts: the research data to take and the lab equipment to wreck.
+            Check(Block.GetBlockByName(Contracts.DataBlock) is BlockCgResearchData, $"block {Contracts.DataBlock} is a BlockCgResearchData");
+            Check(Block.GetBlockByName(Contracts.LabBlock) != null, $"block {Contracts.LabBlock}");
             Check(ReflectionHelpers.GetTypeWithPrefix("EModel", "CgNpc, ContestedGround") == typeof(EModelCgNpc), "model EModelCgNpc");
             Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgFactionsWindow, ContestedGround") == typeof(XUiC_CgFactionsWindow), "UI controller CgFactionsWindow");
             Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgHud, ContestedGround") == typeof(XUiC_CgHud), "UI controller CgHud");

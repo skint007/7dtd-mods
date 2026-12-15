@@ -41,6 +41,15 @@ namespace ContestedGround
         internal static float OffNightSampleChance = 0.1f;
         // Real minutes after a player first spawns before the lab's broadcast reaches them.
         internal static float BroadcastMinutes = 3f;
+        // Story contracts (StoryContracts.cs). Research a rescued scientist adds (a player
+        // faction's first rescue brings it its scientist instead),
+        internal static float ScientistRescueResearch = 5f;
+        // a researcher brought to their faction's scientist adds,
+        internal static float ResearcherResearch = 8f;
+        // a theft takes from the rival and gives the faction that asked,
+        internal static float StealResearch = 5f;
+        // and a wrecked lab takes from the rival.
+        internal static float LabSabotageResearch = 5f;
     }
 
     /// <summary>
@@ -85,6 +94,10 @@ namespace ContestedGround
             Settings.SampleResearch = Mathf.Clamp(Read(story, "SampleResearch", Settings.SampleResearch), 0f, 5f);
             Settings.OffNightSampleChance = Mathf.Clamp(Read(story, "OffNightSampleChance", Settings.OffNightSampleChance), 0f, 1f);
             Settings.BroadcastMinutes = Mathf.Clamp(Read(story, "BroadcastMinutes", Settings.BroadcastMinutes), 0f, 30f);
+            Settings.ScientistRescueResearch = Mathf.Clamp(Read(story, "ScientistRescueResearch", Settings.ScientistRescueResearch), 0f, 20f);
+            Settings.ResearcherResearch = Mathf.Clamp(Read(story, "ResearcherResearch", Settings.ResearcherResearch), 0f, 20f);
+            Settings.StealResearch = Mathf.Clamp(Read(story, "StealResearch", Settings.StealResearch), 0f, 20f);
+            Settings.LabSabotageResearch = Mathf.Clamp(Read(story, "LabSabotageResearch", Settings.LabSabotageResearch), 0f, 20f);
         }
 
         private static float Read(IWorldModSettingsCategory category, string name, float fallback)

@@ -61,8 +61,11 @@ namespace ContestedGround
             Research.Respawned(player);
         }
 
-        // The host's own player and test stand-ins have no client and no loading screen here.
-        private static bool InWorld(EntityPlayer player) => inWorld.Contains(player.entityId) || Samples.ClientOf(player) == null;
+        /// <summary>
+        /// Whether a player has finished spawning, so messages reach them. The host's own player
+        /// and test stand-ins have no client and no loading screen here.
+        /// </summary>
+        internal static bool InWorld(EntityPlayer player) => inWorld.Contains(player.entityId) || Samples.ClientOf(player) == null;
 
         /// <summary>
         /// Fires on the server when a player reaches a story step, with the faction it's about
@@ -245,7 +248,8 @@ namespace ContestedGround
             else
             {
                 Standing.Notify(player, $"{faction.Name} has no scientist yet.");
-                Standing.Tell(player, $"{faction.Name} has no scientist, so its research can't start. One has to be brought in from a rival base first.");
+                Standing.Tell(player, $"{faction.Name} has no scientist, so its research can't start. One has to be brought in from a rival base first: "
+                    + "once it holds a base, its quartermaster has the story contract for it.");
             }
         }
 
@@ -277,7 +281,8 @@ namespace ContestedGround
 
             Advance(player, StoryStep.MetScientist);
             Standing.Tell(player, $"{ScientistName(npc.Faction)}: \"Samples first. Bring the specials' samples to any of our quartermasters, blood moon ones most of all. "
-                + "Every one moves the work along, and the other factions are racing us.\"");
+                + "Every one moves the work along, and the other factions are racing us. And ask our quartermaster for story work: "
+                + "there are people of ours held out there, and rivals whose labs could do with a visit.\"");
         }
 
         /// <summary>"The Duke's", "Free Traders'".</summary>
@@ -728,6 +733,11 @@ namespace ContestedGround
             "cgstory samples <count> [player] - put mutant samples in a player's pack (testing)\n" +
             "cgstory turnin [player]          - hand in a player's samples at the base they're at\n" +
             "cgstory meet [player]            - the player talks to the nearest scientist (testing)\n" +
+            "cgstory offers [player]          - the contracts on offer where a player stands, numbered\n" +
+            "cgstory take <n> [player]        - take offer n for a player, as the contract window would (testing)\n" +
+            "cgstory drop [player]            - drop a player's story contract\n" +
+            "cgstory give <type> <base> <faction> [player] - give a player a contract anywhere (testing)\n" +
+            "cgstory data [player]            - the player takes the research data beside them (testing)\n" +
             "Players are an entity id or a name prefix; the default is you.";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
@@ -867,6 +877,64 @@ namespace ContestedGround
                     CommandUtil.Out($"Nearest scientist: {npc.entityId} ({npc.Faction?.Name}) {(npc.position - player.position).magnitude:0.#} m away.");
                     Story.Met(player, npc.entityId);
                     CommandUtil.Out(Describe(player));
+                    break;
+                }
+
+                case "offers":
+                case "take":
+                {
+                    EntityPlayer player = PlayerArg(sub == "take" ? 2 : 1);
+                    if (player == null)
+                    {
+                        CommandUtil.Out("No such player.");
+                        return;
+                    }
+
+                    List<ContractOffer> offers = Contracts.Offers(player, out string why);
+                    if (sub == "take")
+                    {
+                        CommandUtil.Out(!int.TryParse(Arg(1), out int n) || n < 0 || n >= offers.Count ? why ?? $"Pick an offer from 0 to {offers.Count - 1}."
+                            : Contracts.Take(player, offers[n].Type, offers[n].BaseId, offers[n].Giver.Index));
+                        CommandUtil.Out(Contracts.Describe(player));
+                        return;
+                    }
+
+                    CommandUtil.Out(why ?? $"{offers.Count} offers for {player.EntityName}:");
+                    for (int i = 0; i < offers.Count; i++)
+                    {
+                        CommandUtil.Out($"  {i}: {offers[i].Type} for {offers[i].Giver.Name} at {FactionServer.Territory.Find(offers[i].BaseId)?.Label}");
+                    }
+
+                    CommandUtil.Out(Contracts.Describe(player));
+                    break;
+                }
+
+                case "give":
+                {
+                    EntityPlayer player = PlayerArg(4);
+                    FactionBase target = int.TryParse(Arg(2), out int baseId) ? FactionServer.Territory.Find(baseId) : null;
+                    Faction giver = FactionArg(3);
+                    if (player == null || target == null || giver == null || !System.Enum.TryParse(Arg(1), true, out ContractType type) || type == ContractType.None)
+                    {
+                        CommandUtil.Out("Usage: cgstory give <type> <base> <faction> [player]. Types: " + string.Join(", ", System.Enum.GetNames(typeof(ContractType)).Skip(1)));
+                        return;
+                    }
+
+                    CommandUtil.Out(Contracts.GiveForTest(player, type, target, giver));
+                    break;
+                }
+
+                case "drop":
+                {
+                    EntityPlayer player = PlayerArg(1);
+                    CommandUtil.Out(player == null ? "No such player." : Contracts.Abandon(player, ContractSlot.Story));
+                    break;
+                }
+
+                case "data":
+                {
+                    EntityPlayer player = PlayerArg(1);
+                    CommandUtil.Out(player == null ? "No such player." : Contracts.TakeData(player) ?? "Taken.");
                     break;
                 }
 

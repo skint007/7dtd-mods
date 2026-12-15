@@ -90,6 +90,26 @@
         <Formatter ui="0" serialize="0" />
         <Description key="cgBroadcastMinutesTooltip" />
       </Slider>
+      <Slider name="ScientistRescueResearch" displayKey="cgScientistRescueResearch" type="float" defaultValue="5">
+        <Incremental increment="1" minValue="0" maxValue="20" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgScientistRescueResearchTooltip" />
+      </Slider>
+      <Slider name="ResearcherResearch" displayKey="cgResearcherResearch" type="float" defaultValue="8">
+        <Incremental increment="1" minValue="0" maxValue="20" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgResearcherResearchTooltip" />
+      </Slider>
+      <Slider name="StealResearch" displayKey="cgStealResearch" type="float" defaultValue="5">
+        <Incremental increment="1" minValue="0" maxValue="20" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgStealResearchTooltip" />
+      </Slider>
+      <Slider name="LabSabotageResearch" displayKey="cgLabSabotageResearch" type="float" defaultValue="5">
+        <Incremental increment="1" minValue="0" maxValue="20" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgLabSabotageResearchTooltip" />
+      </Slider>
     </Category>
   </World>
 </ModSettings>

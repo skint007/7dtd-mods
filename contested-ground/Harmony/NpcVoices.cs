@@ -279,7 +279,12 @@ namespace ContestedGround
             s.NextCheck = now + CheckSeconds;
             if (npc.Role == NpcRole.Captive)
             {
-                Plead(npc, s, now);
+                // Not once they're out (Escorts.cs): their thanks went with the rescue.
+                if (!Escorts.IsFree(npc.entityId))
+                {
+                    Plead(npc, s, now);
+                }
+
                 return;
             }
 
@@ -629,9 +634,8 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Server: a player just freed this prisoner (Contracts despawns them the moment the rescue
-        /// pays). A word of thanks where they stood, since the NPC is gone before a line on it would
-        /// play. It waits for the prisoner's own line, or anyone's nearby, to finish.
+        /// Server: a player just freed this prisoner. A word of thanks where they stood, as they
+        /// walk off (Escorts.cs). It waits for the prisoner's own line, or anyone's nearby, to finish.
         /// </summary>
         internal static void Freed(EntityCgNpc npc)
         {

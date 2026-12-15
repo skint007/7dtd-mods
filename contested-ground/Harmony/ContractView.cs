@@ -55,6 +55,8 @@ namespace ContestedGround
     {
         // Numbers the contracts a player takes, so the client tells a new one from an update.
         internal int Serial;
+        // Which of the player's two contracts this is: the journal keeps an entry for each.
+        internal ContractSlot Slot;
         internal ContractType Type;
         // The quests.xml class the journal entry uses: its name is the title.
         internal string QuestId;
@@ -87,12 +89,13 @@ namespace ContestedGround
         {
             string steps = string.Join("|", Steps.Select(s => $"{s.Kind}:{s.Done}:{s.Text}:{s.Status}"));
             Vector3Int target = Vector3Int.RoundToInt(TargetPos / 2f);
-            return $"{Serial};{QuestId};{Giver?.Index};{BaseId};{Description};{Reward};{steps};{Vector3Int.RoundToInt(Waypoint)};{TargetId};{target};{Mark}";
+            return $"{Serial};{Slot};{QuestId};{Giver?.Index};{BaseId};{Description};{Reward};{steps};{Vector3Int.RoundToInt(Waypoint)};{TargetId};{target};{Mark}";
         }
 
         internal void Write(BinaryWriter writer)
         {
             writer.Write(Serial);
+            writer.Write((byte)Slot);
             writer.Write((byte)Type);
             writer.Write(QuestId ?? "");
             writer.Write((byte)(Giver?.Index ?? 0));
@@ -119,6 +122,7 @@ namespace ContestedGround
             ContractView view = new ContractView
             {
                 Serial = reader.ReadInt32(),
+                Slot = (ContractSlot)reader.ReadByte(),
                 Type = (ContractType)reader.ReadByte(),
                 QuestId = reader.ReadString(),
                 Giver = Factions.ByIndex(reader.ReadByte()),
@@ -150,17 +154,18 @@ namespace ContestedGround
     }
 
     /// <summary>
-    /// The server side of contract tracking: sends each player's <see cref="ContractView"/>
-    /// when it changes, and the outcome when the contract ends. Clients never send anything
-    /// back here; abandoning goes through <see cref="Requests"/> like before. Server only.
+    /// The server side of contract tracking: sends each player's <see cref="ContractView"/> for
+    /// each of their contract slots when it changes, and the outcome when a contract ends.
+    /// Clients never send anything back here; abandoning goes through <see cref="Requests"/>
+    /// like before. Server only.
     /// </summary>
     internal static class ContractSync
     {
-        // Player entity id -> the serial of their contract, and the signature last sent.
-        private static readonly Dictionary<int, int> serials = new Dictionary<int, int>();
-        private static readonly Dictionary<int, string> sent = new Dictionary<int, string>();
-        // Players whose next view is a contract they just took, so it pops up as started.
-        private static readonly HashSet<int> fresh = new HashSet<int>();
+        // Player entity id and slot -> the serial of their contract, and the signature last sent.
+        private static readonly Dictionary<(int, ContractSlot), int> serials = new Dictionary<(int, ContractSlot), int>();
+        private static readonly Dictionary<(int, ContractSlot), string> sent = new Dictionary<(int, ContractSlot), string>();
+        // Contracts whose next view is one the player just took, so it pops up as started.
+        private static readonly HashSet<(int, ContractSlot)> fresh = new HashSet<(int, ContractSlot)>();
         private static int nextSerial;
 
         internal static void Clear()
@@ -171,42 +176,45 @@ namespace ContestedGround
         }
 
         /// <summary>A player took a contract: it gets a new serial and goes out at once, as new.</summary>
-        internal static void Begin(EntityPlayer player)
+        internal static void Begin(EntityPlayer player, ContractSlot slot)
         {
-            serials[player.entityId] = ++nextSerial;
-            sent.Remove(player.entityId);
-            fresh.Add(player.entityId);
-            Refresh(player);
+            (int, ContractSlot) key = (player.entityId, slot);
+            serials[key] = ++nextSerial;
+            sent.Remove(key);
+            fresh.Add(key);
+            Refresh(player, slot);
         }
 
-        /// <summary>The serial of a player's contract, given one the first time it's asked for.</summary>
-        internal static int SerialOf(EntityPlayer player)
+        /// <summary>The serial of a player's contract in a slot, given one the first time it's asked for.</summary>
+        internal static int SerialOf(EntityPlayer player, ContractSlot slot)
         {
-            if (!serials.TryGetValue(player.entityId, out int serial))
+            (int, ContractSlot) key = (player.entityId, slot);
+            if (!serials.TryGetValue(key, out int serial))
             {
-                serials[player.entityId] = serial = ++nextSerial;
+                serials[key] = serial = ++nextSerial;
             }
 
             return serial;
         }
 
-        /// <summary>Sends a player's view if it changed since the last send.</summary>
-        internal static void Refresh(EntityPlayer player)
+        /// <summary>Sends a player's view of a slot if it changed since the last send.</summary>
+        internal static void Refresh(EntityPlayer player, ContractSlot slot)
         {
-            ContractView view = Contracts.ViewOf(player);
+            ContractView view = Contracts.ViewOf(player, slot);
             if (view == null)
             {
                 return;
             }
 
+            (int, ContractSlot) key = (player.entityId, slot);
             string signature = view.Signature();
-            if (sent.TryGetValue(player.entityId, out string last) && last == signature)
+            if (sent.TryGetValue(key, out string last) && last == signature)
             {
                 return;
             }
 
-            sent[player.entityId] = signature;
-            bool isNew = fresh.Remove(player.entityId);
+            sent[key] = signature;
+            bool isNew = fresh.Remove(key);
             if (player is EntityPlayerLocal)
             {
                 ContractJournal.Apply(view, isNew);
@@ -217,23 +225,29 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Sends a player's view again at the next refresh even if it hasn't changed: they
+        /// Sends a player's views again at the next refresh even if they haven't changed: they
         /// (re)spawned, and a player who rejoined keeps their entity id but not their journal.
         /// </summary>
         internal static void Forget(int entityId)
         {
-            sent.Remove(entityId);
+            foreach (ContractSlot slot in Contracts.Slots)
+            {
+                sent.Remove((entityId, slot));
+            }
         }
 
-        /// <summary>Refreshes every player's view and forgets players who left.</summary>
+        /// <summary>Refreshes every player's views and forgets players who left.</summary>
         internal static void Update(World world)
         {
             foreach (EntityPlayer player in world.Players.list)
             {
-                Refresh(player);
+                foreach (ContractSlot slot in Contracts.Slots)
+                {
+                    Refresh(player, slot);
+                }
             }
 
-            foreach (int gone in serials.Keys.Concat(sent.Keys).Distinct().Where(id => !(world.GetEntity(id) is EntityPlayer)).ToList())
+            foreach ((int, ContractSlot) gone in serials.Keys.Concat(sent.Keys).Distinct().Where(key => !(world.GetEntity(key.Item1) is EntityPlayer)).ToList())
             {
                 serials.Remove(gone);
                 sent.Remove(gone);
@@ -241,20 +255,42 @@ namespace ContestedGround
             }
         }
 
-        /// <summary>Tells a player their contract ended, and how. Call before it's cleared.</summary>
-        internal static void Ended(EntityPlayer player, ContractType type, ContractOutcome outcome)
+        /// <summary>
+        /// Tells a player their contract in a slot ended, and how. Call before it's cleared. With
+        /// <paramref name="tell"/> false it only forgets it: the player isn't there to see.
+        /// </summary>
+        internal static void Ended(EntityPlayer player, ContractSlot slot, ContractType type, ContractOutcome outcome, bool tell = true)
         {
             if (type == ContractType.None)
             {
                 return;
             }
 
-            int serial = SerialOf(player);
+            (int, ContractSlot) key = (player.entityId, slot);
+            int serial = SerialOf(player, slot);
             // The class the journal shows it under, so a client without the entry can still say how it ended.
-            string questId = Contracts.ViewOf(player)?.QuestId ?? ContractView.QuestIdOf(type);
-            serials.Remove(player.entityId);
-            sent.Remove(player.entityId);
-            fresh.Remove(player.entityId);
+            string questId = Contracts.ViewOf(player, slot)?.QuestId ?? ContractView.QuestIdOf(type);
+            serials.Remove(key);
+            sent.Remove(key);
+            fresh.Remove(key);
+            if (tell)
+            {
+                Send(player, serial, outcome, questId);
+            }
+        }
+
+        /// <summary>
+        /// Tells a player back from being away that a contract of theirs ended meanwhile: the
+        /// popup only, since their journal never had it this time.
+        /// </summary>
+        internal static void EndedAway(EntityPlayer player, ContractType type, ContractOutcome outcome)
+        {
+            // Serial 0 is never a contract's, so the client just shows the popup.
+            Send(player, 0, outcome, ContractView.QuestIdOf(type));
+        }
+
+        private static void Send(EntityPlayer player, int serial, ContractOutcome outcome, string questId)
+        {
             if (player is EntityPlayerLocal)
             {
                 ContractJournal.End(serial, outcome, questId);

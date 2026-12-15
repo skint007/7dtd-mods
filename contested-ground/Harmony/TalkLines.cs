@@ -100,11 +100,19 @@ namespace ContestedGround
             "Keep your voice down. They check on me.",
         };
 
+        // A prisoner a contract freed (Escorts.cs), on the way out.
+        private static readonly string[] FreedOpeners =
+        {
+            "Thank you. Let's go before they notice.",
+            "I owe you. Keep going, I'm right behind you.",
+            "I thought nobody was coming. Thank you.",
+        };
+
         private static string Greeting(Talk t)
         {
             if (t.Npc.Role == NpcRole.Captive)
             {
-                return Pick(t, "greet:prisoner", PrisonerOpeners);
+                return Escorts.IsFree(t.Npc.entityId) ? Pick(t, "greet:freed", FreedOpeners) : Pick(t, "greet:prisoner", PrisonerOpeners);
             }
 
             string opener = Pick(t, "greet:" + t.Personality, Openers[t.Personality]);
