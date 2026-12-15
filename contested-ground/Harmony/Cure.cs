@@ -226,7 +226,9 @@ namespace ContestedGround
             starter = who;
             nextWave.Clear();
             announced.Clear();
-            FactionServer.SaveSoon();
+            // Now: vanilla's blood moon day has changed, and a save of the world without the cure
+            // would bring the red sky back after a crash with no cure under it.
+            FactionServer.SaveNow();
             Research.Broadcast();
 
             (int dusk, int _) = DuskDawn();
@@ -356,7 +358,9 @@ namespace ContestedGround
                 return;
             }
 
-            // Someone won the race off-screen in the last seconds of the night.
+            // Someone won the race off-screen in the last seconds of the night, or would have on
+            // the next check (a faction at 100 whose last member just left).
+            Research.CheckFull();
             if (Research.Over)
             {
                 CallOff($"{Research.WinnerName} finished the cure research first");
@@ -380,7 +384,10 @@ namespace ContestedGround
             Faction maker = faction;
             End();
             Debug.Log($"[ContestedGround] {maker.Name} held base #{b.Id} until morning: the cure is made");
-            Standing.Announce($"[{maker.Color}]{maker.Name}[-] held {b.Label} until morning. The cure is made, and it's going into the air the way the virus came.");
+            // The Bandits hold theirs to ransom, or burn it (Ending.cs): it doesn't go into the air.
+            Standing.Announce(maker.Id == "bandits"
+                ? $"[{maker.Color}]{maker.Name}[-] held {b.Label} until morning. The cure is made, and it's in Bandit hands."
+                : $"[{maker.Color}]{maker.Name}[-] held {b.Label} until morning. The cure is made, and it's going into the air the way the virus came.");
             Research.FinishCure(maker);
             // Now, not in a few seconds: vanilla may save the morning before a crash, and a cure
             // read back as unfinished after its night would be called off.

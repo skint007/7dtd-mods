@@ -426,7 +426,7 @@ namespace ContestedGround
 
         // An NPC-only faction at the goal wins (players left it, or it was saved full); a
         // faction with players waits for its cure. The first such faction wins.
-        private static void CheckFull()
+        internal static void CheckFull()
         {
             if (Over)
             {
