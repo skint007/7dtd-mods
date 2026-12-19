@@ -694,9 +694,11 @@ you're there.
 
 ## Starter kit
 
-A new character starts with a few extras on top of vanilla's starting items:
-primitive armor (all four pieces, already worn), a pipe pistol, and 40 rounds of
-9mm ammo. The kit is quality 1. You get it when your character first joins the
+A new character starts with primitive armor (all four pieces, already worn), a
+pipe pistol and 80 rounds of 9mm ammo, along with 2 jars of boiled water, a can of
+chili, a torch, a first aid bandage and 3 bandages. There's no note from the Duke
+and no White River starter quest: Contested Ground opens with the lab's broadcast
+instead. The kit is quality 1. You get it when your character first joins the
 world, not when you respawn or rejoin. With the Permadeath death penalty, dying
 wipes your character and you get the kit again, like vanilla's starting items.
 
