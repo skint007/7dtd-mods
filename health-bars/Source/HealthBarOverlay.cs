@@ -42,11 +42,14 @@ namespace HealthBars
                 return;
             }
 
+            // Range from the player, sight from the camera: what's in range doesn't change with a
+            // third-person camera, and what's hidden is what the screen shows hidden.
+            Vector3 self = player.getHeadPosition();
             Vector3 eye = player.cameraTransform.position + Origin.position;
             foreach (EntityAlive entity in player.world.EntityAlives)
             {
                 if (entity != player && Hurt(entity) && IsCreature(entity)
-                    && (entity.getHeadPosition() - eye).sqrMagnitude <= Range * Range && InSight(player.world, eye, entity))
+                    && (entity.getHeadPosition() - self).sqrMagnitude <= Range * Range && InSight(player.world, eye, entity.getHeadPosition()))
                 {
                     shown.Add(entity);
                 }
@@ -123,15 +126,34 @@ namespace HealthBars
             _ => false,
         };
 
-        /// <summary>Whether no block stands between the eye and the entity's head. Other entities don't hide it.</summary>
-        private static bool InSight(World world, Vector3 eye, EntityAlive entity)
+        /// <summary>
+        /// Whether no block stands between the eye and a head. Other entities don't hide it: the
+        /// raycast stops at the first thing it hits, so past an entity it casts again from beyond it.
+        /// </summary>
+        private static bool InSight(World world, Vector3 eye, Vector3 head)
         {
-            Vector3 toHead = entity.getHeadPosition() - eye;
+            Vector3 toHead = head - eye;
             float distance = toHead.magnitude;
-            // Starts clear of the player's own head and stops short of the target's.
-            Ray ray = new Ray(eye + toHead / distance * 0.3f, toHead);
-            return distance < 0.9f || !Voxel.Raycast(world, ray, distance - 0.6f, bHitTransparentBlocks: false, bHitNotCollidableBlocks: false)
-                || Voxel.voxelRayHitInfo.tag?.StartsWith("E_") == true;
+            Vector3 direction = toHead / distance;
+            // From clear of the player's own head to just short of the target's own collider.
+            float from = 0.3f;
+            float to = distance - 0.25f;
+            for (int casts = 0; casts < 4 && from < to; casts++)
+            {
+                if (!Voxel.Raycast(world, new Ray(eye + direction * from, direction), to - from, bHitTransparentBlocks: false, bHitNotCollidableBlocks: false))
+                {
+                    return true;
+                }
+
+                if (Voxel.voxelRayHitInfo.tag?.StartsWith("E_") != true)
+                {
+                    return false;
+                }
+
+                from = Vector3.Dot(Voxel.voxelRayHitInfo.hit.pos - eye, direction) + 0.6f;
+            }
+
+            return true;
         }
 
         private static void Fill(Rect rect, Color color)

@@ -8,7 +8,7 @@ Contested Ground's faction NPCs get bars like any other NPC. Traders can't be hu
 
 ## Installing
 
-Copy the `health-bars` folder into `<game>/Mods/`. It only runs on your own game, so it doesn't need to be on the server, and other players don't need it.
+Copy the `health-bars` folder into `<game>/Mods/`. It only runs on your own game, so it doesn't need to be on the server, and other players don't need it. Like every code mod, it needs Easy Anti-Cheat off, so it can't join a server that requires EAC.
 
 ## Building
 
