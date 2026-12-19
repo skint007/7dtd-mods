@@ -576,7 +576,11 @@ namespace ContestedGround
                 return $"{attacker.Name} has no bases left, so nobody to send.";
             }
 
-            string why = SpawnRaid(target, attacker, 3 + Mathf.FloorToInt(Random.value * 3), false);
+            // Posted on the quartermaster's spot, the ground floor nearest the middle: a raider
+            // away from its post heads for a spot near it with floor to stand on, and a base's
+            // middle may have none (the prison fort), which left raiders standing at its walls.
+            Vector3 post = QuartermasterSpot(target, out Vector3 desk) ? desk : target.Center;
+            string why = SpawnRaid(target, attacker, 3 + Mathf.FloorToInt(Random.value * 3), false, post, Mathf.Max(5f, target.Radius * 0.6f));
             if (why == null)
             {
                 Standing.Announce($"{attacker.Name} fighters are attacking {target.Label}!");
@@ -609,11 +613,10 @@ namespace ContestedGround
 
             // They go for the scientist: the cure is what they're after, and the spot is on the
             // ground floor, which a base's middle may not have.
-            return SpawnRaid(target, attacker, size, true, ScientistAt(target, out Vector3 scientist) ? scientist : (Vector3?)null);
+            return ScientistAt(target, out Vector3 scientist)
+                ? SpawnRaid(target, attacker, size, true, scientist, 10f)
+                : SpawnRaid(target, attacker, size, true, target.Center, Mathf.Max(5f, target.Radius * 0.6f));
         }
-
-        /// <summary>Every cure raider's entity id.</summary>
-        internal static IEnumerable<int> CureRaiderIds() => groups.Where(g => g.Kind == Kind.Raid && g.Cure).SelectMany(g => g.Members);
 
         /// <summary>Raiders a faction has alive at the cure's base.</summary>
         internal static int CureRaiders(Faction attacker) => groups.Where(g => g.Kind == Kind.Raid && g.Cure && g.Faction == attacker).Sum(g => g.Members.Count);
@@ -627,7 +630,8 @@ namespace ContestedGround
             }
         }
 
-        private static string SpawnRaid(FactionBase target, Faction attacker, int size, bool cure, Vector3? goal = null)
+        /// <summary>Spawns a raid squad outside <paramref name="target"/>, posted on <paramref name="post"/>.</summary>
+        private static string SpawnRaid(FactionBase target, Faction attacker, int size, bool cure, Vector3 post, float radius)
         {
             if (!Npcs.FindGround(target.Center, target.Radius + 35f, target.Radius + 55f, out Vector3 pos))
             {
@@ -638,15 +642,7 @@ namespace ContestedGround
             for (int i = 0; i < size; i++)
             {
                 EntityCgNpc raider = Npcs.Spawn(attacker, i % 3 == 2 ? NpcRole.Melee : NpcRole.Ranged, pos + new Vector3(i % 3, 0f, i / 3));
-                if (goal.HasValue)
-                {
-                    raider?.SetPost(goal.Value, 10f, true);
-                }
-                else
-                {
-                    raider?.SetPost(target.Center, Mathf.Max(5f, target.Radius * 0.6f), true);
-                }
-
+                raider?.SetPost(post, radius, true);
                 Add(group, raider);
             }
 
@@ -1041,6 +1037,34 @@ namespace ContestedGround
             }
 
             group.Members.Clear();
+        }
+
+        /// <summary>
+        /// Vanilla runs full AI only for the 20 entities nearest each player and the rest at a
+        /// tenth, so with a garrison and a horde about, raiders out at the walls barely move.
+        /// Raiders always run full AI, so the attack comes. Raid squads are a handful of NPCs.
+        /// </summary>
+        [HarmonyLib.HarmonyPatch(typeof(World), nameof(World.EntityActivityUpdate))]
+        private static class RaidersAwake
+        {
+            private static void Postfix(World __instance)
+            {
+                foreach (Group group in groups)
+                {
+                    if (group.Kind != Kind.Raid)
+                    {
+                        continue;
+                    }
+
+                    foreach (int id in group.Members)
+                    {
+                        if (__instance.GetEntity(id) is EntityAlive raider)
+                        {
+                            raider.aiActiveScale = 1f;
+                        }
+                    }
+                }
+            }
         }
     }
 }
