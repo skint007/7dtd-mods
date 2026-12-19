@@ -478,6 +478,42 @@ internal static class DroneAllyNullShooter
 }
 
 /// <summary>
+/// Vanilla opens a shut door on an NPC's path only when the path's next cell holds the door's tile
+/// entity. A multi-block door (a fort's 7x4 roll-up gate) keeps it in one corner cell, and its other
+/// cells are children, so a path through any of them found no door and NPCs stood at a shut,
+/// unlocked gate. This opens the door the child cell belongs to, as vanilla would. Vanilla calls
+/// the check only for entities that may open doors (EntityCgNpc.PostInit, and its own bandits).
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(EntityMoveHelper), nameof(EntityMoveHelper.CheckForDoorAndOpen))]
+internal static class OpenWholeDoors
+{
+    private static void Postfix(EntityMoveHelper __instance)
+    {
+        EntityAlive entity = __instance.entity;
+        GamePath.PathEntity path = entity.navigator?.getPath();
+        GamePath.PathPoint point = path == null || path.isFinished() ? null : path.CurrentPoint;
+        if (point == null)
+        {
+            return;
+        }
+
+        Vector3i cell = point.GetBlockPos();
+        BlockValue value = entity.world.GetBlock(cell);
+        if (!value.ischild || !value.Block.HasTag(BlockTags.Door))
+        {
+            return;
+        }
+
+        Vector3i parent = value.Block.multiBlockPos.GetParentPos(cell, value);
+        if (entity.world.GetTileEntity(parent) is TileEntityComposite te && te.TryGetSelfOrFeature(out TEFeatureDoor door) && !door.IsOpen()
+            && !(te.TryGetSelfOrFeature(out TEFeatureLockable lockable) && lockable.IsLocked()))
+        {
+            door.SetOpen(_open: true, _animate: true);
+        }
+    }
+}
+
+/// <summary>
 /// Targets the nearest enemy of the NPC's faction that it can see: zombies, hostile animals,
 /// NPCs of rival factions, and players it shoots on sight (Standing.ShotOnSight).
 /// Neutral wanderers only fight zombies and animals.
