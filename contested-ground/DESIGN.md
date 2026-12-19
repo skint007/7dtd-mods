@@ -573,11 +573,11 @@ own (see Decisions).
   scientist's base draws more specials (`CureSpecials`, 3x, and a higher cap), and
   every other active faction that isn't an ally sends raid waves of 5 at it every
   150 s, up to 8 alive each (`CureRaids` scales all three). The raiders head for the
-  scientist's spot, which is on the ground floor (a war raid aims at the base's
-  middle, which a prison fort has no floor near, so war raiders there stop at the
-  walls), and they run full AI all night: vanilla gives full AI only to the 20
-  entities nearest each player, and with the garrison and the horde about, raiders
-  at the walls otherwise barely move. Player factions have no
+  scientist's spot, which is on the ground floor (a war raid heads for the
+  quartermaster's spot, also on the ground floor: a base's middle may have no floor
+  near it, as the prison fort doesn't). Raiders, war or cure, run full AI: vanilla
+  gives full AI only to the 20 entities nearest each player, and with the garrison
+  and the horde about, raiders at the walls otherwise barely move. Player factions have no
   rivals in the faction table, so this is the rule rather than `IsRivalOf`; for the
   night, the maker's and the attackers' NPCs fight each other and each other's
   members (`Cure.AtWar` in `Npcs.IsEnemy`). Waves top a faction up to its cap, never
