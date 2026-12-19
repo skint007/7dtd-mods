@@ -11,6 +11,7 @@ Mods for 7 Days to Die.
 | [`combine-upgrades`](combine-upgrades) | tested in-game | Combine two same-level mods, workstation tools, batteries, or solar cells at the combine station to make one a level higher. |
 | [`party-map`](party-map) | tested in-game | Party members who are online share the map they uncover. |
 | [`common-sense`](common-sense) | untested in-game | Horns, shouts, and car alarms attract zombies, your character yells one-liners after some takedowns, and zombies and animals hunt each other. |
+| [`health-bars`](health-bars) | tested in single player | A health bar over hurt zombies, NPCs, animals and other players within 15 m that you can see. |
 | [`ammo-crates`](ammo-crates) | untested in-game | Pack 1000 loose rounds into a crate and open it to get them back. |
 | [`lean`](lean) | tested in single player | Lean left and right to peek and shoot around corners. Other players see your body lean. |
 | [`contested-ground`](contested-ground) | untested in-game | Factions take over the trader compounds and fight over the map. Standing, contracts, NPC guards and raids, random blood moons with special zombies, and harder-hitting headshots. |
