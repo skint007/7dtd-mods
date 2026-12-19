@@ -113,11 +113,12 @@ namespace HealthBars
             GUI.color = before;
         }
 
-        /// <summary>The local player, or null when no bars should show (no world, dead, a cursor window open).</summary>
+        /// <summary>The local player, or null when no bars should show (no world, dead, a cursor window open, the HUD hidden with F7).</summary>
         private static EntityPlayerLocal Viewer()
         {
             EntityPlayerLocal player = GameManager.Instance?.World?.GetPrimaryPlayer();
-            if (player == null || player.IsDead() || player.PlayerUI?.windowManager == null || player.PlayerUI.windowManager.IsCursorWindowOpen())
+            GUIWindowManager windows = player?.PlayerUI?.windowManager;
+            if (player == null || player.IsDead() || windows == null || windows.IsCursorWindowOpen() || windows.bHUDEnabled == GUIWindowManager.HudEnabledStates.FullHide)
             {
                 return null;
             }
@@ -140,9 +141,9 @@ namespace HealthBars
         /// <summary>
         /// Whether no block that blocks sight stands between the eye and a head. Walks the block
         /// grid along the line, cell by cell, so entities never count: only blocks do, by their
-        /// own "sight" collision flag (glass doesn't have it). The eye's and the head's own cells
-        /// aren't checked. A cell is a whole block here, so a half block or a ramp hides as much
-        /// as a full one.
+        /// own "sight" collision flag, the one the game's AI goes by (glass doesn't have it). Every
+        /// cell after the eye's own is checked, the head's included. A cell is a whole block here,
+        /// so a half block or a ramp hides as much as a full one.
         /// </summary>
         private static bool InSight(World world, Vector3 eye, Vector3 head)
         {
@@ -185,7 +186,7 @@ namespace HealthBars
                     return true;
                 }
 
-                if (cell != end && BlocksSight(world, cell))
+                if (BlocksSight(world, cell))
                 {
                     return false;
                 }
@@ -203,7 +204,7 @@ namespace HealthBars
         /// <summary>
         /// Whether the block in a cell blocks sight. A door's block stays the same open or shut, so
         /// an open one is looked up on the door's own cell: a powered door keeps it in its
-        /// metadata, any other door in its tile entity.
+        /// metadata, any other door (drawbridges too) in its tile entity's door feature.
         /// </summary>
         private static bool BlocksSight(World world, Vector3i cell)
         {
@@ -215,7 +216,7 @@ namespace HealthBars
             }
 
             bool powered = block is BlockPoweredDoor;
-            if (!powered && !block.HasTag(BlockTags.Door))
+            if (!powered && !(block is BlockCompositeTileEntity))
             {
                 return true;
             }
@@ -226,6 +227,7 @@ namespace HealthBars
                 return !BlockPoweredDoor.IsDoorOpen(world.GetBlock(door).meta);
             }
 
+            // Any other tile entity block (a cupboard, a sign) blocks sight like a plain block.
             return !(world.GetTileEntity(door) is TileEntityComposite te && te.TryGetSelfOrFeature(out TEFeatureDoor feature) && feature.IsOpen());
         }
 
