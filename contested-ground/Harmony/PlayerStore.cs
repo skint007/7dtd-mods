@@ -35,6 +35,8 @@ namespace ContestedGround
         // scientist asked for them once Act 1 is over.
         internal StoryStep Story;
         internal Faction StoryFaction;
+        // Hurt a faction NPC before reaching NpcSpawner.MinHuntLevel: hunt squads may come early.
+        internal bool Instigated;
 
         internal int StandingWith(Faction faction) => Standing.TryGetValue(faction.Id, out int value) ? value : faction.StartingStanding;
 
@@ -325,6 +327,7 @@ namespace ContestedGround
                     record.EndedAway.Add(new EndedAway { Type = (ContractType)Int(away, "type"), Outcome = (ContractOutcome)Int(away, "outcome"), Why = away.GetAttribute("why") });
                 }
                 record.FoundCredit = e.HasAttribute("foundCredit") ? Int(e, "foundCredit") : 0;
+                record.Instigated = e.GetAttribute("instigated") == "true";
                 // An unreadable step starts the story over rather than failing the whole save.
                 record.Story = int.TryParse(e.GetAttribute("story"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int story) ? (StoryStep)story : StoryStep.None;
                 // A story about a player faction the save doesn't have founded goes back to
@@ -438,6 +441,11 @@ namespace ContestedGround
                     if (record.FoundCredit > 0)
                     {
                         e.SetAttribute("foundCredit", record.FoundCredit.ToString(CultureInfo.InvariantCulture));
+                    }
+
+                    if (record.Instigated)
+                    {
+                        e.SetAttribute("instigated", "true");
                     }
 
                     if (record.Story != StoryStep.None)

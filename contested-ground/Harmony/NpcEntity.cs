@@ -285,14 +285,16 @@ public class EntityCgNpc : EntitySurvivor
         return base.DamageEntity(_damageSource, _strength, _criticalHit, impulseScale);
     }
 
-    // Starting a fight ends a player's spawn grace with every faction. Hits land here both from
-    // DamageEntity and from a client's hit sent to the server, which skips DamageEntity.
+    // Starting a fight ends a player's spawn grace with every faction, and a low-level player's
+    // protection from hunt squads. Hits land here both from DamageEntity and from a client's hit
+    // sent to the server, which skips DamageEntity.
     public override void ProcessDamageResponseLocal(DamageResponse _dmResponse)
     {
         // Not on the turned: they're nobody's faction, so fighting one starts no fight with one.
         if (!isEntityRemote && !(this is EntityCgTurned) && _dmResponse.Source != null && world.GetEntity(_dmResponse.Source.getEntityId()) is EntityPlayer player)
         {
             SpawnGrace.End(player);
+            NpcSpawner.Instigated(player);
         }
 
         base.ProcessDamageResponseLocal(_dmResponse);

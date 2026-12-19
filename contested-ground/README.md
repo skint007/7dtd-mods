@@ -63,7 +63,7 @@ Standing with each faction runs from -100 to 100:
 
 | Rank | Standing | At that faction's bases |
 | --- | --- | --- |
-| Hostile | -100 to -50 | Its quartermaster and NPCs won't talk to you, its NPCs shoot on sight, and it sends hunt squads after you near its land. |
+| Hostile | -100 to -50 | Its quartermaster and NPCs won't talk to you, its NPCs shoot on sight, and it sends hunt squads after you near its land (from level 5, or sooner if you attack a faction NPC). |
 | Unfriendly | -49 to -11 | No contracts. Its NPCs shoot on sight if you're a member of one of its rivals. |
 | Neutral | -10 to 24 | Contracts available. Its NPCs shoot on sight if you're a member of one of its rivals. |
 | Friendly | 25 to 59 | You can join. Its NPCs leave you alone even if you're a member of a rival, unless you attack them. |
@@ -438,7 +438,9 @@ Faction NPCs fight zombies, their faction's rivals, and players who are Hostile
 with them or belong to a rival faction and aren't Friendly with them. A new player
 gets 5 minutes before NPCs treat them that way, and a player respawning after death
 gets 1 minute, in case the spawn point is next to a hostile base; no patrols or hunt
-squads come for them meanwhile. Attacking a faction NPC ends it. NPCs spot you the way
+squads come for them meanwhile. Attacking a faction NPC ends it. Hunt squads also leave
+players below level 5 alone, until they attack a faction NPC; the server remembers that
+across relogs and restarts. NPCs spot you the way
 zombies do: out to 60 m in good light, only closer in shadow or at night, and not through
 walls. Anyone who attacks one gets fought back,
 seen or not, and its friends nearby join in. Guards walk around their base,
