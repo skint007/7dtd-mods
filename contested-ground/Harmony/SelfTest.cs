@@ -63,6 +63,25 @@ namespace ContestedGround
             Check(ItemClass.GetItemClass(StarterKit.Gun)?.Actions[0] is ItemActionRanged, $"starter kit gun {StarterKit.Gun}");
             Check(!ItemClass.GetItem(StarterKit.Ammo).IsEmpty(), $"starter kit ammo {StarterKit.Ammo}");
 
+            // A new character's other starting items (Config/entityclasses.xml) and no Duke opening
+            // (Config/gameevents.xml).
+            bool startingItems = EntityClass.list.TryGetValue(EntityClass.FromString("playerMale"), out EntityClass playerClass)
+                && playerClass.Properties.Classes.ContainsKey(EntityClass.PropItemsOnEnterGame);
+            Check(startingItems, "playerMale starting items");
+            if (startingItems)
+            {
+                DynamicProperties start = playerClass.Properties.Classes[EntityClass.PropItemsOnEnterGame];
+                foreach (string mode in new[] { "GameModeSurvival", "GameModeSurvivalSP", "GameModeSurvivalMP" })
+                {
+                    string items = start.GetString(mode);
+                    Check(items.Contains("medicalBandage=3") && items.Contains("drinkJarBoiledWater=2"), $"starting items in {mode} have 3 bandages and 2 water");
+                    Check(!items.Contains("noteDuke01"), $"starting items in {mode} have no Duke note");
+                }
+            }
+
+            Check(GameEventManager.GameEventSequences.TryGetValue("challenge_group_reward_basics", out GameEventActionSequence basics)
+                && !basics.Actions.Any(a => a is GameEvent.SequenceActions.ActionAddQuest), "the Basics challenge reward gives no starter quest");
+
             foreach (NpcGun gun in NpcGun.All)
             {
                 ItemClass gunClass = ItemClass.GetItemClass(gun.Item);

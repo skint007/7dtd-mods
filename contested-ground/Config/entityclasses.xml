@@ -1,4 +1,9 @@
 <configs>
+  <!-- A new character's starting items: vanilla's, without the Duke's note (no Duke opening,
+       see gameevents.xml), with 2 water in every game mode and 3 bandages. Harmony/StarterKit.cs
+       adds the armor, pipe pistol and ammo, which need a set quality or a slot. -->
+  <set xpath="/entity_classes/entity_class[@name='playerMale']/property[@class='ItemsOnEnterGame']/property[starts-with(@name, 'GameModeSurvival')]/@value">drinkJarBoiledWater=2,foodCanChili,medicalFirstAidBandage,medicalBandage=3,meleeToolTorch</set>
+
   <!-- Headshots hit harder and everything else hits softer.
 
        ItemActionAttack.Hit tags each hit on a living entity with the body part it landed on:

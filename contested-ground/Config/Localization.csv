@@ -442,3 +442,4 @@ cgTalkPayToll,Dialogs,Dialog,,,,Pay the toll.
 cgTalkRefuseToll,Dialogs,Dialog,,,,I'm not paying.
 cgCheckpointGuards,UI,Menu,,,,Duke ending: guards per checkpoint
 cgCheckpointGuardsTooltip,UI,Menu,,,,"If the Duke's ending applies, how many guards stand at each of its road checkpoints. Default: 3."
+cgChallengeRewardSkillPoints,Challenges,Challenge Group Reward,,,,Skill Points

@@ -730,6 +730,37 @@ namespace ContestedGround
             group.Cure = false;
         }
 
+        /// <summary>Below this level, hunt squads leave a player alone unless they hurt a faction NPC first.</summary>
+        internal const int MinHuntLevel = 5;
+
+        /// <summary>Whether hunt squads may go after the player: from level 5, or once they've hurt a faction NPC.</summary>
+        internal static bool Huntable(EntityPlayer player) =>
+            player.Progression == null || player.Progression.Level >= MinHuntLevel || PlayerStore.Of(player).Instigated;
+
+        /// <summary>
+        /// The player hurt a faction NPC. That ends their protection from hunt squads below level 5
+        /// for good, with every faction: it's saved, so relogging or a restart doesn't reset it.
+        /// Recorded at any level, since a Permadeath death puts a player back to level 1 while
+        /// their faction record stays.
+        /// </summary>
+        internal static void Instigated(EntityPlayer player)
+        {
+            if (!PlayerStore.Active)
+            {
+                return;
+            }
+
+            PlayerRecord record = PlayerStore.Of(player);
+            if (record.Instigated)
+            {
+                return;
+            }
+
+            record.Instigated = true;
+            PlayerStore.Dirty = true;
+            Debug.Log($"[ContestedGround] {player.EntityName} attacked a faction NPC: hunt squads may come for them before level {MinHuntLevel}");
+        }
+
         private static void SpawnHunts(float now)
         {
             if (Settings.Hunts <= 0f)
@@ -740,7 +771,7 @@ namespace ContestedGround
             foreach (EntityPlayer player in GameManager.Instance.World.Players.list.ToList())
             {
                 // Not while a hunt is on, nor while survivors of the last one are still around.
-                if (!player.IsAlive() || player.IsIgnoredByAI() || SpawnGrace.Has(player) || groups.Any(g => g.Target == player.entityId && g.Members.Count > 0))
+                if (!player.IsAlive() || player.IsIgnoredByAI() || SpawnGrace.Has(player) || !Huntable(player) || groups.Any(g => g.Target == player.entityId && g.Members.Count > 0))
                 {
                     continue;
                 }
