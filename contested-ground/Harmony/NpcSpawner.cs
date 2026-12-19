@@ -738,19 +738,27 @@ namespace ContestedGround
             player.Progression == null || player.Progression.Level >= MinHuntLevel || PlayerStore.Of(player).Instigated;
 
         /// <summary>
-        /// The player hurt a faction NPC. Below level 5 that ends their protection from hunt squads
+        /// The player hurt a faction NPC. That ends their protection from hunt squads below level 5
         /// for good, with every faction: it's saved, so relogging or a restart doesn't reset it.
+        /// Recorded at any level, since a Permadeath death puts a player back to level 1 while
+        /// their faction record stays.
         /// </summary>
         internal static void Instigated(EntityPlayer player)
         {
-            if (!PlayerStore.Active || Huntable(player))
+            if (!PlayerStore.Active)
             {
                 return;
             }
 
-            PlayerStore.Of(player).Instigated = true;
+            PlayerRecord record = PlayerStore.Of(player);
+            if (record.Instigated)
+            {
+                return;
+            }
+
+            record.Instigated = true;
             PlayerStore.Dirty = true;
-            Debug.Log($"[ContestedGround] {player.EntityName} attacked a faction NPC at level {player.Progression.Level}: hunt squads may come for them now");
+            Debug.Log($"[ContestedGround] {player.EntityName} attacked a faction NPC: hunt squads may come for them before level {MinHuntLevel}");
         }
 
         private static void SpawnHunts(float now)

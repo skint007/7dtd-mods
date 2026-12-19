@@ -35,7 +35,7 @@ namespace ContestedGround
         // scientist asked for them once Act 1 is over.
         internal StoryStep Story;
         internal Faction StoryFaction;
-        // Hurt a faction NPC before reaching NpcSpawner.MinHuntLevel: hunt squads may come early.
+        // Has hurt a faction NPC: hunt squads may come before NpcSpawner.MinHuntLevel.
         internal bool Instigated;
 
         internal int StandingWith(Faction faction) => Standing.TryGetValue(faction.Id, out int value) ? value : faction.StartingStanding;
