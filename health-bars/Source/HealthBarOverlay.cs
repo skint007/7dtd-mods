@@ -18,6 +18,9 @@ namespace HealthBars
         private const float Height = 10f;
         // How far above the head position the bar sits, in meters.
         private const float Above = 0.45f;
+        // Sight raycasts per entity: one, plus one more for each entity standing in the way.
+        private const int MaxCasts = 12;
+        private const int IgnoreRaycastLayer = 2;
 
         private static readonly Color Back = new Color(0f, 0f, 0f, 0.6f);
         private static readonly Color Full = new Color(0.25f, 0.85f, 0.25f, 0.9f);
@@ -46,13 +49,24 @@ namespace HealthBars
             // third-person camera, and what's hidden is what the screen shows hidden.
             Vector3 self = player.getHeadPosition();
             Vector3 eye = player.cameraTransform.position + Origin.position;
-            foreach (EntityAlive entity in player.world.EntityAlives)
+            void Consider(EntityAlive entity)
             {
                 if (entity != player && Hurt(entity) && IsCreature(entity)
-                    && (entity.getHeadPosition() - self).sqrMagnitude <= Range * Range && InSight(player.world, eye, entity.getHeadPosition()))
+                    && (entity.getHeadPosition() - self).sqrMagnitude <= Range * Range && InSight(player.world, eye, entity))
                 {
                     shown.Add(entity);
                 }
+            }
+
+            // The game keeps players out of EntityAlives, in a list of their own.
+            foreach (EntityAlive entity in player.world.EntityAlives)
+            {
+                Consider(entity);
+            }
+
+            foreach (EntityPlayer other in player.world.Players.list)
+            {
+                Consider(other);
             }
         }
 
@@ -127,33 +141,47 @@ namespace HealthBars
         };
 
         /// <summary>
-        /// Whether no block stands between the eye and a head. Other entities don't hide it: the
-        /// raycast stops at the first thing it hits, so past an entity it casts again from beyond it.
+        /// Whether no block stands between the eye and the target's head. Other entities don't hide
+        /// it: the raycast stops at the first thing it hits, so past an entity it casts again from
+        /// just beyond the hit. The target itself is on the Ignore Raycast layer meanwhile (as
+        /// vanilla's own sight checks do), so the ray runs all the way to its head. With more
+        /// entities in the way than <see cref="MaxCasts"/> allows, it can't tell, and says no.
         /// </summary>
-        private static bool InSight(World world, Vector3 eye, Vector3 head)
+        private static bool InSight(World world, Vector3 eye, EntityAlive target)
         {
-            Vector3 toHead = head - eye;
+            Vector3 toHead = target.getHeadPosition() - eye;
             float distance = toHead.magnitude;
             Vector3 direction = toHead / distance;
-            // From clear of the player's own head to just short of the target's own collider.
-            float from = 0.3f;
-            float to = distance - 0.25f;
-            for (int casts = 0; casts < 4 && from < to; casts++)
+            int layer = target.GetModelLayer();
+            target.SetModelLayer(IgnoreRaycastLayer);
+            try
             {
-                if (!Voxel.Raycast(world, new Ray(eye + direction * from, direction), to - from, bHitTransparentBlocks: false, bHitNotCollidableBlocks: false))
+                // From clear of the player's own head.
+                float from = 0.3f;
+                for (int casts = 0; casts < MaxCasts; casts++)
                 {
-                    return true;
+                    if (from >= distance
+                        || !Voxel.Raycast(world, new Ray(eye + direction * from, direction), distance - from, bHitTransparentBlocks: false, bHitNotCollidableBlocks: false))
+                    {
+                        return true;
+                    }
+
+                    if (Voxel.voxelRayHitInfo.tag?.StartsWith("E_") != true)
+                    {
+                        return false;
+                    }
+
+                    // A ray starting inside a collider doesn't hit it, so a few centimeters past the
+                    // entity's surface is enough to see beyond it.
+                    from += Voxel.phyxRaycastHit.distance + 0.05f;
                 }
 
-                if (Voxel.voxelRayHitInfo.tag?.StartsWith("E_") != true)
-                {
-                    return false;
-                }
-
-                from = Vector3.Dot(Voxel.voxelRayHitInfo.hit.pos - eye, direction) + 0.6f;
+                return false;
             }
-
-            return true;
+            finally
+            {
+                target.SetModelLayer(layer);
+            }
         }
 
         private static void Fill(Rect rect, Color color)
