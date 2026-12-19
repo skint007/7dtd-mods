@@ -141,9 +141,10 @@ namespace HealthBars
         /// <summary>
         /// Whether no block that blocks sight stands between the eye and a head. Walks the block
         /// grid along the line, cell by cell, so entities never count: only blocks do, by their
-        /// own "sight" collision flag, the one the game's AI goes by (glass doesn't have it). Every
-        /// cell after the eye's own is checked, the head's included. A cell is a whole block here,
-        /// so a half block or a ramp hides as much as a full one.
+        /// own "sight" collision flag, the one the game's AI goes by (glass and ladders don't have
+        /// it). Every cell on the line is checked, the eye's and the head's included. A cell is a
+        /// whole block here, so a half block or a ramp hides as much as a full one, and an open
+        /// door's cells hide nothing (a lowered drawbridge's deck included).
         /// </summary>
         private static bool InSight(World world, Vector3 eye, Vector3 head)
         {
@@ -156,6 +157,11 @@ namespace HealthBars
             int stepX = line.x > 0f ? 1 : -1, stepY = line.y > 0f ? 1 : -1, stepZ = line.z > 0f ? 1 : -1;
             float nextX = Border(eye.x, cell.x, line.x), nextY = Border(eye.y, cell.y, line.y), nextZ = Border(eye.z, cell.z, line.z);
             float acrossX = Across(line.x), acrossY = Across(line.y), acrossZ = Across(line.z);
+            if (BlocksSight(world, cell))
+            {
+                return false;
+            }
+
             while (cell != end)
             {
                 // How far along the line this step's border is.
