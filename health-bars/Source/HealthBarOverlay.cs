@@ -147,8 +147,9 @@ namespace HealthBars
         private static bool InSight(World world, Vector3 eye, Vector3 head)
         {
             Vector3 line = head - eye;
-            Vector3i cell = new Vector3i(Utils.Fastfloor(eye.x), Utils.Fastfloor(eye.y), Utils.Fastfloor(eye.z));
-            Vector3i end = new Vector3i(Utils.Fastfloor(head.x), Utils.Fastfloor(head.y), Utils.Fastfloor(head.z));
+            // Mathf's floor, not the game's Utils.Fastfloor, which puts an exact -2 in cell -3.
+            Vector3i cell = new Vector3i(Mathf.FloorToInt(eye.x), Mathf.FloorToInt(eye.y), Mathf.FloorToInt(eye.z));
+            Vector3i end = new Vector3i(Mathf.FloorToInt(head.x), Mathf.FloorToInt(head.y), Mathf.FloorToInt(head.z));
             // Per axis: which way the line steps, how far along it (0 to 1) the next cell border
             // is, and how far along it one whole cell is.
             int stepX = line.x > 0f ? 1 : -1, stepY = line.y > 0f ? 1 : -1, stepZ = line.z > 0f ? 1 : -1;
@@ -177,9 +178,10 @@ namespace HealthBars
                     nextZ += acrossZ;
                 }
 
-                if (at > 1f)
+                if (at >= 1f)
                 {
-                    // Past the head (rounding missed its cell): the line is over.
+                    // At or past the head (two borders met there, or rounding missed its cell):
+                    // the line is over.
                     return true;
                 }
 
@@ -198,7 +200,11 @@ namespace HealthBars
 
         private static float Across(float length) => length != 0f ? 1f / Mathf.Abs(length) : float.PositiveInfinity;
 
-        /// <summary>Whether the block in a cell blocks sight. A door's block stays the same open or shut, so an open one is looked up.</summary>
+        /// <summary>
+        /// Whether the block in a cell blocks sight. A door's block stays the same open or shut, so
+        /// an open one is looked up on the door's own cell: a powered door keeps it in its
+        /// metadata, any other door in its tile entity.
+        /// </summary>
         private static bool BlocksSight(World world, Vector3i cell)
         {
             BlockValue value = world.GetBlock(cell);
@@ -208,12 +214,18 @@ namespace HealthBars
                 return false;
             }
 
-            if (!block.HasTag(BlockTags.Door))
+            bool powered = block is BlockPoweredDoor;
+            if (!powered && !block.HasTag(BlockTags.Door))
             {
                 return true;
             }
 
             Vector3i door = value.ischild ? block.multiBlockPos.GetParentPos(cell, value) : cell;
+            if (powered)
+            {
+                return !BlockPoweredDoor.IsDoorOpen(world.GetBlock(door).meta);
+            }
+
             return !(world.GetTileEntity(door) is TileEntityComposite te && te.TryGetSelfOrFeature(out TEFeatureDoor feature) && feature.IsOpen());
         }
 
