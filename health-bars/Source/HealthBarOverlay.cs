@@ -6,7 +6,7 @@ namespace HealthBars
     /// <summary>
     /// Draws a health bar over the head of every hurt zombie, NPC, animal or other player within
     /// <see cref="Range"/> that the local player can see. Who gets one is worked out a few times a
-    /// second, since the sight raycasts are the costly part; the bars follow their entities and
+    /// second, since the sight checks are the costly part; the bars follow their entities and
     /// show their health every frame. Hidden while a window with the mouse cursor is open.
     /// </summary>
     internal sealed class HealthBarOverlay : MonoBehaviour
@@ -18,9 +18,6 @@ namespace HealthBars
         private const float Height = 10f;
         // How far above the head position the bar sits, in meters.
         private const float Above = 0.45f;
-        // Sight raycasts per entity: one, plus one more for each entity standing in the way.
-        private const int MaxCasts = 12;
-        private const int IgnoreRaycastLayer = 2;
 
         private static readonly Color Back = new Color(0f, 0f, 0f, 0.6f);
         private static readonly Color Full = new Color(0.25f, 0.85f, 0.25f, 0.9f);
@@ -52,7 +49,7 @@ namespace HealthBars
             void Consider(EntityAlive entity)
             {
                 if (entity != player && Hurt(entity) && IsCreature(entity)
-                    && (entity.getHeadPosition() - self).sqrMagnitude <= Range * Range && InSight(player.world, eye, entity))
+                    && (entity.getHeadPosition() - self).sqrMagnitude <= Range * Range && InSight(player.world, eye, entity.getHeadPosition()))
                 {
                     shown.Add(entity);
                 }
@@ -141,47 +138,83 @@ namespace HealthBars
         };
 
         /// <summary>
-        /// Whether no block stands between the eye and the target's head. Other entities don't hide
-        /// it: the raycast stops at the first thing it hits, so past an entity it casts again from
-        /// just beyond the hit. The target itself is on the Ignore Raycast layer meanwhile (as
-        /// vanilla's own sight checks do), so the ray runs all the way to its head. With more
-        /// entities in the way than <see cref="MaxCasts"/> allows, it can't tell, and says no.
+        /// Whether no block that blocks sight stands between the eye and a head. Walks the block
+        /// grid along the line, cell by cell, so entities never count: only blocks do, by their
+        /// own "sight" collision flag (glass doesn't have it). The eye's and the head's own cells
+        /// aren't checked. A cell is a whole block here, so a half block or a ramp hides as much
+        /// as a full one.
         /// </summary>
-        private static bool InSight(World world, Vector3 eye, EntityAlive target)
+        private static bool InSight(World world, Vector3 eye, Vector3 head)
         {
-            Vector3 toHead = target.getHeadPosition() - eye;
-            float distance = toHead.magnitude;
-            Vector3 direction = toHead / distance;
-            int layer = target.GetModelLayer();
-            target.SetModelLayer(IgnoreRaycastLayer);
-            try
+            Vector3 line = head - eye;
+            Vector3i cell = new Vector3i(Utils.Fastfloor(eye.x), Utils.Fastfloor(eye.y), Utils.Fastfloor(eye.z));
+            Vector3i end = new Vector3i(Utils.Fastfloor(head.x), Utils.Fastfloor(head.y), Utils.Fastfloor(head.z));
+            // Per axis: which way the line steps, how far along it (0 to 1) the next cell border
+            // is, and how far along it one whole cell is.
+            int stepX = line.x > 0f ? 1 : -1, stepY = line.y > 0f ? 1 : -1, stepZ = line.z > 0f ? 1 : -1;
+            float nextX = Border(eye.x, cell.x, line.x), nextY = Border(eye.y, cell.y, line.y), nextZ = Border(eye.z, cell.z, line.z);
+            float acrossX = Across(line.x), acrossY = Across(line.y), acrossZ = Across(line.z);
+            while (cell != end)
             {
-                // From clear of the player's own head.
-                float from = 0.3f;
-                for (int casts = 0; casts < MaxCasts; casts++)
+                // How far along the line this step's border is.
+                float at;
+                if (nextX <= nextY && nextX <= nextZ)
                 {
-                    if (from >= distance
-                        || !Voxel.Raycast(world, new Ray(eye + direction * from, direction), distance - from, bHitTransparentBlocks: false, bHitNotCollidableBlocks: false))
-                    {
-                        return true;
-                    }
-
-                    if (Voxel.voxelRayHitInfo.tag?.StartsWith("E_") != true)
-                    {
-                        return false;
-                    }
-
-                    // A ray starting inside a collider doesn't hit it, so a few centimeters past the
-                    // entity's surface is enough to see beyond it.
-                    from += Voxel.phyxRaycastHit.distance + 0.05f;
+                    at = nextX;
+                    cell.x += stepX;
+                    nextX += acrossX;
+                }
+                else if (nextY <= nextZ)
+                {
+                    at = nextY;
+                    cell.y += stepY;
+                    nextY += acrossY;
+                }
+                else
+                {
+                    at = nextZ;
+                    cell.z += stepZ;
+                    nextZ += acrossZ;
                 }
 
+                if (at > 1f)
+                {
+                    // Past the head (rounding missed its cell): the line is over.
+                    return true;
+                }
+
+                if (cell != end && BlocksSight(world, cell))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // How far along a line (0 to 1) it first crosses a cell border on one axis.
+        private static float Border(float from, int cell, float length) =>
+            length > 0f ? (cell + 1 - from) / length : length < 0f ? (from - cell) / -length : float.PositiveInfinity;
+
+        private static float Across(float length) => length != 0f ? 1f / Mathf.Abs(length) : float.PositiveInfinity;
+
+        /// <summary>Whether the block in a cell blocks sight. A door's block stays the same open or shut, so an open one is looked up.</summary>
+        private static bool BlocksSight(World world, Vector3i cell)
+        {
+            BlockValue value = world.GetBlock(cell);
+            Block block = value.Block;
+            if (value.isair || block == null || !block.IsCollideSight)
+            {
                 return false;
             }
-            finally
+
+            if (!block.HasTag(BlockTags.Door))
             {
-                target.SetModelLayer(layer);
+                return true;
             }
+
+            Vector3i door = value.ischild ? block.multiBlockPos.GetParentPos(cell, value) : cell;
+            return !(world.GetTileEntity(door) is TileEntityComposite te && te.TryGetSelfOrFeature(out TEFeatureDoor feature) && feature.IsOpen());
         }
 
         private static void Fill(Rect rect, Color color)
