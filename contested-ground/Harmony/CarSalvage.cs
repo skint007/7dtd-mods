@@ -608,11 +608,13 @@ namespace ContestedGround
     {
         internal static int Pack(int quality, int charge) => (Mathf.Clamp(quality, 1, 6) << 8) | Mathf.Clamp(charge, 0, 100);
 
-        internal static int Pack(ItemValue value)
+        internal static int Pack(ItemValue value) => Pack(value.Quality, Charge(value));
+
+        /// <summary>A battery's charge, 0 to 100.</summary>
+        internal static int Charge(ItemValue value)
         {
             float max = value.MaxUseTimes;
-            int charge = max > 0f ? Mathf.RoundToInt(100f * (1f - value.UseTimes / max)) : 100;
-            return Pack(value.Quality, charge);
+            return max > 0f ? Mathf.RoundToInt(100f * (1f - value.UseTimes / max)) : 100;
         }
 
         internal static void Unpack(int packed, out int quality, out int charge)
@@ -714,6 +716,12 @@ namespace ContestedGround
                 return false;
             }
 
+            if (item == TEFeatureCgCar.Battery && count == 1)
+            {
+                ticket = TakeBestBattery(player);
+                return true;
+            }
+
             var stack = new ItemStack(value, count);
             var removed = new List<ItemStack>();
             player.PlayerUI.xui.PlayerInventory.RemoveItems(new[] { stack }, 1, removed);
@@ -721,6 +729,58 @@ namespace ContestedGround
             ticket = NextTicket();
             taken[ticket] = removed;
             return true;
+        }
+
+        /// <summary>
+        /// Takes the best-charged car battery in the pack or toolbelt, not the first one found:
+        /// the server refuses a flat one, so a flat battery ahead of a charged one would block
+        /// fitting it. Batteries don't stack, so each is a slot of its own. Returns the ticket.
+        /// </summary>
+        private static int TakeBestBattery(EntityPlayerLocal player)
+        {
+            XUiM_PlayerInventory inventory = player.PlayerUI.xui.PlayerInventory;
+            int type = ItemClass.GetItem(TEFeatureCgCar.Battery).type;
+            Bag pack = inventory.Backpack;
+            Inventory belt = inventory.Toolbelt;
+
+            int best = -1;
+            int bestCharge = -1;
+            bool inPack = false;
+            for (int i = 0; i < pack.SlotCount; i++)
+            {
+                ItemStack stack = pack.ItemGrid[i];
+                if (stack.itemValue.type == type && CarBattery.Charge(stack.itemValue) > bestCharge)
+                {
+                    (best, bestCharge, inPack) = (i, CarBattery.Charge(stack.itemValue), true);
+                }
+            }
+
+            for (int i = 0; i < belt.Length; i++)
+            {
+                ItemStack stack = belt.GetItem(i);
+                if (stack.itemValue.type == type && CarBattery.Charge(stack.itemValue) > bestCharge)
+                {
+                    (best, bestCharge, inPack) = (i, CarBattery.Charge(stack.itemValue), false);
+                }
+            }
+
+            // Has() found one, so best is set
+            ItemStack removed = (inPack ? pack.ItemGrid[best] : belt.GetItem(best)).Clone();
+            if (inPack)
+            {
+                pack.SetSlot(best, ItemStack.Empty.Clone());
+                inventory.dispatchBackpackItemsChanged();
+            }
+            else
+            {
+                belt.clearSlotByIndex(best);
+                inventory.dispatchToolbeltItemsChanged();
+            }
+
+            player.PlayerUI.xui.CollectedItemList.RemoveItemStack(new ItemStack(removed.itemValue, 1));
+            int ticket = NextTicket();
+            taken[ticket] = new List<ItemStack> { removed };
+            return ticket;
         }
 
         private static int NextTicket()
