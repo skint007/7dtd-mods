@@ -306,12 +306,20 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Where a base's quartermaster stands: the ground-floor spot nearest the middle, the same
-        /// one every time, so players find them where they left them.
+        /// Where a base's quartermaster stands: the fort's desk when its prefab has one, else the
+        /// ground-floor spot nearest the middle; the same one every time, so players find them where
+        /// they left them.
         /// </summary>
         internal static bool QuartermasterSpot(FactionBase b, out Vector3 spot)
         {
             World world = GameManager.Instance.World;
+            // A fort with a desk says where (behind a counter, say), turned like the placement.
+            if (BasePrefab.Find(b.Prefab)?.Desk is Vector3 desk)
+            {
+                spot = BasePrefab.ToWorld(desk, b.Position, b.Size, b.Rotation);
+                return world.IsChunkAreaLoaded(Mathf.FloorToInt(spot.x), 0, Mathf.FloorToInt(spot.z));
+            }
+
             Vector3 c = b.Center;
             int cx = Mathf.FloorToInt(c.x), cz = Mathf.FloorToInt(c.z);
             int reach = Mathf.Max(4, Mathf.FloorToInt(b.Radius * 0.5f));

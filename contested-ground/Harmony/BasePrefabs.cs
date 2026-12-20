@@ -43,11 +43,15 @@ namespace ContestedGround
                 T(53, 16, 73), W(52, 16, 71), W(47, 12, 71), W(47, 12, 69), W(53, 12, 69), W(53, 12, 34), W(52, 12, 33), W(52, 16, 28),
                 T(54, 16, 27), W(52, 16, 28), W(52, 12, 33), W(50, 12, 33), W(50, 12, 26), W(20, 12, 26), W(19, 12, 28), W(14, 16, 28),
                 T(13, 16, 26), W(14, 16, 28), W(19, 12, 28), W(19, 12, 30), W(13, 12, 30), W(13, 12, 65), W(14, 12, 66), W(14, 16, 71)),
-            new BasePrefab("cg_base_pillbox", 1, true,
-                T(2, 10, 22), W(3, 10, 21), W(7, 7, 21), W(7, 7, 19), W(19, 7, 17), W(21, 7, 17), W(21, 10, 21),
-                T(22, 10, 22), W(21, 10, 21), W(21, 7, 17), W(19, 7, 17), W(17, 7, 5), W(17, 7, 3), W(21, 10, 3),
-                T(22, 10, 2), W(21, 10, 3), W(17, 7, 3), W(17, 7, 5), W(5, 7, 7), W(3, 7, 7), W(3, 10, 3),
-                T(2, 10, 2), W(3, 10, 3), W(3, 7, 7), W(5, 7, 7), W(7, 7, 19), W(7, 7, 21), W(3, 10, 21)),
+            // The roadside watch post (Harmony/FortGen/watchpost.py, which checks this round): its rampart walk
+            // (feet y 5) runs round three sides, each corner tower's deck (feet y 8) three steps up from it; the
+            // south side is split by the gate, so the round goes SE to SW and back. The quartermaster stands
+            // behind the shop counter.
+            new BasePrefab("cg_base_watchpost", 1, false, null, D(12, 3, 25),
+                T(29, 8, 4), W(30, 8, 7), W(30, 5, 10), W(30, 5, 24), W(30, 8, 27),
+                T(29, 8, 29), W(27, 8, 30), W(24, 5, 30), W(10, 5, 30), W(7, 8, 30),
+                T(4, 8, 29), W(4, 8, 27), W(4, 5, 24), W(4, 5, 10), W(4, 8, 7),
+                T(4, 8, 4)),
             new BasePrefab("cg_base_outpost", 3, false,
                 T(25, 13, 85), W(26, 13, 84), W(26, 10, 80), W(25, 10, 79), W(25, 10, 42), W(26, 10, 41), W(26, 13, 37),
                 T(25, 13, 36), W(26, 13, 37), W(26, 10, 41), W(25, 10, 41), W(25, 10, 36), W(94, 10, 36), W(108, 10, 50), W(108, 10, 58), W(107, 10, 58), W(107, 13, 54),
@@ -76,21 +80,30 @@ namespace ContestedGround
         // The faction this fort was built for (a Faction id), or null. That faction's first base is one of these
         // when the world has one (Territory.Assign).
         internal readonly string Seat;
+        // Where the quartermaster stands (prefab-local feet), or null: then the ground-floor spot nearest
+        // the middle (NpcSpawner.QuartermasterSpot). The supply chest and the scientist go near it.
+        internal readonly Vector3? Desk;
         // Where sentries start, one per tower, in the order they're manned.
         internal readonly Vector3[] Posts;
         // The full round, ending where it starts.
         internal readonly RoundPoint[] Route;
 
         private BasePrefab(string name, int tier, bool loop, params RoundPoint[] route)
-            : this(name, tier, loop, null, route)
+            : this(name, tier, loop, null, null, route)
         {
         }
 
         private BasePrefab(string name, int tier, bool loop, string seat, params RoundPoint[] route)
+            : this(name, tier, loop, seat, null, route)
+        {
+        }
+
+        private BasePrefab(string name, int tier, bool loop, string seat, Vector3? desk, params RoundPoint[] route)
         {
             Name = name;
             Tier = tier;
             Seat = seat;
+            Desk = desk;
             Posts = route.Where(w => w.Tower).Select(w => w.At).ToArray();
             List<RoundPoint> round = route.ToList();
             if (!loop)
@@ -119,6 +132,9 @@ namespace ContestedGround
 
             Route = full.ToArray();
         }
+
+        // A feet position in the middle of a prefab cell.
+        private static Vector3 D(int x, int y, int z) => new Vector3(x + 0.5f, y, z + 0.5f);
 
         // Tower stop and walk point, by prefab cell: feet in the middle of the cell.
         private static RoundPoint T(int x, int y, int z) => new RoundPoint(new Vector3(x + 0.5f, y, z + 0.5f), true);

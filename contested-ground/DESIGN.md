@@ -339,7 +339,7 @@ Defined in `Harmony/Factions.cs`. NPC entity classes are `cgNpc_[faction]_[role]
 with roles melee, ranged, officer, captive, sentry, and quartermaster; the code reads the faction and role
 from the class name.
 
-Each fort has a tier (`BasePrefab.Tier`): pillbox 1, school 2, outpost 3,
+Each fort has a tier (`BasePrefab.Tier`): the roadside watch post 1, school 2, outpost 3,
 Crack-a-Book 4, prison 5, the Duke's casino 5. Bases are assigned by growing each faction's region from
 a seed base, one base per faction per turn (in a shuffled order), so regions are contiguous and counts
 differ by at most one. A fort built for one faction (`BasePrefab.Seat`: the casino is the Duke's) is that
@@ -351,6 +351,44 @@ Sentries walk a round per fort (`BasePrefab` routes: prefab-local points through
 the stairs and corners, turned like the posts), stopping at each tower to look
 around (`EAICgWatch`). Rounds were worked out from the .tts files and checked on a
 server with `cg posts`, which prints what's under, at and above every point.
+
+A fort can name its quartermaster's desk (`BasePrefab.Desk`, prefab-local feet, turned like the posts): the
+watch post's is behind the shop counter. Without one the quartermaster stands on the ground-floor spot nearest
+the middle. The supply chest goes on the nearest free floor to the desk and the scientist at least 3 cells away.
+
+### Our own forts
+
+The school, outpost, Crack-a-Book and prison are edited community POIs from Nexus Mods, and shipping them
+needs their authors' permission. They're being replaced, one tier at a time, by forts built for the mod with
+scripts in `Harmony/FortGen` (decided 2026-12-20):
+
+- **Five shared forts, one per tier,** that any faction can hold. They read as places survivors took over and
+  fortified, with nothing on them marking one faction, since bases change hands. All of them are out in the
+  wilderness (no town forts).
+- **A seat for each NPC faction** (tier 5, one a map, `BasePrefab.Seat`), built for who they are: the Duke's
+  casino (done), Whiteriver's relief station (a National Guard field hospital), the Free Traders' mill market,
+  the Bandits' scrapyard. The shared tier 5 stays too, so a player faction has a top fort to take that is
+  nobody's seat.
+- **Like a trader compound, not a quest POI:** no loot room, sleepers, traps, locked doors or quest tags.
+  Function rooms instead (the quartermaster's counter, bunks, mess, radio), a little loose loot as a trader
+  has, and working workstations the garrison's side can use. A running forge or campfire makes heat and can
+  draw screamers, as it would at a player's own base.
+- **What every fort needs for the code:** a wall walk joining its towers for the sentry round, a gate NPCs
+  walk through with no door, stairs rather than ladders wherever guards go, and the desk.
+
+| Tier | Fort | Prefab | Replaces | State |
+| --- | --- | --- | --- | --- |
+| 1 | Roadside watch post: a back-road gas station walled in with scrap sheets, a catwalk rampart, four corner towers | `cg_base_watchpost` (35 x 35) | Pillbox | Done |
+| 2 | Fortified farmstead | | School | |
+| 3 | Truck stop | | Whiskey Outpost | |
+| 4 | Radio relay station | | Crack-a-Book (a downtown tile) | |
+| 5 | Rail yard | | Prison | |
+| Seat | Whiteriver relief station, Free Traders mill market, Bandits scrapyard | | | |
+
+Taking a fort's prefab out breaks saves on worlds that have it: when a saved base names a prefab the mod no
+longer lists, `FactionServer.Start` builds all bases again from the POIs it knows, so ownership and strength
+start over, and the removed forts are no bases at all (their POIs stay, empty). New forts only appear in
+newly generated worlds.
 
 ## How it's built
 
@@ -377,7 +415,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Bandit jobs: dead drops, job notes, robbery and sabotage targets | BanditJobs.cs, Config/blocks.xml, Config/items.xml, Config/loot.xml, Config/traders.xml | Server; the dead drop and the note's Read option on the player's game |
 | Contract window | ContractUi.cs, Config/XUi_* | Server sends offers, client picks, server re-checks the pick |
 | Salvage car report window | CarReportUi.cs, CarSalvage.cs, CarLook.cs, Config/XUi_* | Client shows the car as the server sent it; buttons go through the car's own commands to the server |
-| Base POIs, tiers, sentry posts and rounds | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
+| Base POIs, tiers, sentry posts, rounds and desks | BasePrefabs.cs, Prefabs/POIs, Config/rwgmixer.xml | Server |
 | Quartermaster dialog | Quartermaster.cs, Requests.cs, Config/dialogs.xml, Config/npc.xml | Client, asks server |
 | Talking to any NPC | NpcTalk.cs, TalkLines.cs, NpcNews.cs, Config/dialogs.xml, Config/npc.xml | Server writes the lines, the client shows them |
 | Base list and markers | ClientTerritory.cs, BaseMarkers.cs | Server sends, clients draw |
@@ -399,6 +437,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Story POIs: placing ground zero and missing kinds, lookups for contracts, ground zero's specials | StoryPois.cs, Prefabs/POIs/cg_story_*, cg_groundzero, Config/rwgmixer.xml, Config/blocks.xml, Config/loot.xml, Config/buffs.xml | Server |
 | Story notes and audio logs | AudioLogs.cs, Config/items.xml, AudioLogs/ (from Harmony/StoryGen) | The player's client |
 | Story POI prefabs, notes and logs | Harmony/StoryGen (build scripts, lore.py, generate_logs.py) | Dev tools |
+| Fort prefabs (our own bases) | Harmony/FortGen (fort.py, one script a fort, build.sh, render.sh) | Dev tools |
 | New character's starter kit | StarterKit.cs | The joining player's client |
 
 ## Known limits

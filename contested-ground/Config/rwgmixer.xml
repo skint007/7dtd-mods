@@ -10,7 +10,7 @@
     <prefab_spawn_adjust partial_name="cg_base_casino" min_count="1" max_count="1" min_repeat_distance="2000"/>
     <prefab_spawn_adjust partial_name="cg_base_school" min_count="2" max_count="4"/>
     <prefab_spawn_adjust partial_name="cg_base_outpost" min_count="2" max_count="3"/>
-    <prefab_spawn_adjust partial_name="cg_base_pillbox" min_count="3" max_count="5"/>
+    <prefab_spawn_adjust partial_name="cg_base_watchpost" min_count="3" max_count="5"/>
     <!-- Story POIs (Prefabs/POIs/cg_story_*, Harmony/StoryPois.cs): out in the wilderness, kept apart by their
          ThemeTags. Ground zero has no rule: the server places it on every world, and it also places one of any
          kind the generator didn't (Navezgane and pregenerated worlds get one of each that way). -->
