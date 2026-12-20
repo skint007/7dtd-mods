@@ -26,7 +26,7 @@ namespace ContestedGround
     {
         // Each fort's tier and its sentries' round: from tower (T) to tower along the catwalk,
         // through the cells given (W: stair feet and tops, corners). A round that isn't a loop
-        // (the outpost's wall ends at a cliff, Crack-a-Book's roof is split by ducts) is walked
+        // (the watch post's and the truck stop's gates split their walls, Crack-a-Book's roof is split by ducts) is walked
         // to its end and back. The routes were worked out from the prefab files and checked for
         // standing room and a walkable way between each pair of points. Crack-a-Book's way from
         // the SE post to the helipad stairs ducks under the post's top step: a generator and a
@@ -56,11 +56,16 @@ namespace ContestedGround
                 T(29, 8, 29), W(27, 8, 30), W(24, 5, 30), W(10, 5, 30), W(7, 8, 30),
                 T(4, 8, 29), W(4, 8, 27), W(4, 5, 24), W(4, 5, 10), W(4, 8, 7),
                 T(4, 8, 4)),
-            new BasePrefab("cg_base_outpost", 3, false,
-                T(25, 13, 85), W(26, 13, 84), W(26, 10, 80), W(25, 10, 79), W(25, 10, 42), W(26, 10, 41), W(26, 13, 37),
-                T(25, 13, 36), W(26, 13, 37), W(26, 10, 41), W(25, 10, 41), W(25, 10, 36), W(94, 10, 36), W(108, 10, 50), W(108, 10, 58), W(107, 10, 58), W(107, 13, 54),
-                T(108, 13, 53), W(107, 13, 54), W(107, 10, 58), W(108, 10, 59), W(108, 10, 81), W(107, 10, 82), W(107, 13, 86),
-                T(108, 13, 87)),
+            // The truck stop (Harmony/FortGen/truckstop.py, which checks this round): its wall walk is a tread-plate
+            // deck on the containers (feet y 6) along the west, north and east sides; each corner lookout (feet y 9)
+            // stands on two stacked containers, three steps up from the walk. The south side is the two trailers
+            // and the truck gate, so the round goes SE to SW and back. The quartermaster stands behind the diner
+            // counter.
+            new BasePrefab("cg_base_truckstop", 3, false, null, D(27, 3, 46),
+                T(53, 9, 4), W(54, 9, 6), W(54, 6, 11), W(54, 6, 48), W(54, 9, 53),
+                T(53, 9, 55), W(50, 9, 55), W(45, 6, 55), W(14, 6, 55), W(9, 9, 55),
+                T(6, 9, 55), W(5, 9, 53), W(5, 6, 48), W(5, 6, 11), W(5, 9, 6),
+                T(6, 9, 4)),
             new BasePrefab("cg_base_crackabook", 4, false,
                 T(13, 47, 52), W(12, 47, 51), W(12, 43, 46), W(13, 43, 45), W(13, 43, 38), W(13, 43, 27), W(24, 43, 27), W(26, 43, 21), W(26, 43, 19), W(21, 47, 19),
                 T(12, 47, 19), W(21, 47, 19), W(26, 43, 19), W(33, 43, 22), W(40, 43, 22), W(44, 46, 22),

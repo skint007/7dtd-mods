@@ -339,7 +339,7 @@ Defined in `Harmony/Factions.cs`. NPC entity classes are `cgNpc_[faction]_[role]
 with roles melee, ranged, officer, captive, sentry, and quartermaster; the code reads the faction and role
 from the class name.
 
-Each fort has a tier (`BasePrefab.Tier`): the roadside watch post 1, farmstead 2, outpost 3,
+Each fort has a tier (`BasePrefab.Tier`): the roadside watch post 1, farmstead 2, truck stop 3,
 Crack-a-Book 4, prison 5, the Duke's casino 5. Bases are assigned by growing each faction's region from
 a seed base, one base per faction per turn (in a shuffled order), so regions are contiguous and counts
 differ by at most one. A fort built for one faction (`BasePrefab.Seat`: the casino is the Duke's) is that
@@ -358,8 +358,8 @@ the middle. The supply chest goes on the nearest free floor to the desk and the 
 
 ### Our own forts
 
-The outpost, Crack-a-Book and prison are edited community POIs from Nexus Mods, and shipping them needs
-their authors' permission (the pillbox and the Marrakesh school have gone already). They're being replaced,
+Crack-a-Book and the prison are edited community POIs from Nexus Mods, and shipping them needs their
+authors' permission (the pillbox, the Marrakesh school and the Whiskey Outpost have gone already). They're being replaced,
 one tier at a time, by forts built for the mod with scripts in `Harmony/FortGen` (decided 2026-12-20):
 
 - **Five shared forts, one per tier,** that any faction can hold. They read as places survivors took over and
@@ -380,7 +380,7 @@ one tier at a time, by forts built for the mod with scripts in `Harmony/FortGen`
 | --- | --- | --- | --- | --- |
 | 1 | Roadside watch post: a back-road gas station walled in with scrap sheets, a catwalk rampart, four corner towers | `cg_base_watchpost` (35 x 35) | Pillbox | Done |
 | 2 | Fortified farmstead: a working farm in a spiked log palisade, a plank fighting step round it and over the gate, four log blockhouses, the farmhouse and the barn | `cg_base_farmstead` (52 x 52) | School | Done |
-| 3 | Truck stop | | Whiskey Outpost | |
+| 3 | Truck stop: a highway truck stop walled in with shipping containers, a tread-plate walk on their tops, four lookouts on stacked containers, a truck gate between two trailers, the diner, motel and repair garage | `cg_base_truckstop` (60 x 60) | Whiskey Outpost | Done |
 | 4 | Radio relay station | | Crack-a-Book (a downtown tile) | |
 | 5 | Rail yard | | Prison | |
 | Seat | Whiteriver relief station, Free Traders mill market, Bandits scrapyard | | | |

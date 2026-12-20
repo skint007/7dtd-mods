@@ -8,6 +8,7 @@ doesn't ship.
 | `fort.py` | The shared site: a wilderness POI with no quest tags, sleepers or loot room, a little loose loot, and the checks every fort must pass before it saves: every room and named place reachable from the gate, the quartermaster's desk standable, every point of the sentry round standable and each hop walkable. Builds on `../StoryGen/otm.py`. |
 | `watchpost.py` | `cg_base_watchpost`, tier 1 (the docstring has the plan). It prints the desk and the round to copy into `BasePrefabs.cs`. |
 | `farmstead.py` | `cg_base_farmstead`, tier 2: the palisaded farm (the docstring has the plan). Prints its desk and round the same way. |
+| `truckstop.py` | `cg_base_truckstop`, tier 3: the truck stop walled in with the game's shipping containers (the docstring has the plan). Prints its desk and round the same way, and also checks each hop of the round stays on the walk. |
 | `build.sh <script>...` | Build into `raw/`, weather into `final/`, run `7dtd-kit poi design` and `poi lint`, copy into `Prefabs/POIs/`. |
 | `render.sh <prefab> <out prefix> [ymax]` | Six renders: four corners, a cutaway, the top. Keep them in `previews/` (ignored). |
 
