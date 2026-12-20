@@ -35,7 +35,7 @@ the mod installed. Navezgane and the pregenerated maps have no bases.
 | --- | --- | --- | --- |
 | The Duke's Casino | 5 | 100 x 100 | 4 corner towers on the wall walk |
 | Prison Fort | 5 | 100 x 100 | 4 corner towers on the wall walk |
-| Crack-a-Book HQ | 4 | 60 x 60 | 4 roof lookouts (downtown only) |
+| Radio Relay Station | 4 | 64 x 68 | 4 guard towers on the wall walk, one in the middle of each side |
 | Truck Stop | 3 | 60 x 60 | 4 corner lookouts on stacked containers |
 | Fortified Farmstead | 2 | 52 x 52 | 4 corner blockhouses off the fighting step |
 | Roadside Watch Post | 1 | 35 x 35 | 4 corner towers off the rampart |
@@ -67,9 +67,16 @@ containers in each corner, and a wide truck gate between two box trailers; the
 quartermaster works behind the diner counter, the garrison sleeps in the motel,
 and the repair garage's workbench, forge and chemistry station are yours to use,
 with the diesel canopy, a parked rig and dew collectors in the yard.
-The other forts are edited versions of community POIs from Nexus Mods: Prison
-Quarry (Tuax) and Classic Crack-a-Book HQ, which are being replaced by forts of
-our own. None
+And the Radio Relay Station: a hilltop relay station ringed with concrete T-wall
+panels, a walk behind them all the way round, a concrete guard tower in the
+middle of each side and a gatehouse over the open gate, with a barrier chicane
+on the road. Its red and white lattice mast stands in a fenced compound. The
+quartermaster works the dispatch counter in the brick station building, next to
+the equipment room's racks and radios; the garrison bunks upstairs. The
+generator shed's workbench, forge, chemistry station and cement mixer are yours
+to use, and the yard has a dish array, fuel tanks and the generator bank.
+The prison fort is an edited version of a community POI from Nexus Mods (Prison
+Quarry, by Tuax), which is being replaced by a fort of our own. None
 of the forts have zombies, traps, valuable loot, or locked doors, and quests
 never send players to them.
 
@@ -357,7 +364,7 @@ Each base has a strength from 0 to 100.
   replaced once the fighting stops. They walk the catwalk from tower to tower,
   stop at each one for 20 to 40 seconds to look all around, then move on. Where
   the walk doesn't go all the way round (the watch post's and the truck stop's
-  gates, Crack-a-Book's roof), they walk to the end and back. They watch all around and see out to
+  gates), they walk to the end and back. They watch all around and see out to
   65 m, so they pick off what comes at the walls from outside. Once they spot
   something they stop where they are and shoot.
 - Bases have no trader protection, but inside a base's compound nobody can place
