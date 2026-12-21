@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bake the arcade machines and casino games, then pack them into the mod's asset bundles.
+# Bake the arcade machines, casino games and lab props, then pack them into the mod's asset bundles.
 #   build_all.sh <work_dir> [machine ...]
 # <work_dir> gets the bakes and previews. The panel artwork comes from art/ (ART=<dir> for
 # another folder). Needs Blender 4.2+ (Cycles, CPU). With machines named, only those are baked
@@ -15,7 +15,9 @@ all=(upright:space=2048 upright:gator=2048 upright:lunar=2048 upright:knuckle=20
      racer=2048 hoops=2048 whack=2048 tokens=1024
      slots:tumbleweed=2048 slots:atomic=2048 slots:paydirt=2048 slots:doubloons=2048 slots:cosmic=2048 slots:poker=2048
      tables:roulette=2048 tables:poker=2048 tables:blackjack=2048 tables:craps=2048 props:wheel=2048 props:stool=1024
-     props:jackpot=1024)
+     props:jackpot=1024
+     lab:freezer=2048 lab:freezer_ajar=2048 lab:freezer_running=2048 lab:autoclave=2048 lab:bio_cabinet=2048
+     lab:filter_bank=2048 lab:filter_bank_open=2048 lab:decon_shower=2048 lab:chamber_port=1024 lab:chamber_hatch=2048)
 want=("$@")
 for w in "${want[@]}"; do
   if [[ ! " ${all[*]%=*} " == *" $w "* ]]; then
@@ -37,5 +39,6 @@ if (( failed )); then exit 1; fi
 if (( ${#want[@]} == 0 )); then
   "$here/bundle.sh" "$work" CgArcade
   "$here/bundle.sh" "$work" CgCasino
+  "$here/bundle.sh" "$work" CgLab
 fi
 echo ALLDONE
