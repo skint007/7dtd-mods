@@ -96,7 +96,7 @@ cgUiAbandon,UI,XUI,,,,Abandon
 cgUiBases,UI,XUI,,,,Bases
 cg_base_prison,POI,POIName,,x,,Prison Fort
 cg_base_school,POI,POIName,,x,,School Fort
-cg_base_pillbox,POI,POIName,,x,,Pillbox
+cg_base_watchpost,POI,POIName,,x,,Roadside Watch Post
 cg_base_outpost,POI,POIName,,x,,Whiskey Outpost
 cg_base_crackabook,POI,POIName,,x,,Crack-a-Book HQ
 cg_library_01,POI,POIName,,x,,Public Library

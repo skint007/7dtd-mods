@@ -38,7 +38,7 @@ the mod installed. Navezgane and the pregenerated maps have no bases.
 | Crack-a-Book HQ | 4 | 60 x 60 | 4 roof lookouts (downtown only) |
 | Whiskey Outpost | 3 | 154 x 150 | 4 posts over the wall walk |
 | School Fort | 2 | 63 x 86 | 4 towers on the roof walk |
-| Pillbox | 1 | 25 x 25 | 4 corner towers |
+| Roadside Watch Post | 1 | 35 x 35 | 4 corner towers off the rampart |
 
 The higher a base's tier, the more guards it has. World generation aims for one
 Duke's Casino and 4 or 5 prison forts, though a map can end up with fewer.
@@ -51,11 +51,16 @@ Players can also found factions of their own (see
 
 The Duke's Casino was built for the mod: a walled roadside casino with a toll
 checkpoint at the gate, slot banks, a table pit, the cashier's cage, an arcade,
-the Duke's office upstairs and crew quarters in the hotel tower. The other forts
-are edited versions of community POIs from Nexus Mods: Prison Quarry (Tuax),
-Marrakesh Abandoned School (Hitman), Starship Troopers Whiskey Outpost, Pillbox
-Turtle, and Classic Crack-a-Book HQ. None of them have zombies, traps, valuable
-loot, or locked doors, and quests never send players to them.
+the Duke's office upstairs and crew quarters in the hotel tower. So was the
+Roadside Watch Post: a back-road gas station walled in with scrap sheets and
+sandbags, a catwalk rampart round three sides, a tower in each corner, the
+quartermaster behind the shop counter, bunks for the garrison, and a workbench,
+forge, chemistry station and campfire in the yard that you can use. The other
+forts are edited versions of community POIs from Nexus Mods: Prison Quarry
+(Tuax), Marrakesh Abandoned School (Hitman), Starship Troopers Whiskey Outpost,
+and Classic Crack-a-Book HQ, which are being replaced by forts of our own. None
+of the forts have zombies, traps, valuable loot, or locked doors, and quests
+never send players to them.
 
 ### Standing
 

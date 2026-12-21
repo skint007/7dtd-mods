@@ -669,7 +669,7 @@ namespace ContestedGround
 
         private static readonly Dictionary<string, string> FortNames = new Dictionary<string, string>
         {
-            ["cg_base_pillbox"] = "the pillbox",
+            ["cg_base_watchpost"] = "the watch post",
             ["cg_base_school"] = "the old school",
             ["cg_base_outpost"] = "the outpost",
             ["cg_base_crackabook"] = "the Crack-a-Book",
