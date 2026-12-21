@@ -339,7 +339,7 @@ Defined in `Harmony/Factions.cs`. NPC entity classes are `cgNpc_[faction]_[role]
 with roles melee, ranged, officer, captive, sentry, and quartermaster; the code reads the faction and role
 from the class name.
 
-Each fort has a tier (`BasePrefab.Tier`): the roadside watch post 1, school 2, outpost 3,
+Each fort has a tier (`BasePrefab.Tier`): the roadside watch post 1, farmstead 2, outpost 3,
 Crack-a-Book 4, prison 5, the Duke's casino 5. Bases are assigned by growing each faction's region from
 a seed base, one base per faction per turn (in a shuffled order), so regions are contiguous and counts
 differ by at most one. A fort built for one faction (`BasePrefab.Seat`: the casino is the Duke's) is that
@@ -358,9 +358,9 @@ the middle. The supply chest goes on the nearest free floor to the desk and the 
 
 ### Our own forts
 
-The school, outpost, Crack-a-Book and prison are edited community POIs from Nexus Mods, and shipping them
-needs their authors' permission. They're being replaced, one tier at a time, by forts built for the mod with
-scripts in `Harmony/FortGen` (decided 2026-12-20):
+The outpost, Crack-a-Book and prison are edited community POIs from Nexus Mods, and shipping them needs
+their authors' permission (the pillbox and the Marrakesh school have gone already). They're being replaced,
+one tier at a time, by forts built for the mod with scripts in `Harmony/FortGen` (decided 2026-12-20):
 
 - **Five shared forts, one per tier,** that any faction can hold. They read as places survivors took over and
   fortified, with nothing on them marking one faction, since bases change hands. All of them are out in the
@@ -379,7 +379,7 @@ scripts in `Harmony/FortGen` (decided 2026-12-20):
 | Tier | Fort | Prefab | Replaces | State |
 | --- | --- | --- | --- | --- |
 | 1 | Roadside watch post: a back-road gas station walled in with scrap sheets, a catwalk rampart, four corner towers | `cg_base_watchpost` (35 x 35) | Pillbox | Done |
-| 2 | Fortified farmstead | | School | |
+| 2 | Fortified farmstead: a working farm in a spiked log palisade, a plank fighting step round it and over the gate, four log blockhouses, the farmhouse and the barn | `cg_base_farmstead` (52 x 52) | School | Done |
 | 3 | Truck stop | | Whiskey Outpost | |
 | 4 | Radio relay station | | Crack-a-Book (a downtown tile) | |
 | 5 | Rail yard | | Prison | |

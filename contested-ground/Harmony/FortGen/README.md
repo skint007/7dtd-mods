@@ -7,6 +7,7 @@ doesn't ship.
 | --- | --- |
 | `fort.py` | The shared site: a wilderness POI with no quest tags, sleepers or loot room, a little loose loot, and the checks every fort must pass before it saves: every room and named place reachable from the gate, the quartermaster's desk standable, every point of the sentry round standable and each hop walkable. Builds on `../StoryGen/otm.py`. |
 | `watchpost.py` | `cg_base_watchpost`, tier 1 (the docstring has the plan). It prints the desk and the round to copy into `BasePrefabs.cs`. |
+| `farmstead.py` | `cg_base_farmstead`, tier 2: the palisaded farm (the docstring has the plan). Prints its desk and round the same way. |
 | `build.sh <script>...` | Build into `raw/`, weather into `final/`, run `7dtd-kit poi design` and `poi lint`, copy into `Prefabs/POIs/`. |
 | `render.sh <prefab> <out prefix> [ymax]` | Six renders: four corners, a cutaway, the top. Keep them in `previews/` (ignored). |
 
@@ -14,7 +15,7 @@ Needs the 7dtd-agent-kit checkout (`KIT`, default `~/projects/games/7dtd-agent-k
 (`SEVEN_DAYS_TO_DIE`).
 
 `poi design` reports `live-workstation` for every fort on purpose: the workbench, forge, chemistry station,
-campfire and dew collector are working ones the garrison's side can use.
+cement mixer, campfire and dew collector are working ones the garrison's side can use.
 
 Test a fort on a server: `prefab_place` it on flat empty ground on a fresh instance (Pregen06k01 at 716, 796 is
 clear), run the bridge's `stability` over its bounds, then `cg rebuild`, `cg observe <base>`, `cg posts <base>` and

@@ -670,17 +670,17 @@ namespace ContestedGround
         private static readonly Dictionary<string, string> FortNames = new Dictionary<string, string>
         {
             ["cg_base_watchpost"] = "the watch post",
-            ["cg_base_school"] = "the old school",
+            ["cg_base_farmstead"] = "the farmstead",
             ["cg_base_outpost"] = "the outpost",
             ["cg_base_crackabook"] = "the Crack-a-Book",
             ["cg_base_prison"] = "the prison",
             ["cg_base_casino"] = "the casino",
         };
 
-        /// <summary>"the old school (base #2)".</summary>
+        /// <summary>"the farmstead (base #2)".</summary>
         internal static string Fort(FactionBase b) => $"{(FortNames.TryGetValue(b.Prefab ?? "", out string name) ? name : "the fort")} (base #{b.Id})";
 
-        // "old school (base #2)", for "Whiteriver's old school".
+        // "farmstead (base #2)", for "Whiteriver's farmstead".
         private static string Bare(string fort) => fort.StartsWith("the ") ? fort.Substring(4) : fort;
 
         private static string Cap(string text) => text.Length > 0 ? char.ToUpperInvariant(text[0]) + text.Substring(1) : text;

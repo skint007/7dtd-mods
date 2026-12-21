@@ -38,11 +38,15 @@ namespace ContestedGround
                 T(97, 38, 98), W(96, 38, 97), W(91, 34, 97), W(91, 34, 98), W(98, 34, 98), W(98, 34, 22), W(97, 34, 22), W(97, 38, 17),
                 T(98, 38, 16), W(97, 38, 17), W(97, 34, 22), W(98, 34, 22), W(98, 34, 15), W(8, 34, 15), W(8, 34, 16), W(3, 38, 16),
                 T(2, 38, 15), W(3, 38, 16), W(8, 34, 16), W(8, 34, 15), W(1, 34, 15), W(1, 34, 91), W(2, 34, 91), W(2, 38, 96)),
-            new BasePrefab("cg_base_school", 2, true,
-                T(12, 16, 72), W(14, 16, 71), W(14, 12, 66), W(15, 12, 66), W(15, 12, 72), W(46, 12, 72), W(47, 12, 71), W(52, 16, 71),
-                T(53, 16, 73), W(52, 16, 71), W(47, 12, 71), W(47, 12, 69), W(53, 12, 69), W(53, 12, 34), W(52, 12, 33), W(52, 16, 28),
-                T(54, 16, 27), W(52, 16, 28), W(52, 12, 33), W(50, 12, 33), W(50, 12, 26), W(20, 12, 26), W(19, 12, 28), W(14, 16, 28),
-                T(13, 16, 26), W(14, 16, 28), W(19, 12, 28), W(19, 12, 30), W(13, 12, 30), W(13, 12, 65), W(14, 12, 66), W(14, 16, 71)),
+            // The fortified farmstead (Harmony/FortGen/farmstead.py, which checks this round): a plank fighting step
+            // (feet y 7) inside the palisade on all four sides, crossing the gate on a bridge, so the round is a
+            // loop; each corner blockhouse's deck (feet y 10) is three steps up from it on both sides. The
+            // quartermaster stands behind the counter in the farm office.
+            new BasePrefab("cg_base_farmstead", 2, true, null, D(10, 3, 35),
+                T(4, 10, 4), W(7, 10, 4), W(10, 7, 4), W(41, 7, 4), W(44, 10, 4),
+                T(47, 10, 4), W(47, 10, 7), W(47, 7, 10), W(47, 7, 41), W(47, 10, 44),
+                T(47, 10, 47), W(44, 10, 47), W(41, 7, 47), W(10, 7, 47), W(7, 10, 47),
+                T(4, 10, 47), W(4, 10, 44), W(4, 7, 41), W(4, 7, 10), W(4, 10, 7)),
             // The roadside watch post (Harmony/FortGen/watchpost.py, which checks this round): its rampart walk
             // (feet y 5) runs round three sides, each corner tower's deck (feet y 8) three steps up from it; the
             // south side is split by the gate, so the round goes SE to SW and back. The quartermaster stands
