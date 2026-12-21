@@ -17,6 +17,7 @@ namespace ContestedGround
         internal int Windows;
         internal int Wheels = 1;
         internal float LiveryChance;
+        internal string Palette = "";
         internal readonly List<KeyValuePair<int, Color>> Liveries = new List<KeyValuePair<int, Color>>();
 
         internal static CarModelInfo Read(Transform model)
@@ -49,6 +50,9 @@ namespace ContestedGround
                         break;
                     case "wheels":
                         int.TryParse(kv[1], out info.Wheels);
+                        break;
+                    case "palette":
+                        info.Palette = kv[1];
                         break;
                     case "livery":
                         string[] parts = kv[1].Split('|');
@@ -219,10 +223,50 @@ namespace ContestedGround
             internal int Int(int n) => n <= 0 ? 0 : (int)(Unit() * n) % n;
         }
 
+        // The paints a train car comes in when it wears no railroad's livery (a model says which
+        // list with "palette=<name>"; TrainGen/trains/kit.py: describe). Railroad paints are flat
+        // and dull next to a car's.
+        private static readonly System.Collections.Generic.Dictionary<string, string[]> TrainHex =
+            new System.Collections.Generic.Dictionary<string, string[]>
+            {
+                ["boxcar"] = new[] { "6B2F1F", "7A2E1F", "5C2A1E", "8B3A22", "6E2A22", "3F4A3C", "2B3E5C", "B98A2E", "8D8F8C", "5E4636" },
+                ["hopper"] = new[] { "C9C8C2", "B8B9B6", "D6D2C4", "9FA4A6", "6F7C86", "B4A68A", "7A2E1F", "D9D6CC" },
+                ["tank"] = new[] { "1A1A1C", "1A1A1C", "222326", "2A2B2E", "D9D8D2", "9FA2A4", "4A4C4F", "1F2A3A" },
+                ["gondola"] = new[] { "1D1D1F", "2A2726", "5C2A1E", "6B2F1F", "2E4733", "2B3E5C", "4A4C4F", "7A2E1F" },
+                ["flatcar"] = new[] { "1D1D1F", "2A2726", "6B2F1F", "B98A2E", "4A4C4F", "2E4733" },
+                ["caboose"] = new[] { "8C2A1E", "A33A22", "C89B2A", "2F4A36", "B5541F", "6B2F1F" },
+                ["switcher"] = new[] { "1D1D1F", "C9A227", "24406A", "B5541F", "2F4A36", "8C2A1E", "5E6266" },
+            };
+
+        private static readonly System.Collections.Generic.Dictionary<string, Color[]> TrainPaints =
+            new System.Collections.Generic.Dictionary<string, Color[]>();
+
+        private static Color[] PaletteFor(string name)
+        {
+            if (string.IsNullOrEmpty(name) || !TrainHex.TryGetValue(name, out string[] hex))
+            {
+                return null;
+            }
+
+            if (!TrainPaints.TryGetValue(name, out Color[] paints))
+            {
+                paints = new Color[hex.Length];
+                for (int i = 0; i < hex.Length; i++)
+                {
+                    ColorUtility.TryParseHtmlString("#" + hex[i], out paints[i]);
+                }
+
+                TrainPaints[name] = paints;
+            }
+
+            return paints;
+        }
+
         internal static CarLook For(int seed, CarModelInfo info)
         {
             var rng = new Rng((uint)seed);
-            var look = new CarLook { Paint = Palette[seed & 31], Paint2 = Color.grey, Livery = -1 };
+            Color[] train = PaletteFor(info.Palette);
+            var look = new CarLook { Paint = train != null ? train[(seed & 31) % train.Length] : Palette[seed & 31], Paint2 = Color.grey, Livery = -1 };
 
             // how it has been kept: garaged, used, neglected, a wreck
             float kept = rng.Unit();
@@ -258,10 +302,19 @@ namespace ContestedGround
                 look.Fade = rng.Range(0.4f, 0.9f);
             }
 
+            if (train != null)
+            {
+                // a railroad car is never garaged: weathered at best, paint flat, little sheen left
+                look.Rust = Mathf.Max(look.Rust, rng.Range(0.2f, 0.4f));
+                look.Dirt = Mathf.Max(look.Dirt, 0.35f);
+                look.Gloss *= 0.5f;
+                look.Fade = Mathf.Max(look.Fade, 0.25f);
+            }
+
             // metallic flake in the greys, silvers and dark colours; solid whites, reds and yellows
             float value = Mathf.Max(look.Paint.r, Mathf.Max(look.Paint.g, look.Paint.b));
             float spread = value - Mathf.Min(look.Paint.r, Mathf.Min(look.Paint.g, look.Paint.b));
-            look.Metal = value < 0.75f && spread < 0.35f ? 0.4f : 0.1f;
+            look.Metal = train != null ? 0.05f : value < 0.75f && spread < 0.35f ? 0.4f : 0.1f;
             look.Gloss2 = look.Gloss;
 
             // a door, hood or bumper from another car, or still in primer
@@ -288,7 +341,7 @@ namespace ContestedGround
                 }
                 else
                 {
-                    look.Paint2 = Palette[oddPaint];
+                    look.Paint2 = train != null ? train[oddPaint % train.Length] : Palette[oddPaint];
                 }
             }
 
@@ -301,7 +354,7 @@ namespace ContestedGround
                 look.Livery = livery.Key;
                 look.Paint = livery.Value;
                 look.OddPanels = 0;
-                look.Metal = 0.1f;
+                look.Metal = train != null ? 0.05f : 0.1f;
             }
 
             // broken windows, more of them the worse the car has been kept
