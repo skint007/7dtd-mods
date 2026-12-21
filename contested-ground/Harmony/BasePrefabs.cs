@@ -80,6 +80,17 @@ namespace ContestedGround
                 T(57, 11, 37), W(59, 11, 40), W(59, 7, 35), W(57, 7, 42), W(57, 7, 61), W(36, 7, 61), W(29, 7, 64), W(34, 11, 64),
                 T(31, 11, 62), W(34, 11, 64), W(29, 7, 64), W(27, 7, 61), W(7, 7, 61), W(7, 7, 42), W(4, 7, 35), W(4, 11, 40),
                 T(6, 11, 37), W(4, 11, 40), W(4, 7, 35), W(6, 7, 33), W(6, 7, 14), W(27, 7, 13), W(29, 7, 11), W(34, 11, 11)),
+            // Whiteriver's relief station (Harmony/FortGen/relief.py, which checks this round): built for Whiteriver, who
+            // start from it when a world has one. The walk runs on top of the HESCO baskets (feet y 5) round the camp,
+            // the round on its middle lane (the inner one carries the rail); the two gate towers and the two back
+            // corner towers (feet y 8) are three steps up from it. The gate splits the south wall, so the round goes
+            // from the west gate tower round to the east one and back. The quartermaster stands behind the issue
+            // counter in the command post, the lab three cells behind.
+            new BasePrefab("cg_base_relief", 5, false, "whiteriver", D(35, 3, 37),
+                T(41, 8, 11), W(39, 8, 11), W(35, 5, 11), W(5, 5, 11), W(5, 5, 83), W(5, 8, 87),
+                T(6, 8, 89), W(8, 8, 90), W(12, 5, 90), W(83, 5, 90), W(87, 8, 90),
+                T(89, 8, 89), W(90, 8, 87), W(90, 5, 83), W(90, 5, 11), W(60, 5, 11), W(56, 8, 11),
+                T(54, 8, 11)),
             // The Duke's casino: built for the Duke, who starts from it when a world has one. Its wall walk runs round
             // the lot on a deck (feet y 8), each corner tower's deck (feet y 11) up three steps from both walks.
             new BasePrefab("cg_base_casino", 5, true, "duke",

@@ -340,10 +340,10 @@ with roles melee, ranged, officer, captive, sentry, and quartermaster; the code 
 from the class name.
 
 Each fort has a tier (`BasePrefab.Tier`): the roadside watch post 1, farmstead 2, truck stop 3,
-radio relay station 4, rail yard 5, the Duke's casino 5. Bases are assigned by growing each faction's region from
+radio relay station 4, rail yard 5, the Duke's casino 5, Whiteriver's relief station 5. Bases are assigned by growing each faction's region from
 a seed base, one base per faction per turn (in a shuffled order), so regions are contiguous and counts
-differ by at most one. A fort built for one faction (`BasePrefab.Seat`: the casino is the Duke's) is that
-faction's seed when the world has one. The other seeds are each faction's tier 5 base when the world has
+differ by at most one. A fort built for one faction (`BasePrefab.Seat`: the casino is the Duke's, the relief
+station Whiteriver's) is that faction's seed when the world has one. The other seeds are each faction's tier 5 base when the world has
 enough, else the highest tier left, spread out. A base's guards are its tier plus 1
 per 25 strength. The tier comes from the prefab, so saves don't store it.
 
@@ -367,7 +367,7 @@ have all been replaced, one tier at a time, by forts built for the mod with scri
   fortified, with nothing on them marking one faction, since bases change hands. All of them are out in the
   wilderness (no town forts).
 - **A seat for each NPC faction** (tier 5, one a map, `BasePrefab.Seat`), built for who they are: the Duke's
-  casino (done), Whiteriver's relief station (a National Guard field hospital), the Free Traders' mill market,
+  casino (done), Whiteriver's relief station (a National Guard field hospital, done), the Free Traders' mill market,
   the Bandits' scrapyard. The shared tier 5 stays too, so a player faction has a top fort to take that is
   nobody's seat.
 - **Like a trader compound, not a quest POI:** no loot room, sleepers, traps, locked doors or quest tags.
@@ -384,7 +384,8 @@ have all been replaced, one tier at a time, by forts built for the mod with scri
 | 3 | Truck stop: a highway truck stop walled in with shipping containers, a tread-plate walk on their tops, four lookouts on stacked containers, a truck gate between two trailers, the diner, motel and repair garage | `cg_base_truckstop` (60 x 60) | Whiskey Outpost | Done |
 | 4 | Radio relay station: a hilltop relay station ringed with concrete T-wall panels, a wall-top walk behind them all the way round, a guard tower in the middle of each side (the south one the gatehouse over the gate), the lattice mast in its fenced compound, the brick station, the generator shed | `cg_base_relay` (64 x 68) | Crack-a-Book (a downtown tile) | Done |
 | 5 | Rail yard: a freight yard walled in with a crib of stacked ties and the yard's freight cars on the east siding, the walk on the crib and the car roofs and over the gate on a signal gantry, a signal box, a water tower, a floodlight tower and a crib tower, the depot, the engine shed, the turntable, the goods shed and the bunkhouse | `cg_base_railyard` (96 x 96) | Prison | Done |
-| Seat | Whiteriver relief station, Free Traders mill market, Bandits scrapyard | | | |
+| Seat | Whiteriver's relief station: a National Guard field hospital and relief camp in a ring of HESCO baskets under razor wire, a chain-link fence outside, the walk on the baskets' top, plywood guard towers flanking an open vehicle checkpoint and in the back corners, the decontamination and intake tents, the command post with the issue counter and the research lab, the field hospital's tents, the isolation ward, barracks tents, the motor pool, the supply yard and the helipad | `cg_base_relief` (96 x 96) | (new) | Done |
+| Seat | Free Traders mill market, Bandits scrapyard | | | |
 
 Taking a fort's prefab out breaks saves on worlds that have it: when a saved base names a prefab the mod no
 longer lists, `FactionServer.Start` builds all bases again from the POIs it knows, so ownership and strength
