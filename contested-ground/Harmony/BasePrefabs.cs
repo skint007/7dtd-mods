@@ -26,11 +26,9 @@ namespace ContestedGround
     {
         // Each fort's tier and its sentries' round: from tower (T) to tower along the catwalk,
         // through the cells given (W: stair feet and tops, corners). A round that isn't a loop
-        // (the watch post's and the truck stop's gates split their walls, Crack-a-Book's roof is split by ducts) is walked
-        // to its end and back. The routes were worked out from the prefab files and checked for
-        // standing room and a walkable way between each pair of points. Crack-a-Book's way from
-        // the SE post to the helipad stairs ducks under the post's top step: a generator and a
-        // dew collector fill the rest.
+        // (the watch post's and the truck stop's gates split their walls) is walked to its end and
+        // back. The routes were worked out from the prefab files and checked for standing room and
+        // a walkable way between each pair of points.
         internal static readonly BasePrefab[] All =
         {
             new BasePrefab("cg_base_prison", 5, true,
@@ -66,11 +64,16 @@ namespace ContestedGround
                 T(53, 9, 55), W(50, 9, 55), W(45, 6, 55), W(14, 6, 55), W(9, 9, 55),
                 T(6, 9, 55), W(5, 9, 53), W(5, 6, 48), W(5, 6, 11), W(5, 9, 6),
                 T(6, 9, 4)),
-            new BasePrefab("cg_base_crackabook", 4, false,
-                T(13, 47, 52), W(12, 47, 51), W(12, 43, 46), W(13, 43, 45), W(13, 43, 38), W(13, 43, 27), W(24, 43, 27), W(26, 43, 21), W(26, 43, 19), W(21, 47, 19),
-                T(12, 47, 19), W(21, 47, 19), W(26, 43, 19), W(33, 43, 22), W(40, 43, 22), W(44, 46, 22),
-                T(45, 46, 23), W(44, 46, 22), W(40, 43, 22), W(40, 43, 21), W(43, 43, 21), W(43, 43, 25), W(44, 43, 25), W(44, 47, 32), W(44, 47, 44),
-                T(44, 47, 46)),
+            // The radio relay station (Harmony/FortGen/relay.py, which checks this round): a concrete wall-top walk
+            // (feet y 7) behind the T-walls all the way round, through a guard tower in the middle of each side;
+            // each tower's lookout (feet y 11) is four steps up from the walk inside it. The south tower is the
+            // gatehouse over the gate, so the round is a loop. The quartermaster stands behind the dispatch
+            // counter.
+            new BasePrefab("cg_base_relay", 4, true, null, D(24, 3, 49),
+                T(31, 11, 13), W(34, 11, 11), W(29, 7, 11), W(36, 7, 13), W(56, 7, 14), W(56, 7, 33), W(59, 7, 35), W(59, 11, 40),
+                T(57, 11, 37), W(59, 11, 40), W(59, 7, 35), W(57, 7, 42), W(57, 7, 61), W(36, 7, 61), W(29, 7, 64), W(34, 11, 64),
+                T(31, 11, 62), W(34, 11, 64), W(29, 7, 64), W(27, 7, 61), W(7, 7, 61), W(7, 7, 42), W(4, 7, 35), W(4, 11, 40),
+                T(6, 11, 37), W(4, 11, 40), W(4, 7, 35), W(6, 7, 33), W(6, 7, 14), W(27, 7, 13), W(29, 7, 11), W(34, 11, 11)),
             // The Duke's casino: built for the Duke, who starts from it when a world has one. Its wall walk runs round
             // the lot on a deck (feet y 8), each corner tower's deck (feet y 11) up three steps from both walks.
             new BasePrefab("cg_base_casino", 5, true, "duke",

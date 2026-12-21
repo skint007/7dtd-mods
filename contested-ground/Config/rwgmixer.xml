@@ -1,7 +1,7 @@
 <configs>
   <!-- Faction bases (Prefabs/POIs/cg_base_*). Contested Ground turns every one world generation
-       places into a faction base, so these counts set how many bases a map has. Crack-a-Book is a
-       downtown tile and only shows up in cities big enough to have a downtown. min_count only makes
+       places into a faction base, so these counts set how many bases a map has. None of the forts is
+       a downtown tile any more (Crack-a-Book was). min_count only makes
        the generator prefer a fort until it has that many: 4 to 5 prisons (tier 5) gives most
        worlds one per faction. -->
   <append xpath="/rwgmixer">
@@ -10,6 +10,7 @@
     <prefab_spawn_adjust partial_name="cg_base_casino" min_count="1" max_count="1" min_repeat_distance="2000"/>
     <prefab_spawn_adjust partial_name="cg_base_farmstead" min_count="2" max_count="4"/>
     <prefab_spawn_adjust partial_name="cg_base_truckstop" min_count="2" max_count="3"/>
+    <prefab_spawn_adjust partial_name="cg_base_relay" min_count="2" max_count="3"/>
     <prefab_spawn_adjust partial_name="cg_base_watchpost" min_count="3" max_count="5"/>
     <!-- Story POIs (Prefabs/POIs/cg_story_*, Harmony/StoryPois.cs): out in the wilderness, kept apart by their
          ThemeTags. Ground zero has no rule: the server places it on every world, and it also places one of any
