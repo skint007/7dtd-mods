@@ -675,6 +675,7 @@ namespace ContestedGround
             ["cg_base_relay"] = "the relay station",
             ["cg_base_railyard"] = "the rail yard",
             ["cg_base_casino"] = "the casino",
+            ["cg_base_relief"] = "the relief station",
         };
 
         /// <summary>"the farmstead (base #2)".</summary>
