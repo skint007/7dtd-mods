@@ -10,6 +10,7 @@ doesn't ship.
 | `farmstead.py` | `cg_base_farmstead`, tier 2: the palisaded farm (the docstring has the plan). Prints its desk and round the same way. |
 | `truckstop.py` | `cg_base_truckstop`, tier 3: the truck stop walled in with the game's shipping containers (the docstring has the plan). Prints its desk and round the same way, and also checks each hop of the round stays on the walk. |
 | `relay.py` | `cg_base_relay`, tier 4: the radio relay station in its ring of T-walls (the docstring has the plan). Prints its desk and round the same way, checks each hop stays on the walk, and builds the mast from the vanilla cell tower's lattice pieces. |
+| `railyard.py` | `cg_base_railyard`, tier 5: the rail yard in its crib wall of ties, the freight cars on the east siding (the docstring has the plan). Prints its desk and round the same way, checks each hop stays on the walk, and copies the lattices under the water and floodlight towers from the game's water tower parts. `--quick` saves a raw build without the checks, for renders while building. |
 | `build.sh <script>...` | Build into `raw/`, weather into `final/`, run `7dtd-kit poi design` and `poi lint`, copy into `Prefabs/POIs/`. |
 | `render.sh <prefab> <out prefix> [ymax]` | Six renders: four corners, a cutaway, the top. Keep them in `previews/` (ignored). |
 

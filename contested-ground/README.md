@@ -34,16 +34,16 @@ the mod installed. Navezgane and the pregenerated maps have no bases.
 | Base | Tier | Size | Sentry towers |
 | --- | --- | --- | --- |
 | The Duke's Casino | 5 | 100 x 100 | 4 corner towers on the wall walk |
-| Prison Fort | 5 | 100 x 100 | 4 corner towers on the wall walk |
+| Rail Yard | 5 | 96 x 96 | 4 corner towers on the wall walk: a signal box, a water tower, a floodlight tower, a tower of ties |
 | Radio Relay Station | 4 | 64 x 68 | 4 guard towers on the wall walk, one in the middle of each side |
 | Truck Stop | 3 | 60 x 60 | 4 corner lookouts on stacked containers |
 | Fortified Farmstead | 2 | 52 x 52 | 4 corner blockhouses off the fighting step |
 | Roadside Watch Post | 1 | 35 x 35 | 4 corner towers off the rampart |
 
 The higher a base's tier, the more guards it has. World generation aims for one
-Duke's Casino and 4 or 5 prison forts, though a map can end up with fewer.
+Duke's Casino and 4 or 5 rail yards, though a map can end up with fewer.
 The Duke starts from a casino when the world has one; the other factions start
-from the prisons. When there aren't enough to go round, the factions left over
+from the rail yards. When there aren't enough to go round, the factions left over
 start from the highest-tier bases that remain.
 
 Players can also found factions of their own (see
@@ -75,10 +75,19 @@ quartermaster works the dispatch counter in the brick station building, next to
 the equipment room's racks and radios; the garrison bunks upstairs. The
 generator shed's workbench, forge, chemistry station and cement mixer are yours
 to use, and the yard has a dish array, fuel tanks and the generator bank.
-The prison fort is an edited version of a community POI from Nexus Mods (Prison
-Quarry, by Tuax), which is being replaced by a fort of our own. None
-of the forts have zombies, traps, valuable loot, or locked doors, and quests
-never send players to them.
+And the Rail Yard: a freight yard on a branch line, walled in with a crib of
+stacked railway ties six high and the yard's freight cars pulled up end to end
+along the east side, with the walk on the crib's top and the car roofs and a
+steel signal gantry carrying it over the open gate. Its four towers are the
+brick signal box, the water tower (the lookout is the deck under the tank), a
+steel floodlight tower and a tower cribbed up out of ties. The quartermaster
+works the ticket window in the depot, next to the dispatch room and the mess;
+the crew sleeps in the bunkhouse. The engine shed's workbench, forge, chemistry
+station and cement mixer are yours to use, beside a switcher in for repair, and
+the yard has the turntable, the goods shed with a boxcar at its dock, a caboose,
+stacked rails under a gantry crane, the fuel tank and the water column.
+Every fort is our own build. None of the forts have zombies, traps, valuable
+loot, or locked doors, and quests never send players to them.
 
 ### Standing
 

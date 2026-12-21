@@ -2,10 +2,10 @@
   <!-- Faction bases (Prefabs/POIs/cg_base_*). Contested Ground turns every one world generation
        places into a faction base, so these counts set how many bases a map has. None of the forts is
        a downtown tile any more (Crack-a-Book was). min_count only makes
-       the generator prefer a fort until it has that many: 4 to 5 prisons (tier 5) gives most
-       worlds one per faction. -->
+       the generator prefer a fort until it has that many: 4 to 5 rail yards (the shared tier 5 fort)
+       gives most worlds one per faction. -->
   <append xpath="/rwgmixer">
-    <prefab_spawn_adjust partial_name="cg_base_prison" biomeTags="forest,snow,desert,wasteland,burntforest" min_count="4" max_count="5" min_repeat_distance="1500"/>
+    <prefab_spawn_adjust partial_name="cg_base_railyard" biomeTags="forest,snow,desert,wasteland,burntforest" min_count="4" max_count="5" min_repeat_distance="1500"/>
     <!-- The Duke's casino (tier 5): the Duke's seat, so a world wants exactly one. -->
     <prefab_spawn_adjust partial_name="cg_base_casino" min_count="1" max_count="1" min_repeat_distance="2000"/>
     <prefab_spawn_adjust partial_name="cg_base_farmstead" min_count="2" max_count="4"/>

@@ -673,7 +673,7 @@ namespace ContestedGround
             ["cg_base_farmstead"] = "the farmstead",
             ["cg_base_truckstop"] = "the truck stop",
             ["cg_base_relay"] = "the relay station",
-            ["cg_base_prison"] = "the prison",
+            ["cg_base_railyard"] = "the rail yard",
             ["cg_base_casino"] = "the casino",
         };
 

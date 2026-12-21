@@ -94,7 +94,7 @@ cgUiContract,UI,XUI,,,,Contract
 cgUiNoContract,UI,XUI,,,,"No contract. Ask for work at the quartermaster of a base you're Neutral or better with, or check the Bandit dead drop at a trader."
 cgUiAbandon,UI,XUI,,,,Abandon
 cgUiBases,UI,XUI,,,,Bases
-cg_base_prison,POI,POIName,,x,,Prison Fort
+cg_base_railyard,POI,POIName,,x,,Rail Yard
 cg_base_farmstead,POI,POIName,,x,,Fortified Farmstead
 cg_base_watchpost,POI,POIName,,x,,Roadside Watch Post
 cg_base_truckstop,POI,POIName,,x,,Truck Stop

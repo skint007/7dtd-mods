@@ -31,11 +31,17 @@ namespace ContestedGround
         // a walkable way between each pair of points.
         internal static readonly BasePrefab[] All =
         {
-            new BasePrefab("cg_base_prison", 5, true,
-                T(1, 38, 97), W(2, 38, 96), W(2, 34, 91), W(1, 34, 91), W(1, 34, 98), W(90, 34, 98), W(91, 34, 97), W(96, 38, 97),
-                T(97, 38, 98), W(96, 38, 97), W(91, 34, 97), W(91, 34, 98), W(98, 34, 98), W(98, 34, 22), W(97, 34, 22), W(97, 38, 17),
-                T(98, 38, 16), W(97, 38, 17), W(97, 34, 22), W(98, 34, 22), W(98, 34, 15), W(8, 34, 15), W(8, 34, 16), W(3, 38, 16),
-                T(2, 38, 15), W(3, 38, 16), W(8, 34, 16), W(8, 34, 15), W(1, 34, 15), W(1, 34, 91), W(2, 34, 91), W(2, 38, 96)),
+            // The rail yard (Harmony/FortGen/railyard.py, which checks this round): the walk runs on top of the
+            // crib wall of ties (feet y 9) on the west, south and north sides, over the gate on the signal gantry,
+            // and along the roofs of the freight cars that close the east side, so the round is a loop. The signal
+            // box's operating room is level with the walk; the crib tower, the water tower's deck under the tank
+            // and the floodlight tower (feet y 12) are three steps up from it. The quartermaster stands at the
+            // depot's ticket window.
+            new BasePrefab("cg_base_railyard", 5, true, null, D(34, 3, 26),
+                T(9, 9, 11), W(13, 9, 10), W(16, 9, 10), W(40, 9, 10), W(53, 9, 10), W(78, 9, 10), W(79, 9, 10), W(83, 12, 10),
+                T(87, 12, 12), W(88, 12, 16), W(88, 9, 20), W(88, 9, 40), W(88, 9, 60), W(88, 9, 79), W(88, 12, 83),
+                T(87, 12, 87), W(83, 12, 89), W(79, 9, 89), W(16, 9, 89), W(12, 12, 89),
+                T(9, 12, 86), W(6, 12, 83), W(6, 9, 79), W(6, 9, 16), W(6, 9, 14)),
             // The fortified farmstead (Harmony/FortGen/farmstead.py, which checks this round): a plank fighting step
             // (feet y 7) inside the palisade on all four sides, crossing the gate on a bridge, so the round is a
             // loop; each corner blockhouse's deck (feet y 10) is three steps up from it on both sides. The

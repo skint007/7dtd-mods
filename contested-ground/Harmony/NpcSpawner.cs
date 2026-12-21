@@ -589,7 +589,8 @@ namespace ContestedGround
 
             // Posted on the quartermaster's spot, the ground floor nearest the middle: a raider
             // away from its post heads for a spot near it with floor to stand on, and a base's
-            // middle may have none (the prison fort), which left raiders standing at its walls.
+            // middle may have none (a fort whose middle is a courtyard or a roof), which left raiders
+            // standing at its walls.
             // The spot needs the base loaded; until it is, the middle, and UpdateRaids moves them.
             bool desk = QuartermasterSpot(target, out Vector3 spot);
             string why = SpawnRaid(target, attacker, 3 + Mathf.FloorToInt(Random.value * 3), false, desk ? spot : target.Center, Mathf.Max(5f, target.Radius * 0.6f), !desk);
