@@ -52,7 +52,7 @@ licence are. `UNITY=<command>` starts it another way.
 
 The 2022.3 editor links against `libxml2.so.2`, which Arch dropped when libxml2 moved to
 `.so.16`. Install `libxml2-legacy`, or put its `usr/lib` somewhere of your own and start the editor
-with it: `UNITY="env LD_LIBRARY_PATH=<dir>/usr/lib ~/Unity/Hub/Editor/2022.3.62f2/Editor/Unity"`.
+with it: `UNITY="env LD_LIBRARY_PATH=<dir>/usr/lib $HOME/Unity/Hub/Editor/2022.3.62f2/Editor/Unity"`.
 `bundle.sh` also needs `rsync`.
 
 `unity/` holds only what is written by hand:

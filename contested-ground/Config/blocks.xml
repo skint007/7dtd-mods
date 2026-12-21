@@ -743,6 +743,8 @@
       <property name="CustomIcon" value="cgLabFreezer"/>
       <property name="Model" value="#@modfolder:Resources/CgLab.unity3d?cgLabFreezerModel"/>
       <property name="Class" value="CompositeTileEntity"/>
+      <!-- its loot list destroys an emptied container on close: it becomes the open, empty one instead -->
+      <property name="DowngradeBlock" value="cgLabFreezerAjar"/>
       <property class="CompositeFeatures">
         <property class="TEFeatureStorage">
           <property name="LootList" value="refrigerator_steel"/>

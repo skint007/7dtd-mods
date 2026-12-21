@@ -321,10 +321,12 @@ s.back(43, B + 1, 47, "breakerBoxWallClosed", "west")
 s.back(50, B, 35, "cntRollingToolBoxRandomLootHelperRed", "south")
 # the core: rows of freezers, Freezer 4 among them (the objective), Dr. Quill's case
 s.place_objective(70, B, 64, "cgStoryStrainFreezer", "north")
+# The rest were emptied and left open. Only one shut freezer here and one in the BSL lab hold loot: the seven steel
+# fridges they replace were random helpers, 35% of them a lootable fridge (2.45 a placement).
 for x in (64, 66, 68, 72, 74, 76):
-    fit("cgLabFreezer", x, 64, x, 64, B, "north")
-for x in range(64, 78, 2):                                  # the row opposite: emptied, most left open
-    fit("cgLabFreezer" if x in (68, 74) else "cgLabFreezerAjar", x, 58, x, 58, B, "south")
+    fit("cgLabFreezer" if x == 74 else "cgLabFreezerAjar", x, 64, x, 64, B, "north")
+for x in range(64, 78, 2):
+    fit("cgLabFreezerAjar", x, 58, x, 58, B, "south")
 s.place_case(84, B, 63, "cgStoryCaseCore")
 s.stash(core, [(x, B, z) for x, z in [(88, 64), (88, 63), (87, 64), (86, 64), (88, 49), (87, 49), (86, 49), (88, 50),
                                       (88, 51), (88, 52), (85, 64), (84, 64), (64, 49), (65, 49), (66, 49), (64, 50),

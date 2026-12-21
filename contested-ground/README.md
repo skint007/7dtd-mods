@@ -830,7 +830,7 @@ gets scrap iron, mechanical and electrical parts out of them.
 
 | Block | Piece | Size (w x h x d) |
 | --- | --- | --- |
-| `cgLabFreezer` | Ultra-low sample freezer, shut. It holds what a steel fridge holds. | 1 x 2 x 1 |
+| `cgLabFreezer` | Ultra-low sample freezer, shut. It holds what a steel fridge holds, and once emptied it stands open. | 1 x 2 x 1 |
 | `cgLabFreezerAjar` | The same freezer, its door left open and nothing in it | 1 x 2 x 1 |
 | `cgLabAutoclave` | Steam autoclave with a round pressure door, its lines up to the ceiling | 2 x 3 x 3 |
 | `cgLabBioCabinet` | Biosafety cabinet on its stand, the sash glass smashed | 2 x 2 x 1 |
