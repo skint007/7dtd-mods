@@ -340,7 +340,7 @@ with roles melee, ranged, officer, captive, sentry, and quartermaster; the code 
 from the class name.
 
 Each fort has a tier (`BasePrefab.Tier`): the roadside watch post 1, farmstead 2, truck stop 3,
-radio relay station 4, prison 5, the Duke's casino 5. Bases are assigned by growing each faction's region from
+radio relay station 4, rail yard 5, the Duke's casino 5. Bases are assigned by growing each faction's region from
 a seed base, one base per faction per turn (in a shuffled order), so regions are contiguous and counts
 differ by at most one. A fort built for one faction (`BasePrefab.Seat`: the casino is the Duke's) is that
 faction's seed when the world has one. The other seeds are each faction's tier 5 base when the world has
@@ -358,9 +358,10 @@ the middle. The supply chest goes on the nearest free floor to the desk and the 
 
 ### Our own forts
 
-The prison is an edited community POI from Nexus Mods, and shipping it needs its author's permission (the
-pillbox, the Marrakesh school, the Whiskey Outpost and Crack-a-Book have gone already). They're being replaced,
-one tier at a time, by forts built for the mod with scripts in `Harmony/FortGen` (decided 2026-12-20):
+The five community forts the mod started with (the pillbox, the Marrakesh school, the Whiskey Outpost,
+Crack-a-Book and the prison, edited POIs from Nexus Mods that would have needed their authors' permission to ship)
+have all been replaced, one tier at a time, by forts built for the mod with scripts in `Harmony/FortGen` (decided
+2026-12-20). None of the shipped forts is a community POI any more:
 
 - **Five shared forts, one per tier,** that any faction can hold. They read as places survivors took over and
   fortified, with nothing on them marking one faction, since bases change hands. All of them are out in the
@@ -382,7 +383,7 @@ one tier at a time, by forts built for the mod with scripts in `Harmony/FortGen`
 | 2 | Fortified farmstead: a working farm in a spiked log palisade, a plank fighting step round it and over the gate, four log blockhouses, the farmhouse and the barn | `cg_base_farmstead` (52 x 52) | School | Done |
 | 3 | Truck stop: a highway truck stop walled in with shipping containers, a tread-plate walk on their tops, four lookouts on stacked containers, a truck gate between two trailers, the diner, motel and repair garage | `cg_base_truckstop` (60 x 60) | Whiskey Outpost | Done |
 | 4 | Radio relay station: a hilltop relay station ringed with concrete T-wall panels, a wall-top walk behind them all the way round, a guard tower in the middle of each side (the south one the gatehouse over the gate), the lattice mast in its fenced compound, the brick station, the generator shed | `cg_base_relay` (64 x 68) | Crack-a-Book (a downtown tile) | Done |
-| 5 | Rail yard | | Prison | |
+| 5 | Rail yard: a freight yard walled in with a crib of stacked ties and the yard's freight cars on the east siding, the walk on the crib and the car roofs and over the gate on a signal gantry, a signal box, a water tower, a floodlight tower and a crib tower, the depot, the engine shed, the turntable, the goods shed and the bunkhouse | `cg_base_railyard` (96 x 96) | Prison | Done |
 | Seat | Whiteriver relief station, Free Traders mill market, Bandits scrapyard | | | |
 
 Taking a fort's prefab out breaks saves on worlds that have it: when a saved base names a prefab the mod no
@@ -614,7 +615,7 @@ own (see Decisions).
   150 s, up to 8 alive each (`CureRaids` scales all three). The raiders head for the
   scientist's spot, which is on the ground floor (a war raid heads for the
   quartermaster's spot, also on the ground floor: a base's middle may have no floor
-  near it, as the prison fort doesn't). Raiders, war or cure, run full AI: vanilla
+  near it, as some forts' middles have none). Raiders, war or cure, run full AI: vanilla
   gives full AI only to the 20 entities nearest each player, and with the garrison
   and the horde about, raiders at the walls otherwise barely move. Player factions have no
   rivals in the faction table, so this is the rule rather than `IsRivalOf`; for the
