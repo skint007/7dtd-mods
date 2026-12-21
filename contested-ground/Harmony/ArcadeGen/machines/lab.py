@@ -21,7 +21,8 @@ VIEWS = ((-35, 12), (145, 14))
 # ---- shared ---------------------------------------------------------------------------------------
 def materials(b):
     b.material("labels", kind="print", image="lab_labels.png", under="steel", peel=0.25, fade=0.2, rough=0.4)
-    b.material("stainless", kind="metal", color=(0.5, 0.51, 0.52), rough=0.48, rust=0.15)
+    # half metallic: a fully metallic surface has little to reflect in the game and renders near black
+    b.material("stainless", kind="metal", color=(0.64, 0.65, 0.66), metal=0.45, rough=0.42, rust=0.15)
     b.material("enamel", kind="paint_metal", color=(0.78, 0.79, 0.77), rust=0.25)
     b.material("grey", kind="paint_metal", color=(0.36, 0.38, 0.4), rust=0.35)
     b.material("dark", kind="paint_metal", color=(0.05, 0.05, 0.055), rust=0.2)
@@ -342,7 +343,7 @@ def filter_bank(variant):
     b.block = dict(dim=(2, 3, 1), title={"closed": "HEPA Filter Housing", "open": "HEPA Filter Housing (open)"}[variant],
                    wear={"closed": 1.0, "open": 1.25}[variant])
     materials(b)
-    b.material("galv", kind="metal", color=(0.48, 0.49, 0.48), rough=0.6, rust=0.4)
+    b.material("galv", kind="metal", color=(0.6, 0.61, 0.6), metal=0.45, rough=0.6, rust=0.4)
     b.material("filter_face", kind="print", image="lab_labels.png", under=None, peel=0.0, rough=0.8, dust=0.9)
     b.material("filter_frame", kind="metal", color=(0.62, 0.63, 0.64), rough=0.4)
 
@@ -450,7 +451,8 @@ def chamber_port():
     b = Builder("cgLabChamberPortModel")
     b.block = dict(dim=(1, 1, 1), title="Chamber Porthole", wear=1.0)
     materials(b)
-    b.material("plate", kind="paint_metal", color=(0.42, 0.44, 0.45), rust=0.45)
+    # light grey: a model block set into a wall is lit by its own cell and comes out darker than the wall
+    b.material("plate", kind="paint_metal", color=(0.66, 0.67, 0.66), rust=0.35)
 
     R, CZ, N = 0.2, 0.5, 24
     # the four sides a wall block shows where it meets its neighbours

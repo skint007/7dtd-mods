@@ -727,13 +727,13 @@
       <drop event="Destroy" name="resourceScrapIron" count="2,8"/>
       <drop event="Fall" name="scrapMetalPile" count="1" prob="0.75" stick_chance="1"/>
     </block>
-    <!-- A freezer that holds things: its own loot list on each child (the closed ones keep the
-         steel fridge's, Freezer 4 holds the strain). -->
+    <!-- A freezer that holds things. Each child sets the CompositeTileEntity class with its own
+         storage (the closed ones keep the steel fridge's loot, Freezer 4 holds the strain): the game
+         refuses all of blocks.xml when a block has that class and no CompositeFeatures. -->
     <block name="cgLabFreezerMaster">
       <property name="Extends" value="cgLabMaster"/>
       <!-- Extends never passes CreativeMode down -->
       <property name="CreativeMode" value="None"/>
-      <property name="Class" value="CompositeTileEntity"/>
       <property name="MultiBlockDim" value="1,2,1"/>
       <property name="DescriptionKey" value="cgLabFreezerDesc"/>
     </block>
@@ -742,6 +742,7 @@
       <property name="CreativeMode" value="Player"/>
       <property name="CustomIcon" value="cgLabFreezer"/>
       <property name="Model" value="#@modfolder:Resources/CgLab.unity3d?cgLabFreezerModel"/>
+      <property name="Class" value="CompositeTileEntity"/>
       <property class="CompositeFeatures">
         <property class="TEFeatureStorage">
           <property name="LootList" value="refrigerator_steel"/>
@@ -1679,6 +1680,7 @@
       <property name="CreativeMode" value="Dev"/>
       <property name="CustomIcon" value="cgStoryStrainFreezer"/>
       <property name="Model" value="#@modfolder:Resources/CgLab.unity3d?cgLabFreezerRunningModel"/>
+      <property name="Class" value="CompositeTileEntity"/>
       <property class="CompositeFeatures">
         <property class="TEFeatureStorage">
           <property name="LootList" value="cgStoryStrainFreezer"/>
