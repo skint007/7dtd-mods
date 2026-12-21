@@ -86,7 +86,7 @@ in the machine's `window`, so measure it again if you regenerate a glass.
 The lab props have no generated art. Every label on them (the freezer heads and door labels,
 the autoclave's panel, the filter plate and bank 3's tag, the decon sign, Chamber B's stencil, a
 gauge face) is cut from one sheet, `art/lab_labels.png`, drawn by `artgen/lab_extras.py`
-(`uv run --with pillow python -I lab_extras.py`). `machines/lab_art.py` says where each label is
+(`uv run --with pillow python -I artgen/lab_extras.py`). `machines/lab_art.py` says where each label is
 on the sheet; the art script and the models both read it.
 
 ## Layout
