@@ -36,6 +36,7 @@ the mod installed. Navezgane and the pregenerated maps have no bases.
 | The Duke's Casino | 5 | 100 x 100 | 4 corner towers on the wall walk |
 | Relief Station | 5 | 96 x 96 | 4 guard towers on the HESCO wall walk: two flanking the gate, two in the back corners |
 | Mill Market | 5 | 96 x 96 | 4 lookouts on the lumber wall walk: a log crib and the scale house flanking the gate, the grain elevator and the grain bin in the back corners |
+| Salvage Yard | 5 | 96 x 96 | 4 corner lookouts on the car-bale wall walk: a stack of crushed cars, a bus on stilts, the baler's cab and the yard crane's cab |
 | Rail Yard | 5 | 96 x 96 | 4 corner towers on the wall walk: a signal box, a water tower, a floodlight tower, a tower of ties |
 | Radio Relay Station | 4 | 64 x 68 | 4 guard towers on the wall walk, one in the middle of each side |
 | Truck Stop | 3 | 60 x 60 | 4 corner lookouts on stacked containers |
@@ -43,10 +44,11 @@ the mod installed. Navezgane and the pregenerated maps have no bases.
 | Roadside Watch Post | 1 | 35 x 35 | 4 corner towers off the rampart |
 
 The higher a base's tier, the more guards it has. World generation aims for one
-Duke's Casino, one Relief Station, one Mill Market and 4 or 5 rail yards, though a
-map can end up with fewer. The Duke starts from a casino, Whiteriver from a relief
-station and the Free Traders from a mill market when the world has one; the other
-factions start from the rail yards. When there aren't enough to go round, the factions left over
+Duke's Casino, one Relief Station, one Mill Market, one Salvage Yard and 4 or 5
+rail yards, though a map can end up with fewer. The Duke starts from a casino,
+Whiteriver from a relief station, the Free Traders from a mill market and the
+Bandits from a salvage yard when the world has one; any other faction starts
+from the rail yards. When there aren't enough to go round, the factions left over
 start from the highest-tier bases that remain.
 
 Players can also found factions of their own (see
@@ -111,6 +113,18 @@ Traders' scientist works. There's the grist mill with its silos and the old whee
 in the dry race, the sawmill and the log yard, the warehouse, the caravan yard,
 the tavern, the bunkhouse and the fuel point. The assay room's chemistry station
 and the sawmill's workbench, forge and cement mixer are yours to use.
+And the Bandits' Salvage Yard: an auto salvage yard the Bandits took and
+fortified from its own junk, walled in with crushed cars stacked four high, the
+walk on the scrap-steel bales behind them and over the open gate on a steel
+bridge. A stack of crushed cars with a sheet hut on top, a school bus up on
+stilts, the baler's cab and the yard crane's cab hold the corners. The
+quartermaster deals through a barred window in the parts office, and "Doc"
+Grey's makeshift lab is in the back room behind him. There's the garage and chop
+shop, the rows of sorted wrecks, the crusher and its bales, the scrap mountain
+under the crane's magnet, the trailer camp with its fire-barrel mess and the
+bunk bus, the holding pen, the latrine and the fuel point. The lab's chemistry
+station and the salvage shop's workbench, forge and cement mixer are yours to
+use.
 Every fort is our own build. None of the forts have zombies, traps, valuable
 loot, or locked doors, and quests never send players to them.
 

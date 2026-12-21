@@ -104,6 +104,18 @@ namespace ContestedGround
                 T(7, 10, 88), W(10, 10, 90), W(14, 7, 90), W(49, 7, 90), W(81, 7, 90), W(83, 7, 90), W(87, 10, 90),
                 T(89, 10, 89), W(90, 10, 87), W(90, 7, 83), W(90, 7, 9), W(61, 7, 9), W(60, 7, 9),
                 T(56, 7, 11)),
+            // The Bandits' salvage yard (Harmony/FortGen/scrapyard.py, which checks this round): built for the Bandits,
+            // who start from it when a world has one. The walk runs on the scrap-steel bales (feet y 7) behind the
+            // crushed-car wall, on its middle lane (the inner one carries the rail), and crosses the gate on a steel
+            // bridge, so the round is a loop. The four corner towers (feet y 10) are three steps up from it: the car
+            // stack's hut, the baler's cab, the crane's cab and the deck beside the bus on its stilts. The
+            // quartermaster stands behind the barred parts counter; every cell three out from it is a wall, the
+            // cage's door or the lab's front row, so the scientist is in the lab at every placement.
+            new BasePrefab("cg_base_scrapyard", 5, true, "bandits", D(48, 3, 48),
+                T(7, 10, 11), W(7, 10, 14), W(7, 7, 18), W(7, 7, 81), W(7, 10, 85),
+                T(7, 10, 88), W(10, 10, 88), W(14, 7, 88), W(81, 7, 88), W(85, 10, 88),
+                T(87, 10, 87), W(88, 10, 85), W(88, 7, 81), W(88, 7, 18), W(88, 10, 14),
+                T(88, 10, 12), W(85, 10, 11), W(81, 7, 11), W(52, 7, 11), W(43, 7, 11), W(14, 7, 11), W(10, 10, 11)),
             // The Duke's casino: built for the Duke, who starts from it when a world has one. Its wall walk runs round
             // the lot on a deck (feet y 8), each corner tower's deck (feet y 11) up three steps from both walks.
             new BasePrefab("cg_base_casino", 5, true, "duke",
