@@ -35,6 +35,7 @@ the mod installed. Navezgane and the pregenerated maps have no bases.
 | --- | --- | --- | --- |
 | The Duke's Casino | 5 | 100 x 100 | 4 corner towers on the wall walk |
 | Relief Station | 5 | 96 x 96 | 4 guard towers on the HESCO wall walk: two flanking the gate, two in the back corners |
+| Mill Market | 5 | 96 x 96 | 4 lookouts on the lumber wall walk: a log crib and the scale house flanking the gate, the grain elevator and the grain bin in the back corners |
 | Rail Yard | 5 | 96 x 96 | 4 corner towers on the wall walk: a signal box, a water tower, a floodlight tower, a tower of ties |
 | Radio Relay Station | 4 | 64 x 68 | 4 guard towers on the wall walk, one in the middle of each side |
 | Truck Stop | 3 | 60 x 60 | 4 corner lookouts on stacked containers |
@@ -42,9 +43,10 @@ the mod installed. Navezgane and the pregenerated maps have no bases.
 | Roadside Watch Post | 1 | 35 x 35 | 4 corner towers off the rampart |
 
 The higher a base's tier, the more guards it has. World generation aims for one
-Duke's Casino, one Relief Station and 4 or 5 rail yards, though a map can end up
-with fewer. The Duke starts from a casino and Whiteriver from a relief station
-when the world has one; the other factions start from the rail yards. When there aren't enough to go round, the factions left over
+Duke's Casino, one Relief Station, one Mill Market and 4 or 5 rail yards, though a
+map can end up with fewer. The Duke starts from a casino, Whiteriver from a relief
+station and the Free Traders from a mill market when the world has one; the other
+factions start from the rail yards. When there aren't enough to go round, the factions left over
 start from the highest-tier bases that remain.
 
 Players can also found factions of their own (see
@@ -98,6 +100,17 @@ ward has its own fenced yard; the garrison sleeps in the barracks tents. The
 lab's chemistry station and the motor pool's workbench, forge and cement mixer
 are yours to use, and the yard has the helipad, the supply yard, the generators,
 the water tank and the vehicle wash.
+And the Free Traders' Mill Market: an old timber and grain mill turned into a
+market town, walled in with the yard's own lumber stacks behind galvanised sheet,
+the walk on the stacks' top and through the sawmill shed's loft. A log-crib
+lookout and the scale house flank the open gate and its weighbridge; the grain
+elevator and the grain bin hold the back corners. Inside the gate the market
+square has its stalls round the well, and the quartermaster trades over the
+counter in the exchange, with the old assay room behind it where the Free
+Traders' scientist works. There's the grist mill with its silos and the old wheel
+in the dry race, the sawmill and the log yard, the warehouse, the caravan yard,
+the tavern, the bunkhouse and the fuel point. The assay room's chemistry station
+and the sawmill's workbench, forge and cement mixer are yours to use.
 Every fort is our own build. None of the forts have zombies, traps, valuable
 loot, or locked doors, and quests never send players to them.
 

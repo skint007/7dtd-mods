@@ -91,6 +91,19 @@ namespace ContestedGround
                 T(6, 8, 89), W(8, 8, 90), W(12, 5, 90), W(83, 5, 90), W(87, 8, 90),
                 T(89, 8, 89), W(90, 8, 87), W(90, 5, 83), W(90, 5, 11), W(60, 5, 11), W(56, 8, 11),
                 T(54, 8, 11)),
+            // The Free Traders' mill market (Harmony/FortGen/mill.py, which checks this round): built for the Free
+            // Traders, who start from it when a world has one. The walk runs on top of the lumber packs (feet y 7)
+            // behind the sheet wall, on its middle lane, and through the sawmill shed's loft gallery on the north
+            // side. The crib lookout west of the gate, the grain elevator's gallery and the grain bin's lid (feet y 10)
+            // are three steps up from it; the scale house's watch room east of the gate is level with it, and the
+            // walk runs in at its east wall. The gate splits the south wall, so the round goes from the crib lookout
+            // round to the scale house and back. The quartermaster stands behind the exchange's counter, the assay
+            // room three cells behind.
+            new BasePrefab("cg_base_mill", 5, false, "traders", D(48, 3, 56),
+                T(40, 10, 9), W(38, 10, 9), W(34, 7, 9), W(5, 7, 9), W(5, 7, 81), W(5, 10, 85),
+                T(7, 10, 88), W(10, 10, 90), W(14, 7, 90), W(49, 7, 90), W(81, 7, 90), W(83, 7, 90), W(87, 10, 90),
+                T(89, 10, 89), W(90, 10, 87), W(90, 7, 83), W(90, 7, 9), W(61, 7, 9), W(60, 7, 9),
+                T(56, 7, 11)),
             // The Duke's casino: built for the Duke, who starts from it when a world has one. Its wall walk runs round
             // the lot on a deck (feet y 8), each corner tower's deck (feet y 11) up three steps from both walks.
             new BasePrefab("cg_base_casino", 5, true, "duke",
