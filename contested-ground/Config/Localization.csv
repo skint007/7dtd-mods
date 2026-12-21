@@ -102,6 +102,7 @@ cg_base_relay,POI,POIName,,x,,Radio Relay Station
 cg_library_01,POI,POIName,,x,,Public Library
 cg_base_casino,POI,POIName,,x,,The Duke's Casino
 cg_base_relief,POI,POIName,,x,,Relief Station
+cg_base_mill,POI,POIName,,x,,Mill Market
 cgUiContracts,UI,XUI,,,,Contracts
 cgUiTake,UI,XUI,,,,Take
 cgUiNoOffers,UI,XUI,,,,"No work on offer right now. Ask again later."
