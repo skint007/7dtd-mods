@@ -1,13 +1,15 @@
 """cg_base_railyard: the tier 5 fort. A freight yard on a branch line that survivors walled in and made their
-stronghold: a crib wall of stacked railway ties round the yard, a rail-iron parapet on it, and the yard's freight cars
-pulled up end to end on the east siding to close that side. The walk runs on the crib wall's top and along the car
-roofs, over the gate on a steel signal gantry, so the round is a loop through four towers that are each something
-else: the brick signal box, the yard's water tower (the lookout on a deck under the tank), a steel floodlight tower
-and a tower cribbed up out of ties. Inside: the depot (the quartermaster at the ticket window, the dispatch room, the
-mess and kitchen in the old baggage room), the brick engine shed over the shed road with a switcher locomotive in for
-repair (the workshop: workbench, forge, chemistry station, cement mixer), the crew bunkhouse and washroom, the goods
-shed and its dock with a boxcar at it, the turntable in the middle of the yard, a caboose, stacked rails and ties, a
-gantry crane, the fuel tank, the generator and the water column.
+stronghold: a crib wall of stacked railway ties round the yard, a rail-iron parapet on it, and three of the yard's
+boxcars pulled up end to end on the east siding to close that side. The walk runs on the crib wall's top and along a
+plank deck laid on the boxcars' roofs, over the gate on a steel signal gantry, so the round is a loop through four
+towers that are each something else: the brick signal box, the yard's water tower (the lookout on a deck under the
+tank), a steel floodlight tower and a tower cribbed up out of ties. Inside: the depot (the quartermaster at the
+ticket window, the dispatch room, the mess and kitchen in the old baggage room), the brick engine shed over the shed
+road with a switcher locomotive in for repair (the workshop: workbench, forge, chemistry station, cement mixer), the
+crew bunkhouse and washroom, the goods shed and its dock with a boxcar at it, the turntable in the middle of the
+yard, a caboose, stacked rails and ties, a gantry crane, the fuel tank, the generator and the water column. The cars
+and the switcher are the mod's train car models (Harmony/TrainGen, model_car below); each wears its own railroad's
+livery and wear.
 
 Plan (x east, z north, the road on the south; ground floor y 3, YOffset -3; 96 x 96):
 - Track: gauge 2 (four cells across: ties in the ballast at y 2, a rail on the west edge of the second cell and the
@@ -16,9 +18,9 @@ Plan (x east, z north, the road on the south; ground floor y 3, YOffset -3; 96 x
   and the east spoke (the caboose); the east siding (x 87-90) under the freight cars has its own buffer stops.
   Outside the gate the rails are gone (they are the parapet), only ties are left.
 - Crib wall: x 4-6 west, z 8-10 south, z 89-91 north, solid ties six high (y 3-8), the walk (WALK, feet y 9) on its
-  inner two cells, a parapet of rail iron and rusty sheet on the outer cell. The east side is the cars: a boxcar, a
-  hopper of ballast, a tank car and a second boxcar, end to end from z 22, cribbed underneath and on the outer side
-  between their wheels, the walk on their roofs (running boards, plate bridges over the couplers).
+  inner two cells, a parapet of rail iron and rusty sheet on the outer cell. The east side is three boxcars end to end
+  (z 22-75), their outer side cribbed with ties between the trucks; ties stacked inside their bodies carry a plank deck
+  on the roofs (x 88-89, the walk), ties cribbed up between the cars close the gaps and bridge the couplers.
 - Gate (x 41-52 on the south wall, no door): the walk crosses it on the signal gantry, a steel deck at WALK between
   lattice girders with the yard's signals hung on its road side. A barrier chicane on the road outside.
 - Towers: SW the signal box (x 4-14, z 8-15: brick locking room, the operating room at WALK with the lever frame, the
@@ -29,6 +31,7 @@ Plan (x east, z north, the road on the south; ground floor y 3, YOffset -3; 96 x
 
 No sleepers, no loot room, no traps, no locked doors.
 """
+import json
 import math
 import random
 import sys
@@ -81,8 +84,6 @@ ROUGH = 11                 # Rough_cut_wood: stairs, running boards
 BLACK = 12
 RUST = P["rust"]
 METAL = P["metal_base"]
-RIVET = 18                 # Metal_rivet: the boxcars' riveted steel
-ORANGE = 137               # Orange_metal_roof: the second boxcar, the switcher
 GRAVEL = 5                 # Gravel: the ballast showing on the crib's top and in the hopper
 YELLOW = P["yellow"]
 IRON = 82                  # Wrought_iron_metal: frames, wheels, the sheet on the crib
@@ -315,220 +316,78 @@ NO_RAIL = set()
 
 
 # ---- freight cars (along z on the east siding) ------------------------------------------------------------------------
-CAR_Y0 = G + 2             # body bottom; the underframe at G + 1, the wheels at G; the roof is the body's top (y 8)
-COUPLERS = set()
-
-
-def at(axis, c, a):
-    """(x, z) of the cell `c` across and `a` along a track running along `axis`."""
-    return (c, a) if axis == "z" else (a, c)
-
-
-def sides(axis):
-    """(low across side, high across side, low end, high end) of a track along `axis`."""
-    return ("west", "east", "south", "north") if axis == "z" else ("south", "north", "west", "east")
-
-
-def bogie(c0, a, axis="z"):
-    """Two axles at a and a + 1: a wheel stood on each outer cell's inner edge over the rail, the spring plank."""
-    lo, hi, _, _ = sides(axis)
-    for aa in (a, a + 1):
-        for c, edge in ((c0, hi), (c0 + 3, lo)):
-            x, z = at(axis, c, aa)
-            put_air(x, G, z)
-            b.put(x, G, z, WHEEL, WHEEL_ROT[edge], paint(IRON))
-        for c in (c0 + 1, c0 + 2):                        # the spring plank: a dark steel half block under the frame
-            x, z = at(axis, c, aa)
-            put_air(x, G, z)
-            d.put_toward(b, x, G, z, ST + "cubeHalf", "top", tex=paint(IRON))
-
-
-def underframe(c0, a0, a1, crib=True, axis="z"):
-    """The frame at G + 1 the length of the car, couplers off both ends, the outer side cribbed with ties under it
-    between the bogies (the survivors closed the gap a crawler would get through)."""
-    lo, hi, lo_end, hi_end = sides(axis)
-    for a in range(a0, a1 + 1):
-        for c in range(c0, c0 + 4):
-            b.put(*_y(at(axis, c, a), G + 1), STEELC, 0, paint(IRON))
-    for a, end in ((a0 - 1, lo_end), (a1 + 1, hi_end)):
-        for c, toward in ((c0 + 1, hi), (c0 + 2, lo)):
-            x, z = at(axis, c, a)
-            if b.is_air(x, G + 1, z):
-                d.put_toward(b, x, G + 1, z, ST + "cubeQuarter", toward, f.OPPOSITE[end], tex=paint(IRON))
-                COUPLERS.add((x, z))
-    bogie(c0, a0 + 1, axis)
-    bogie(c0, a1 - 2, axis)
-    if crib:
-        for a in range(a0 + 3, a1 - 2):
-            x, z = at(axis, c0 + 3, a)
-            put_air(x, G, z)
-            b.put(x, G, z, WOOD, 0, tie_tex())
-
-
-def _y(xz, y):
-    return xz[0], y, xz[1]
-
-
-def running_board(c0, a0, a1, tex=paint(ROUGH), axis="z"):
-    """Wooden running boards down the middle of the roof, a pipe rail on both outer edges."""
-    lo, hi, _, _ = sides(axis)
-    for a in range(a0, a1 + 1):
-        for c in (c0 + 1, c0 + 2):
-            x, z = at(axis, c, a)
-            if b.is_air(x, WALK, z):
-                d.put_toward(b, x, WALK, z, W + "plate", "bottom", tex=tex)
-        for c, edge in ((c0, lo), (c0 + 3, hi)):
-            x, z = at(axis, c, a)
-            if b.is_air(x, WALK, z):
-                b.put(x, WALK, z, RAIL_ONLY, shapes.rot_edges(RAIL_ONLY, {edge}), paint(RUST))
-        SITE.car_walk.update({at(axis, c, a) for c in range(c0, c0 + 4)})
-
-
 SITE.car_walk = set()
 
 
-def boxcar(c0, a0, length, tex, door_open=None, axis="z", walk=True):
-    """A boxcar: the body four wide and four high on its frame, riveted steel, a sliding door each side in the
-    middle (on the `door_open` side slid back from the doorway), the running boards on the roof."""
-    a1 = a0 + length - 1
-    lo, hi, _, _ = sides(axis)
-    underframe(c0, a0, a1, axis=axis, crib=walk)
-    for a in range(a0, a1 + 1):
-        for c in range(c0, c0 + 4):
-            for y in range(CAR_Y0, WALK):
-                corner = a in (a0, a1) and c in (c0, c0 + 3)
-                b.put(*_y(at(axis, c, a), y), ST + "cube" if corner else M + "cube", 0, paint(IRON) if corner else tex)
-    mid = (a0 + a1) // 2
-    for c, face, side in ((c0 - 1, hi, lo), (c0 + 4, lo, hi)):
-        opened = door_open == side
-        for a in range(mid - 1, mid + 2):
-            x, z = at(axis, c, a)
-            for y in range(CAR_Y0, WALK - 1):
-                if opened:                                # the doorway: the car's inside, two cells deep, shows
-                    for k in (0, 1):
-                        cx, cz = at(axis, (c0 + k) if side == lo else (c0 + 3 - k), a)
-                        put_air(cx, y, cz)
-                        b.mark_inside(cx, y, cz, cx, y, cz)
-                elif b.is_air(x, y, z):
-                    d.put_toward(b, x, y, z, M + "plate", face, tex=tex)
-            if b.is_air(x, WALK - 1, z):                  # the door track over it
-                d.put_toward(b, x, WALK - 1, z, ST + "iBeamSmall", face, "top", tex=paint(15))
-        if opened:                                        # the door slid back along the side
-            for a in range(mid + 2, mid + 5):
-                x, z = at(axis, c, a)
-                for y in range(CAR_Y0, WALK - 1):
-                    if b.is_air(x, y, z):
-                        d.put_toward(b, x, y, z, M + "plate", face, tex=tex)
-    if walk:
-        running_board(c0, a0, a1, axis=axis)
-    return a1
-
-
-def hopper(x0, z0, length):
-    """An open hopper heaped with ballast: steel sides with ribs outside, the ends sloped in, the load showing
-    gravel, three discharge chutes under it between the bogies, planks laid across the load for the walk."""
-    z1 = z0 + length - 1
-    tex = paint(133)
-    underframe(x0, z0, z1, crib=True)
-    for z in range(z0, z1 + 1):
-        for x in range(x0, x0 + 4):
-            for y in range(CAR_Y0, WALK):
-                inner = x in (x0 + 1, x0 + 2) and z0 < z < z1
-                b.put(x, y, z, ST + "cube", 0, paint(GRAVEL) if inner and y == WALK - 1 else tex)
-    # ribs on both sides, every second cell
-    for z in range(z0, z1 + 1, 2):
-        for x, face in ((x0 - 1, "east"), (x0 + 4, "west")):
-            for y in range(CAR_Y0, WALK):
-                if b.is_air(x, y, z):
-                    d.put_toward(b, x, y, z, ST + "iBeamSmall", face, "south", tex=paint(133))
-    # the load heaped over the sides' top on the outer cells
-    for z in range(z0 + 1, z1):
-        for x in (x0, x0 + 3):
-            if rng.random() < 0.5 and b.is_air(x, WALK, z):
-                d.put_toward(b, x, WALK, z, "concreteShapes:cubeEighth" if rng.random() < 0.5 else
-                             "concreteShapes:plate", "bottom", tex=paint(GRAVEL))
-    # the chutes: the frame's middle cells between the bogies dropped to a slope
-    for z in (z0 + 4, (z0 + z1) // 2, z1 - 4):
-        for x in (x0 + 1, x0 + 2):
-            d.put_toward(b, x, G + 1, z, ST + "cubeHalf", "top", tex=paint(133))
-    for z in range(z0, z1 + 1):
-        for x in (x0 + 1, x0 + 2):
-            if b.is_air(x, WALK, z):
-                d.put_toward(b, x, WALK, z, W + "plate", "bottom", tex=paint(ROUGH))
-        for x, edge in ((x0, "west"), (x0 + 3, "east")):
-            if b.is_air(x, WALK, z):
-                b.put(x, WALK, z, RAIL_ONLY, shapes.rot_edges(RAIL_ONLY, {edge}), paint(RUST))
-    SITE.car_walk.update({(x, z) for x in range(x0, x0 + 4) for z in range(z0, z1 + 1)})
-    return z1
-
-
-def tank_car(x0, z0, length):
-    """A tank car: a round tank four across on cradles (rounded corners from the 3 m round pieces), a dome in the
-    middle, a railed walk along its top."""
-    z1 = z0 + length - 1
-    tex = paint(P["dark_grey"])
-    underframe(x0, z0, z1)
-    corner = ST + "cube3mCorner"
-    for z in range(z0, z1 + 1):
-        for x in range(x0, x0 + 4):
-            for y in range(CAR_Y0, WALK):
-                edge_x = "west" if x == x0 else "east" if x == x0 + 3 else None
-                edge_y = "bottom" if y == CAR_Y0 else "top" if y == WALK - 1 else None
-                if edge_x and edge_y:
-                    d.put_toward(b, x, y, z, corner, f.OPPOSITE[edge_x], "top" if edge_y == "bottom" else "bottom", tex=tex)
-                else:
-                    b.put(x, y, z, STEELC, 0, tex)
-    # the ends: a band a shade lighter where the heads are welded on
-    for z in (z0, z1):
-        for x in range(x0, x0 + 4):
-            for y in range(CAR_Y0, WALK):
-                if b.name(x, y, z) == STEELC:
-                    b.set_paint(x, y, z, **{("south" if z == z0 else "north"): METAL})
-    mid = (z0 + z1) // 2
-    for z in range(z0, z1 + 1):
-        x = x0 + 1
-        if b.is_air(x, WALK, z):
-            b.put(x, WALK, z, ST + "catwalkV2Rail", shapes.rot_edges(ST + "catwalkV2Rail", {"west", "east"}),
-                  paint(METAL))
-    for z in (mid, mid + 1):
-        b.put(x0 + 2, WALK, z, ST + "pillar100", 0, tex)                     # the dome
-    b.put(x0 + 2, WALK + 1, mid, ST + "pipeFlange", shapes.rot_toward(ST + "pipeFlange", "bottom")
-          if abs(shapes.lean(ST + "pipeFlange")).max() >= 0.02 else 0, tex)
-    SITE.car_walk.update({(x0 + 1, z) for z in range(z0, z1 + 1)})
-    return z1
-
-
-def coupling_gap(x0, z):
-    """Between two cars: the outer face closed with sheet to the roof, a steel bridge plate at the roof's level."""
-    for y in range(G, WALK - 1):
-        if b.is_air(x0 + 3, y, z) or (x0 + 3, z) in COUPLERS:
-            put_air(x0 + 3, y, z)
-            d.put_toward(b, x0 + 3, y, z, M + "plate", "east", tex=paint(IRON))
-    for x in range(x0, x0 + 4):
-        b.put(x, WALK - 1, z, STEELC, 0, paint(METAL, top=P["tread"]))
-        if x in (x0, x0 + 3) and b.is_air(x, WALK, z):
-            b.put(x, WALK, z, RAIL_ONLY, shapes.rot_edges(RAIL_ONLY, {"west" if x == x0 else "east"}), paint(IRON))
-    SITE.car_walk.update({(x, z) for x in range(x0, x0 + 4)})
-
-
-CARS = [("box", 14, paint(RIVET)), ("hopper", 11, None), ("tank", 12, None), ("box", 14, paint(ORANGE))]
 CAR_Z0, CAR_Z1 = 22, 75
+
+
+# ---- model train cars (Resources/CgTrains.unity3d, built by Harmony/TrainGen) -------------------------------------------
+# A car model is centred on the corner of its block's cell (like the game's roadside cars), so a car whose middle is on
+# the corner (cx, cz) has its block in the cell below for each facing of its A end: (rotation, dx, dz).
+CAR_PARENT = {"north": (0, 0, 0), "east": (1, 0, -1), "south": (2, -1, -1), "west": (3, -1, 0)}
+BOX_HALF = 7.95            # a boxcar's body, half its length (TrainGen/trains/boxcar.py: L / 2)
+BOX_EAVE = 5.2             # its eaves over the cell floor under the rails (0.2 rail + 5.0)
+
+
+TRAIN_BOUNDS = json.load(open(Path(__file__).resolve().parent.parent / "TrainGen" / "train_bounds.json"))
+CAR_CELLS = set()          # (x, z) under every train car model, kept clear of junk
+
+
+def model_car(name, cx, cz, facing, y=G + 1):
+    """A train car (TrainGen) with its middle on the cell corner (cx, cz) and its A end toward `facing`. On a track its
+    block stands in the cell over the rails (y = G + 1: its wheels on the rail blocks); a wreck stands on the ground
+    (y = G)."""
+    rot, dx, dz = CAR_PARENT[facing]
+    x, z = cx + dx, cz + dz
+    put_air(x, y, z)
+    b.put(x, y, z, name, rot)
+    sx, _, sz = TRAIN_BOUNDS[name + "Block"]["size"]
+    hx, hz = (sx / 2, sz / 2) if facing in ("north", "south") else (sz / 2, sx / 2)
+    CAR_CELLS.update((i, k) for i in range(math.floor(cx - hx), math.ceil(cx + hx))
+                     for k in range(math.floor(cz - hz), math.ceil(cz + hz)))
+    return x, y, z
+
+
+# the east siding: three boxcars pulled up end to end close the east side; the walk is a plank deck the survivors laid
+# on their roofs, carried by ties stacked inside the cars (hidden by the bodies)
+WALL_CARS = [("cgTrainBoxcar", 31, "north"), ("cgTrainBoxcar", 49, "south"), ("cgTrainBoxcar", 67, "north")]
+LANES = (EAST_TX + 1, EAST_TX + 2)
 
 
 def east_cars():
     track("z", EAST_TX, CAR_Z0, CAR_Z1)
-    z = CAR_Z0
-    for i, (kind, length, tex) in enumerate(CARS):
-        if kind == "box":
-            end = boxcar(EAST_TX, z, length, tex)
-        elif kind == "hopper":
-            end = hopper(EAST_TX, z, length)
-        else:
-            end = tank_car(EAST_TX, z, length)
-        if i < len(CARS) - 1:
-            coupling_gap(EAST_TX, end + 1)
-        z = end + 2
-    assert z - 2 == CAR_Z1, z
+    cx = EAST_TX + 2
+    inside = set()
+    for name, cz, facing in WALL_CARS:
+        model_car(name, cx, cz, facing)
+        z0, z1 = math.ceil(cz - BOX_HALF), math.floor(cz + BOX_HALF) - 1
+        for z in range(z0, z1 + 1):
+            inside.add(z)
+            for x in LANES:                                   # inside the body, under its roof: ties carry the deck
+                for y in range(G + 2, G + int(BOX_EAVE)):
+                    b.put(x, y, z, WOOD, 0, tie_tex())
+        for z in range(z0, z1 + 1):                           # under the outer side: ties between the trucks, sheet
+            put_air(EAST_TX + 3, G, z)                         # on the outer edge past them (no crawling under)
+            if cz - 4 <= z < cz + 4:
+                b.put(EAST_TX + 3, G, z, WOOD, 0, tie_tex())
+            else:
+                d.put_toward(b, EAST_TX + 3, G, z, M + "plate", "east", tex=paint(RUST))
+    # between the cars: ties cribbed up on the outer cell to close the gap and carry the deck over the couplers
+    for z in range(CAR_Z0, CAR_Z1 + 1):
+        if z in inside:
+            continue
+        for y in range(G, WALK):
+            put_air(EAST_TX + 3, y, z)
+            b.put(EAST_TX + 3, y, z, WOOD, 0, tie_tex())
+    # the deck: planks on the roofs, the walk's rails along both edges
+    for z in range(CAR_Z0, CAR_Z1 + 1):
+        for x in LANES:
+            d.put_toward(b, x, WALK - 1, z, W + "cubeHalf", "top", tex=paint(ROUGH))
+        for x, edge in ((LANES[0], "west"), (LANES[1], "east")):
+            if b.is_air(x, WALK, z):
+                b.put(x, WALK, z, RAIL_ONLY, shapes.rot_edges(RAIL_ONLY, {edge}), paint(RUST))
+        SITE.car_walk.update({(x, z) for x in LANES})
 
 
 # ---- stubs, flights and the lookouts' common parts -------------------------------------------------------------------
@@ -1092,55 +951,12 @@ def engine_shed():
             TIE_CELLS.extend((LEAD_TX + k, z) for k in range(4))
 
 
-def switcher(c0, a0, a1):
-    """A diesel switcher in for repair on the shed road: the long hood forward, the cab, the short hood, railed
-    walkways along the frame, one hood door off and a radiator panel lying by it."""
-    underframe(c0, a0, a1, crib=False)
-    orange = paint(ORANGE)
-    cab = (a1 - 5, a1 - 2)
-    for a in range(a0, a1 + 1):
-        for c in (c0 + 1, c0 + 2):
-            top = G + 4 if a < cab[0] or a > cab[1] else G + 5
-            for y in range(G + 2, top + 1):
-                b.put(c, y, a, M + "cube", 0, orange)
-        for c in (c0, c0 + 3):
-            if cab[0] <= a <= cab[1]:
-                for y in range(G + 2, G + 6):
-                    b.put(c, y, a, M + "cube", 0, orange)
-            else:                                    # the hood's side panels, set in from the frame's edge
-                top = G + 4 if a < cab[0] else G + 3
-                for y in range(G + 2, top + 1):
-                    d.put_toward(b, c, y, a, M + "cubeHalf", "east" if c == c0 else "west", tex=orange)
-    # the cab: windows all round, the roof a shade darker
-    for a in (cab[0], cab[1]):
-        for c in (c0 + 1, c0 + 2):
-            b.put(c, G + 4, a, M + "window01", 0)
-    for a in range(cab[0] + 1, cab[1]):
-        for c in (c0, c0 + 3):
-            b.put(c, G + 4, a, M + "window01", 1)
-    for a in range(cab[0], cab[1] + 1):
-        for c in range(c0, c0 + 4):
-            b.put(c, G + 6, a, M + "plate", 0, paint(15))
-    # hood vents along the long hood, the radiator grille at the front
-    for a in range(a0 + 1, cab[0] - 1, 2):
-        for c, out in ((c0 + 1, "west"), (c0 + 2, "east")):
-            b.put(c, G + 3, a, M + "cubeHeatVent", 0, orange)
-    for c in (c0 + 1, c0 + 2):
-        b.put(c, G + 3, a0, M + "cubeHeatVent", 0, orange)
-    # the hood door off: the engine shows; tools and rags left on the hood top
-    for a in (a0 + 4, a0 + 5):
-        put_air(c0 + 1, G + 3, a)
-        put_air(c0 + 1, G + 2, a)
-    b.put(c0 + 2, G + 5, a0 + 3, "cntToolBoxRandomLootHelperRed", 0)
-    for a, n in ((a0 + 6, "rubbishDecor03"), (a0 + 8, "garbage_decor2"), (a0 + 2, "newspaperDecor02")):
-        b.put(c0 + 1, G + 5, a, n, rng.randrange(4))
-    for a in (a0 + 7, a0 + 1):                          # the exhaust stack and the horn
-        b.put(c0 + 2, G + 5, a, ST + "pillar25", 0, paint(15))
-
-
 def shed_inside():
     x0, z0, x1, z1 = SHED
-    switcher(LEAD_TX, 67, 81)
+    # the yard switcher in for repair on the shed road, its long hood toward the doors; the shed's floor took the
+    # road's rails, so they go back first (a car model needs blocks under it or the game drops it)
+    track("z", LEAD_TX, z0 + 1, z1 - 1, ties=False)
+    model_car("cgTrainSwitcher", LEAD_TX + 2, 76, "south")
     # the workshop along the east wall: working stations the owners can use
     for name, zs in (("workbench", (65, 66)), ("forge", (71, 72)), ("chemistryStation", (74, 75))):
         assert any(SITE.back(x1 - 1, G, z, name, "east") for z in zs), name
@@ -1333,10 +1149,8 @@ def goods_inside():
     # on the dock: a crate or two waiting for the car, a hand truck
     for x, z, n in ((19, z0 - 1, "palletBrownBoxesTop"), (28, z0 - 2, "decoHandTruck")):
         SITE.lay(x, G + 1, z, n)
-    # the boxcar at the dock, its door open on it
-    boxcar(SPOKE_TZ, 13, 14, paint(RIVET), door_open="north", axis="x", walk=False)
-    for x, n in ((19, "palletBrownBoxesTop"), (20, "palletEmptyStack")):
-        SITE.lay(x, CAR_Y0, SPOKE_TZ + 2, n)
+    # a boxcar spotted at the dock (its load still in it: a loot container)
+    model_car("cgTrainBoxcar", 20, SPOKE_TZ + 2, "east")
 
 
 def put_vehicle_at(x, y, z, name, facing):
@@ -1350,36 +1164,9 @@ def put_vehicle_at(x, y, z, name, facing):
 
 
 # ---- the caboose ------------------------------------------------------------------------------------------------------
-def caboose(c0, a0, a1):
-    """The yard's caboose on the east spoke: red boards on its frame, the end platforms railed, a cupola on the
-    roof, the stove pipe."""
-    underframe(c0, a0, a1, crib=False, axis="x")
-    red = paint(156)
-    for a in range(a0 + 1, a1):
-        for c in range(c0, c0 + 4):
-            for y in range(CAR_Y0, WALK - 1):
-                b.put(a, y, c, WOOD, 0, red)
-    for a in range(a0 + 1, a1):                       # the roof: a shallow curve of half blocks
-        for c in range(c0, c0 + 4):
-            d.put_toward(b, a, WALK - 1, c, W + "cubeHalf", "bottom", tex=paint(15))
-    for a in (a0 + 2, a0 + 4, a1 - 4, a1 - 2):         # windows down both sides, boarded up
-        for c in (c0, c0 + 3):
-            b.put(a, CAR_Y0 + 1, c, W + "windowBoarded", 0)
-    mid = (a0 + a1) // 2
-    for a in range(mid - 1, mid + 2):                  # the cupola
-        for c in (c0 + 1, c0 + 2):
-            for y in (WALK - 1, WALK):
-                b.put(a, y, c, WOOD, 0, red)
-            d.put_toward(b, a, WALK + 1, c, W + "cubeHalf", "bottom", tex=paint(15))
-    for c in (c0 + 1, c0 + 2):
-        b.put(mid, WALK, c, W + "window01", 0)
-    for y in range(WALK - 1, WALK + 2):
-        b.put(a1 - 2, y, c0 + 1, ST + "pipeStraight", 8, paint(15))
-    for a, edge in ((a0, "west"), (a1, "east")):       # the end platforms: railed on three sides
-        for c in range(c0, c0 + 4):
-            edges = {edge} | ({"south"} if c == c0 else {"north"} if c == c0 + 3 else set())
-            name = RAIL_ONLY if len(edges) == 1 else RAIL_ONLY_CORNER
-            b.put(a, CAR_Y0, c, name, shapes.rot_edges(name, edges), paint(15))
+def caboose():
+    """The yard's caboose at the end of the east spoke, short of its buffer stop."""
+    model_car("cgTrainCaboose", 71, SPOKE_TZ + 2, "east")
 
 
 # ---- the yard -------------------------------------------------------------------------------------------------------
@@ -1467,26 +1254,12 @@ def yard():
     yard_flight(60, WZ1 - 3, "east", "right", (0, 1))
     yard_flight(18, WZ0 + 3, "east", "left", (0, -1))
     yard_flight(EAST_TX - 1, 73, "north", "left", (1, 0))
-    for (x, z) in list(TRACK_CELLS) + list(COUPLERS):
+    for (x, z) in TRACK_CELLS | CAR_CELLS:
         SITE.keep.add((x, G, z))
     SITE.keep |= {(x, G, z) for x in range(48, 53) for z in range(0, 31)}
     SITE.lot_junk(40)
     for x, z in ((58, 46), (58, 40), (12, 44), (72, 60)):
         SITE.lay(x, G, z, "decoCarTirePile")
-
-
-def flatcar(c0, a0, a1):
-    """A flatcar on the east spoke loaded with new ties, two stacks chained down."""
-    underframe(c0, a0, a1, crib=False, axis="x")
-    for a in range(a0, a1 + 1):
-        for c in range(c0, c0 + 4):
-            d.put_toward(b, a, G + 2, c, W + "plate", "bottom", tex=paint(ROUGH))
-    for a_lo in (a0 + 1, a0 + 6):
-        for a in range(a_lo, a_lo + 3):
-            for c in range(c0, c0 + 4):
-                for y in range(G + 2, G + 4):
-                    put_air(a, y, c)
-                    b.put(a, y, c, WOOD, 0, tie_tex())
 
 
 def chicane():
@@ -1795,14 +1568,8 @@ def variety():
     for z in range(15, 42):
         if b.name(42, G - 1, z) == "terrConcrete":
             b.put(42, G - 1, z, "concreteShapes:cubeTrimQuarterEdgeDouble", 1, paint(P["concrete"]))
-    # small parts: grab irons and brake rods on the boxcars, finials on the signal box, the woodpile's log ends,
-    # the gantry crane's trolley truss, brackets under the gantry, the turntable's coping corners
-    for z in range(CAR_Z0 + 2, CAR_Z0 + 12, 4):
-        if b.is_air(EAST_TX - 1, G + 2, z):
-            b.put(EAST_TX - 1, G + 2, z, ST + "pillar0.05", 0, paint(15))
-        if b.is_air(EAST_TX - 1, G + 1, z + 1):
-            try_put(EAST_TX - 1, G + 1, z + 1, ST + "pillar0.025Middle", shapes.rot_facing("pillar0.025Middle", "west"),
-                    paint(15))
+    # small parts: finials on the signal box, the woodpile's log ends, the gantry crane's trolley truss, brackets
+    # under the gantry, the turntable's coping corners
     for x in (BOX[0] - 1, BOX[2] + 1):
         for y in range(BOX_ROOF + 1, BOX_ROOF + 8):
             if b.name(x, y, 11).startswith("woodShapes:") and b.is_air(x, y + 1, 11):
@@ -1893,13 +1660,6 @@ def variety():
             b.put(x, G, gz0 - 2, "concreteShapes:cubeTrimQuarterEdge", 2, int(b.textures[gz0 - 2, G, x]))
     if b.is_air(gx1 + 1, DOCK + 2, 60):
         d.put_toward(b, gx1 + 1, DOCK + 2, 60, M + "plateDestroyed03", "west")
-    # grab irons and ladders on the cars' yard-side ends
-    for z in (CAR_Z0, CAR_Z1):
-        for y in range(CAR_Y0, WALK - 1):
-            x = EAST_TX - 1
-            over_steps = any("stairs" in b.name(x, y - k, z) for k in (1, 2))     # not across a flight beside the car
-            if b.is_air(x, y, z) and not over_steps:
-                b.put(x, y, z, M + "ladderRails", shapes.rot_facing("ladderRails", "west"), paint(15))
     # the fuel line's ends: a bend up into the column's stand and a flange at the tank
     if b.is_air(48, G, 59):
         b.put(48, G, 59, ST + "pipeCorner", 0, paint(YELLOW))
@@ -2031,7 +1791,7 @@ def quick():
 
 
 BUILD = [depot, engine_shed, bunkhouse, goods_shed, depot_inside, shed_inside, bunkhouse_inside, goods_inside,
-         lambda: caboose(SPOKE_TZ, 65, 74), lambda: flatcar(SPOKE_TZ, 53, 62), yard, chicane, extras, garden_and_gallery]
+         caboose, yard, chicane, extras, garden_and_gallery]
 
 
 def main():
