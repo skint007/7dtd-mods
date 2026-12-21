@@ -22,6 +22,7 @@
     <!-- ArcadeGen/unity is a Unity editor project; its scripts are not part of the mod. -->
     <Compile Remove="ArcadeGen/**" />
     <Compile Remove="CarGen/**" />
+    <Compile Remove="TrainGen/**" />
   </ItemGroup>
 
 

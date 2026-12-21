@@ -443,3 +443,18 @@ cgTalkRefuseToll,Dialogs,Dialog,,,,I'm not paying.
 cgCheckpointGuards,UI,Menu,,,,Duke ending: guards per checkpoint
 cgCheckpointGuardsTooltip,UI,Menu,,,,"If the Duke's ending applies, how many guards stand at each of its road checkpoints. Default: 3."
 cgChallengeRewardSkillPoints,Challenges,Challenge Group Reward,,,,Skill Points
+cgTrainDesc,blocks,Block,,,,"A railroad car left where the trains stopped. Steel to the last rivet, if you have the tools and the time to take it apart."
+cgTrainBoxcar,blocks,Block,,,,Boxcar
+cgTrainBoxcarTipped,blocks,Block,,,,Boxcar (on its side)
+cgTrainHopper,blocks,Block,,,,Covered Hopper
+cgTrainHopperTipped,blocks,Block,,,,Covered Hopper (on its side)
+cgTrainTank,blocks,Block,,,,Tank Car
+cgTrainTankTipped,blocks,Block,,,,Tank Car (on its side)
+cgTrainFlatcar,blocks,Block,,,,Flatcar
+cgTrainFlatcarDerailed,blocks,Block,,,,Flatcar (derailed)
+cgTrainGondola,blocks,Block,,,,Gondola
+cgTrainGondolaDerailed,blocks,Block,,,,Gondola (derailed)
+cgTrainCaboose,blocks,Block,,,,Caboose
+cgTrainCabooseDerailed,blocks,Block,,,,Caboose (derailed)
+cgTrainSwitcher,blocks,Block,,,,Switcher Locomotive
+cgTrainSwitcherDerailed,blocks,Block,,,,Switcher Locomotive (derailed)
