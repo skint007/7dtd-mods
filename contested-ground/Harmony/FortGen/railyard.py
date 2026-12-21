@@ -778,8 +778,9 @@ def water_tower():
     b.put(tx0 - 1, TANK_FLOOR + 2, tz0 + 2, ST + "pipeStraight", SPOUT_ROT, paint(RUST))
     b.put(tx0 - 2, TANK_FLOOR + 2, tz0 + 2, ST + "pipeCorner", rot_box(ST + "pipeCorner", (0.19, 0, 0.19), (1, 0.81, 0.81)),
           paint(RUST))                                    # the spout turns down over the yard
-    b.put(tx0 + 2, LOOK + 1, tz0 + 2, "lanternOld_04", 0)
-    b.light_on(tx0 + 2, LOOK + 1, tz0 + 2)
+    # the lantern hangs from the grillage: in the cell right under it (a cell lower, its hook ended in the air)
+    b.put(tx0 + 2, TANK_FLOOR - 1, tz0 + 2, "lanternOld_04", 0)
+    b.light_on(tx0 + 2, TANK_FLOOR - 1, tz0 + 2)
 
 
 # ---- the floodlight tower (NW) -------------------------------------------------------------------------------------
@@ -1896,7 +1897,8 @@ def variety():
     for z in (CAR_Z0, CAR_Z1):
         for y in range(CAR_Y0, WALK - 1):
             x = EAST_TX - 1
-            if b.is_air(x, y, z):
+            over_steps = any("stairs" in b.name(x, y - k, z) for k in (1, 2))     # not across a flight beside the car
+            if b.is_air(x, y, z) and not over_steps:
                 b.put(x, y, z, M + "ladderRails", shapes.rot_facing("ladderRails", "west"), paint(15))
     # the fuel line's ends: a bend up into the column's stand and a flange at the tank
     if b.is_air(48, G, 59):
