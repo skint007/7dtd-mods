@@ -671,7 +671,7 @@ namespace ContestedGround
         {
             ["cg_base_watchpost"] = "the watch post",
             ["cg_base_farmstead"] = "the farmstead",
-            ["cg_base_outpost"] = "the outpost",
+            ["cg_base_truckstop"] = "the truck stop",
             ["cg_base_crackabook"] = "the Crack-a-Book",
             ["cg_base_prison"] = "the prison",
             ["cg_base_casino"] = "the casino",

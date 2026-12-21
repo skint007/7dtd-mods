@@ -36,7 +36,7 @@ the mod installed. Navezgane and the pregenerated maps have no bases.
 | The Duke's Casino | 5 | 100 x 100 | 4 corner towers on the wall walk |
 | Prison Fort | 5 | 100 x 100 | 4 corner towers on the wall walk |
 | Crack-a-Book HQ | 4 | 60 x 60 | 4 roof lookouts (downtown only) |
-| Whiskey Outpost | 3 | 154 x 150 | 4 posts over the wall walk |
+| Truck Stop | 3 | 60 x 60 | 4 corner lookouts on stacked containers |
 | Fortified Farmstead | 2 | 52 x 52 | 4 corner blockhouses off the fighting step |
 | Roadside Watch Post | 1 | 35 x 35 | 4 corner towers off the rampart |
 
@@ -61,9 +61,15 @@ fighting step all the way round (over the gate too), a log blockhouse in each
 corner, the quartermaster at the counter in the farmhouse's office, a mess
 kitchen and bunk rooms, and a red barn whose workbench, forge and chemistry
 station you can use, with the crop field, chicken run and well in the yard.
+And the Truck Stop: a highway truck stop walled in with shipping containers
+lined end to end, a wall walk on their tops, a lookout on two stacked
+containers in each corner, and a wide truck gate between two box trailers; the
+quartermaster works behind the diner counter, the garrison sleeps in the motel,
+and the repair garage's workbench, forge and chemistry station are yours to use,
+with the diesel canopy, a parked rig and dew collectors in the yard.
 The other forts are edited versions of community POIs from Nexus Mods: Prison
-Quarry (Tuax), Starship Troopers Whiskey Outpost, and Classic Crack-a-Book HQ,
-which are being replaced by forts of our own. None
+Quarry (Tuax) and Classic Crack-a-Book HQ, which are being replaced by forts of
+our own. None
 of the forts have zombies, traps, valuable loot, or locked doors, and quests
 never send players to them.
 
@@ -350,8 +356,8 @@ Each base has a strength from 0 to 100.
 - Riflemen keep watch from the base's towers, 1 to 4 by strength, and are
   replaced once the fighting stops. They walk the catwalk from tower to tower,
   stop at each one for 20 to 40 seconds to look all around, then move on. Where
-  the walk doesn't go all the way round (the outpost's wall, Crack-a-Book's
-  roof), they walk to the end and back. They watch all around and see out to
+  the walk doesn't go all the way round (the watch post's and the truck stop's
+  gates, Crack-a-Book's roof), they walk to the end and back. They watch all around and see out to
   65 m, so they pick off what comes at the walls from outside. Once they spot
   something they stop where they are and shoot.
 - Bases have no trader protection, but inside a base's compound nobody can place
