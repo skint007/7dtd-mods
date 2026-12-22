@@ -84,8 +84,8 @@ def semaphore():
     b.box((-0.42, -0.5, pz - 0.05), (0.42, 0.25, pz), "steel", texel=0.5)
     for x0, y0, x1, y1 in ((-0.42, -0.5, 0.42, -0.5), (-0.42, -0.5, -0.42, 0.25), (0.42, -0.5, 0.42, 0.25)):
         b.tube([(x0, y0, pz + 0.95), (x1, y1, pz + 0.95)], 0.015, "iron", 6)
-        for x, y in ((x0, y0), (x1, y1)):
-            bar(b, (x, y, pz), (x, y, pz + 0.95), 0.015, "iron")
+    for x, y in ((-0.42, -0.5), (0.42, -0.5), (-0.42, 0.25), (0.42, 0.25)):
+        bar(b, (x, y, pz), (x, y, pz + 0.95), 0.015, "iron")
 
     # the mechanism case on the front of the mast, right of the middle, the shaft out of it to the blade's hub
     az = 6.45
@@ -201,19 +201,20 @@ def signal_head():
                 b.lathe([(0.12, 0), (0.12, 0.2)], "black", segs=10, sweep=180, texel=0.4)
                 b.lathe([(0.11, 0.2), (0.11, 0)], "black", segs=10, sweep=180, texel=0.4)
                 b.lathe([(0.12, 0.2), (0.11, 0.2)], "black", segs=10, sweep=180, texel=0.4)
-    # the bracket back to the girder, its bolting plate
-    b.box((-0.05, 0.16, 0.42), (0.05, 0.47, 0.54), "black", texel=0.5)
-    b.box((-0.16, 0.47, 0.32), (0.16, 0.5, 0.64), "black", texel=0.5)
+    # the bracket back to the girder, its bolting plate: it reaches 0.4 into the cell behind, where a centred truss's
+    # face is (against a full block it ends inside it)
+    b.box((-0.05, 0.16, 0.42), (0.05, 0.87, 0.54), "black", texel=0.5)
+    b.box((-0.16, 0.87, 0.32), (0.16, 0.9, 0.64), "black", texel=0.5)
     for x in (-0.1, 0.1):
         for z in (0.38, 0.58):
-            with b.at(loc=(x, 0.47, z), rot=(90, 0, 0)):
+            with b.at(loc=(x, 0.87, z), rot=(90, 0, 0)):
                 b.cyl(0.015, 0.02, "steel", 6)
     # a cable gland and conduit up into the girder
     with b.at(loc=(0.08, 0.06, 0.9)):
         b.cyl(0.025, 0.1, "steel", 8)
     b.tube([(0.08, 0.06, 1.0), (0.08, 0.3, 1.0)], 0.018, "steel", 6, caps=False)
 
-    b.collider((-0.28, -0.3, 0.05), (0.28, 0.5, 0.95))
+    b.collider((-0.28, -0.3, 0.05), (0.28, 0.5, 0.95))   # the bracket past the cell has none
     return b
 
 
@@ -278,10 +279,12 @@ def wheelset():
     b.block = dict(dim=(2, 1, 1), title="Wheelset", wear=1.4)
     materials(b)
     r = 0.46
+    fl = 0.495                                          # the flange: stays inside a 1-block depth
+    cz = fl                                             # the axle's height, so the flanges stand on the floor
     for sx in (-1, 1):
         # local z along the axle, outward; the flange on the inside (local -z)
-        with b.at(loc=(sx * (GAUGE / 2 + 0.07), 0, r), rot=(0, 90, 0), scale=(1, 1, sx)):
-            b.lathe([(0, -0.07), (0.5, -0.07), (0.505, -0.05), (0.465, -0.035), (r, 0.0), (0.452, 0.065),
+        with b.at(loc=(sx * (GAUGE / 2 + 0.07), 0, cz), rot=(0, 90, 0), scale=(1, 1, sx)):
+            b.lathe([(0, -0.07), (fl - 0.005, -0.07), (fl, -0.05), (0.465, -0.035), (r, 0.0), (0.452, 0.065),
                      (0.4, 0.07), (0.33, 0.06), (0.2, 0.03), (0.14, 0.09), (0, 0.09)], "steel", segs=28, texel=0.6)
             with b.at(loc=(0, 0, 0.09)):
                 b.cyl(0.085, 0.11, "steel", 14, texel=0.5)          # the journal
@@ -291,9 +294,9 @@ def wheelset():
                     a = 2 * math.pi * k / 3
                     with b.at(loc=(0.045 * math.cos(a), 0.045 * math.sin(a), 0.02)):
                         b.cyl(0.012, 0.012, "steel", 6)
-    with b.at(loc=(-GAUGE / 2, 0, r), rot=(0, 90, 0)):
+    with b.at(loc=(-GAUGE / 2, 0, cz), rot=(0, 90, 0)):
         b.cyl(0.09, GAUGE, "steel", 14, caps="", texel=0.6)
-    b.collider((-1.0, -r, 0), (1.0, r, 2 * r))
+    b.collider((-1.0, -fl, 0), (1.0, fl, 2 * fl))
     return b
 
 
