@@ -171,6 +171,12 @@ cgRailWaterColumn,blocks,Block,,,,Water Column
 cgRailSignalHead,blocks,Block,,,,Rail Signal Head
 cgRailLeverFrame,blocks,Block,,,,Lever Frame
 cgRailWheelset,blocks,Block,,,,Wheelset
+cgMillDesc,blocks,Block,,,,"Mill gear from before the outbreak, dry and idle. It's mostly old timber now."
+cgYardDesc,blocks,Block,,,,"Salvage yard machinery, seized up with rust. A wrench gets the scrap out of it."
+cgMillWaterwheel,blocks,Block,,,,Waterwheel
+cgMillStones,blocks,Block,,,,Millstones
+cgYardCrusher,blocks,Block,,,,Car Crusher
+cgYardCrane,blocks,Block,,,,Yard Crane
 cgCarSalvageDesc,blocks,Block,,,,"A car someone left by the road. It might still run: look it over, siphon the gas, hotwire it with a wire tool, fix the engine with repair kits, swap in a battery or tyres, and drive it away."
 cgSiphonHose,items,Item,,,,Siphon Hose
 cgSiphonHoseDesc,items,Item,,,,"A length of hose for getting the gas out of a car's tank. Look at a car and siphon it: the gas comes out into gas cans."

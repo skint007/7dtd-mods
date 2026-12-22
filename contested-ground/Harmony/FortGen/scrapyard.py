@@ -609,7 +609,7 @@ def deck_rails(name, skip=()):
     x0, z0, x1, z1 = TOWERS[name]
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
-            if (x, z) in skip or not b.is_air(x, LOOK, z) or (x, LOOK, z) in VEHICLE_CELLS:
+            if (x, z) in skip or not b.is_air(x, LOOK, z) or (x, LOOK, z) in VEHICLE_CELLS or (x, LOOK, z) in b.reserved:
                 continue
             edges = {s for s, on in (("west", x == x0), ("east", x == x1), ("south", z == z0), ("north", z == z1)) if on}
             if not edges:
@@ -747,30 +747,13 @@ def baler():
 
 
 def crusher_bed():
-    """The crusher's bed out from the baler into the yard: a steel trough with a car in it, the press head held up
-    on its frame of posts and beams, the rams over it."""
+    """The car crusher out from the baler into the yard (cgYardCrusher, a car flattened in its bed, the press head held
+    up), on a steel pad, its open side to the yard."""
     x0, x1, z0, z1 = 11, 17, 84, 86
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
             b.put(x, G - 1, z, STEEL, 0, paint(RUST, top=BASE))
-    for x in range(x0 + 1, x1):                          # the trough's lip on the yard side
-        pt(x, G, z0, ST + "cubeHalf", "bottom", tex=paint(YELLOW))
-    put_fp(crushed(random.Random("bed")), [(x, z) for x in range(x0 + 1, x0 + 6) for z in (z0 + 1, z0 + 2)], G)
-    for x in (x0, x1):                                   # the frame: four posts and two beams
-        for z in (z0, z1):
-            for y in range(G, G + 4):
-                b.put(x, y, z, STEEL, 0, paint(YELLOW))
-    for x in range(x0 + 1, x1):
-        for z in (z0, z1):
-            b.put(x, G + 3, z, ST + "iBeamCentered", rot_axis("x"), paint(YELLOW))
-        put_air(x, G + 3, z0 + 1)
-        b.put(x, G + 3, z0 + 1, STEEL, 0, paint(YELLOW))             # the press head's crosshead
-    for x in range(x0 + 1, x1):
-        pt(x, G + 2, z0 + 1, ST + "cubeHalf", "top", tex=paint(RUST))  # the platen, held up
-    for x in (x0 + 2, x1 - 2):                           # the rams over the crosshead
-        for y in (G + 4, G + 5):
-            b.put(x, y, z0 + 1, ST + "pillar50", 0, paint(GREY))
-        pt(x, G + 6, z0 + 1, ST + "cubeHalf", "bottom", tex=paint(YELLOW))
+    SITE.fit("cgYardCrusher", x0, z0, x1, z1, G, "north")
     keep_box(x0, z0 - 2, x1, z0 - 1)
 
 
@@ -791,25 +774,13 @@ def crane():
               windows={(86, z1 - 2), (x1 - 2, 87), (x1 - 2, 88), (89, z0 + 1)}, tex_choice=(YELLOW, YELLOW, YELLOW, RUST),
               roof_tex=YELLOW)
     b.light_on(87, LOOK + 2, 87) if try_put(87, LOOK + 2, 87, "lanternOld_04", 0) else None
-    # the mast: two steel legs on the deck's yard corner, braced, up to the jib's head
-    legs = ((x0, z0), (x0 + 1, z0))
-    top = LOOK + 8
-    for x, z in legs:
-        for y in range(LOOK, top + 1):
-            b.put(x, y, z, ST + "pillar50", 0, paint(YELLOW))
-        b.put(x, top + 1, z, STEEL, 0, paint(YELLOW))
-    # the jib: a lattice girder west from the mast's head out over the scrap mountain
-    jy = top + 1
-    for x in range(x0 - 5, x0):
-        shape = ST + ("trussingCentered" if x % 2 else "trussingUncentered")
-        try_put(x, jy, z0, shape, rot_thin(shape, "z"), paint(YELLOW))
-    try_put(x0 - 6, jy, z0, ST + "iBeamTCentered", rot_axis("x"), paint(YELLOW))
-    # the hoist at the jib's end: the top mount under the girder, chain, the magnet
-    hx = x0 - 6
-    try_put(hx, jy - 1, z0, "decoHoistTopMount", 0)
-    for y in range(jy - 2, jy - 6, -1):
-        try_put(hx, y, z0, "decoHoistChainSingleCenter", 0)
-    try_put(hx, jy - 6, z0, "decoHoistMagnet", 0)
+    # the mast and the jib (cgYardCrane) on the deck's yard corner: the jib out west over the scrap mountain, the magnet
+    # hanging off its end (no collider out there)
+    for x in (x0, x0 + 1):                               # through the cab roof's eave
+        for y in range(LOOK, LOOK + 10):
+            put_air(x, y, z0)
+    SITE.fit("cgYardCrane", x0, z0, x0 + 1, z0, LOOK, "north")
+    jy = LOOK + 9
     SITE.crane_jib = (x0 - 6, jy, z0)
 
 
