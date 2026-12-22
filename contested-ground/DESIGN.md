@@ -341,10 +341,10 @@ from the class name.
 
 Each fort has a tier (`BasePrefab.Tier`): the roadside watch post 1, farmstead 2, truck stop 3,
 radio relay station 4, rail yard 5, the Duke's casino 5, Whiteriver's relief station 5, the Free Traders' mill
-market 5. Bases are assigned by growing each faction's region from
+market 5, the Bandits' salvage yard 5. Bases are assigned by growing each faction's region from
 a seed base, one base per faction per turn (in a shuffled order), so regions are contiguous and counts
 differ by at most one. A fort built for one faction (`BasePrefab.Seat`: the casino is the Duke's, the relief
-station Whiteriver's, the mill market the Free Traders') is that faction's seed when the world has one. The other seeds are each faction's tier 5 base when the world has
+station Whiteriver's, the mill market the Free Traders', the salvage yard the Bandits') is that faction's seed when the world has one. The other seeds are each faction's tier 5 base when the world has
 enough, else the highest tier left, spread out. A base's guards are its tier plus 1
 per 25 strength. The tier comes from the prefab, so saves don't store it.
 
@@ -369,8 +369,9 @@ have all been replaced, one tier at a time, by forts built for the mod with scri
   wilderness (no town forts).
 - **A seat for each NPC faction** (tier 5, one a map, `BasePrefab.Seat`), built for who they are: the Duke's
   casino (done), Whiteriver's relief station (a National Guard field hospital, done), the Free Traders' mill market (an old
-  timber and grain mill turned market town, done), the Bandits' scrapyard. The shared tier 5 stays too, so a player faction has a top fort to take that is
-  nobody's seat.
+  timber and grain mill turned market town, done), the Bandits' scrapyard (an auto salvage yard walled in with its
+  own crushed cars, done): all four are built. The shared tier 5 stays too, so a player faction has a top fort to
+  take that is nobody's seat.
 - **Like a trader compound, not a quest POI:** no loot room, sleepers, traps, locked doors or quest tags.
   Function rooms instead (the quartermaster's counter, bunks, mess, radio), a little loose loot as a trader
   has, and working workstations the garrison's side can use. A running forge or campfire makes heat and can
@@ -387,7 +388,7 @@ have all been replaced, one tier at a time, by forts built for the mod with scri
 | 5 | Rail yard: a freight yard walled in with a crib of stacked ties and the yard's freight cars on the east siding, the walk on the crib and the car roofs and over the gate on a signal gantry, a signal box, a water tower, a floodlight tower and a crib tower, the depot, the engine shed, the turntable, the goods shed and the bunkhouse | `cg_base_railyard` (96 x 96) | Prison | Done |
 | Seat | Whiteriver's relief station: a National Guard field hospital and relief camp in a ring of HESCO baskets under razor wire, a chain-link fence outside, the walk on the baskets' top, plywood guard towers flanking an open vehicle checkpoint and in the back corners, the decontamination and intake tents, the command post with the issue counter and the research lab, the field hospital's tents, the isolation ward, barracks tents, the motor pool, the supply yard and the helipad | `cg_base_relief` (96 x 96) | (new) | Done |
 | Seat | The Free Traders' mill market: an old timber and grain mill turned market town, walled in with lumber packs behind galvanised sheet on timber framing, the walk on the packs' top and through the sawmill shed's loft gallery, a log-crib lookout and the scale house flanking the open gate and its weighbridge, the grain elevator and the grain bin in the back corners, the market square with its stalls round the well, the exchange with the trade counter and the assay room, the grist mill with its silos and the old wheel, the sawmill and the log yard, the warehouse, the caravan yard, the tavern and the bunkhouse | `cg_base_mill` (96 x 96) | (new) | Done |
-| Seat | Bandits scrapyard | | | |
+| Seat | The Bandits' salvage yard: an auto salvage yard the Bandits fortified from its own junk, walled in with crushed cars stacked four high between rusted steel posts, the walk on scrap-steel bales behind a parapet of odd sheet with rebar along its top and over the open gate on a steel bridge, four corner lookouts (a stack of crushed cars with a sheet hut, a short school bus on a stilted deck, the baler's cab over the crusher's bed, the yard crane's cab with its jib and magnet), the parts office with the barred counter and Doc's lab behind it, the garage and chop shop, the wreck rows, the bale stacks, the scrap mountain, the trailer camp with the cookhouse, the fire-barrel mess and the bunk bus, the holding pen, the latrine and the fuel point | `cg_base_scrapyard` (96 x 96) | (new) | Done |
 
 Taking a fort's prefab out breaks saves on worlds that have it: when a saved base names a prefab the mod no
 longer lists, `FactionServer.Start` builds all bases again from the POIs it knows, so ownership and strength

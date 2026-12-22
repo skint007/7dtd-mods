@@ -12,6 +12,8 @@
     <prefab_spawn_adjust partial_name="cg_base_relief" min_count="1" max_count="1" min_repeat_distance="2000"/>
     <!-- The Free Traders' mill market (tier 5): the Free Traders' seat, so a world wants exactly one. -->
     <prefab_spawn_adjust partial_name="cg_base_mill" min_count="1" max_count="1" min_repeat_distance="2000"/>
+    <!-- The Bandits' salvage yard (tier 5): the Bandits' seat, so a world wants exactly one. -->
+    <prefab_spawn_adjust partial_name="cg_base_scrapyard" min_count="1" max_count="1" min_repeat_distance="2000"/>
     <prefab_spawn_adjust partial_name="cg_base_farmstead" min_count="2" max_count="4"/>
     <prefab_spawn_adjust partial_name="cg_base_truckstop" min_count="2" max_count="3"/>
     <prefab_spawn_adjust partial_name="cg_base_relay" min_count="2" max_count="3"/>
