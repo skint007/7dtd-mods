@@ -917,6 +917,19 @@ The big machines in two of the faction seats, in the creative menu under Decor.
 The mill's two are wood. A wrench gets scrap iron out of the salvage yard's.
 The jib and the magnet have no collider, and the crusher's bay is open. The models are in `Resources/CgSeat.unity3d`.
 
+## Air station instruments
+
+Three instruments for Air Monitoring Station 14, in the creative menu under
+Decor. A wrench gets scrap iron and electrical parts out of them.
+
+| Block | Piece | Size (w x h x d) |
+| --- | --- | --- |
+| `cgAirMetHead` | The top of a met tower: a railed grating, cup anemometer, wind vane, radiation shield, red obstruction light and lightning rod | 2 x 3 x 2 |
+| `cgAirInlet` | A PM10 sampler inlet on its three-legged stand and a concrete paver | 1 x 2 x 1 |
+| `cgAirHiVol` | A high-volume air sampler in its peaked aluminium shelter | 1 x 2 x 1 |
+
+The models are in `Resources/CgAir.unity3d`.
+
 ## Salvage cars
 
 Some of the cars by the roads and in towns can still be got going: about one in
@@ -1222,10 +1235,11 @@ writes `Config/sounds.xml` to match. `--dry-run` shows what it would record and
 how many characters that costs, and `--placeholder` writes short tones instead,
 for testing.
 
-The arcade machines, casino games, lab, rail and seat props are built by the
-Blender scripts in `Harmony/ArcadeGen` and packed into `Resources/CgArcade.unity3d`,
-`CgCasino.unity3d`, `CgLab.unity3d`, `CgRail.unity3d` and `CgSeat.unity3d` by the
-Unity project there (see its README).
+The arcade machines, casino games, lab, rail, seat and air station props are
+built by the Blender scripts in `Harmony/ArcadeGen` and packed into
+`Resources/CgArcade.unity3d`, `CgCasino.unity3d`, `CgLab.unity3d`,
+`CgRail.unity3d`, `CgSeat.unity3d` and `CgAir.unity3d` by the Unity project there
+(see its README).
 
 ## Verification
 
