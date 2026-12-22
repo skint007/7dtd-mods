@@ -346,6 +346,18 @@ public class EntityCgNpc : EntitySurvivor
         }
     }
 
+    /// <summary>Quartermasters, scientists and cooks: they keep to one spot on one floor.</summary>
+    internal bool KeepsToFloor => Role == NpcRole.Quartermaster || Role == NpcRole.Scientist || Role == NpcRole.Cook;
+
+    // They never jump. The game's stuck check makes a walker that stops getting anywhere jump (or
+    // swing at the air), and a cook brushing the cabinet beside his stove landed on top of it, where
+    // every walk back to his spot counted as there.
+    public override bool Jumping
+    {
+        get => base.Jumping;
+        set => base.Jumping = value && !KeepsToFloor;
+    }
+
     // NpcSpawner decides when our NPCs go away. Vanilla would despawn them whenever no player
     // is online, which on a server includes the moment a raid starts after everyone logs off.
     public override bool canDespawn() => false;
@@ -1277,9 +1289,12 @@ public class EAICgPatrol : EAIBase
             // A desk or a lab bench: step about on the post's own floor only. Ground would stand
             // them on the counter or bench beside it (its top is the first floor up from the
             // ground), and a quartermaster up on his counter steps down on the customers' side.
+            // Nor into a counter's, a stove's or a crate's own cell: the game's face test lets them by,
+            // and a cook sent into the counter beside his stove climbed onto it and couldn't get down.
             int y = Mathf.FloorToInt(npc.Post.y + 0.5f);
             destination = new Vector3(npc.Post.x + spot.x, y, npc.Post.z + spot.y);
-            return Npcs.StandingHeight(theEntity.world, Mathf.FloorToInt(destination.x), Mathf.FloorToInt(destination.z), y, y) == y;
+            Vector3i cell = new Vector3i(Mathf.FloorToInt(destination.x), y, Mathf.FloorToInt(destination.z));
+            return Npcs.StandingHeight(theEntity.world, cell.x, cell.z, y, y) == y && Npcs.Clear(theEntity.world, cell) && Npcs.Clear(theEntity.world, cell + Vector3i.up);
         }
 
         return Ground(npc.Post.x + spot.x, npc.Post.z + spot.y, npc.Post.y, out destination);
@@ -1364,8 +1379,10 @@ public class EAICgPatrol : EAIBase
         return to.x * to.x + to.z * to.z;
     }
 
-    // On the spot's floor too: not on a roof or walkway right above it.
-    private bool There() => Left() <= ArriveRange * ArriveRange && Mathf.Abs(destination.y - theEntity.position.y) < 1.5f;
+    // On the spot's floor too: not on a roof or walkway right above it, nor, for a desk or a bench,
+    // on the counter beside it.
+    private bool There() => Left() <= ArriveRange * ArriveRange
+        && Mathf.Abs(destination.y - theEntity.position.y) < (((EntityCgNpc)theEntity).PostRadius <= KeepToFloorRadius ? 0.5f : 1.5f);
 
     private bool Idle()
     {
