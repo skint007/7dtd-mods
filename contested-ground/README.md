@@ -915,7 +915,7 @@ The big machines in two of the faction seats, in the creative menu under Decor.
 | `cgYardCrane` | A yard crane's lattice mast and jib. The jib and the magnet reach 7 blocks to the left. | 2 x 10 x 1 |
 
 The mill's two are wood. A wrench gets scrap iron out of the salvage yard's.
-The jib has no collider. The models are in `Resources/CgSeat.unity3d`.
+The jib and the magnet have no collider, and the crusher's bay is open. The models are in `Resources/CgSeat.unity3d`.
 
 ## Salvage cars
 

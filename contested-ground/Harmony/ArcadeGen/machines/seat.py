@@ -200,7 +200,7 @@ def crusher():
     for sx in (-1, 1):
         for sy in (-1, 1):
             px, py = sx * (X - 0.2), sy * (Y - 0.2)
-            b.box((px - 0.2, py - 0.2, 0.3), (px + 0.2, py + 0.2, PZ), "yellow", texel=0.6)
+            b.box((px - 0.2, py - 0.2, 0.3), (px + 0.2, py + 0.2, PZ - 0.02), "yellow", texel=0.6)
     for sy in (-1, 1):
         b.box((-X, sy * (Y - 0.2) - 0.22, PZ - 0.5), (X, sy * (Y - 0.2) + 0.22, PZ), "yellow", texel=0.6)
     b.box((-X + 0.2, -0.4, PZ - 0.45), (X - 0.2, 0.4, PZ), "yellow", texel=0.6)
@@ -227,7 +227,15 @@ def crusher():
     for i, z in enumerate((1.15, 1.25)):
         with b.at(loc=(X - 0.05, -0.92 + 0.15 * (i + 1), z), rot=(90, 0, 0)):
             b.cyl(0.03, 0.04, "rubber" if i else "yellow", 8)
-    b.collider((-X - 0.25, -Y, 0), (X + 0.25, Y, PZ + 2.55))
+    b.collider((-X, -Y, 0), (X, Y, 0.62))                                  # the bed and the car in it
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            px, py = sx * (X - 0.2), sy * (Y - 0.2)
+            b.collider((px - 0.2, py - 0.2, 0.62), (px + 0.2, py + 0.2, PZ - 0.5))
+    b.collider((-X, -Y, PZ - 0.5), (X, Y, PZ))                             # the beams and the crosshead
+    b.collider((-X + 0.25, -Y + 0.25, 2.3), (X - 0.25, Y - 0.25, 2.62))    # the platen
+    for x in (-1.6, 1.6):
+        b.collider((x - 0.36, -0.36, PZ), (x + 0.36, 0.36, PZ + 2.52))     # the rams
     return b
 
 
