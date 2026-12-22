@@ -115,13 +115,17 @@ def millstones():
     b.block = dict(dim=(3, 2, 3), title="Millstones", wear=1.15)
     materials(b)
     H = 0.75                                              # the hurst's floor
-    for sx in (-1, 1):                                    # posts and the frame
+    for sx in (-1, 1):                                    # posts and the frame, all under the planks
         for sy in (-1, 1):
-            b.box((sx * 1.3 - 0.11, sy * 1.3 - 0.11, 0), (sx * 1.3 + 0.11, sy * 1.3 + 0.11, H), "oak", texel=0.6)
+            b.box((sx * 1.3 - 0.11, sy * 1.3 - 0.11, 0), (sx * 1.3 + 0.11, sy * 1.3 + 0.11, H - 0.03), "oak", skip="T",
+                  texel=0.6)
+        b.box((sx * 1.3 - 0.1, -1.18, H - 0.23), (sx * 1.3 + 0.1, 1.18, H - 0.03), "oak", skip="FBT", texel=0.6)
     for sy in (-1, 1):
         b.box((-1.42, sy * 1.3 - 0.12, H - 0.25), (1.42, sy * 1.3 + 0.12, H - 0.03), "oak", texel=0.6)
-    for x in (-0.8, -0.27, 0.27, 0.8):                    # the deck planks
-        b.box((x - 0.26, -1.42, H - 0.03), (x + 0.26, 1.42, H), "oak", skip="D", texel=0.6)
+    for k in range(5):                                    # the deck planks, out to the frame's edge on every side
+        x = -1.42 + 0.568 * (k + 0.5)
+        b.box((x - 0.279, -1.42, H - 0.03), (x + 0.279, 1.42, H), "oak", texel=0.6)
+
     # the bed stone just shows under the tun, the tun's staves round the runner
     with b.at(loc=(0, 0, H)):
         b.cyl(0.78, 0.12, "stone", 24, texel=0.6)
@@ -161,7 +165,7 @@ def millstones():
         # the shoe from the hopper's mouth down to the eye
         b.box((-0.06, -0.3, 0.6), (0.06, 0.0, 0.66), "oak", texel=0.4)
         # the meal spout out of the tun's front, down past the deck's edge
-        b.tube([(0, -0.72, 0.2), (0, -1.3, 0.05), (0, -1.5, -0.25)], 0.06, "oak", 6)
+        b.tube([(0, -0.72, 0.2), (0, -1.3, 0.06), (0, -1.435, -0.06), (0, -1.435, -0.28)], 0.06, "oak", 6)
     b.collider((-1.42, -1.42, 0), (1.42, 1.42, H))                         # the hurst: its deck can be stood on
     for hx, hy in ((0.76, 0.32), (0.55, 0.55), (0.32, 0.76)):
         b.collider((-hx, -hy, H), (hx, hy, H + 0.57))                      # the tun, stepped to the round
