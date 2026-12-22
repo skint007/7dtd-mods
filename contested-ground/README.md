@@ -925,7 +925,7 @@ Decor. A wrench gets scrap iron and electrical parts out of them.
 | Block | Piece | Size (w x h x d) |
 | --- | --- | --- |
 | `cgAirMetHead` | The top of a met tower: a railed grating, cup anemometer, wind vane, radiation shield, red obstruction light and lightning rod | 2 x 3 x 2 |
-| `cgAirInlet` | A PM10 sampler inlet on its three-legged stand | 1 x 2 x 1 |
+| `cgAirInlet` | A PM10 sampler inlet on its three-legged stand and a concrete paver | 1 x 2 x 1 |
 | `cgAirHiVol` | A high-volume air sampler in its peaked aluminium shelter | 1 x 2 x 1 |
 
 The models are in `Resources/CgAir.unity3d`.

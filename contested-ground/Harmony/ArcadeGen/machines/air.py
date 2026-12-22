@@ -35,7 +35,14 @@ def met_head():
     b = Builder("cgAirMetHeadModel")
     b.block = dict(dim=(2, 3, 2), title="Met Instruments", wear=1.1)
     materials(b)
-    b.box((-0.98, -0.98, 0), (0.98, 0.98, 0.05), "galv", texel=0.6)                    # the grating
+    for s in (-1, 1):                                   # the deck: a bar grating in a frame, open to see through
+        b.box((-0.98, s * 0.95 - 0.03, 0), (0.98, s * 0.95 + 0.03, 0.06), "galv", texel=0.5)
+        b.box((s * 0.95 - 0.03, -0.92, 0), (s * 0.95 + 0.03, 0.92, 0.06), "galv", skip="FB", texel=0.5)
+    for i in range(1, 16):
+        x = -0.92 + 1.84 * i / 16
+        b.box((x - 0.01, -0.92, 0.01), (x + 0.01, 0.92, 0.055), "galv", skip="FB", texel=0.4)
+    for y in (-0.6, -0.3, 0.0, 0.3, 0.6):
+        b.box((-0.92, y - 0.01, 0.02), (0.92, y + 0.01, 0.04), "galv", skip="LR", texel=0.4)
     for x0, y0, x1, y1 in ((-0.98, -0.98, 0.98, -0.98), (0.98, -0.98, 0.98, 0.98), (0.98, 0.98, -0.98, 0.98),
                            (-0.98, 0.98, -0.98, -0.98)):
         bar(b, (x0, y0, 1.0), (x1, y1, 1.0), 0.02, "galv")                              # the hand rail
@@ -45,13 +52,13 @@ def met_head():
         b.cyl(0.05, 2.7, "galv", 12)                                                    # the mast
         with b.at(loc=(0, 0, 2.7)):                                                     # the lightning rod
             b.cyl(0.012, 0.25, "galv", 6, r_top=0.002)
-    # the crossarm at 2.3 m, along x
-    az = 2.35
-    bar(b, (-0.85, 0, az), (0.85, 0, az), 0.025, "galv", 8)
+    # the crossarm at 2.3 m, along x, short enough that the cups and the vane stay inside the block
+    az, ax = 2.35, 0.72
+    bar(b, (-ax, 0, az), (ax, 0, az), 0.025, "galv", 8)
     for x in (-0.12, 0.12):
         bar(b, (x, 0, az), (0, 0, az - 0.35), 0.012, "galv")
     # the cup anemometer on the left end: a post, the hub, three arms with cups
-    with b.at(loc=(-0.85, 0, az)):
+    with b.at(loc=(-ax, 0, az)):
         b.cyl(0.02, 0.22, "alu", 8)
         with b.at(loc=(0, 0, 0.22)):
             b.cyl(0.045, 0.08, "black", 12)
@@ -63,9 +70,9 @@ def met_head():
                     b.lathe([(0, -0.03), (0.035, -0.02), (0.05, 0.02), (0.048, 0.025), (0.0, 0.0)], "black",
                             segs=12, texel=0.4)
     # the wind vane on the right end: a post, the vane's tail fin and the counterweight nose
-    with b.at(loc=(0.85, 0, az)):
+    with b.at(loc=(ax, 0, az)):
         b.cyl(0.02, 0.22, "alu", 8)
-        with b.at(loc=(0, 0, 0.22), rot=(0, 0, 35)):
+        with b.at(loc=(0, 0, 0.22), rot=(0, 0, 70)):
             b.cyl(0.03, 0.06, "black", 10)
             bar(b, (-0.25, 0, 0.04), (0.25, 0, 0.04), 0.01, "alu")
             b.box((0.1, -0.004, 0.04), (0.32, 0.004, 0.17), "black", texel=0.4)          # the tail fin
@@ -83,52 +90,60 @@ def met_head():
         with b.at(loc=(sx, sy, sz - 0.35 + i * 0.055)):
             b.lathe([(0.04, 0.0), (0.12, -0.02), (0.12, -0.01), (0.04, 0.012), (0.04, 0.0)], "white", segs=16,
                     texel=0.4)
-    with b.at(loc=(sx, sy, sz - 0.03)):
-        b.cyl(0.03, 0.08, "white", 10)
+    with b.at(loc=(sx, sy, sz - 0.38)):                  # the probe the plates are stacked on
+        b.cyl(0.045, 0.43, "white", 10)
     # the junction box on the mast, its cable down to the grating
     b.box((0.06, -0.08, 0.7), (0.22, 0.08, 0.95), "white", texel=0.4)
     b.tube([(0.14, 0.0, 0.7), (0.14, 0.05, 0.4), (0.3, 0.4, 0.06)], 0.012, "black", 5)
-    b.collider((-1.0, -1.0, 0), (1.0, 1.0, 0.06))
+    b.collider((-0.98, -0.98, 0), (0.98, 0.98, 0.06))
+    for s in (-1, 1):                                   # the hand rails
+        b.collider((-0.98, s * 0.98 - 0.02, 0.06), (0.98, s * 0.98 + 0.02, 1.02))
+        b.collider((s * 0.98 - 0.02, -0.96, 0.06), (s * 0.98 + 0.02, 0.96, 1.02))
     b.collider((-0.1, -0.1, 0), (0.1, 0.1, 2.8))
     return b
 
 
 # ---- the PM10 inlet ---------------------------------------------------------------------------------------
 def inlet():
-    """A PM10 sampler inlet on its stand: three legs on the roof, the sample pipe up to the inlet head (the
+    """A PM10 sampler inlet on its stand: three legs on a concrete paver, the sample pipe up to the inlet head (the
     round body, the insect screen in the gap, the rain hat over it), the sample line and a power cable running
     off down the stand."""
     b = Builder("cgAirInletModel")
     b.block = dict(dim=(1, 2, 1), title="Air Sampler Inlet", wear=1.15)
     materials(b)
-    for k in range(3):
-        a = 2 * math.pi * k / 3
-        foot = (0.38 * math.cos(a), 0.38 * math.sin(a), 0.0)
-        bar(b, foot, (0.04 * math.cos(a), 0.04 * math.sin(a), 0.9), 0.02, "galv")
-        with b.at(loc=foot):
-            b.cyl(0.06, 0.02, "galv", 8)
-    b.cyl(0.035, 1.5, "alu", 12)
-    with b.at(loc=(0, 0, 1.5)):
-        b.lathe([(0.035, 0), (0.15, 0.03), (0.15, 0.17), (0.13, 0.18)], "alu", segs=20, texel=0.4)
-        with b.at(loc=(0, 0, 0.18)):
-            b.cyl(0.14, 0.06, "screen", 20, caps="", texel=0.4)
-        b.lathe([(0.17, 0.235), (0.2, 0.24), (0.2, 0.265), (0.17, 0.3), (0.06, 0.33), (0, 0.33)], "alu", segs=20,
-                texel=0.4)
-        b.lathe([(0.0, 0.24), (0.17, 0.235)], "alu", segs=20, texel=0.4)     # the hat's underside
+    b.material("paver", kind="plastic", color=(0.4, 0.39, 0.36), rough=0.95, dust=0.7, grime=0.6, scratch=0.2)
+    PAD = 0.115
+    # a concrete paver, a little thicker than the 0.1 plate a flat roof is finished with, so it fills the cell's hole
+    b.box((-0.5, -0.5, 0), (0.5, 0.5, PAD), "paver", texel=0.6)
+    with b.at(loc=(0, 0, PAD)):
         for k in range(3):
-            a = 2 * math.pi * k / 3 + 0.5
-            bar(b, (0.13 * math.cos(a), 0.13 * math.sin(a), 0.17), (0.13 * math.cos(a), 0.13 * math.sin(a), 0.245),
-                0.008, "alu")
-    b.tube([(0.035, 0.0, 1.1), (0.12, 0.05, 0.9), (0.2, 0.15, 0.3), (0.42, 0.25, 0.03)], 0.012, "black", 5)
-    b.collider((-0.4, -0.4, 0), (0.4, 0.4, 1.85))
+            a = 2 * math.pi * k / 3
+            foot = (0.38 * math.cos(a), 0.38 * math.sin(a), 0.0)
+            bar(b, foot, (0.04 * math.cos(a), 0.04 * math.sin(a), 0.9), 0.02, "galv")
+            with b.at(loc=foot):
+                b.cyl(0.06, 0.02, "galv", 8)
+        b.cyl(0.035, 1.5, "alu", 12)
+        with b.at(loc=(0, 0, 1.5)):
+            b.lathe([(0.035, 0), (0.15, 0.03), (0.15, 0.17), (0.13, 0.18)], "alu", segs=20, texel=0.4)
+            with b.at(loc=(0, 0, 0.18)):
+                b.cyl(0.14, 0.06, "screen", 20, caps="", texel=0.4)
+            b.lathe([(0.17, 0.235), (0.2, 0.24), (0.2, 0.265), (0.17, 0.3), (0.06, 0.33), (0, 0.33)], "alu", segs=20,
+                    texel=0.4)
+            b.lathe([(0.0, 0.24), (0.17, 0.235)], "alu", segs=20, texel=0.4)     # the hat's underside
+            for k in range(3):
+                a = 2 * math.pi * k / 3 + 0.5
+                bar(b, (0.13 * math.cos(a), 0.13 * math.sin(a), 0.17), (0.13 * math.cos(a), 0.13 * math.sin(a), 0.245),
+                    0.008, "alu")
+        b.tube([(0.035, 0.0, 1.1), (0.12, 0.05, 0.9), (0.2, 0.15, 0.3), (0.42, 0.25, 0.03)], 0.012, "black", 5)
+    b.collider((-0.5, -0.5, 0), (0.5, 0.5, PAD))
+    b.collider((-0.22, -0.22, PAD), (0.22, 0.22, 1.95))
     return b
 
 
 # ---- the high-volume sampler ------------------------------------------------------------------------------
 def hi_vol():
-    """A high-volume air sampler: the anodised shelter on its legs, the peaked lid hinged at the back and propped
-    open a crack, the filter holder under it, the motor housing below with its exhaust, the flow recorder's door on
-    the front with its chart, the timer and the power cord."""
+    """A high-volume air sampler: the aluminium shelter on its legs with its peaked lid, the flow recorder's door on
+    the front with its chart, the timer and the switch, the exhaust louvres and the power cord."""
     b = Builder("cgAirHiVolModel")
     b.block = dict(dim=(1, 2, 1), title="High-Volume Sampler", wear=1.2)
     materials(b)
@@ -139,16 +154,13 @@ def hi_vol():
         for sy in (-1, 1):
             b.box((sx * W - 0.02 * sx - 0.015, sy * D - 0.02 * sy - 0.015, 0),
                   (sx * W - 0.02 * sx + 0.015, sy * D - 0.02 * sy + 0.015, L), "alu", texel=0.4)
-    b.box((-W, -D, L), (W, D, 1.25), "alu", texel=0.6)                              # the shelter
+    b.box((-W, -D, L), (W, D, 1.283), "alu", texel=0.6)                             # the shelter, up to the lid
     # the lid: a shallow gable along x over the shelter, overhanging, a sheet 2 cm thick
     e, z0, zr, t = 0.04, 1.27, 1.42, 0.02
     b.extrude([(-D - e, z0), (0, zr - t), (D + e, z0), (D + e, z0 + t), (0, zr), (-D - e, z0 + t)], -W - e, W + e,
               "alu", texel=0.5)
     for x in (-W, W):                                    # the gable ends, in line with the shelter's sides
-        b.face([(x, -D, z0), (x, D, z0), (x, 0, zr - t - 0.005)][:: 1 if x > 0 else -1], "alu", texel=0.5)
-    # the filter holder seen under the lid, the hinge
-    b.box((-0.22, -0.2, 1.25), (0.22, 0.2, 1.28), "black", skip="D", texel=0.4)
-    b.box((-0.2, -0.18, 1.28), (0.2, 0.18, 1.282), "chart", skip="D", texel=0.4)
+        b.face([(x, -D, 1.283), (x, D, 1.283), (x, 0, zr - t - 0.005)][:: 1 if x > 0 else -1], "alu", texel=0.5)
     # the flow recorder's door on the front, its chart behind a window, the timer, the switch
     b.box((-0.2, -D - 0.015, 0.75), (0.2, -D, 1.15), "alu", skip="B", texel=0.4)
     with b.at(loc=(-0.02, -D - 0.016, 0.95), rot=(90, 0, 0)):
