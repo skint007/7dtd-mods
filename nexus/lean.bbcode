@@ -1,0 +1,72 @@
+Name: Lean
+Version: 0.1.0
+Category: Gameplay
+Requirements: EAC disabled. Optional: Gears 8.x (in-game settings menu)
+Summary (350 max):
+Lean left and right to peek and shoot around corners. The camera slides and tilts, stops at walls, and other players see your upper body lean out of cover, where they can hit it. Hold Q / Z by default, with an optional toggle mode.
+
+==================== DESCRIPTION ====================
+
+[size=5][b]Lean[/b][/size]
+
+Lean left and right to peek around corners. Your view slides sideways and tilts, and you can shoot from the lean. Other players see your upper body lean too. Your head and chest move out of cover with it, so other players can hit you there.
+
+[size=4][b]Features[/b][/size]
+
+[list]
+[*]Smooth first-person lean with camera slide and tilt.
+[*]Fire from the lean.
+[*]The camera stops at walls, so you can't lean through them.
+[*]Other players see your body lean, and your hitboxes move with it.
+[*]Sprinting, reloading, climbing a ladder, swimming, getting in a vehicle, or opening a menu stands you back up. If you're still holding the lean key when a reload ends, you lean again.
+[*]In third person your character leans but the camera doesn't move, so you can see what other players see.
+[/list]
+
+[size=4][b]Controls[/b][/size]
+
+[list]
+[*]Hold [b]Q[/b] to lean left and [b]Z[/b] to lean right. Release to stand up. If you hold both, the one pressed last wins.
+[*][b]Toggle mode[/b] (optional): press a lean key to lean and press it again to stand up. Pressing the other key leans the other way.
+[/list]
+
+Neither default key does anything in normal survival play. In debug mode Q also toggles god mode, and in creative mode Z also selects blocks.
+
+[size=4][b]Settings[/b][/size]
+
+You can change both lean keys and turn toggle mode on. Settings only affect the player who changes them.
+
+[list]
+[*][b]With [url=https://github.com/s7092910/Gears]Gears[/url] 8.x[/b]: open Lean in Gears' mod settings menu. Click a lean key and press a new one, the same way you rebind vanilla controls. Changes apply when you press Apply.
+[*][b]Without Gears[/b]: edit [font=Courier New]settings.xml[/font] in the mod folder. [font=Courier New]LeanLeftKey[/font] and [font=Courier New]LeanRightKey[/font] take a Unity KeyCode name such as [font=Courier New]Q[/font], [font=Courier New]Mouse3[/font], or [font=Courier New]Alpha5[/font]. [font=Courier New]ToggleMode[/font] is [font=Courier New]true[/font] or [font=Courier New]false[/font].
+[/list]
+
+Gears 7 isn't supported. With it installed, the mod fails to load.
+
+[size=4][b]Installation[/b][/size]
+
+Install on the [b]server and every client[/b]. EAC must be disabled.
+
+[list=1]
+[*]Extract the [font=Courier New]lean[/font] folder into [font=Courier New]<game>/Mods/[/font].
+[*]Do the same on the server and on each player's game.
+[/list]
+
+Gears is optional. The mod includes its own copy of [font=Courier New]GearsAPI.dll[/font] so it loads without Gears.
+
+The mod adds a network message, so the game won't let a client without it connect ("unknown net package"). If you join a server without the mod, you can still lean on your own screen, but nobody else sees it.
+
+[size=4][b]Compatibility[/b][/size]
+
+[list]
+[*]Built for 7 Days to Die v3.4.
+[*]Uses Harmony through the game's bundled [font=Courier New]0_TFP_Harmony[/font]. Other mods that patch the player camera or third-person body could conflict.
+[*]Doesn't change items, recipes, loot, or progression. Safe to add to an existing save.
+[/list]
+
+[size=4][b]Status[/b][/size]
+
+Tested in single player, including the first-person lean and the third-person body tilt. Multiplayer sync, and whether other players can hit a leaning player's head and chest, haven't been tested yet. Please report what you find in the Bugs tab.
+
+[size=4][b]Source[/b][/size]
+
+Source code: [url=https://github.com/skint007/7dtd-mods]github.com/skint007/7dtd-mods[/url]

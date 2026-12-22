@@ -1,0 +1,112 @@
+Name: Common Sense
+Version: 0.5.0
+Category: Gameplay
+Requirements: EAC disabled. Optional: Gears 8.x (in-game settings menu)
+Summary (350 max):
+Things that feel like they should already be in the game. Horns, shouts, and car alarms attract zombies and wake POI sleepers. Shout to draw a horde, hear action-movie one-liners after takedowns, and watch zombies and animals hunt each other.
+
+==================== DESCRIPTION ====================
+
+[size=5][b]Common Sense[/b][/size]
+
+Things that feel like they should already be in the game. This first batch is about noise and how zombies and animals react to each other.
+
+[size=4][b]Horns attract zombies[/b][/size]
+
+Vanilla gives the horn a noise value but never passes it to the AI. Now honking is loud noise (60, a pistol shot is 52). Zombies and other hostiles within 40 m wake up and come to investigate, and it adds a little heat. Only the horn changes. Engines and doors stay as quiet as vanilla. Honking an empty vehicle from outside makes no noise.
+
+[size=4][b]Noise reaches into POIs[/b][/size]
+
+In vanilla, a POI's sleepers don't exist until you walk up to them, so nothing you do outside can wake them. Horns, shouts, and car alarms now spawn the sleepers in range and wake them.
+
+[list]
+[*]Only a few rooms spawn at a time across the server, so in a big POI the rest wait a few seconds for their turn.
+[*]Cleared rooms stay cleared. Rooms that only spawn when you open a door or hit a trigger still wait for you.
+[*]Sleepers that are always passive stay put, the same as when you walk in.
+[*]During a blood moon, or when the world is near its zombie limit, noise still wakes what's already there but doesn't spawn new rooms.
+[/list]
+
+[size=4][b]Shout to get attention[/b][/size]
+
+Press [b]X[/b] on foot to shout (rebindable). Zombies and other hostiles within 25 m wake up and come looking, and deer and other timid animals run. Crouching doesn't make it quieter.
+
+Each shout is a random voice line, with separate male and female voices to match your character, and everyone nearby hears it. There are 12 lines, from "Hey!" and "Over here!" to "Yoo-hoo! Dinner's ready!" and "Hey! Free brains!". Two of them swear. Players with the game's profanity filter on hear "Hey!" in their place.
+
+You can't shout in a vehicle, where X is the horn, or while a block selection is active, where X rotates it.
+
+[size=4][b]Takedown quips[/b][/size]
+
+When you kill a zombie or other hostile, or knock one down, there's a 50% chance your character yells an action-movie one-liner. Each voice has 10 lines, such as "Stay down!", "Rest in pieces!", "I've had worse dates!", "Not today, sweetheart!", and "Should've moisturized!". None of them swear.
+
+Quips make no noise for the AI, so they never draw zombies. Kills by turrets, traps, the Junk Sledge, and drones don't count. Lines never talk over each other.
+
+[size=4][b]Car alarms[/b][/size]
+
+One in five car wrecks still has a working alarm. Searching one that nobody has searched yet, or hitting it with a wrench, ratchet, or impact driver, sets it off. It wails for 10 seconds and then chirps. Zombies within 40 m come to the car the whole time it wails, and it adds heat like vanilla's police car alarm.
+
+[list]
+[*]Each alarm only goes off once.
+[*]Which cars have one is fixed per world, so it's the same car for everyone and after a restart.
+[*]Sedans, minivans, pickups, and SUVs can have an alarm. Burnt and stripped wrecks, buses, and work trucks can't. Police cars keep vanilla's alarm.
+[*]Destroying the car or stripping it to a wreck cuts the alarm off.
+[/list]
+
+[size=4][b]Zombies and animals hunt each other[/b][/size]
+
+[list]
+[*][b]Zombies hunt animals[/b]: zombies go after deer, pigs, wolves, bears, and other living animals they spot within about 12 m, the same range vanilla gives them for rabbits and chickens. They leave zombie animals alone. During a blood moon they stay focused on players.
+[*][b]Predators hunt zombies[/b]: wolves, bears, and mountain lions already attack zombies in vanilla, but only within 5 to 8 m. Now wolves spot zombies at 16 m, and bears and mountain lions at 12 m.
+[/list]
+
+[size=4][b]Settings[/b][/size]
+
+You can change the shout key, the quip chance, and the car alarm chance. The shout key and quip chance only affect the player who sets them. The car alarm chance applies to the whole game, so only the host's setting or the dedicated server's [font=Courier New]settings.xml[/font] counts.
+
+[list]
+[*][b]With [url=https://github.com/s7092910/Gears]Gears[/url] 8.x[/b]: open Common Sense in Gears' mod settings menu. Chances are percentages, and 0 turns a feature off.
+[*][b]Without Gears[/b]: edit [font=Courier New]settings.xml[/font] in the mod folder. [font=Courier New]ShoutKey[/font] takes a Unity KeyCode name such as [font=Courier New]X[/font] or [font=Courier New]Mouse4[/font]. [font=Courier New]QuipChance[/font] (default 0.5) and [font=Courier New]CarAlarmChance[/font] (default 0.2) go from 0 to 1.
+[*]A dedicated server always reads [font=Courier New]CarAlarmChance[/font] from [font=Courier New]settings.xml[/font], even with Gears.
+[/list]
+
+Gears 7 isn't supported. With it installed, the mod fails to load.
+
+[size=4][b]Custom voices[/b][/size]
+
+The voice lines are plain WAV files in [font=Courier New]Voices/[/font]. Replace them with your own recordings using the same file names (16-bit PCM).
+
+[size=4][b]Installation[/b][/size]
+
+Install on the [b]server and every client[/b]. EAC must be disabled.
+
+[list=1]
+[*]Extract the [font=Courier New]common-sense[/font] folder into [font=Courier New]<game>/Mods/[/font].
+[*]Do the same on the server and on each player's game.
+[/list]
+
+Gears is optional. The mod includes its own copy of [font=Courier New]GearsAPI.dll[/font] so it loads without Gears.
+
+The server handles horns, car alarms, and AI targeting. A client without the mod can still join, but that player can't shout or quip and won't hear anyone else's shouts, quips, or car alarms, so everyone should install it.
+
+[size=4][b]Compatibility[/b][/size]
+
+[list]
+[*]Built for 7 Days to Die v3.4.
+[*]Uses Harmony. Mods that rework sleeper spawning or AI targeting could conflict.
+[*]Doesn't change items, recipes, loot, or progression. Safe to add to an existing save.
+[/list]
+
+[size=4][b]Status[/b][/size]
+
+Not tested in-game yet. Please report problems in the Bugs tab.
+
+[size=4][b]Credits[/b][/size]
+
+[list]
+[*]Voices: ElevenLabs' "Harry" and "Jessica", generated with Eleven v4.
+[*]Car alarm: "caralarm.wav" by soundingoffagain (CC0, Freesound).
+[*]Car chirp: "Car Lock" by hz37 (CC0, Freesound).
+[/list]
+
+[size=4][b]Source[/b][/size]
+
+Source code: [url=https://github.com/skint007/7dtd-mods]github.com/skint007/7dtd-mods[/url]

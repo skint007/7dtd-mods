@@ -4,7 +4,7 @@ Mods for 7 Days to Die.
 
 | Mod | Status | Description |
 | --- | --- | --- |
-| [`repair-power-generator`](repair-power-generator) | untested in-game | A repair kit that converts POI quest generators into real, wireable power sources. |
+| [`repair-power-generator`](repair-power-generator) | tested in-game | A repair kit that converts POI quest generators into real, wireable power sources. |
 | [`vanilla-pip-scopes`](vanilla-pip-scopes) | client testing needed | PiP lenses for the vanilla 2x, 4x, and 8x scopes on v3.x. |
 | [`lever-action-44`](lever-action-44) | untested in-game | Makes the lever action rifle use standard, HP, and AP .44 Magnum ammo. |
 | [`team-ping`](team-ping) | tested in-game | Ping what you're looking at; party members see it in the world, on the compass, and on the map. |
@@ -21,3 +21,41 @@ Mods for 7 Days to Die.
 ## Installing
 
 Copy a mod folder into `<game>/Mods/`.
+
+## Releasing
+
+CI releases a mod when its `Version` in `ModInfo.xml` changes on `main`.
+
+1. For a mod with C# source, run its `build.sh` and commit the rebuilt DLL along with the
+   source change. CI doesn't compile anything. It ships the committed DLL, and fails a
+   release whose source changed since the last release when the DLL didn't.
+2. Bump `Version` in the mod's `ModInfo.xml`.
+3. Open a PR. CI checks the mod's XML and attaches the release zip to the run so you can
+   test it.
+4. Merge. For each mod whose `Version` changed and has no `<mod>-v<version>` release yet,
+   CI uploads the zip to Nexus Mods and then creates the GitHub release. Other edits to a
+   mod, such as a README fix, don't release it.
+
+The zip holds the mod folder with every tracked file except `build.sh` and the C# source,
+so players can extract it straight into `Mods/`. To build one locally:
+
+```sh
+python3 .github/scripts/package_mod.py lean dist
+```
+
+### Nexus Mods setup
+
+A mod uploads to Nexus only when it has a file ID in [`nexus/nexus.json`](nexus/nexus.json).
+Mods without one still get a GitHub release.
+
+1. Create the mod page and upload the first file by hand, using a zip built with
+   `package_mod.py`. Paste the description from the mod's file in [`nexus/`](nexus). CI
+   uploads from the next version bump on.
+2. On the mod page's Files tab, turn on **Advanced** and copy the file's ID into
+   `nexus/nexus.json`.
+3. Add a Nexus API key from <https://www.nexusmods.com/settings/api-keys> as the repo
+   secret `NEXUS_API_KEY`. This is needed once, for all mods.
+
+Each upload adds a new version to that file, archives the previous version, and updates the
+mod page's version to match. The page description isn't uploaded, so update it by hand when
+it changes.

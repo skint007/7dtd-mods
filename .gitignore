@@ -3,6 +3,9 @@ bin/
 obj/
 *.user
 
+# Release zips from .github/scripts/package_mod.py
+dist/
+
 # Decompiled game refs (never commit game assemblies)
 lib/
 refs/
