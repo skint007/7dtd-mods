@@ -101,7 +101,8 @@ def waterwheel():
             a = 2 * math.pi * k / 8
             y, z = R0 * math.cos(a), R0 * math.sin(a)
             bar(b, (-W - 0.06, y, z), (-W + 0.06, y, z), 0.03, "iron")
-    b.collider((-0.55, -2.5, 0), (0.55, 2.5, 5))
+    for half, z0, z1 in ((2.4, -0.95, 0.95), (1.95, 0.95, 1.75), (1.95, -1.75, -0.95), (1.2, 1.75, 2.45), (1.2, -2.45, -1.75)):
+        b.collider((-0.55, -half, cz + z0), (0.55, half, cz + z1))         # stepped to the round
     return b
 
 
@@ -168,8 +169,9 @@ def millstones():
 # ---- the salvage yard's car crusher ------------------------------------------------------------------------------
 def crusher():
     """A car crusher, the press head held up: the steel bed with a car flattened in it, four yellow posts, the
-    beams and crosshead over the bed, the platen hung under it, two rams standing on top, the hoses, the control
-    box on the right end. The front (-y) is the yard side, open to load from."""
+    beams and crosshead over the bed, the platen hung under it, two rams standing on top, the hoses down to the
+    pump on the right end wall, the control box on the front right post. The front (-y) is the yard side, open to
+    load from."""
     b = Builder("cgYardCrusherModel")
     b.block = dict(dim=(7, 7, 3), title="Car Crusher", wear=1.4)
     materials(b)
@@ -195,15 +197,21 @@ def crusher():
     for x0, x1 in ((-1.2, -0.3), (0.4, 1.1)):
         b.box((x0, cy0 - 0.005, 0.52), (x1, cy0, 0.6), "glass", skip="B", texel=0.4)
     bar(b, (cx1 - 0.2, cy0, 0.62), (cx1 + 0.45, cy0 - 0.25, 0.9), 0.04, "car")   # a bumper sprung loose
-    # the frame: four posts, the beams front and back, the crosshead
-    PZ = 4.0
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            px, py = sx * (X - 0.2), sy * (Y - 0.2)
-            b.box((px - 0.2, py - 0.2, 0.3), (px + 0.2, py + 0.2, PZ - 0.02), "yellow", texel=0.6)
-    for sy in (-1, 1):
-        b.box((-X, sy * (Y - 0.2) - 0.22, PZ - 0.5), (X, sy * (Y - 0.2) + 0.22, PZ), "yellow", texel=0.6)
-    b.box((-X + 0.2, -0.4, PZ - 0.45), (X - 0.2, 0.4, PZ), "yellow", texel=0.6)
+    # the frame: four posts (a hair inside the bed's walls, up to the beams), the beams front and back, a tie across
+    # each end, the crosshead between the ties
+    PZ, HX = 4.0, X - 0.41
+    posts = [(sx * (X - 0.21), sy * (Y - 0.21)) for sx in (-1, 1) for sy in (-1, 1)]
+    for px, py in posts:
+        b.box((px - 0.2, py - 0.2, 0.3), (px + 0.2, py + 0.2, PZ - 0.5), "yellow", skip="TD", texel=0.6)
+    beams = [((-X, sy * (Y - 0.2) - 0.22, PZ - 0.5), (X, sy * (Y - 0.2) + 0.22, PZ)) for sy in (-1, 1)]
+    ties = [((min(sx * HX, sx * (X - 0.02)), -Y + 0.42, PZ - 0.48), (max(sx * HX, sx * (X - 0.02)), Y - 0.42, PZ - 0.02))
+            for sx in (-1, 1)]
+    cross = ((-HX, -0.4, PZ - 0.45), (HX, 0.4, PZ - 0.01))
+    for lo, hi in beams:
+        b.box(lo, hi, "yellow", texel=0.6)
+    for lo, hi in ties:
+        b.box(lo, hi, "yellow", skip="FB", texel=0.6)
+    b.box(*cross, "yellow", skip="LR", texel=0.6)
     # the platen, held up, its guides on the posts
     b.box((-X + 0.25, -Y + 0.25, 2.3), (X - 0.25, Y - 0.25, 2.62), "steel", texel=0.6)
     for sx in (-1, 1):
@@ -219,20 +227,28 @@ def crusher():
                 b.cyl(0.36, 0.1, "yellow", 16, texel=0.5)
         with b.at(loc=(x, 0, 2.62)):
             b.cyl(0.11, PZ - 0.45 - 2.62, "chrome", 12, texel=0.5)
-        b.tube([(x + 0.25, 0.15, PZ + 2.25), (x + 0.6, 0.6, PZ + 2.0), (X + 0.1, 1.0, PZ + 0.3), (X + 0.15, 1.15, 1.6)],
+        hy = 0.6 if x < 0 else 0.45                      # the hose to the manifold on the right tie
+        b.tube([(x + 0.25, 0.15, PZ + 2.25), (x + 0.5, hy, PZ + 1.9), (X - 0.25, hy, PZ + 0.6), (X - 0.22, hy, PZ + 0.2)],
                0.035, "rubber", 6)
-    # the control box on the right end on its own post, the hydraulic pack under it
-    b.box((X + 0.0, 0.2, 0.3), (X + 0.2, 0.9, 1.1), "grey", texel=0.5)
-    b.box((X - 0.2, -0.9, 0.95), (X + 0.15, -0.4, 1.45), "grey", texel=0.5)
-    for i, z in enumerate((1.15, 1.25)):
-        with b.at(loc=(X - 0.05, -0.92 + 0.15 * (i + 1), z), rot=(90, 0, 0)):
-            b.cyl(0.03, 0.04, "rubber" if i else "yellow", 8)
-    b.collider((-X, -Y, 0), (X, Y, 0.62))                                  # the bed and the car in it
+    b.box((X - 0.35, 0.3, PZ - 0.02), (X - 0.08, 0.75, PZ + 0.22), "grey", skip="D", texel=0.5)      # the manifold
+    # the pump on the right end wall, a hose up to the tie; the control box on the front right post's inner side
+    b.box((X - 0.23, 0.2, 0.95), (X - 0.03, 0.8, 1.6), "grey", skip="D", texel=0.5)
+    b.tube([(X - 0.12, 0.5, 1.6), (X - 0.12, 0.5, PZ - 0.48)], 0.035, "rubber", 6, caps=False)
+    b.box((X - 0.71, -Y + 0.05, 1.2), (X - 0.41, -Y + 0.3, 1.7), "grey", skip="R", texel=0.5)
+    for i, z in enumerate((1.35, 1.52)):
+        with b.at(loc=(X - 0.56, -Y + 0.05, z), rot=(90, 0, 0)):
+            b.cyl(0.035, 0.03, "rubber" if i else "yellow", 8)
+    # the colliders follow the machine, so the bay is open and nothing invisible hangs between the beams
+    b.collider((-X, -Y, 0), (X, Y, 0.45))                                  # the bed and its lip
+    b.collider((cx0, cy0, 0.45), (cx1, cy1, 0.7))                          # the car
+    b.collider((-X, Y - 0.25, 0.45), (X, Y, 0.95))                         # the back and the end walls
     for sx in (-1, 1):
-        for sy in (-1, 1):
-            px, py = sx * (X - 0.2), sy * (Y - 0.2)
-            b.collider((px - 0.2, py - 0.2, 0.62), (px + 0.2, py + 0.2, PZ - 0.5))
-    b.collider((-X, -Y, PZ - 0.5), (X, Y, PZ))                             # the beams and the crosshead
+        ex = sorted((sx * X, sx * (X - 0.25)))
+        b.collider((ex[0], -Y + 0.3, 0.45), (ex[1], Y - 0.25, 0.95))
+    for px, py in posts:
+        b.collider((px - 0.2, py - 0.2, 0.45), (px + 0.2, py + 0.2, PZ - 0.5))
+    for lo, hi in (*beams, *ties, cross):
+        b.collider(lo, hi)
     b.collider((-X + 0.25, -Y + 0.25, 2.3), (X - 0.25, Y - 0.25, 2.62))    # the platen
     for x in (-1.6, 1.6):
         b.collider((x - 0.36, -0.36, PZ), (x + 0.36, 0.36, PZ + 2.52))     # the rams
