@@ -161,8 +161,8 @@ def water_column():
     b.tube([(reach + 0.06, -0.02, az - 1.5), (reach + 0.04, -0.03, az - 1.58)], 0.075, "iron", 10)
     # a stay rod from the head's top to the arm, the counterweight on a short arm behind
     b.tube([(0, 0, hz + 0.42), (-1.4, 0, az + 0.06)], 0.02, "iron", 6)
-    b.tube([(0.15, 0, az), (0.6, 0, az)], 0.05, "iron", 8)
-    b.box((0.55, -0.12, az - 0.22), (0.8, 0.12, az + 0.14), "iron", texel=0.5)
+    b.tube([(0.15, 0, az), (0.3, 0, az)], 0.05, "iron", 8)
+    b.box((0.27, -0.12, az - 0.22), (0.48, 0.12, az + 0.14), "iron", texel=0.5)      # inside the block
     # the valve wheel on its spindle on the front, low
     vz = 1.0
     with b.at(loc=(0, -0.17, vz), rot=(90, 0, 0)):
@@ -239,7 +239,7 @@ def lever_frame():
     b.box((-X, -0.22, 0), (X, -0.12, 0.012), "lino", texel=0.5)                # the worn mat where he stands
     for x in (-X, X):                                    # the end standards
         b.box((x - 0.03, -0.1, 0), (x + 0.03, 0.38, 0.95), "iron", texel=0.5)
-    b.box((-X - 0.03, 0.3, 0.92), (X + 0.03, 0.38, 0.98), "iron", texel=0.5)   # the rail along the back
+    b.box((-X - 0.02, 0.3, 0.92), (X + 0.02, 0.37, 0.98), "iron", texel=0.5)   # the rail along the back
     b.box((-X, 0.34, 0.98), (X, 0.4, 1.3), "white", texel=0.5)                  # the shelf board for the instruments
     n = len(LEVERS)
     paints = {"r": "red", "y": "yellow", "k": "black", "b": "blue", "W": "white"}
@@ -287,8 +287,8 @@ def wheelset():
             b.lathe([(0, -0.07), (fl - 0.005, -0.07), (fl, -0.05), (0.465, -0.035), (r, 0.0), (0.452, 0.065),
                      (0.4, 0.07), (0.33, 0.06), (0.2, 0.03), (0.14, 0.09), (0, 0.09)], "steel", segs=28, texel=0.6)
             with b.at(loc=(0, 0, 0.09)):
-                b.cyl(0.085, 0.11, "steel", 14, texel=0.5)          # the journal
-            with b.at(loc=(0, 0, 0.2)):
+                b.cyl(0.085, 0.09, "steel", 14, texel=0.5)          # the journal, short of the block's side
+            with b.at(loc=(0, 0, 0.18)):
                 b.cyl(0.075, 0.02, "steel", 14, texel=0.5)          # the end cap
                 for k in range(3):
                     a = 2 * math.pi * k / 3
