@@ -1220,6 +1220,9 @@ public class EAICgPatrol : EAIBase
     // A fresh path gets this long before running out counts: the area asked for may still be building.
     private const float PathGrace = 2f;
     private const int MaxRetries = 3;
+    // Posts this small are one spot to keep to (a quartermaster's desk, a scientist's bench), not
+    // a base to walk about in.
+    private const float KeepToFloorRadius = 2f;
 
     private Vector3 destination;
     private float limit;
@@ -1269,6 +1272,16 @@ public class EAICgPatrol : EAIBase
         // Heading back aims near the post rather than at it: a base's middle may be a pit. No
         // floor at the spot picked: try another next time.
         Vector2 spot = UnityEngine.Random.insideUnitCircle * npc.PostRadius * (returning ? 0.3f : 1f);
+        if (npc.PostRadius <= KeepToFloorRadius)
+        {
+            // A desk or a lab bench: step about on the post's own floor only. Ground would stand
+            // them on the counter or bench beside it (its top is the first floor up from the
+            // ground), and a quartermaster up on his counter steps down on the customers' side.
+            int y = Mathf.FloorToInt(npc.Post.y + 0.5f);
+            destination = new Vector3(npc.Post.x + spot.x, y, npc.Post.z + spot.y);
+            return Npcs.StandingHeight(theEntity.world, Mathf.FloorToInt(destination.x), Mathf.FloorToInt(destination.z), y, y) == y;
+        }
+
         return Ground(npc.Post.x + spot.x, npc.Post.z + spot.y, npc.Post.y, out destination);
     }
 
