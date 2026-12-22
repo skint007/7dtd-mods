@@ -1,0 +1,194 @@
+<?xml version='1.0' encoding='utf-8'?>
+<signs version="2"><sign guid="38dd51d4-4a34-4f13-93af-296c70d1ecfd" name="Burger" modified="2026-05-12 17:23:20Z" next_poly_id="0" next_text_id="0" next_noise_id="0" next_group_id="0">
+    <layer name="Group 21" type="GroupSignLayer" pos="-0.251726, 0.5998073" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorOnly">
+      <layer name="Poly 01" type="PolygonSignLayer" pos="0.251726, -0.5848716" rot="0" scale="1.027437, 0.5274263" color="#1F1F1FFF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+      <layer name="Group 20" type="GroupSignLayer" pos="0.2154314, -0.5557473" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorOnly">
+        <layer name="Group 16" type="GroupSignLayer" pos="0.04152191, -0.08737302" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorOnly">
+          <layer name="Group 14" type="GroupSignLayer" pos="-0.009708342, -0.01344211" rot="0" scale="1, 1" color="#D1D1D1FF" mode="ColorAndMask">
+            <layer name="Poly 12" type="PolygonSignLayer" pos="0.001493556, -0.06870362" rot="-180" scale="0.3, 0.079056" color="#D4D4D4FF" mode="ColorOnly" sides="3" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 12" type="PolygonSignLayer" pos="-0.001493556, 0.06870364" rot="0" scale="0.3, 0.06117203" color="#D4D4D4FF" mode="ColorOnly" sides="3" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+          </layer>
+          <layer name="Group 15" type="GroupSignLayer" pos="0.009708342, 0.01344211" rot="85" scale="0.6302494, 1.166352" color="#FFFFFFFF" mode="ColorOnly" softnessOffset="0.06">
+            <warp type="PerspectiveWarp" rotation="0, 46.50322, 0" strength="0.1" />
+            <layer name="Text 01" type="TextSignLayer" pos="0, 0" rot="0" scale="0.5551857, 1.327814" color="#5B0505FF" mode="ColorOnly" font="LiberationSans" text="IIIIII" direction="0" spacing="1" softness="0" dilate="-0.2935321" />
+            <layer name="Text 01" type="TextSignLayer" pos="0, 0" rot="-90" scale="0.5551857, 1.630207" color="#5B0505FF" mode="ColorOnly" font="LiberationSans" text="IIIIII" direction="0" spacing="1" softness="0" dilate="-0.2935321" />
+          </layer>
+        </layer>
+        <layer name="Group 18" type="GroupSignLayer" pos="0.02882716, -0.1172442" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorOnly">
+          <layer name="Poly 11" type="PolygonSignLayer" pos="-0.2882565, -0.02837759" rot="-70" scale="0.01312988, 0.07905601" color="#A2883EFF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+          <layer name="Poly 11" type="PolygonSignLayer" pos="-0.3031921, 0.02837758" rot="-95" scale="0.01247339, 0.07905601" color="#A2883EFF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+          <layer name="Poly 11" type="PolygonSignLayer" pos="0.3031921, 0.01045471" rot="-90" scale="0.01247339, 0.07905601" color="#A2883EFF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+        </layer>
+        <layer name="Group 13" type="GroupSignLayer" pos="-0.04674989, 0.1172442" rot="0" scale="0.95, 1" color="#FFFFFFFF" mode="ColorOnly">
+          <layer name="Poly 09" type="PolygonSignLayer" pos="0.08005628, -0.1971495" rot="0" scale="0.3157895, 0.132038" color="#000000AC" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0.3816632" dilate="0" frequency="5" shapeMode="Normal" />
+          <layer name="Poly 06" type="PolygonSignLayer" pos="0.08603086, -0.09857462" rot="0" scale="0.3499053, 0.1990261" color="#9C632FFF" mode="ColorAndMask" sides="4" smoothness="0.9147123" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+          <layer name="Poly 10" type="PolygonSignLayer" pos="0.1009664, -0.1553298" rot="0" scale="0.2572125, 0.1021685" color="#000000D3" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0.5006682" dilate="0" frequency="5" shapeMode="Invert" />
+          <layer name="Group 06" type="GroupSignLayer" pos="0.06885597, -0.08737325" rot="0" scale="1, 1.108033" color="#FFFFFFFF" mode="ColorOnly">
+            <layer name="Group 05" type="GroupSignLayer" pos="0.0186701, -0.006721127" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorAndMask">
+              <layer name="Poly 03" type="PolygonSignLayer" pos="0.06422313, -0.01045481" rot="0" scale="0.3, 0.132038" color="#3B670CFF" mode="ColorOnly" sides="13" smoothness="0.1186923" starify="0.2181948" softness="0" dilate="0" frequency="5" shapeMode="Normal">
+                <warp type="TwirlWarp" offset="0, 0" amount="0.06183378" frequency="0.2089554" />
+              </layer>
+              <layer name="Poly 03" type="PolygonSignLayer" pos="-0.06422313, 0.01045481" rot="10" scale="0.3, 0.132038" color="#3B670CFF" mode="ColorOnly" sides="13" smoothness="0.1186923" starify="0.2181948" softness="0" dilate="0" frequency="5" shapeMode="Normal">
+                <warp type="TwirlWarp" offset="0, 0" amount="0.06183378" frequency="0.2089554" />
+              </layer>
+            </layer>
+            <layer name="Noise 03" type="NoiseSignLayer" pos="-0.0186701, 0.006721127" rot="0" scale="0.0751032, 0.0751032" color="#2C4C0BFF" mode="ColorOnly" seed="0" detail="2" softness="0.04761913" dilate="0" fade="0" />
+          </layer>
+          <layer name="Group 04" type="GroupSignLayer" pos="0.0696023, -0.1209783" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorOnly">
+            <layer name="Poly 02" type="PolygonSignLayer" pos="0.01642894, 0.03136452" rot="0" scale="0.3683214, 0.1191643" color="#4C2000FF" mode="ColorAndMask" sides="3" smoothness="1" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Noise 01" type="NoiseSignLayer" pos="-0.01642894, -0.03136452" rot="0" scale="0.02983206, 0.02983206" color="#371800FF" mode="ColorOnly" seed="0" detail="2" softness="0.16" dilate="-0.1513857" fade="0" />
+          </layer>
+          <layer name="Poly 03" type="PolygonSignLayer" pos="0.08603233, -0.04480672" rot="0" scale="0.3683214, 0.132038" color="#BA8623FF" mode="ColorOnly" sides="13" smoothness="0.2963754" starify="0.1542289" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+          <layer name="Poly 10" type="PolygonSignLayer" pos="0.05616083, -0.03285811" rot="0" scale="0.2572125, 0.1021685" color="#000000D3" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0.5006682" dilate="0" frequency="5" shapeMode="Normal" />
+          <layer name="Group 04" type="GroupSignLayer" pos="0.06661482, -0.05227472" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorOnly">
+            <layer name="Poly 02" type="PolygonSignLayer" pos="0.01642894, 0.03136452" rot="0" scale="0.3683214, 0.1191643" color="#4C2000FF" mode="ColorAndMask" sides="3" smoothness="1" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Noise 01" type="NoiseSignLayer" pos="-0.01642894, -0.03136452" rot="0" scale="0.02983206, 0.02983206" color="#371800FF" mode="ColorOnly" seed="0" detail="2" softness="0.16" dilate="-0.1513857" fade="0" />
+          </layer>
+          <layer name="Poly 03" type="PolygonSignLayer" pos="0.08304523, 0.026884" rot="0" scale="0.3683214, 0.1389874" color="#BA8623FF" mode="ColorOnly" sides="11" smoothness="0.2963754" starify="0.1542289" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+          <layer name="Poly 05" type="PolygonSignLayer" pos="0.257488, 0.09020928" rot="-15" scale="0.1990261, 0.1191643" color="#6C1B03FF" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+          <layer name="Group 03" type="GroupSignLayer" pos="0.2344601, 0.02654918" rot="0" scale="0.95, 0.95" color="#FFFFFFFF" mode="ColorOnly">
+            <layer name="Poly 04" type="PolygonSignLayer" pos="-0.0007842034, -0.008626267" rot="0" scale="0.162108, 0.09220702" color="#492E60FF" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Group 01" type="GroupSignLayer" pos="0.0007842183, 0.008626275" rot="0" scale="0.7350918, 0.4181202" color="#FFFFFFFF" mode="ColorOnly">
+              <layer name="Poly 04" type="PolygonSignLayer" pos="0, 0" rot="0" scale="0.2321343, 0.2321343" color="#BAAE9AFF" mode="ColorAndMask" sides="3" smoothness="1" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+              <layer name="Poly 04" type="PolygonSignLayer" pos="0, 0" rot="0" scale="0.2321343, 0.2321343" color="#492E60FF" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0" dilate="0.2097657" frequency="14.86142" shapeMode="Ripple" />
+            </layer>
+          </layer>
+          <layer name="Poly 05" type="PolygonSignLayer" pos="0.07707028, 0.05675569" rot="0" scale="0.1990261, 0.1191643" color="#6C1B03FF" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+          <layer name="Group 02" type="GroupSignLayer" pos="-0.08564727, 0.03424156" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorOnly">
+            <layer name="Poly 04" type="PolygonSignLayer" pos="0.003921047, -0.005489521" rot="10" scale="0.162108, 0.09220702" color="#492E60FF" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Group 01" type="GroupSignLayer" pos="-0.003921032, 0.005489513" rot="10" scale="0.6983372, 0.3972142" color="#FFFFFFFF" mode="ColorOnly">
+              <layer name="Poly 04" type="PolygonSignLayer" pos="0, 0" rot="0" scale="0.2321343, 0.2321343" color="#BAAE9AFF" mode="ColorAndMask" sides="3" smoothness="1" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+              <layer name="Poly 04" type="PolygonSignLayer" pos="0, 0" rot="0" scale="0.2321343, 0.2321343" color="#492E60FF" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0" dilate="0.2097657" frequency="14.86142" shapeMode="Ripple" />
+            </layer>
+          </layer>
+          <layer name="Poly 10" type="PolygonSignLayer" pos="0.07408278, 0.04181956" rot="0" scale="0.2572125, 0.1075458" color="#000000AF" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0.5006682" dilate="0" frequency="5" shapeMode="Normal" />
+          <layer name="Group 07" type="GroupSignLayer" pos="0.07869612, 0.09038271" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorAndMask">
+            <layer name="Poly 01" type="PolygonSignLayer" pos="0.007335488, 0.0261147" rot="0" scale="0.5274264, 0.2205278" color="#9C632FFF" mode="ColorAndMask" sides="3" smoothness="0.6304194" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal">
+              <warp type="BulgeWarp" offset="0, 0" amount="2.725658" />
+            </layer>
+            <layer name="Noise 04" type="NoiseSignLayer" pos="-0.007335488, -0.0261147" rot="0" scale="0.02692343, 0.02557726" color="#7D5026FF" mode="ColorOnly" seed="0" detail="1" softness="0" dilate="-0.3361761" fade="0" />
+          </layer>
+          <layer name="Poly 10" type="PolygonSignLayer" pos="-0.009555671, 0.1971495" rot="-2" scale="0.3499053, 0.1540026" color="#00000095" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0.5006682" dilate="0" frequency="5" shapeMode="Invert" />
+          <layer name="Group 11" type="GroupSignLayer" pos="0.08528492, 0.008961394" rot="0" scale="1, 1" color="#FFFFFFFF" mode="MaskOnly">
+            <layer name="Poly 06" type="PolygonSignLayer" pos="0.0007459372, -0.107536" rot="0" scale="0.3499053, 0.1990261" color="#FFFFFFFF" mode="ColorOnly" sides="4" smoothness="0.9147123" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Group 10" type="GroupSignLayer" pos="0.002241153, -0.1037819" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorOnly">
+              <layer name="Poly 03" type="PolygonSignLayer" pos="0.06422313, -0.01158427" rot="0" scale="0.3, 0.1463025" color="#FFFFFFFF" mode="ColorOnly" sides="13" smoothness="0.1186923" starify="0.2181948" softness="0" dilate="0" frequency="5" shapeMode="Normal">
+                <warp type="TwirlWarp" offset="0, 0" amount="0.06183378" frequency="0.2089554" />
+              </layer>
+              <layer name="Poly 03" type="PolygonSignLayer" pos="-0.06422313, 0.01158427" rot="10" scale="0.3, 0.1463025" color="#FFFFFFFF" mode="ColorOnly" sides="13" smoothness="0.1186923" starify="0.2181948" softness="0" dilate="0" frequency="5" shapeMode="Normal">
+                <warp type="TwirlWarp" offset="0, 0" amount="0.06183378" frequency="0.2089554" />
+              </layer>
+            </layer>
+            <layer name="Poly 02" type="PolygonSignLayer" pos="0.0007463247, -0.0985752" rot="0" scale="0.3683214, 0.1191643" color="#FFFFFFFF" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 03" type="PolygonSignLayer" pos="0.0007474199, -0.05376811" rot="0" scale="0.3683214, 0.132038" color="#FFFFFFFF" mode="ColorOnly" sides="13" smoothness="0.2963754" starify="0.1542289" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 02" type="PolygonSignLayer" pos="-0.002241153, -0.02987159" rot="0" scale="0.3683214, 0.1191643" color="#FFFFFFFF" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 03" type="PolygonSignLayer" pos="-0.002239689, 0.0179226" rot="0" scale="0.3683214, 0.1389874" color="#FFFFFFFF" mode="ColorOnly" sides="11" smoothness="0.2963754" starify="0.1542289" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 01" type="PolygonSignLayer" pos="0.0007466972, 0.107536" rot="0" scale="0.5274264, 0.2205278" color="#FFFFFFFF" mode="ColorOnly" sides="3" smoothness="0.6304194" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal">
+              <warp type="BulgeWarp" offset="0, 0" amount="2.725658" />
+            </layer>
+          </layer>
+          <layer name="Poly 07" type="PolygonSignLayer" pos="-0.257488, -0.00298699" rot="0" scale="0.3157895, 0.3157895" color="#000000E7" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="1" dilate="0" frequency="5" shapeMode="Invert" />
+          <layer name="Group 12" type="GroupSignLayer" pos="-0.07698616, 0.003448665" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorOnly">
+            <layer name="Poly 08" type="PolygonSignLayer" pos="-0.007247344, 0.1668168" rot="15" scale="0.08321685, 0.05244736" color="#B6987B50" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0.7867805" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 08" type="PolygonSignLayer" pos="0.04771791, -0.09302623" rot="-5" scale="0.01531405, 0.009651669" color="#DAC27372" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0.7867805" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 08" type="PolygonSignLayer" pos="0.0811696, -0.1668168" rot="-5" scale="0.01312988, 0.008275099" color="#DAC2739A" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0.7867805" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 08" type="PolygonSignLayer" pos="-0.08116961, -0.1343491" rot="-15" scale="0.01184972, 0.007468277" color="#DAC2737C" mode="ColorOnly" sides="3" smoothness="1" starify="0" softness="0.7867805" dilate="0" frequency="5" shapeMode="Normal" />
+          </layer>
+        </layer>
+        <layer name="Group 19" type="GroupSignLayer" pos="0.0467499, -0.09932162" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorOnly">
+          <layer name="Group 17" type="GroupSignLayer" pos="0.0253905, -0.04630031" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorAndMask">
+            <warp type="TwirlWarp" offset="0, 0" amount="0.01208253" frequency="0.1094529" />
+            <layer name="Poly 11" type="PolygonSignLayer" pos="-0.2658539, -0.002987087" rot="65" scale="0.01531405, 0.1191643" color="#9A7837FF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 11" type="PolygonSignLayer" pos="0.2061108, 0.0149356" rot="115" scale="0.01312988, 0.1021685" color="#7D6029FF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 11" type="PolygonSignLayer" pos="-0.1613038, -0.04480658" rot="100" scale="0.01880164, 0.1540026" color="#AF964EFF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 11" type="PolygonSignLayer" pos="0.07766493, -0.05078089" rot="90" scale="0.01531405, 0.1254361" color="#9A7837FF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 11" type="PolygonSignLayer" pos="0.1822143, -0.01493545" rot="85" scale="0.01612005, 0.132038" color="#AB8F3CFF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 11" type="PolygonSignLayer" pos="-0.04779387, -0.04480678" rot="65" scale="0.01696848, 0.1540026" color="#CCAD54FF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 11" type="PolygonSignLayer" pos="-0.2987114, -0.02090994" rot="80" scale="0.01696848, 0.1389873" color="#CCAD54FF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 11" type="PolygonSignLayer" pos="0.2987114, 0.05078089" rot="-45" scale="0.01382093, 0.06778064" color="#967C33FF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+            <layer name="Poly 11" type="PolygonSignLayer" pos="0.2180593, -0.02688392" rot="115" scale="0.01612005, 0.132038" color="#CCAD54FF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+          </layer>
+          <layer name="Noise 06" type="NoiseSignLayer" pos="-0.0253905, 0.04630032" rot="0" scale="0.1254361, 0.1021685" color="#3B1F054F" mode="ColorOnly" seed="0" detail="3" softness="0.1400143" dilate="-0.179815" fade="0" />
+        </layer>
+      </layer>
+      <layer name="Text 02" type="TextSignLayer" pos="0.2889417, -0.8967367" rot="0" scale="0.27075, 0.27075" color="#191919FF" mode="ColorOnly" font="Dancing Script" text="Famous Burgers" direction="0" spacing="1" softness="0" dilate="0.1" />
+      <layer name="Text 02" type="TextSignLayer" pos="0.2845846, -0.8865703" rot="0" scale="0.27075, 0.27075" color="#BFBFBFFF" mode="ColorOnly" font="Dancing Script" text="Famous Burgers" direction="0" spacing="1" softness="0" dilate="0" />
+      <layer name="Noise 01" type="NoiseSignLayer" pos="-0.2889417, 0.8967367" rot="0" scale="0.1191643, 0.2095013" color="#00000021" mode="ColorOnly" seed="0" detail="6" softness="0.2253022" dilate="-0.05188322" fade="0" />
+      <layer name="Noise 01" type="NoiseSignLayer" pos="-0.06192097, 0.04839611" rot="0" scale="0.3499054, 0.3499054" color="#00000039" mode="ColorOnly" seed="0" detail="6" softness="0.2253022" dilate="-0.05188322" fade="0" />
+      <layer name="Noise 02" type="NoiseSignLayer" pos="0.02171823, 0.1111258" rot="0" scale="0.17064, 0.17064" color="#0303037D" mode="ColorOnly" seed="0" detail="6" softness="0.1755509" dilate="-0.3503907" fade="0" />
+    </layer>
+  </sign>
+<sign guid="3a450c3e-19cc-4f7e-b7b8-72e0f0b68c6f" name="Hamburgers Menu" modified="2026-05-11 23:05:44Z" next_poly_id="2" next_text_id="4" next_noise_id="2" next_group_id="2">
+    <layer name="Group 02" type="GroupSignLayer" pos="0.0128915, 0.2947499" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorOnly">
+      <layer name="Poly 01" type="PolygonSignLayer" pos="-0.0128915, -0.2947499" rot="0" scale="1.027437, 0.33241" color="#2A2A2AFF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+      <layer name="Poly 01" type="PolygonSignLayer" pos="-0.0128915, -0.4748369" rot="0" scale="1.027437, 0.1796211" color="#B3AFABFF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+      <layer name="Group 01" type="GroupSignLayer" pos="-0.1995857, -0.1004588" rot="0" scale="1, 0.95" color="#FFFFFFFF" mode="ColorOnly">
+        <layer name="Text 01" type="TextSignLayer" pos="-0.467483, 0" rot="0" scale="0.2572125, 0.2572125" color="#B3AFABFF" mode="ColorOnly" font="LiberationSans" text="HAM" direction="0" spacing="1" softness="0" dilate="0.26" />
+        <layer name="Text 01" type="TextSignLayer" pos="0.467483, 0" rot="0" scale="0.2572125, 0.2572125" color="#B27F33FF" mode="ColorOnly" font="LiberationSans" text="BURGERS" direction="0" spacing="1" softness="0" dilate="0.26" />
+      </layer>
+      <layer name="Text 02" type="TextSignLayer" pos="-0.8488151, -0.3734537" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="Cheese" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="-0.8713031, -0.4650156" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="Bacon" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="-0.8585527, -0.5535904" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="Double" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="-0.5176657, -0.3734537" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="$9.75" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="-0.5429782, -0.4650156" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="$10.95" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="-0.5402277, -0.5535904" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="$11.50" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 03" type="TextSignLayer" pos="-0.3892671, -0.4630671" rot="0" scale="0.09706004, 0.3499053" color="#B27F33FF" mode="ColorOnly" font="LiberationSans" text="I" direction="0" spacing="1" softness="0" dilate="0" />
+      <layer name="Text 02" type="TextSignLayer" pos="-0.2708782, -0.3734537" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="BBQ" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="-0.1830953, -0.4650156" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="Mushroom" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="-0.2575297, -0.5535904" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="Spicy" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="0.1733572, -0.3734537" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="$11.95" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="0.1721341, -0.4650156" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="$12.50" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="0.170795, -0.5535904" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="$11.25" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 03" type="TextSignLayer" pos="0.3216658, -0.4630671" rot="0" scale="0.09706004, 0.3499053" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="I" direction="0" spacing="1" softness="0" dilate="0" />
+      <layer name="Text 02" type="TextSignLayer" pos="0.5207072, -0.3734537" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="Fizz Cola" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="0.5458446, -0.4650156" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="MegaCrush" direction="0" spacing="0.97" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="0.4568535, -0.5535904" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="Oasis" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="0.8713031, -0.3734537" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="$3.25" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="0.87008, -0.4650156" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="$3.25" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Text 02" type="TextSignLayer" pos="0.8687408, -0.5535904" rot="0" scale="0.06778064, 0.06778064" color="#252525FF" mode="ColorOnly" font="LiberationSans" text="$2.75" direction="0" spacing="1" softness="0" dilate="0.14" />
+      <layer name="Poly 02" type="PolygonSignLayer" pos="-0.7746048, -0.2798143" rot="-90" scale="0.05244736, 0.05244736" color="#8B2511FF" mode="ColorOnly" sides="4" smoothness="0.5522389" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal">
+        <warp type="StretchWarp" offset="0, 0" rotation="0" distance="2.761194" width="0" exponent="1" />
+      </layer>
+      <layer name="Poly 02" type="PolygonSignLayer" pos="0.5546613, -0.2798143" rot="-90" scale="0.05244736, 0.05244736" color="#8B2511FF" mode="ColorOnly" sides="4" smoothness="0.5522389" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal">
+        <warp type="StretchWarp" offset="0, 0" rotation="0" distance="2.761194" width="0" exponent="1" />
+      </layer>
+      <layer name="Text 04" type="TextSignLayer" pos="-0.7746056, -0.2762181" rot="0" scale="0.08759668, 0.08759668" color="#B3AFABFF" mode="ColorOnly" font="LiberationSans" text="Burgers" direction="0" spacing="1.03" softness="0" dilate="0.16" />
+      <layer name="Text 04" type="TextSignLayer" pos="0.5607032, -0.2762181" rot="0" scale="0.08759668, 0.08759668" color="#B3AFABFF" mode="ColorOnly" font="LiberationSans" text="Drinks" direction="0" spacing="1.03" softness="0" dilate="0.16" />
+      <layer name="Noise 01" type="NoiseSignLayer" pos="-0.2399122, 0.5535904" rot="0" scale="0.1191643, 0.2095013" color="#00000021" mode="ColorOnly" seed="0" detail="6" softness="0.2253022" dilate="-0.05188322" fade="0" />
+      <layer name="Noise 01" type="NoiseSignLayer" pos="-0.0128915, -0.2947499" rot="0" scale="0.3499054, 0.3499054" color="#00000039" mode="ColorOnly" seed="0" detail="6" softness="0.2253022" dilate="-0.05188322" fade="0" />
+      <layer name="Noise 02" type="NoiseSignLayer" pos="0.0707477, -0.2320203" rot="0" scale="0.17064, 0.17064" color="#0303037D" mode="ColorOnly" seed="0" detail="6" softness="0.1755509" dilate="-0.3503907" fade="0" />
+    </layer>
+  </sign>
+  <sign guid="100d2799-7a0a-47f8-a9e8-40414961cc93" name="Hamburgers" modified="2026-05-11 23:09:58Z" next_poly_id="2" next_text_id="5" next_noise_id="4" next_group_id="6">
+    <layer name="Group 06" type="GroupSignLayer" pos="-0.05712791, 0.568615" rot="0" scale="1, 1" color="#FFFFFFFF" mode="ColorOnly">
+      <layer name="Poly 01" type="PolygonSignLayer" pos="0.05712791, -0.568615" rot="0" scale="1.027437, 0.33241" color="#2A2A2AFF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+      <layer name="Poly 01" type="PolygonSignLayer" pos="0.05712791, -0.748702" rot="0" scale="1.027437, 0.1796211" color="#B3AFABFF" mode="ColorOnly" sides="4" smoothness="0" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal" />
+      <layer name="Group 01" type="GroupSignLayer" pos="-0.1295663, -0.3743238" rot="0" scale="1, 0.95" color="#FFFFFFFF" mode="ColorOnly">
+        <layer name="Text 01" type="TextSignLayer" pos="-0.467483, 0" rot="0" scale="0.2572125, 0.2572125" color="#B3AFABFF" mode="ColorOnly" font="LiberationSans" text="HAM" direction="0" spacing="1" softness="0" dilate="0.26" />
+        <layer name="Text 01" type="TextSignLayer" pos="0.467483, 0" rot="0" scale="0.2572125, 0.2572125" color="#B27F33FF" mode="ColorOnly" font="LiberationSans" text="BURGERS" direction="0" spacing="1" softness="0" dilate="0.26" />
+      </layer>
+      <layer name="Group 02" type="GroupSignLayer" pos="-0.4506815, -0.6863013" rot="10" scale="1.94802, 1.94802" color="#FFFFFFFF" mode="ColorOnly">
+        <layer name="Poly 02" type="PolygonSignLayer" pos="4.172325E-07, -0.001798065" rot="-90" scale="0.05244736, 0.05244736" color="#8B2511FF" mode="ColorOnly" sides="4" smoothness="0.5522389" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal">
+          <warp type="StretchWarp" offset="0, 0" rotation="0" distance="2.761194" width="0" exponent="1" />
+        </layer>
+        <layer name="Text 04" type="TextSignLayer" pos="-3.576279E-07, 0.001798065" rot="0" scale="0.08759668, 0.08759668" color="#B3AFABFF" mode="ColorOnly" font="LiberationSans" text="Burgers" direction="0" spacing="1.03" softness="0" dilate="0.16" />
+      </layer>
+      <layer name="Text 05" type="TextSignLayer" pos="0.03232156, -0.7149838" rot="0" scale="0.2321343, 0.2321343" color="#2A2A2AFF" mode="ColorOnly" font="Montserrat" text="&amp;" direction="0" spacing="1" softness="0" dilate="0.2039803" />
+      <layer name="Group 03" type="GroupSignLayer" pos="0.543282, -0.6863013" rot="10" scale="1.94802, 1.94802" color="#FFFFFFFF" mode="ColorOnly">
+        <layer name="Poly 02" type="PolygonSignLayer" pos="-0.003020942, -0.001798065" rot="-90" scale="0.05244736, 0.05244736" color="#8B2511FF" mode="ColorOnly" sides="4" smoothness="0.5522389" starify="0" softness="0" dilate="0" frequency="5" shapeMode="Normal">
+          <warp type="StretchWarp" offset="0, 0" rotation="0" distance="2.761194" width="0" exponent="1" />
+        </layer>
+        <layer name="Text 04" type="TextSignLayer" pos="0.003020942, 0.001798065" rot="0" scale="0.08759668, 0.08759668" color="#B3AFABFF" mode="ColorOnly" font="LiberationSans" text="Drinks" direction="0" spacing="1.03" softness="0" dilate="0.16" />
+      </layer>
+      <layer name="Group 05" type="GroupSignLayer" pos="0.05712791, -0.568615" rot="0" scale="0.7737809, 0.7737809" color="#FFFFFFFF" mode="ColorOnly">
+        <layer name="Noise 03" type="NoiseSignLayer" pos="0, 0" rot="0" scale="0.132038, 0.132038" color="#FFFFFFFF" mode="PunchOut" seed="0" detail="6" softness="0.04" dilate="-0.04" fade="0" />
+        <layer name="Noise 03" type="NoiseSignLayer" pos="0, 0" rot="0" scale="0.132038, 0.132038" color="#5F230072" mode="ColorOnly" seed="0" detail="6" softness="0.04" dilate="0" fade="0" />
+      </layer>
+      <layer name="Noise 01" type="NoiseSignLayer" pos="-0.543282, 0.748702" rot="0" scale="0.3499054, 0.3499054" color="#00000039" mode="ColorOnly" seed="0" detail="6" softness="0.2253022" dilate="-0.05188322" fade="0" />
+      <layer name="Noise 02" type="NoiseSignLayer" pos="-0.3849649, 0.5545398" rot="0" scale="0.17064, 0.17064" color="#0303037D" mode="ColorOnly" seed="0" detail="6" softness="0.1755509" dilate="-0.3503907" fade="0" />
+      <layer name="Noise 04" type="NoiseSignLayer" pos="0.05712791, -0.568615" rot="0" scale="0.1990261, 0.1990261" color="#532800C2" mode="ColorOnly" seed="0" detail="6" softness="0.1542289" dilate="-0.3161761" fade="0" />
+      <layer name="Noise 04" type="NoiseSignLayer" pos="0.05712791, -0.568615" rot="0" scale="0.1990261, 0.1990261" color="#532800FF" mode="ColorOnly" seed="0" detail="6" softness="0" dilate="-0.3161761" fade="0" />
+      <layer name="Noise 04" type="NoiseSignLayer" pos="0.05712791, -0.568615" rot="0" scale="0.1990261, 0.1990261" color="#723800FF" mode="ColorOnly" seed="0" detail="6" softness="0" dilate="-0.3361761" fade="0" />
+    </layer>
+  </sign>
+  </signs>
