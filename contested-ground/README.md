@@ -822,6 +822,30 @@ side, with the dealer's side away from you.
 
 The models are prefabs in a second asset bundle, `Resources/CgCasino.unity3d`.
 
+## Lab props
+
+Nine pieces of lab equipment, in the creative menu under Decor (search "lab").
+Ground zero uses all of them. They're dead like the arcade machines: a wrench
+gets scrap iron, mechanical and electrical parts out of them.
+
+| Block | Piece | Size (w x h x d) |
+| --- | --- | --- |
+| `cgLabFreezer` | Ultra-low sample freezer, shut. It holds what a steel fridge holds, and once emptied it stands open. | 1 x 2 x 1 |
+| `cgLabFreezerAjar` | The same freezer, its door left open and nothing in it | 1 x 2 x 1 |
+| `cgLabAutoclave` | Steam autoclave with a round pressure door, its lines up to the ceiling | 2 x 3 x 3 |
+| `cgLabBioCabinet` | Biosafety cabinet on its stand, the sash glass smashed | 2 x 2 x 1 |
+| `cgLabFilterBank` | Exhaust HEPA filter housing, its duct up to a ceiling 3 blocks up | 2 x 3 x 1 |
+| `cgLabFilterBankOpen` | The housing with its doors off and its filters on the floor | 2 x 3 x 1 |
+| `cgLabDeconShower` | Decontamination shower panel. Its back goes against a wall. | 1 x 3 x 1 |
+| `cgLabChamberPort` | A steel wall block with a round viewing port, as hard as steel | 1 x 1 x 1 |
+| `cgLabChamberHatch` | A test chamber's pressure door, blown out and lying on rubble | 2 x 1 x 2 |
+
+Freezer 4 at ground zero, where the original strain is, is a third freezer:
+the one still running, with frost on its door and its display showing -79. It's
+the story block `cgStoryStrainFreezer`, not in the creative menu.
+
+The models are prefabs in a third asset bundle, `Resources/CgLab.unity3d`.
+
 ## Salvage cars
 
 Some of the cars by the roads and in towns can still be got going: about one in
@@ -1122,8 +1146,9 @@ writes `Config/sounds.xml` to match. `--dry-run` shows what it would record and
 how many characters that costs, and `--placeholder` writes short tones instead,
 for testing.
 
-The arcade machines are built by the Blender scripts in `Harmony/ArcadeGen` and
-packed into `Resources/CgArcade.unity3d` by the Unity project there (see its
+The arcade machines, casino games and lab props are built by the Blender
+scripts in `Harmony/ArcadeGen` and packed into `Resources/CgArcade.unity3d`,
+`CgCasino.unity3d` and `CgLab.unity3d` by the Unity project there (see its
 README).
 
 ## Verification
