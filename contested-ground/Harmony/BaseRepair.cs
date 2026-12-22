@@ -104,7 +104,7 @@ namespace ContestedGround
 
             // A failure is cached too, so it's logged once rather than every pass.
             cache[key] = null;
-            Prefab prefab = SharedPrefab.Get(b.Prefab, b.Rotation, allowMissingBlocks: true);
+            Prefab prefab = PrefabLoader.Load(b.Prefab, b.Rotation, allowMissingBlocks: true);
             if (prefab == null)
             {
                 Debug.LogWarning($"[ContestedGround] Couldn't load prefab {b.Prefab}, so base #{b.Id} can't be repaired from its supply chest.");

@@ -421,7 +421,7 @@ namespace ContestedGround
             string name = Name(pi);
             StoryPoiKind kind = KindOf(name).Value;
             StoryPoi poi = new StoryPoi { Kind = kind, Prefab = name, Position = pi.boundingBoxPosition, Size = pi.boundingBoxSize, Rotation = pi.rotation & 3, Placed = placed };
-            Prefab prefab = SharedPrefab.Get(name, pi.rotation);
+            Prefab prefab = PrefabLoader.Load(name, pi.rotation);
             if (prefab != null)
             {
                 int objective = Block.GetBlockValue(ObjectiveBlock(kind)).type;
@@ -458,7 +458,7 @@ namespace ContestedGround
         // stamps it into each chunk of its lot as the chunk is made; chunks that exist keep what they have.
         private static PrefabInstance AddToDecorator(DynamicPrefabDecorator deco, string name, Vector3i pos, int rotation)
         {
-            Prefab prefab = SharedPrefab.Get(name, rotation);
+            Prefab prefab = PrefabLoader.Load(name, rotation);
             if (prefab == null)
             {
                 Debug.LogWarning($"[ContestedGround] Story POI prefab {name} is missing or can't be read; skipping it.");
@@ -553,7 +553,7 @@ namespace ContestedGround
                 return null;
             }
 
-            Prefab prefab = SharedPrefab.Get(name, 0);
+            Prefab prefab = PrefabLoader.Load(name, 0);
             if (prefab == null)
             {
                 Debug.LogWarning($"[ContestedGround] Story POI prefab {name} is missing or can't be read; can't place one.");
@@ -603,7 +603,7 @@ namespace ContestedGround
                 anyFound |= found.Count > 0;
                 foreach (var b in found.OrderByDescending(f => f.score))
                 {
-                    Prefab turned = SharedPrefab.Get(name, b.rot);
+                    Prefab turned = PrefabLoader.Load(name, b.rot);
                     Vector3i pos = new Vector3i(b.x, b.ground + turned.yOffset, b.z);
                     PrefabInstance pi;
                     // GenerateChunksThread holds this lock while it makes a chunk: the decorator must know about the
