@@ -472,3 +472,22 @@ cgTrainCaboose,blocks,Block,,,,Caboose
 cgTrainCabooseDerailed,blocks,Block,,,,Caboose (derailed)
 cgTrainSwitcher,blocks,Block,,,,Switcher Locomotive
 cgTrainSwitcherDerailed,blocks,Block,,,,Switcher Locomotive (derailed)
+cgNpc_whiteriver_cook,entityclasses,Entity,,,,Whiteriver Cook
+cgNpc_duke_cook,entityclasses,Entity,,,,Duke Cook
+cgNpc_traders_cook,entityclasses,Entity,,,,Free Trader Cook
+cgNpc_bandits_cook,entityclasses,Entity,,,,Bandit Cook
+cgNpc_player1_cook,entityclasses,Entity,,,,Militia Cook
+cgNpc_player2_cook,entityclasses,Entity,,,,Militia Cook
+cgNpc_player3_cook,entityclasses,Entity,,,,Militia Cook
+cgPantry,blocks,Block,,,,Pantry
+cgPantryDesc,blocks,Block,,,,"The base cook's pantry. Members of the base's faction put the makings in it, meat, eggs, crops, water, cans, and the cook makes food and drink from them, one dish a minute, and puts it back here for any member to take."
+cgTalkKitchen,Dialogs,Dialog,,,,"What's cooking?"
+cgCookKeep,Dialogs,Dialog,,,,"Keep more or fewer of each dish."
+cgCookKeepAsk,Dialogs,Dialog,,,,"How many of each dish should I keep in the pantry before I move on to another?"
+cgCookKeep5,Dialogs,Dialog,,,,"Five of each."
+cgCookKeep10,Dialogs,Dialog,,,,"Ten of each."
+cgCookKeep20,Dialogs,Dialog,,,,"Twenty of each."
+cgCookKeep40,Dialogs,Dialog,,,,"Forty of each."
+cgCookLike,Dialogs,Dialog,,,,"Make this first. (the dish in your hand)"
+cgCookNever,Dialogs,Dialog,,,,"Never make this. (the dish in your hand)"
+cgCookForget,Dialogs,Dialog,,,,"Forget what we asked for."

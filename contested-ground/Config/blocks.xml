@@ -29,6 +29,34 @@
       <property name="FilterTags" value="SC_decor"/>
     </block>
 
+    <!-- A base cook's pantry (Harmony/Kitchen.cs). The server puts one beside the cook at every
+         owned base. Members of the base's faction stock it with ingredients, and the cook puts what
+         they make back in it for any member to take. A wooden crate without the lock or sign.
+         Destroying it drops what's inside, but no wood: the server puts a new one back. -->
+    <block name="cgPantry">
+      <property name="Class" value="ContestedGround.CgPantry, ContestedGround"/>
+      <property name="CreativeMode" value="None"/>
+      <property class="CompositeFeatures">
+        <property class="TEFeatureStorage">
+          <property name="LootList" value="cgPantry"/>
+        </property>
+      </property>
+      <property name="DescriptionKey" value="cgPantryDesc"/>
+      <property name="CustomIcon" value="cntWoodWritableCrate"/>
+      <property name="Material" value="MwoodReinforced"/>
+      <property name="Shape" value="ModelEntity"/>
+      <property name="Model" value="@:Entities/LootContainers/woodWritableCratePrefab.prefab"/>
+      <property name="WaterFlow" value="permitted"/>
+      <property name="Path" value="solid"/>
+      <property name="AllowedRotations" value="Basic90"/>
+      <property name="MaxDamage" value="1000"/>
+      <property name="CanPickup" value="false"/>
+      <property class="RepairItems">
+        <property name="resourceWood" value="10"/>
+      </property>
+      <property name="FilterTags" value="SC_decor"/>
+    </block>
+
     <!-- A Bandit dead drop (Harmony/BanditJobs.cs, DeadDrops). The server puts one in every
          trader's yard. Checking it offers Bandit jobs at any standing with them. A dark mailbox,
          inside the trader's protection, so players can't break it. -->

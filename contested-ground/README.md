@@ -231,6 +231,33 @@ old quartermaster walks out and leaves once nobody can see them, and won't talk
 to you on the way out. The new owner's quartermaster takes the desk once the old
 one has left it.
 
+### The cook
+
+Every base with an owner has a cook in the fort's kitchen (at the range in the farmhouse, the diner, the relay
+station's mess, the rail yard's old baggage room, the field kitchen trailer, the tavern, the salvage yard's cookhouse
+and the casino; behind the shop counter at the watch post, which has no kitchen). Beside them stands the pantry, a
+wooden crate the server puts there.
+
+- **Only members of the base's faction can open the pantry.** Friendly players who aren't members are turned away,
+  as is everyone at a fallen base.
+- **Put the makings in the pantry**: meat, eggs, crops, water, cans, honey, whatever you have. The cook makes any
+  food or drink the game has a recipe for, from what's there, and puts the dish back in the pantry. They have
+  their own kitchen: no campfire, fuel, cooking pot or grill needed, and no recipe to learn. A dish can be the
+  makings of another (boiled water for tea, grilled meat for stew).
+- **One dish a minute**, for as long as there's something to make. The minute is the game's running time, so the
+  cook keeps going while you're away: come back and they've caught up on what they could make meanwhile (up to 60
+  dishes at a time). Time with nothing to make isn't saved up.
+- **They rotate**: they make whichever dish the pantry holds fewest of, so one dish doesn't use up every
+  ingredient, and they stop making a dish once the pantry holds 10 of it.
+- **The food is nobody's.** Any member can take any of it; putting makings in earns no standing.
+- **Tell them what you'd like.** Talk to the cook and ask "What's cooking?": they say what's in the pantry, what
+  they'll make next, or why they can't. Members can then tell them how many of each dish to keep (5, 10, 20 or
+  40), to make a dish first, or never to make it (hold that dish in your hand when you ask), or to forget all
+  that. Each base's cook keeps their own list; a base that changes hands gets a new cook who knows nothing of it.
+- The cook doesn't fight. If they're killed, another takes their place once the fighting stops. When a base changes
+  hands the old cook leaves with the quartermaster; the pantry and what's in it stay for the new owner's members.
+  A broken pantry spills what's in it, and the server puts a new, empty one back.
+
 ### Talking to anyone
 
 Every NPC can be talked to, not only quartermasters and scientists: guards,
@@ -1068,7 +1095,7 @@ faction contract abandon story   drop your story contract (free)
 
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg capture`, `cg strength`, `cg standing`, `cg member`, `cg found`, `cg disband`, `cg npc`, `cg npcs`,
-`cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg chest`,
+`cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg chest`, `cg cook`,
 `cg deaddrops`, `cg storypois`, `cg rebuild`, `cg say`, and `cg selftest`.
 Run `help cg` for details. The story has its own admin command, `cgstory`: on its
 own it lists every faction's research and where its scientist is, and
@@ -1100,6 +1127,11 @@ To see NPCs in action:
   donated and not used yet, and what the base needs, with costs. `cg chest <base> add resourceConcreteMix 50` stocks it,
   `cg chest <base> wreck 6` breaks blocks beside it, and `cg chest <base> repair`
   runs a round of repairs now.
+- `cg cook <base>` shows the base's cook and their spot, the pantry and what's in it, what they'll make next (or
+  why nothing), what members told them, and how many dishes are due. `cg cook <base> add foodRawMeat 10` stocks
+  the pantry, `cg cook <base> empty` empties it, `cg cook <base> now 3` cooks three dishes at once, `keep <n>`,
+  `like <dish>`, `never <dish>` and `forget` set what members would tell them, and `dishes` lists every recipe the
+  cook knows.
 
 NPCs only attack their enemies: zombies, rival factions' NPCs, and players who are
 Hostile with them or in a rival faction and below Friendly with them. To get shot at, make yourself Hostile, for

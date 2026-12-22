@@ -835,4 +835,80 @@
        home with a story contract's holder, or off where nobody sees them. CgFollow does nothing
        until then, so a prisoner nobody has freed stays put. -->
   <set xpath="/entity_classes/entity_class[contains(@name, '_captive')]/property[@name='AITask-1']/@value">CgFollow, ContestedGround</set>
+
+  <!-- Cooks (Harmony/Kitchen.cs): one at every owned base, in the fort's kitchen, cooking from
+       what members put in the pantry beside them. They talk like anyone (Harmony/NpcTalk.cs), with
+       "What's cooking?" on top, don't fight, and stay at their spot (CgPatrol brings them back). -->
+  <append xpath="/entity_classes">
+    <entity_class name="cgNpc_whiteriver_cook" extends="cgNpcTemplate">
+      <property name="Faction" value="whiteriver"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
+      <property name="AITask-1" value="Look"/>
+      <property name="AITask-2" value="Look"/>
+      <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="200"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_duke_cook" extends="cgNpcTemplate">
+      <property name="Faction" value="duke"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
+      <property name="AITask-1" value="Look"/>
+      <property name="AITask-2" value="Look"/>
+      <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="200"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_traders_cook" extends="cgNpcTemplate">
+      <property name="Faction" value="trader"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
+      <property name="AITask-1" value="Look"/>
+      <property name="AITask-2" value="Look"/>
+      <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="200"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_bandits_cook" extends="cgNpcTemplate">
+      <property name="Faction" value="bandits"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
+      <property name="AITask-1" value="Look"/>
+      <property name="AITask-2" value="Look"/>
+      <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="200"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player1_cook" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
+      <property name="AITask-1" value="Look"/>
+      <property name="AITask-2" value="Look"/>
+      <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="200"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player2_cook" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
+      <property name="AITask-1" value="Look"/>
+      <property name="AITask-2" value="Look"/>
+      <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="200"/>
+      </effect_group>
+    </entity_class>
+    <entity_class name="cgNpc_player3_cook" extends="cgNpcTemplate">
+      <property name="Faction" value="none"/>
+      <property name="HandItem" value="meleeHandPlayer"/>
+      <property name="AITask-1" value="Look"/>
+      <property name="AITask-2" value="Look"/>
+      <property name="AITarget-1" value="SetAsTargetIfHurt" data="class=EntityBandit"/>
+      <effect_group name="Base Effects">
+        <passive_effect name="HealthMax" operation="base_set" value="200"/>
+      </effect_group>
+    </entity_class>
+  </append>
 </configs>

@@ -71,8 +71,8 @@ namespace ContestedGround
             // New ids follow the old ones, so contracts still naming an old base find none and
             // end, rather than pointing at a different base.
             int id = Mathf.Max(Territory.NextId, Territory.Bases.Count > 0 ? Territory.Bases.Max(b => b.Id) + 1 : 1);
-            // The same fort keeps its supply chest.
-            Dictionary<Vector3i, Vector3i?> chests = Territory.Bases.GroupBy(b => b.Position).ToDictionary(g => g.Key, g => g.First().Chest);
+            // The same fort keeps its supply chest and its pantry.
+            Dictionary<Vector3i, FactionBase> before = Territory.Bases.GroupBy(b => b.Position).ToDictionary(g => g.Key, g => g.First());
             Territory.Bases.Clear();
             foreach (PrefabInstance poi in GameManager.Instance.GetDynamicPrefabDecorator()?.allPrefabs ?? new List<PrefabInstance>())
             {
@@ -81,8 +81,9 @@ namespace ContestedGround
                 {
                     // YOffset is how many of the prefab's layers sit below the terrain.
                     int ground = poi.boundingBoxPosition.y - (poi.prefab?.yOffset ?? 0);
+                    FactionBase old = before.TryGetValue(poi.boundingBoxPosition, out FactionBase found) ? found : null;
                     Territory.Bases.Add(new FactionBase { Id = id++, Position = poi.boundingBoxPosition, Size = poi.boundingBoxSize, Prefab = name, Rotation = poi.rotation & 3, GroundY = ground,
-                        Chest = chests.TryGetValue(poi.boundingBoxPosition, out Vector3i? chest) ? chest : null });
+                        Chest = old?.Chest, Pantry = old?.Pantry });
                 }
             }
 
@@ -130,6 +131,8 @@ namespace ContestedGround
             Claims.Clear();
             KillRewards.Clear();
             SupplyChest.Clear();
+            BaseChests.Clear();
+            Kitchen.Clear();
             Samples.Clear();
             Story.Stop();
             Research.Stop();
@@ -168,6 +171,7 @@ namespace ContestedGround
             StoryPois.Update();
             NpcDebug.Update();
             SupplyChest.Update();
+            Kitchen.Update();
             Research.Update();
             Story.Update();
             Samples.Update();
@@ -351,6 +355,12 @@ namespace ContestedGround
             {
                 dirty = !TerritoryStore.Save(Territory);
             }
+        }
+
+        /// <summary>Something saved with the bases changed that clients don't see: saved with the next save.</summary>
+        internal static void SaveLater()
+        {
+            dirty = true;
         }
 
         internal static void SaveSoon()

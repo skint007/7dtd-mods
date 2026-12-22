@@ -195,6 +195,7 @@
          points the dialog window here, and windows.xml's cgDialogStatement shows the text. -->
     <dialog id="cgTalk" startstatementid="start">
       <statement id="start" text="cgTalkPending">
+        <response_entry id="cg_talk_kitchen"/>
         <response_entry id="cg_talk_news"/>
         <response_entry id="cg_talk_bases"/>
         <response_entry id="cg_talk_war"/>
@@ -205,6 +206,7 @@
         <response_entry id="cg_talk_bye"/>
       </statement>
       <statement id="more" text="cgTalkMore">
+        <response_entry id="cg_talk_kitchen"/>
         <response_entry id="cg_talk_news"/>
         <response_entry id="cg_talk_bases"/>
         <response_entry id="cg_talk_war"/>
@@ -234,6 +236,25 @@
         <response_entry id="cg_talk_more"/>
         <response_entry id="cg_talk_bye"/>
       </statement>
+      <!-- A cook's kitchen (Harmony/Kitchen.cs): the server writes what's in the pantry and what's
+           next. Members of the cook's faction can tell them how many of each dish to keep, which
+           dish to make first or never (the one in the player's hand), or to forget all that; the
+           server's answer fills this statement again. -->
+      <statement id="kitchen" text="cgTalkPending">
+        <response_entry id="cg_cook_keep"/>
+        <response_entry id="cg_cook_like"/>
+        <response_entry id="cg_cook_never"/>
+        <response_entry id="cg_cook_forget"/>
+        <response_entry id="cg_talk_more"/>
+        <response_entry id="cg_talk_bye"/>
+      </statement>
+      <statement id="cook_keep" text="cgCookKeepAsk">
+        <response_entry id="cg_cook_keep5"/>
+        <response_entry id="cg_cook_keep10"/>
+        <response_entry id="cg_cook_keep20"/>
+        <response_entry id="cg_cook_keep40"/>
+        <response_entry id="cg_talk_more"/>
+      </statement>
       <!-- A checkpoint guard of the Duke's ending, to a player who owes the toll (Harmony/Ending.cs).
            The dialog closes and the server answers on screen. -->
       <response id="cg_talk_toll" text="cgTalkPayToll">
@@ -243,6 +264,37 @@
       <response id="cg_talk_refuse" text="cgTalkRefuseToll">
         <requirement type="ContestedGround.CgStory, ContestedGround" id="toll" requirementtype="Hide"/>
         <action type="ContestedGround.CgStory, ContestedGround" id="refuse"/>
+      </response>
+      <response id="cg_talk_kitchen" text="cgTalkKitchen" nextstatementid="kitchen">
+        <requirement type="ContestedGround.CgCook, ContestedGround" id="cook" requirementtype="Hide"/>
+        <action type="ContestedGround.CgTalk, ContestedGround" id="kitchen"/>
+      </response>
+      <response id="cg_cook_keep" text="cgCookKeep" nextstatementid="cook_keep">
+        <requirement type="ContestedGround.CgCook, ContestedGround" id="member" requirementtype="Hide"/>
+      </response>
+      <response id="cg_cook_keep5" text="cgCookKeep5" nextstatementid="kitchen">
+        <action type="ContestedGround.CgCook, ContestedGround" id="keep5"/>
+      </response>
+      <response id="cg_cook_keep10" text="cgCookKeep10" nextstatementid="kitchen">
+        <action type="ContestedGround.CgCook, ContestedGround" id="keep10"/>
+      </response>
+      <response id="cg_cook_keep20" text="cgCookKeep20" nextstatementid="kitchen">
+        <action type="ContestedGround.CgCook, ContestedGround" id="keep20"/>
+      </response>
+      <response id="cg_cook_keep40" text="cgCookKeep40" nextstatementid="kitchen">
+        <action type="ContestedGround.CgCook, ContestedGround" id="keep40"/>
+      </response>
+      <response id="cg_cook_like" text="cgCookLike" nextstatementid="kitchen">
+        <requirement type="ContestedGround.CgCook, ContestedGround" id="member" requirementtype="Hide"/>
+        <action type="ContestedGround.CgCook, ContestedGround" id="like"/>
+      </response>
+      <response id="cg_cook_never" text="cgCookNever" nextstatementid="kitchen">
+        <requirement type="ContestedGround.CgCook, ContestedGround" id="member" requirementtype="Hide"/>
+        <action type="ContestedGround.CgCook, ContestedGround" id="never"/>
+      </response>
+      <response id="cg_cook_forget" text="cgCookForget" nextstatementid="kitchen">
+        <requirement type="ContestedGround.CgCook, ContestedGround" id="member" requirementtype="Hide"/>
+        <action type="ContestedGround.CgCook, ContestedGround" id="forget"/>
       </response>
       <response id="cg_talk_news" text="cgTalkNews" nextstatementid="news">
         <action type="ContestedGround.CgTalk, ContestedGround" id="news"/>

@@ -224,6 +224,39 @@ The plan for the whole mod and how it's built. README.md describes what players 
   grounded (a flotation block) is never put in. The chest's position is saved
   with the base. Only the player holding a chest open may change its contents,
   since vanilla accepts any client's tile entity update.
+- **Base cooks feed their faction's members (#115, decided 2026-12-22).** Every owned base has a cook
+  (`NpcRole.Cook`, `Kitchen.cs`), posted by `NpcSpawner` like the quartermaster: replaced once a fight is over,
+  walking out with the quartermaster when the base changes hands. Every owned base gets one, NPC factions' and
+  player factions' alike, members or not: that's simplest, and the cook only matters to members, the only ones
+  who can open the pantry. A fort names its cook's spot in its kitchen and the pantry's cell beside it
+  (`BasePrefab.Cook`, `.Pantry`, prefab-local and turned like the desk; the watch post has no kitchen, so its cook
+  stands behind the shop counter's far end); a fort that names none gets a spot near the desk on the same floor,
+  three or more cells out, along a wall or a counter. The pantry is a server-placed chest (`cgPantry`) that works
+  like the supply chest: both are `BlockCgBaseChest`s, placed, found again and saved by `BaseChests`, which also
+  holds the rule that the server owns them and only the player holding one open may change it. A chest goes on
+  free floor that isn't beside a door, the quartermaster's or the cook's cell, or (for the pantry, when the fort's
+  own cell is taken by something else) a cell that would cut a way through. Only members of the base's faction may
+  open the pantry (`Kitchen.Refusal`), and the food in it is nobody's: no donations, no standing.
+  - **What they cook:** every recipe in the game's own recipe data whose output is tagged food or drinks, with
+    ingredients (`Kitchen.Dishes`, read from `CraftingManager` at load, so other mods' recipes count), using the
+    recipe's ingredient counts with no perks. No workstation, fuel or tool.
+  - **Speed:** one dish a real minute of the world clock (400 ticks at the default 60-minute day: 24000 ticks over
+    the day length in minutes). The clock is saved with the base, so time away counts: the next time the base is
+    live and its cook is there, they catch up, at most 60 dishes at once. Time with nothing to make, or the pantry
+    full, isn't banked. While someone has the pantry open (or just closed it) the cook waits, as repairs do.
+  - **Which dish:** of those the pantry has the makings and room for, not on the never list and held fewer than the
+    keep number of, a liked one first; then the one the pantry holds fewest of, then the one made longest ago. So
+    without preferences the cook rotates rather than turning every ingredient into one dish.
+  - **Preferences fit the talk system:** a cook's talk (`NpcTalk`) has a "kitchen" topic, "What's cooking?", which
+    the server writes (`Kitchen.Report`). Members get options under it (`DialogRequirementCgCook`): keep 5, 10, 20
+    or 40 of each, make first or never make the dish in their hand, or forget all that, sent as `RequestType.Cook`
+    and answered in the same statement. They're saved on the base with the clock (`KitchenState`) and belong to the
+    faction holding it: a new owner starts with a new cook who knows none of it.
+  - **Staff keep to their floor:** quartermasters, scientists and cooks never jump (`EntityCgNpc.Jumping`), their
+    strolls never pick a cell a counter, stove or crate stands in (`Npcs.Clear`: the game's face test lets those
+    by), and a walk back to their spot only counts once they're on its floor. A cook sent into the counter beside his
+    stove climbed onto it, and the game's stuck check jumped others onto cabinets, where every walk back counted
+    as there.
 - **Donations earn standing when used, per material.** Credit on deposit could be
   farmed by taking items back out or breaking the chest and giving them again, so
   donors are paid only when repairs consume their items (`Donations.cs`). What a
@@ -356,6 +389,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 A fort can name its quartermaster's desk (`BasePrefab.Desk`, prefab-local feet, turned like the posts): the
 watch post's is behind the shop counter. Without one the quartermaster stands on the ground-floor spot nearest
 the middle. The supply chest goes on the nearest free floor to the desk and the scientist at least 3 cells away.
+A fort also names its cook's spot and the pantry's cell in its kitchen (`BasePrefab.Cook`, `.Pantry`); see Base cooks above.
 
 ### Our own forts
 
@@ -377,7 +411,9 @@ have all been replaced, one tier at a time, by forts built for the mod with scri
   has, and working workstations the garrison's side can use. A running forge or campfire makes heat and can
   draw screamers, as it would at a player's own base.
 - **What every fort needs for the code:** a wall walk joining its towers for the sentry round, a gate NPCs
-  walk through with no door, stairs rather than ladders wherever guards go, and the desk.
+  walk through with no door, stairs rather than ladders wherever guards go, the desk, and the cook's spot and
+  pantry cell in its kitchen (`BasePrefab.WithKitchen`; check the pantry cell is empty floor, beside no door and
+  cuts no way through).
 
 | Tier | Fort | Prefab | Replaces | State |
 | --- | --- | --- | --- | --- |
@@ -412,6 +448,8 @@ newly generated worlds.
 | Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
 | Supply chests and base repairs | SupplyChest.cs, BaseRepair.cs, Config/blocks.xml, Config/loot.xml | Server; the chest refuses outsiders on their own game too |
 | Standing for supply chest donations | Donations.cs, SupplyChest.cs, PlayerStore.cs | Server |
+| Base chests: placing, finding, who may open, only the holder changes them | BaseChests.cs | Server; the chest refuses outsiders on their own game too |
+| Base cooks, the pantry, what they cook and what members tell them | Kitchen.cs, NpcSpawner.cs, BasePrefabs.cs, NpcTalk.cs, TalkLines.cs, Requests.cs, Config/blocks.xml, Config/loot.xml, Config/entityclasses.xml, Config/dialogs.xml | Server; the kitchen options in the talk dialog on the client |
 | Contracts | Contracts.cs | Server |
 | Story contracts: rescues, researchers, theft, lab sabotage, story POI finds and the strain | StoryContracts.cs, BanditJobs.cs, Research.cs, StoryPois.cs, Samples.cs, Config/blocks.xml, Config/quests.xml | Server; the research data's Take, and handing over what a story POI job brought, on the player's game |
 | Freed prisoners and escorts walking, riding and leaving | Escorts.cs, Config/entityclasses.xml | Server |
