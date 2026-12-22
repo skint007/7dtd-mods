@@ -1,14 +1,15 @@
 # ArcadeGen
 
-Builds the arcade machine, casino and lab props: geometry, worn textures, the asset bundles the mod
+Builds the arcade machine, casino, lab and rail props: geometry, worn textures, the asset bundles the mod
 ships, and block icons. Everything is scripted, so a machine can be changed and rebuilt without opening
 Blender or Unity by hand.
 
 ## What the mod loads
 
-Three Unity asset bundles with one prefab per machine: `../../Resources/CgArcade.unity3d` (the
-arcade machines), `../../Resources/CgCasino.unity3d` (the casino games) and
-`../../Resources/CgLab.unity3d` (ground zero's lab props). A block uses one with
+Four Unity asset bundles with one prefab per machine: `../../Resources/CgArcade.unity3d` (the
+arcade machines), `../../Resources/CgCasino.unity3d` (the casino games),
+`../../Resources/CgLab.unity3d` (ground zero's lab props) and `../../Resources/CgRail.unity3d`
+(the rail yard's signals, water column, lever frame and wheelsets). A block uses one with
 `Model="#@modfolder:Resources/<bundle>.unity3d?<name>"`. Keeping them apart means a change to one
 set doesn't rebuild, and re-commit, the other.
 
@@ -33,7 +34,7 @@ also draws on a native Linux client. There are no Metal variants for macOS.
 
 ```sh
 ./build_all.sh <work_dir> [machine ...]   # Blender: bake the machines into <work_dir>
-./bundle.sh <work_dir> [CgArcade|CgCasino|CgLab] # Unity: pack the bakes that bundle needs
+./bundle.sh <work_dir> [CgArcade|CgCasino|CgLab|CgRail] # Unity: pack the bakes that bundle needs
 ```
 
 `build_all.sh` needs Blender 4.2 or newer. A machine takes three to five minutes on eight
@@ -89,12 +90,15 @@ gauge face) is cut from one sheet, `art/lab_labels.png`, drawn by `artgen/lab_ex
 (`uv run --with pillow python -I artgen/lab_extras.py`). `machines/lab_art.py` says where each label is
 on the sheet; the art script and the models both read it.
 
+The rail props have no art at all: they're paint and metal.
+
 ## Layout
 
 - `machines/` has one module per machine, or per family: `slots.py` (reel slots, video slots,
   video poker), `tables.py` (roulette, poker, blackjack, craps) and `props.py` (money wheel,
   stool, jackpot sign) and `lab.py` (freezers, autoclave, biosafety cabinet, filter housings, decon
-  shower, Chamber B's port and hatch). `build()` returns a `Builder` with the geometry,
+  shower, Chamber B's port and hatch) and `rail.py` (semaphore, water column, signal head, lever
+  frame, wheelset). `build()` returns a `Builder` with the geometry,
   the material for each part, the collider boxes and the block's size.
 - `cgarcade/build.py` is the geometry builder (boxes, extruded outlines, lathes, tubes).
 - `cgarcade/mats.py` makes every material from the same stack: base, scratches, chips down to
