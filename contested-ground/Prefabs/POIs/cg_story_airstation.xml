@@ -7,9 +7,9 @@
   <property name="TraderArea" value="False" />
   <property name="RotationToFaceNorth" value="2" />
   <property name="Zoning" value="Industrial" />
-  <property name="AllowedTownships" value="wilderness" />
   <property name="YOffset" value="-3" />
   <property name="EditorGroups" value="Contested Ground, story" />
+  <property name="AllowedTownships" value="wilderness" />
   <property name="Tags" value="wilderness" />
   <property name="ThemeTags" value="cgStoryAirStation" />
   <property name="ThemeRepeatDistance" value="800" />

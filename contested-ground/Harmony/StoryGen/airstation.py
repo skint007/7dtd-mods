@@ -181,9 +181,9 @@ for x in range(9, 29):
     for z in range(17, 29):
         if b.is_air(x, ROOFY, z) and not b.name(x, 12, z).startswith(("ladder", "hatch")):
             d.put_toward(b, x, ROOFY, z, C.replace("cube", "plate"), "bottom", tex=paint(ROOF))
-for x, z in [(11, 20), (14, 20), (20, 19), (23, 19)]:     # sampler inlets: a pole with a cap
-    b.fill(x, ROOFY, z, x, ROOFY + 1, z, "steelShapes:pole", tex=paint(P["white"]))
-    d.put_toward(b, x, ROOFY + 2, z, "steelShapes:cubeQuarter", "bottom", tex=paint(P["white"]))
+for x, z in [(11, 20), (14, 20), (20, 19), (23, 19)]:     # sampler inlets on their stands, through the roof's finish
+    b.put(x, ROOFY, z, "air")
+    s.fit("cgAirInlet", x, z, x, z, ROOFY, "north")
 for x in (21, 24):
     s.put(x, ROOFY, 25, "airConditioner", 0)
 print("greeble", b.stamp("part_greeble_rooftop_03", 22, ROOFY + 1, 19)["placed"])
@@ -198,6 +198,7 @@ for x, zz in [(23, 32), (31, 32), (23, 39), (31, 39), (27, 39)]:
 s.shell(24, 33, 30, 38, HUTY, HUTY + 3, {"all": 21, "top": P["metal_roof"]}, mat=W + "cube", inner=P["plywood"])
 hut = s.room("instrumentHut", "lab", 25, 34, 29, 37, y=HUTY, h=3, floor=P["plywood"], wall=P["plywood"], ceil=P["plywood"],
              loot=True, lights=3, group="GroupLabWorker", dress=0.5)
+s.fit("cgAirHiVol", 25, 37, 25, 37, HUTY, "north")     # the high-volume sampler in the back corner
 s.door(27, HUTY, 33, "oldWoodDoor")                         # from the catwalk
 b.put(27, ROOFY, 29, "air")                                 # a gap in the parapet for the catwalk
 b.fill(27, HUTY - 1, 30, 27, HUTY - 1, 31, "steelShapes:cube", tex=paint(P["rust"]))   # the catwalk's beam, off the roof slab
@@ -206,8 +207,7 @@ b.fill(27, G, 31, 27, HUTY - 2, 31, "steelShapes:pole", tex=paint(P["rust"]))
 for y in range(G, 26):                                      # the lattice mast beside the hut: a 2x2 box of panels
     for x, zz, side in [(32, 34, "west"), (33, 34, "east"), (32, 35, "west"), (33, 35, "east")]:
         d.put_toward(b, x, y, zz, "metalTrussingBlock", side, tex=paint(P["white"] if (y // 3) % 2 else P["red"]))
-b.fill(32, 26, 34, 32, 27, 34, "steelShapes:pole", tex=paint(P["white"]))     # the anemometer mast on top
-d.put_toward(b, 32, 28, 34, "steelShapes:plate", "bottom", tex=paint(P["white"]))
+s.fit("cgAirMetHead", 32, 34, 33, 35, 26, "east")    # the instruments on top, the radiation shield toward the hut
 # the tower ladder down from the hut's back door, its bottom rungs torn away: a way out, not a way in
 s.door(30, HUTY, 36, "oldWoodDoor")
 b.put(31, HUTY - 1, 36, "air")
