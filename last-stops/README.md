@@ -20,6 +20,10 @@ Extract the ZIP into `Mods` so that `Mods/last-stops/ModInfo.xml` exists. Instal
 - Follow the stacks of bricks to the kilns at Red Clay. Look for switches on the upper floor and cross the service bridge to dispatch.
 - At Mercy Ridge, climb the blue wing and cross the glass bridge to the red wing. Check the waiting room before leaving through Emergency.
 
+## 1.3.1
+
+From a distance, the five places now show their 1.3.0 look instead of the older one.
+
 ## 1.3.0
 
 The five places no longer share the same white window frames. Break Point's frames are dark wood, Sunstroke's are blue on cream stucco walls, Red Clay's are yellow against older, weathered brick, and Mercy Ridge's are aluminium grey. Lockers, file cabinets, vending machines and water coolers that stood in front of windows now stand against plain wall in the same room. So do the switches and key racks that were there, and they still open the same doors. Clocks hang high on the wall. Exit signs hang over the doors to outside, notices and warning signs cover the bare walls, and some of the lights are on.

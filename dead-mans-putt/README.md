@@ -19,6 +19,10 @@ To update, replace the old folder. Chunks you have already visited keep the old 
 - The crew's stash is behind the red door under the clubhouse. The power switch in the workshop opens it.
 - The key rack in the stash opens the stair back up to the lobby beside the front doors.
 
+## 1.1.1
+
+From a distance, the course now shows its 1.1.0 look instead of the older one.
+
 ## 1.1.0
 
 Some lights are on now: the marquee, the clubhouse, the lanterns on the course, the lighthouse lamp room and the maintenance level. The clocks hang higher on the wall and the snack bar register faces the cashier. The parking bays have flat white lines instead of raised yellow strips, and the paving meets the ground at the lot's edge.
