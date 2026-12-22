@@ -12,7 +12,7 @@ Only git-tracked files are packaged. build.sh, .gitignore files, and the C# sour
 (the folder holding the .csproj) are left out. The DLL that build.sh copies into the mod
 folder is what ships, so it has to be rebuilt and committed before a release.
 
---since <ref> fails if the mod's C# source changed since <ref> but its DLL didn't, which
+--since <ref> fails if the mod's C# (.cs or .csproj) changed since <ref> but its DLL didn't, which
 catches a release that would ship a stale DLL.
 
 Prints key=value lines (name, display_name, version, tag, zip) for $GITHUB_OUTPUT.
@@ -87,9 +87,11 @@ def main() -> None:
             except ET.ParseError as error:
                 fail(f"{f} doesn't parse: {error}")
 
+    # Only C# counts: a source folder can also hold scripts that build the mod's other files
+    # (Contested Ground's prefab and model generators), and changing those needs no new DLL.
     if args.since and source_dirs:
         changed = {PurePosixPath(f) for f in git("diff", "--name-only", args.since, "HEAD", "--", mod).splitlines()}
-        if any(is_source(f) for f in changed) and not changed & mod_dlls:
+        if any(is_source(f) and f.suffix in (".cs", ".csproj") for f in changed) and not changed & mod_dlls:
             fail(
                 f"{mod}'s C# source changed since {args.since}, but its DLL didn't. "
                 "Run build.sh and commit the rebuilt DLL."
