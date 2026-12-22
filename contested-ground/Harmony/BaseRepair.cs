@@ -104,16 +104,13 @@ namespace ContestedGround
 
             // A failure is cached too, so it's logged once rather than every pass.
             cache[key] = null;
-            PathAbstractions.AbstractedLocation location = PathAbstractions.PrefabsSearchPaths.GetLocation(b.Prefab);
-            Prefab prefab = new Prefab();
-            if (location.Type == PathAbstractions.EAbstractedLocationType.None || !prefab.Load(location, _allowMissingBlocks: true))
+            Prefab prefab = SharedPrefab.Get(b.Prefab, b.Rotation, allowMissingBlocks: true);
+            if (prefab == null)
             {
                 Debug.LogWarning($"[ContestedGround] Couldn't load prefab {b.Prefab}, so base #{b.Id} can't be repaired from its supply chest.");
                 return null;
             }
 
-            // The same turn world generation gives it (PrefabCache.GetPrefabRotated).
-            prefab.RotateY(true, b.Rotation);
             if (prefab.size != b.Size)
             {
                 Debug.LogWarning($"[ContestedGround] Prefab {b.Prefab} turned {b.Rotation} is {prefab.size}, but base #{b.Id} is {b.Size}; no repairs there.");

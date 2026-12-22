@@ -421,7 +421,7 @@ namespace ContestedGround
             string name = Name(pi);
             StoryPoiKind kind = KindOf(name).Value;
             StoryPoi poi = new StoryPoi { Kind = kind, Prefab = name, Position = pi.boundingBoxPosition, Size = pi.boundingBoxSize, Rotation = pi.rotation & 3, Placed = placed };
-            Prefab prefab = LoadRotated(name, pi.rotation);
+            Prefab prefab = SharedPrefab.Get(name, pi.rotation);
             if (prefab != null)
             {
                 int objective = Block.GetBlockValue(ObjectiveBlock(kind)).type;
@@ -454,36 +454,14 @@ namespace ContestedGround
             pois.Add(poi);
         }
 
-        private static Prefab LoadRotated(string name, int rotation)
-        {
-            PathAbstractions.AbstractedLocation loc = PathAbstractions.PrefabsSearchPaths.GetLocation(name);
-            if (loc.Type == PathAbstractions.EAbstractedLocationType.None)
-            {
-                return null;
-            }
-
-            Prefab prefab = new Prefab();
-            if (!prefab.Load(loc, true, true, false, false))
-            {
-                return null;
-            }
-
-            if ((rotation & 3) != 0)
-            {
-                prefab.RotateY(true, rotation & 3);
-            }
-
-            return prefab;
-        }
-
         // Adds a prefab to the decorator at a position worked out before (bounding box corner). The decorator
         // stamps it into each chunk of its lot as the chunk is made; chunks that exist keep what they have.
         private static PrefabInstance AddToDecorator(DynamicPrefabDecorator deco, string name, Vector3i pos, int rotation)
         {
-            Prefab prefab = LoadRotated(name, rotation);
+            Prefab prefab = SharedPrefab.Get(name, rotation);
             if (prefab == null)
             {
-                Debug.LogWarning($"[ContestedGround] Story POI prefab {name} is missing; skipping it.");
+                Debug.LogWarning($"[ContestedGround] Story POI prefab {name} is missing or can't be read; skipping it.");
                 return null;
             }
 
@@ -575,10 +553,10 @@ namespace ContestedGround
                 return null;
             }
 
-            Prefab prefab = LoadRotated(name, 0);
+            Prefab prefab = SharedPrefab.Get(name, 0);
             if (prefab == null)
             {
-                Debug.LogWarning($"[ContestedGround] Story POI prefab {name} is missing; can't place one.");
+                Debug.LogWarning($"[ContestedGround] Story POI prefab {name} is missing or can't be read; can't place one.");
                 return null;
             }
 
@@ -625,7 +603,7 @@ namespace ContestedGround
                 anyFound |= found.Count > 0;
                 foreach (var b in found.OrderByDescending(f => f.score))
                 {
-                    Prefab turned = LoadRotated(name, b.rot);
+                    Prefab turned = SharedPrefab.Get(name, b.rot);
                     Vector3i pos = new Vector3i(b.x, b.ground + turned.yOffset, b.z);
                     PrefabInstance pi;
                     // GenerateChunksThread holds this lock while it makes a chunk: the decorator must know about the
