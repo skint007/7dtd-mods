@@ -26,6 +26,9 @@ namespace ContestedGround
         Talk,
         // The player takes the research data beside them, for a story contract to steal it.
         TakeData,
+        // Args: the cook's entity id, and what the player told them: the operation in the low byte
+        // (Kitchen.KeepChoices index + 1, Like, Never or Forget) and the held item's type above it.
+        Cook,
     }
 
     /// <summary>
@@ -109,6 +112,9 @@ namespace ContestedGround
                     break;
                 case RequestType.TurnIn:
                     reply = Samples.TurnIn(player, here, arg);
+                    break;
+                case RequestType.Cook:
+                    reply = Kitchen.Prefer(player, arg, arg2 & 255, arg2 >> 8);
                     break;
             }
 

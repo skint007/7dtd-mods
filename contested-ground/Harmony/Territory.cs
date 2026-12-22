@@ -23,6 +23,9 @@ namespace ContestedGround
         internal float Strength;
         // Where the server put the base's supply chest (SupplyChest.cs), once it has.
         internal Vector3i? Chest;
+        // Where the server put the cook's pantry (Kitchen.cs), once it has, and what members told the cook.
+        internal Vector3i? Pantry;
+        internal KitchenState Kitchen = new KitchenState();
 
         // Set by the server each update: true while a player is close enough to see the base,
         // so its fights happen live instead of as numbers.

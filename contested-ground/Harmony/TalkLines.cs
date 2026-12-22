@@ -39,7 +39,7 @@ namespace ContestedGround
         /// <summary>What the NPC says as the player starts talking.</summary>
         internal static string Greeting(EntityCgNpc npc, EntityPlayer player) => Tell(npc, player, Greeting);
 
-        /// <summary>The NPC's answer on a topic: 1 news, 2 bases, 3 war, 4 themselves, 5 the outbreak.</summary>
+        /// <summary>The NPC's answer on a topic: 1 news, 2 bases, 3 war, 4 themselves, 5 the outbreak, 6 a cook's kitchen.</summary>
         internal static string Topic(EntityCgNpc npc, EntityPlayer player, int topic)
         {
             switch (topic)
@@ -54,6 +54,8 @@ namespace ContestedGround
                     return Tell(npc, player, Self);
                 case 5:
                     return Tell(npc, player, Lore);
+                case 6:
+                    return Kitchen.Report(npc, player);
                 default:
                     return "";
             }

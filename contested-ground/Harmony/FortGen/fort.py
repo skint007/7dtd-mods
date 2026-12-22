@@ -6,6 +6,8 @@ What the mod's code needs from a fort (BasePrefabs.cs, NpcSpawner.cs, SupplyChes
 - a sentry round: tower posts (T) joined by walkable cells (W), prefab-local feet positions;
 - the quartermaster's desk: one ground-floor cell (feet at GROUND) where the quartermaster stands; the supply chest
   goes on the nearest free floor and the scientist at least 3 cells away;
+- the cook's spot in the kitchen (feet) and the pantry's cell beside it: empty floor, no door on any side, and cutting
+  no way through (BasePrefab.WithKitchen; Kitchen.cs places the pantry there);
 - a gate NPCs walk through (no door to open) and stairs, not ladders, everywhere guards go.
 
 Coordinates are prefab-local as in StoryGen/otm.py: x east, y up, z north, the gate on the south side (z = 0),

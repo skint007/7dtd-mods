@@ -108,6 +108,7 @@ namespace ContestedGround
             "cg observe <base>                  - keep a base loaded and live without a player (testing); again to stop\n" +
             "cg posts <base>                    - check the base's sentry posts, sentry round, and quartermaster spot (needs it loaded)\n" +
             "cg chest <base> [add <item> <count>|wreck [count]|repair] - the supply chest and what the base needs; testing: stock it, break blocks, repair now\n" +
+            "cg cook <base> [add <item> <count>|empty|now [n]|keep <n>|like <dish>|never <dish>|forget|dishes] - the cook, the pantry and what's next; testing: stock or empty it, cook now, set what members asked\n" +
             "cg deaddrops                       - every trader compound and its Bandit dead drop; places missing ones in loaded compounds\n" +
             "cg storypois [restock]             - the story POIs (clinics, air stations, evacuation sites, ground zero), their objectives, and ground zero's specials; restock puts each loaded objective's item back\n" +
             "cg selftest                        - check the mod's XML loaded";
@@ -392,6 +393,18 @@ namespace ContestedGround
                     }
 
                     SupplyChest.Command(b, Arg(2)?.ToLowerInvariant(), Arg(3), Arg(4));
+                    break;
+                }
+                case "cook":
+                {
+                    FactionBase b = Base(1);
+                    if (b == null)
+                    {
+                        CommandUtil.Out("Usage: cg cook <base> [add <item> <count>|empty|now [n]|keep <n>|like <dish>|never <dish>|forget|dishes]");
+                        break;
+                    }
+
+                    Kitchen.Command(b, Arg(2)?.ToLowerInvariant(), Arg(3), Arg(4));
                     break;
                 }
                 case "deaddrops":
