@@ -39,22 +39,7 @@ PANEL, STUCCO, ROOF = 48, 140, P["tarpaper"]       # white stucco on concrete, b
 WHITE, LINO, EPOXY = P["white"], P["tile_industrial"], P["tile6"]
 
 
-def fit(name, x0, z0, x1, z1, y, back):
-    """Put one of the lab props (cgLab*, CgLab.unity3d) so it takes exactly the cells x0..x1, z0..z1 over its whole
-    height from y, its back to `back`. A multi-block's cells run from its parent by MultiBlockDim, turned with it, so
-    this finds the parent that gives that footprint. Refuses cells already taken."""
-    import fronts
-    rot = fronts.rot_back_to(name, back)
-    h = (b.game.multidim(name) or (1, 1, 1))[1]
-    want = {(x, yy, z) for x in range(x0, x1 + 1) for yy in range(y, y + h) for z in range(z0, z1 + 1)}
-    for px in range(x0, x1 + 1):
-        for pz in range(z0, z1 + 1):
-            if {(px, y, pz), *b.other_cells(px, y, pz, name, rot)} == want:
-                taken = [c for c in want if not b.is_air(*c) or c in b.reserved]
-                assert not taken, (name, "cells taken", taken)
-                b.put(px, y, pz, name, rot)
-                return
-    raise AssertionError(f"{name}: no parent cell gives the footprint {(x0, z0, x1, z1)}")
+fit = s.fit   # the lab props (cgLab*, CgLab.unity3d) take exact footprints
 
 # ==== the admin building (west) =====================================================================================
 s.shell(8, 18, 36, 44, G - 1, 12, {"all": 100, "top": ROOF}, mat=BRICK, inner=P["drywall_creme"])

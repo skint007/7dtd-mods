@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pack baked machines into one of the mod's asset bundles (Resources/<bundle>.unity3d).
 #   bundle.sh <work_dir> [bundle]
-# bundle is CgArcade (the default), CgCasino or CgLab; it gets exactly the models Config/blocks.xml asks
+# bundle is CgArcade (the default), CgCasino, CgLab or CgRail; it gets exactly the models Config/blocks.xml asks
 # that bundle for. <work_dir> is the folder build_all.sh baked into (not under /tmp when Unity runs
 # in the Flatpak).
 # The Unity project in unity/ is copied to <work_dir>/unity so its Library cache stays out of the

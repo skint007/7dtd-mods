@@ -165,6 +165,12 @@ cgLabFilterBankOpen,blocks,Block,,,,Lab HEPA Filter Housing (open)
 cgLabDeconShower,blocks,Block,,,,Lab Decon Shower
 cgLabChamberPort,blocks,Block,,,,Lab Chamber Porthole
 cgLabChamberHatch,blocks,Block,,,,Lab Chamber Hatch (blown out)
+cgRailDesc,blocks,Block,,,,"Railway iron from the freight yard, rusting where it stands. A wrench gets the scrap out of it."
+cgRailSemaphore,blocks,Block,,,,Semaphore Signal
+cgRailWaterColumn,blocks,Block,,,,Water Column
+cgRailSignalHead,blocks,Block,,,,Rail Signal Head
+cgRailLeverFrame,blocks,Block,,,,Lever Frame
+cgRailWheelset,blocks,Block,,,,Wheelset
 cgCarSalvageDesc,blocks,Block,,,,"A car someone left by the road. It might still run: look it over, siphon the gas, hotwire it with a wire tool, fix the engine with repair kits, swap in a battery or tyres, and drive it away."
 cgSiphonHose,items,Item,,,,Siphon Hose
 cgSiphonHoseDesc,items,Item,,,,"A length of hose for getting the gas out of a car's tank. Look at a car and siphon it: the gas comes out into gas cans."

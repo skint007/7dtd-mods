@@ -887,6 +887,22 @@ the story block `cgStoryStrainFreezer`, not in the creative menu.
 
 The models are prefabs in a third asset bundle, `Resources/CgLab.unity3d`.
 
+## Rail props
+
+Five pieces of railway gear for the rail yard, in the creative menu under Decor
+(search "rail"). A wrench gets scrap iron out of them.
+
+| Block | Piece | Size (w x h x d) |
+| --- | --- | --- |
+| `cgRailSemaphore` | Semaphore signal at stop on a lattice mast, its arm out to the left | 1 x 8 x 1 |
+| `cgRailWaterColumn` | Cast-iron water column, its arm and leather bag reaching 3 blocks to the left | 1 x 4 x 1 |
+| `cgRailSignalHead` | Three-light signal head. Its back bolts to what's behind it, so it can hang. | 1 x 1 x 1 |
+| `cgRailLeverFrame` | Signal box lever frame, sixteen levers in their colours | 6 x 2 x 1 |
+| `cgRailWheelset` | A freight car's wheelset off its truck | 2 x 1 x 1 |
+
+The arms have no collider, so they hang over a road or a platform without
+blocking it. The models are in `Resources/CgRail.unity3d`.
+
 ## Salvage cars
 
 Some of the cars by the roads and in towns can still be got going: about one in
@@ -1192,10 +1208,10 @@ writes `Config/sounds.xml` to match. `--dry-run` shows what it would record and
 how many characters that costs, and `--placeholder` writes short tones instead,
 for testing.
 
-The arcade machines, casino games and lab props are built by the Blender
+The arcade machines, casino games, lab and rail props are built by the Blender
 scripts in `Harmony/ArcadeGen` and packed into `Resources/CgArcade.unity3d`,
-`CgCasino.unity3d` and `CgLab.unity3d` by the Unity project there (see its
-README).
+`CgCasino.unity3d`, `CgLab.unity3d` and `CgRail.unity3d` by the Unity project
+there (see its README).
 
 ## Verification
 

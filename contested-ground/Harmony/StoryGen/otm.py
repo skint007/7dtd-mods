@@ -247,6 +247,23 @@ class Site:
     def put(self, x, y, z, name, rot=0, tex=0):
         self.b.put(x, y, z, name, rot, tex)
 
+    def fit(self, name, x0, z0, x1, z1, y, back):
+        """Put a model block so it takes exactly the cells x0..x1, z0..z1 over its whole height from y, its back to
+        `back`. A multi-block's cells run from its parent by MultiBlockDim, turned with it, so this finds the parent
+        that gives that footprint. Refuses cells already taken."""
+        b = self.b
+        rot = fronts.rot_back_to(name, back)
+        h = (b.game.multidim(name) or (1, 1, 1))[1]
+        want = {(x, yy, z) for x in range(x0, x1 + 1) for yy in range(y, y + h) for z in range(z0, z1 + 1)}
+        for px in range(x0, x1 + 1):
+            for pz in range(z0, z1 + 1):
+                if {(px, y, pz), *b.other_cells(px, y, pz, name, rot)} == want:
+                    taken = [c for c in want if not b.is_air(*c) or c in b.reserved]
+                    assert not taken, (name, "cells taken", taken)
+                    b.put(px, y, pz, name, rot)
+                    return
+        raise AssertionError(f"{name}: no parent cell gives the footprint {(x0, z0, x1, z1)}")
+
     def face(self, x, y, z, name, toward, tex=0, **kw):
         try:
             f.face(self.b, x, y, z, name, toward, tex, **kw)
