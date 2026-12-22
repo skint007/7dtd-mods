@@ -125,9 +125,6 @@ def tie_tex():
 # ---- track ----------------------------------------------------------------------------------------------------------
 RAIL = ST + "iBeamSmall"   # lying on the bottom edge of its cell: a 0.2 rail
 RAIL_ROT = {s: shapes.rot_toward(RAIL, s, "bottom") for s in ("west", "east", "south", "north")}
-WHEEL = ST + "plateRound"  # stood on its edge over a rail
-WHEEL_ROT = {"west": rot_box(WHEEL, (0, 0, 0), (0.1, 1, 1)), "east": rot_box(WHEEL, (0.9, 0, 0), (1, 1, 1)),
-             "south": rot_box(WHEEL, (0, 0, 0), (1, 1, 0.1)), "north": rot_box(WHEEL, (0, 0, 0.9), (1, 1, 1))}
 TRACK_CELLS = set()        # (x, z) of every rail cell, kept clear of junk
 
 
@@ -517,9 +514,7 @@ def signal_box():
 def signal_box_inside():
     x0, z0, x1, z1 = BOX
     # the lever frame along the south windows: a row of levers in their colours, a shelf of block instruments over
-    lever = {0: P["red"], 1: P["red"], 2: YELLOW, 3: P["red"], 4: 12, 5: P["blue"]}
-    for i, x in enumerate(range(x0 + 2, x0 + 8)):
-        b.put(x, WALK, z0 + 1, ST + "pillar0.05Centered", 0, paint(lever[i]))
+    SITE.fit("cgRailLeverFrame", x0 + 2, z0 + 1, x0 + 7, z0 + 1, WALK, "south")      # its front to the signalman
     SITE.face(x0 + 4, WALK, z0 + 3, "officeChair01Black", "south")
     SITE.back(x1 - 1, WALK, z1 - 2, "cntWoodBurningStove", "east")
     f.desk(b, rng, x0 + 7, WALK, z0 + 4, "south", chair="chairWood01", name="cntDeskWoodRandomLootHelper")
@@ -697,9 +692,9 @@ def gantry():
     for x in (GATE[0] - 1, GATE[1] + 1):            # the girders' bearings on the crib ends: steel caps
         for z in range(WZ0, WZ0 + 3):
             b.set_paint(x, WALK - 1, z, top=P["tread"])
-    # the signals hung on the road side, over the lead and the road
+    # the signals hung on the road side, over the lead and the road, bolted to the girder behind them
     for x in (44, 45, 50):
-        b.put(x, WALK - 1, WZ0 - 1, "signTrafficLight", SIGNAL_ROT)
+        SITE.fit("cgRailSignalHead", x, WZ0 - 1, x, WZ0 - 1, WALK - 1, "north")
     SITE.keep |= {(x, G, z) for x in range(GATE[0], GATE[1] + 1) for z in range(0, 14)}
 
 
@@ -977,10 +972,9 @@ def shed_inside():
                     (52, 78, "generatorbank"), (41, 66, "cntBarrelOilSingle00"), (41, 75, "palletEmptyStack"),
                     (40, 86, "decoCarTireStack"), (48, 66, "decoHandTruck")):
         SITE.lay(x, G, z, n)
-    # wheelsets stood against the west wall
+    # wheelsets lined up along the west wall, their axles across
     for z in (79, 80, 82, 83):
-        for x, edge in ((40, "east"), (41, "west")):
-            b.put(x, G, z, WHEEL, WHEEL_ROT[edge], paint(15))
+        SITE.fit("cgRailWheelset", 40, z, 41, z, G, "north")
     # lanterns on the beams, a chain hoist over the bench
     for z in (70, 78):
         for x in (44, 50):
@@ -1190,20 +1184,9 @@ def yard():
     for z in range(14, 43):
         if b.is_air(42, G, z):
             b.put(42, G, z, "concreteShapes:roadPaintDash", 1, paint(north=YELLOW))
-    for y in range(G, G + 7):
-        b.put(41, y, 13, ST + "pillar25", 0, paint(METAL))
-    for x, tex in ((40, P["red"]), (39, P["white"])):
-        d.put_toward(b, x, G + 6, 13, ST + "plate", "south", tex=paint(tex))
-    b.put(41, G + 7, 13, "lightIndustrialRed", 0)
-    b.light_on(41, G + 7, 13)
-    # the water column by the shed road
-    for y in range(G, G + 5):
-        b.put(48, y, 58, ST + "pipeStraight", 8, paint(P["grey"]))
-    for x in (45, 46, 47, 48):
-        b.put(x, G + 5, 58, ST + "pipeStraight", 1, paint(P["grey"]))
-    b.put(45, G + 4, 58, ST + "pipeStraightOpenEnded", rot_box(ST + "pipeStraightOpenEnded", (None, 0, None), (None, 1, None)),
-          paint(P["grey"]))                                   # the column's hose end over the shed road
-    b.put(48, G + 6, 58, ST + "pipeCap", 0, paint(P["grey"]))
+    SITE.fit("cgRailSemaphore", 41, 13, 41, 13, G, "north")       # facing trains from the gate, its arm out west
+    # the water column by the shed road, its arm out west over the road (the arm has no collider)
+    SITE.fit("cgRailWaterColumn", 48, 58, 48, 58, G, "north")
     # the fuel tank and the generator by the shed
     out = b.stamp("part_industrial_tank_vertical", 60, G, 57, replace=True)
     assert out["placed"], out
@@ -1700,7 +1683,6 @@ def garden_and_gallery():
     f.platform(b, 40, 42, 80, 86, G + 4, open_edges=[(42, 80, "south")] + [(40, z, "west") for z in range(80, 87)])
 
 
-SIGNAL_ROT = fronts.rot_facing("signTrafficLight", "south")
 
 
 # ---- the round -------------------------------------------------------------------------------------------------------
