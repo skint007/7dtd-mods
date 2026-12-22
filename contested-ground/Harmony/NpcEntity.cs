@@ -349,13 +349,29 @@ public class EntityCgNpc : EntitySurvivor
     /// <summary>Quartermasters, scientists and cooks: they keep to one spot on one floor.</summary>
     internal bool KeepsToFloor => Role == NpcRole.Quartermaster || Role == NpcRole.Scientist || Role == NpcRole.Cook;
 
-    // They never jump. The game's stuck check makes a walker that stops getting anywhere jump (or
-    // swing at the air), and a cook brushing the cabinet beside his stove landed on top of it, where
-    // every walk back to his spot counted as there.
+    // At their desk, bench or stove they never jump. The game's stuck check makes a walker that
+    // stops getting anywhere jump (or swing at the air), and a cook brushing the cabinet beside his
+    // stove landed on top of it, where every walk back to his spot counted as there. Anywhere else
+    // (walking in to a new base, or away from a lost one, whose post is wider) they may: a path can
+    // need a jump up a one-block step.
+    private bool AtSmallPost
+    {
+        get
+        {
+            if (!KeepsToFloor || PostRadius <= 0f || PostRadius > 2f)
+            {
+                return false;
+            }
+
+            float dx = position.x - Post.x, dz = position.z - Post.z, reach = PostRadius + 3f;
+            return dx * dx + dz * dz <= reach * reach;
+        }
+    }
+
     public override bool Jumping
     {
         get => base.Jumping;
-        set => base.Jumping = value && !KeepsToFloor;
+        set => base.Jumping = value && !AtSmallPost;
     }
 
     // NpcSpawner decides when our NPCs go away. Vanilla would despawn them whenever no player
