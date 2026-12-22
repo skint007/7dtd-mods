@@ -1034,22 +1034,8 @@ def grist_mill():
 
 
 def millstones(cx, cz):
-    """A pair of millstones on a timber hurst: the frame (3 x 3, one high), the bed stone and the runner stone as
-    round half-height discs, the wooden tun round them, the hopper's post."""
-    for dx in (-1, 0, 1):
-        for dz in (-1, 0, 1):
-            b.put(cx + dx, G, cz + dz, WOOD, 0, paint(OLD))
-    for dx in (-1, 0, 1):
-        for dz in (-1, 0, 1):
-            ex = "west" if dx < 0 else "east" if dx > 0 else None
-            ez = "south" if dz < 0 else "north" if dz > 0 else None
-            if ex and ez:
-                pt(cx + dx, G + 1, cz + dz, C + "cubeHalf3mCorner", f.OPPOSITE[ex], f.OPPOSITE[ez], "bottom",
-                   tex=paint(P["grey"]))
-            elif ex or ez:
-                pt(cx + dx, G + 1, cz + dz, C + "cubeHalf3mCenter", "bottom", tex=paint(P["grey"]))
-            else:
-                pt(cx + dx, G + 1, cz + dz, C + "cubeHalf", "bottom", tex=paint(P["grey"]))
+    """A pair of millstones on their timber hurst, the meal spout to the south (cgMillStones, 3 x 3 centred on cx, cz)."""
+    SITE.fit("cgMillStones", cx - 1, cz - 1, cx + 1, cz + 1, G, "north")
 
 
 def grist_mill_inside():
@@ -1088,33 +1074,13 @@ def race_and_wheel():
     for x in (9, 10):                                    # the race runs out under the wall at either end
         for z in (z0 - 1, z1 + 1):
             b.put(x, G - 1, z, "cobblestoneShapes:cube", 0, paint(STONE))
-    # the wheel: the round ring turned on its side in the y-z plane, its axle into the mill wall
-    _silo_patterns()
-    tip = None
-    for r in range(24):
-        m = shapes.ROT[r]
-        if tuple(m @ np.array([1, 0, 0])) == (0, 1, 0) and tuple(m @ np.array([0, 0, 1])) == (0, 0, 1):
-            tip = m
-    assert tip is not None
-    cy, cz = G + 1, 70                                   # the hub: one over the ground, in the race at x 9-10
+    # the wheel standing in the race (cgMillWaterwheel, x 9-10, from the race floor), its axle east into the mill wall,
+    # carried on through the wall's foot by a log
+    cy, cz = G + 1, 70                                   # the hub: one over the ground
     wx = 10
-    for (dx, dz), (shape, rot) in SILO_RING.items():
-        if shape == "cube":
-            continue
-        ox, oy, oz = (int(v) for v in tip @ np.array([dx - 2, 0, dz - 2]))
-        r2 = shapes._INDEX[(tip @ shapes.ROT[rot]).tobytes()]
-        y = cy + oy
-        put_air(wx, y, cz + oz)
-        b.put(wx, y, cz + oz, f"woodShapes:{shape}", r2, paint(OLD))
-    b.put(wx, cy, cz, "woodLogPillar100", rot_axis("x"))
+    SITE.fit("cgMillWaterwheel", 9, cz - 2, 10, cz + 2, G - 1, "north")
     b.put(11, cy, cz, "woodLogPillar100", rot_axis("x"))
     b.put(12, cy, cz, "woodLogPillar100", rot_axis("x")) if b.is_air(12, cy, cz) else None
-    for dy in (-1, 1):
-        put_air(wx, cy + dy, cz)
-        b.put(wx, cy + dy, cz, W + "pillar50", 0, paint(OLD))
-    for dz in (-1, 1):
-        put_air(wx, cy, cz + dz)
-        b.put(wx, cy, cz + dz, W + "pillar50", rot_axis("z"), paint(OLD))
     SITE.wheel = (wx, cy, cz)
 
 

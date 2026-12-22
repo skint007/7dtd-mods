@@ -903,6 +903,20 @@ Five pieces of railway gear for the rail yard, in the creative menu under Decor
 The arms have no collider, so they hang over a road or a platform without
 blocking it. The models are in `Resources/CgRail.unity3d`.
 
+## Seat machines
+
+The big machines in two of the faction seats, in the creative menu under Decor.
+
+| Block | Piece | Size (w x h x d) |
+| --- | --- | --- |
+| `cgMillWaterwheel` | The mill market's old wheel, dry, a few buckets and a spoke gone. Its axle runs out of the right side. | 2 x 5 x 5 |
+| `cgMillStones` | A pair of millstones on their timber hurst, with the hopper and the meal spout | 3 x 2 x 3 |
+| `cgYardCrusher` | The salvage yard's car crusher, a car flattened in its bed and the press held up | 7 x 7 x 3 |
+| `cgYardCrane` | A yard crane's lattice mast and jib. The jib and the magnet reach 7 blocks to the left. | 2 x 10 x 1 |
+
+The mill's two are wood. A wrench gets scrap iron out of the salvage yard's.
+The jib has no collider. The models are in `Resources/CgSeat.unity3d`.
+
 ## Salvage cars
 
 Some of the cars by the roads and in towns can still be got going: about one in
@@ -1208,10 +1222,10 @@ writes `Config/sounds.xml` to match. `--dry-run` shows what it would record and
 how many characters that costs, and `--placeholder` writes short tones instead,
 for testing.
 
-The arcade machines, casino games, lab and rail props are built by the Blender
-scripts in `Harmony/ArcadeGen` and packed into `Resources/CgArcade.unity3d`,
-`CgCasino.unity3d`, `CgLab.unity3d` and `CgRail.unity3d` by the Unity project
-there (see its README).
+The arcade machines, casino games, lab, rail and seat props are built by the
+Blender scripts in `Harmony/ArcadeGen` and packed into `Resources/CgArcade.unity3d`,
+`CgCasino.unity3d`, `CgLab.unity3d`, `CgRail.unity3d` and `CgSeat.unity3d` by the
+Unity project there (see its README).
 
 ## Verification
 
