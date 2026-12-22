@@ -19,6 +19,9 @@ for script in "$@"; do
   rm -rf "$tmp" && mkdir -p "$tmp"
   (cd "$KIT" && uv run 7dtd-kit poi edit weather "$OLDPWD/raw/$base" "$OLDPWD/$tmp/$base" --amount 2.0 > "$OLDPWD/logs/$script.weather" 2>&1)
   for ext in tts xml blocks.nim ins; do mv -f "$tmp/$base.$ext" final/; done
+  # Sign canvases stamped from vanilla parts need their sign library beside the prefab, or they show pink.
+  rm -f "final/${base}_signs.xml"
+  if [ -f "$tmp/${base}_signs.xml" ]; then mv -f "$tmp/${base}_signs.xml" final/; fi
   rm -rf "$tmp"
   (cd "$KIT" && uv run 7dtd-kit poi design "$OLDPWD/final/$base" > "$OLDPWD/logs/$script.design" 2>/dev/null) || true
   (cd "$KIT" && uv run 7dtd-kit poi lint "$OLDPWD/final/$base" > "$OLDPWD/logs/$script.lint" 2>/dev/null) || true
@@ -40,4 +43,5 @@ except Exception as e:
     print("  lint unreadable:", e)
 PY
   for ext in tts xml blocks.nim ins; do cp -f "final/$base.$ext" "$POIS/"; done
+  if [ -f "final/${base}_signs.xml" ]; then cp -f "final/${base}_signs.xml" "$POIS/"; else rm -f "$POIS/${base}_signs.xml"; fi
 done
