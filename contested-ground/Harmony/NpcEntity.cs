@@ -940,7 +940,7 @@ public class EAICgShoot : EAIBase
     private void Step()
     {
         NpcRole role = ((EntityCgNpc)theEntity).Role;
-        if (role == NpcRole.Sentry || role == NpcRole.Quartermaster || role == NpcRole.Scientist)
+        if (role == NpcRole.Sentry || role == NpcRole.Quartermaster || role == NpcRole.Scientist || role == NpcRole.Cook)
         {
             return;
         }

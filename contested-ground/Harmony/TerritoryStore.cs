@@ -63,6 +63,8 @@ namespace ContestedGround
                         GroundY = e.HasAttribute("ground") ? Int(e, "ground") : Int(e, "y"),
                         DefendedTonight = e.GetAttribute("defended") == "true",
                         Chest = e.HasAttribute("chest") ? Vector3i.Parse(e.GetAttribute("chest")) : (Vector3i?)null,
+                        Pantry = e.HasAttribute("pantry") ? Vector3i.Parse(e.GetAttribute("pantry")) : (Vector3i?)null,
+                        Kitchen = ReadKitchen(e),
                     });
                 }
 
@@ -74,6 +76,44 @@ namespace ContestedGround
                 territory.Bases.Clear();
                 unreadable = true;
                 return false;
+            }
+        }
+
+        // The cook's state (Kitchen.cs), on the base's element: who it's for, its clock, and what members told it.
+        private static KitchenState ReadKitchen(XmlElement e)
+        {
+            KitchenState k = new KitchenState();
+            if (!e.HasAttribute("cookFor"))
+            {
+                return k;
+            }
+
+            k.For = e.GetAttribute("cookFor");
+            k.Clock = e.HasAttribute("cookClock") ? ulong.Parse(e.GetAttribute("cookClock"), CultureInfo.InvariantCulture) : 0;
+            k.Keep = e.HasAttribute("cookKeep") ? Int(e, "cookKeep") : Kitchen.DefaultKeep;
+            k.Liked.AddRange(e.GetAttribute("cookLiked").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+            k.Never.AddRange(e.GetAttribute("cookNever").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+            return k;
+        }
+
+        private static void WriteKitchen(XmlElement e, KitchenState k)
+        {
+            if (k.For == null)
+            {
+                return;
+            }
+
+            e.SetAttribute("cookFor", k.For);
+            e.SetAttribute("cookClock", k.Clock.ToString(CultureInfo.InvariantCulture));
+            e.SetAttribute("cookKeep", k.Keep.ToString(CultureInfo.InvariantCulture));
+            if (k.Liked.Count > 0)
+            {
+                e.SetAttribute("cookLiked", string.Join(",", k.Liked));
+            }
+
+            if (k.Never.Count > 0)
+            {
+                e.SetAttribute("cookNever", string.Join(",", k.Never));
             }
         }
 
@@ -107,6 +147,13 @@ namespace ContestedGround
                     {
                         e.SetAttribute("chest", $"{chest.x},{chest.y},{chest.z}");
                     }
+
+                    if (b.Pantry is Vector3i pantry)
+                    {
+                        e.SetAttribute("pantry", $"{pantry.x},{pantry.y},{pantry.z}");
+                    }
+
+                    WriteKitchen(e, b.Kitchen);
 
                     // A restart mid blood moon shouldn't forget who held a base tonight.
                     if (b.DefendedTonight)

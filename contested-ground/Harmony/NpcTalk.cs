@@ -36,8 +36,8 @@ namespace ContestedGround
         // What a statement shows until the server's answer arrives (Localization cgTalkPending).
         private const string Pending = "...";
 
-        /// <summary>The dialog's statements by topic number: 0 is the greeting.</summary>
-        internal static readonly string[] Statements = { "start", "news", "bases", "war", "self", "lore" };
+        /// <summary>The dialog's statements by topic number: 0 is the greeting. Only cooks are asked about their kitchen (Kitchen.cs).</summary>
+        internal static readonly string[] Statements = { "start", "news", "bases", "war", "self", "lore", Kitchen.Topic };
 
         /// <summary>
         /// The "topic" a quartermaster's own dialog asks for: the server checks they'll talk, the
@@ -182,6 +182,19 @@ namespace ContestedGround
 
             Send(player, npcId, topic, text);
             return null;
+        }
+
+        /// <summary>Server: whether the player started talking to this NPC lately, so answers may go to them.</summary>
+        internal static bool TalkingTo(EntityPlayer player, int npcId) => talkingTo.TryGetValue(player.entityId, out List<int> partners) && partners.Contains(npcId);
+
+        /// <summary>Server: what an NPC says for a statement of the talk the player has open with them.</summary>
+        internal static void Answer(EntityPlayer player, int npcId, string statement, string text)
+        {
+            int topic = System.Array.IndexOf(Statements, statement);
+            if (topic > 0)
+            {
+                Send(player, npcId, topic, text);
+            }
         }
 
         private static void Send(EntityPlayer player, int npcId, int topic, string text)
@@ -369,6 +382,19 @@ namespace ContestedGround
             }
         }
 
+        /// <summary>Client: a statement shows "..." until the server's answer for it comes.</summary>
+        internal static void Pend(string statement)
+        {
+            if (Dialog.DialogList.TryGetValue(DialogId, out Dialog dialog))
+            {
+                DialogStatement found = dialog.GetStatement(statement);
+                if (found != null)
+                {
+                    found.Text = Pending;
+                }
+            }
+        }
+
         /// <summary>Client: a topic was picked. Shows "..." until the answer comes, and asks for it.</summary>
         internal static void Ask(EntityPlayer player, string topic)
         {
@@ -385,7 +411,7 @@ namespace ContestedGround
 
     /// <summary>
     /// A topic in the cgTalk dialog (Config/dialogs.xml), as type="ContestedGround.CgTalk,
-    /// ContestedGround" with id = news, bases, war, self or lore. Asks the server for the answer.
+    /// ContestedGround" with id = news, bases, war, self, lore or kitchen. Asks the server for the answer.
     /// </summary>
     [Preserve]
     public class DialogActionCgTalk : BaseDialogAction

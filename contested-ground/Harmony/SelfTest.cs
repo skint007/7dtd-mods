@@ -97,6 +97,9 @@ namespace ContestedGround
 
             Check(Block.GetBlockByName(SupplyChest.BlockName) is BlockCgSupplyChest chest && chest.CompositeData.HasFeature<TEFeatureStorage>(), $"block {SupplyChest.BlockName} is a BlockCgSupplyChest with storage");
             Check(LootContainer.GetLootContainer(SupplyChest.BlockName) != null, $"loot container {SupplyChest.BlockName}");
+            Check(Block.GetBlockByName(Kitchen.BlockName) is BlockCgPantry pantry && pantry.CompositeData.HasFeature<TEFeatureStorage>(), $"block {Kitchen.BlockName} is a BlockCgPantry with storage");
+            Check(LootContainer.GetLootContainer(Kitchen.BlockName) != null, $"loot container {Kitchen.BlockName}");
+            Check(Kitchen.Dishes.Count > 20, $"the cook knows the game's food and drink recipes ({Kitchen.Dishes.Count})");
 
             // Bandit jobs: the dead drop, the sabotage target, the job note and the strongbox.
             Check(Block.GetBlockByName(DeadDrops.BlockName) is BlockCgDeadDrop, $"block {DeadDrops.BlockName} is a BlockCgDeadDrop");

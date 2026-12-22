@@ -210,7 +210,7 @@ namespace ContestedGround
                     // the new owner. The old quartermaster walks out of the base, freeing the desk
                     // for the new one, and goes once out of the fight and out of sight
                     // (SendOffLeaving), never in front of a player.
-                    foreach (EntityCgNpc keeper in group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n?.Role == NpcRole.Quartermaster || n?.Role == NpcRole.Scientist))
+                    foreach (EntityCgNpc keeper in group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n?.Role == NpcRole.Quartermaster || n?.Role == NpcRole.Scientist || n?.Role == NpcRole.Cook))
                     {
                         leaving[keeper.entityId] = (b, Time.time);
                         SendAway(keeper, b);
@@ -235,7 +235,8 @@ namespace ContestedGround
                 List<EntityCgNpc> sentries = members.Where(n => n.Role == NpcRole.Sentry).ToList();
                 bool quartermaster = members.Any(n => n.Role == NpcRole.Quartermaster);
                 List<EntityCgNpc> scientists = members.Where(n => n.Role == NpcRole.Scientist).ToList();
-                int guards = group.Members.Count - sentries.Count - (quartermaster ? 1 : 0) - scientists.Count;
+                bool cook = members.Any(n => n.Role == NpcRole.Cook);
+                int guards = group.Members.Count - sentries.Count - (quartermaster ? 1 : 0) - scientists.Count - (cook ? 1 : 0);
                 if (guards >= GuardsFor(b))
                 {
                     group.Manned = true;
@@ -286,6 +287,14 @@ namespace ContestedGround
                 }
 
                 UpdateScientist(b, group, scientists, now);
+
+                // The cook, in the fort's kitchen, the same way (Kitchen.cs).
+                if (!cook && now - group.LastFight >= FightMemorySeconds && Kitchen.CookSpot(b, out Vector3 stove) && !LeavingNear(stove))
+                {
+                    EntityCgNpc chef = Npcs.Spawn(b.Owner, NpcRole.Cook, stove);
+                    chef?.SetPost(stove, 1f, false);
+                    Add(group, chef);
+                }
 
                 if (!contracted && sentries.Count < SentriesFor(b) && now - group.LastFight >= FightMemorySeconds)
                 {
@@ -391,6 +400,15 @@ namespace ContestedGround
                 scientist?.SetPost(spot, 1f, false);
                 Add(group, scientist);
             }
+        }
+
+        /// <summary>A base's own quartermaster, scientist or cook, alive and not on the way out, or null.</summary>
+        internal static EntityCgNpc StaffOf(FactionBase b, NpcRole role)
+        {
+            World world = GameManager.Instance.World;
+            Group group = groups.Find(g => g.Kind == Kind.Guard && g.Base == b);
+            return group?.Members.Select(id => world.GetEntity(id) as EntityCgNpc)
+                .FirstOrDefault(n => n != null && n.Role == role && n.IsAlive() && !leaving.ContainsKey(n.entityId));
         }
 
         /// <summary>
