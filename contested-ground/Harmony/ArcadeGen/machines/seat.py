@@ -162,7 +162,10 @@ def millstones():
         b.box((-0.06, -0.3, 0.6), (0.06, 0.0, 0.66), "oak", texel=0.4)
         # the meal spout out of the tun's front, down past the deck's edge
         b.tube([(0, -0.72, 0.2), (0, -1.3, 0.05), (0, -1.5, -0.25)], 0.06, "oak", 6)
-    b.collider((-1.45, -1.45, 0), (1.45, 1.45, H + 0.7))
+    b.collider((-1.42, -1.42, 0), (1.42, 1.42, H))                         # the hurst: its deck can be stood on
+    for hx, hy in ((0.76, 0.32), (0.55, 0.55), (0.32, 0.76)):
+        b.collider((-hx, -hy, H), (hx, hy, H + 0.57))                      # the tun, stepped to the round
+    b.collider((-0.42, -0.42, H + 0.57), (0.42, 0.42, H + 1.2))            # the hopper on its horse
     return b
 
 
