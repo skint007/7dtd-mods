@@ -181,12 +181,15 @@ for x in range(9, 29):
     for z in range(17, 29):
         if b.is_air(x, ROOFY, z) and not b.name(x, 12, z).startswith(("ladder", "hatch")):
             d.put_toward(b, x, ROOFY, z, C.replace("cube", "plate"), "bottom", tex=paint(ROOF))
-for x, z in [(11, 20), (14, 20), (20, 19), (23, 19)]:     # sampler inlets on their stands, through the roof's finish
+for x, z in [(11, 20), (14, 20), (20, 19), (27, 19)]:     # sampler inlets on their stands, through the roof's finish
     b.put(x, ROOFY, z, "air")
     s.fit("cgAirInlet", x, z, x, z, ROOFY, "north")
 for x in (21, 24):
     s.put(x, ROOFY, 25, "airConditioner", 0)
-print("greeble", b.stamp("part_greeble_rooftop_03", 22, ROOFY + 1, 19)["placed"])
+for x in range(22, 26):                                      # the rooftop unit stands on the slab, not over the finish
+    for z in range(19, 23):
+        b.put(x, ROOFY, z, "air")
+print("greeble", b.stamp("part_greeble_rooftop_03", 22, ROOFY, 19)["placed"])
 s.yard("roof", 10, 18, 27, 27, y=ROOFY, cap=2)
 
 # ---- the met tower and the instrument hut (loot room), joined to the roof by a catwalk -----------------------------
