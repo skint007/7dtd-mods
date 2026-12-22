@@ -15,6 +15,7 @@ Mods for 7 Days to Die.
 | [`ammo-crates`](ammo-crates) | untested in-game | Pack 1000 loose rounds into a crate and open it to get them back. |
 | [`lean`](lean) | tested in single player | Lean left and right to peek and shoot around corners. Other players see your body lean. |
 | [`contested-ground`](contested-ground) | untested in-game | Factions take over the trader compounds and fight over the map. Standing, contracts, NPC guards and raids, random blood moons with special zombies, and harder-hitting headshots. |
+| [`last-stops`](last-stops) | tested in single player | Five quest locations, one per tier, from a roadside egg stand to a hospital campus. |
 
 ## Installing
 
