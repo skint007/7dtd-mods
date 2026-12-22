@@ -1,13 +1,14 @@
 # ArcadeGen
 
-Builds the arcade machine and casino props: geometry, worn textures, the asset bundles the mod
+Builds the arcade machine, casino and lab props: geometry, worn textures, the asset bundles the mod
 ships, and block icons. Everything is scripted, so a machine can be changed and rebuilt without opening
 Blender or Unity by hand.
 
 ## What the mod loads
 
-Two Unity asset bundles with one prefab per machine: `../../Resources/CgArcade.unity3d` (the
-arcade machines) and `../../Resources/CgCasino.unity3d` (the casino games). A block uses one with
+Three Unity asset bundles with one prefab per machine: `../../Resources/CgArcade.unity3d` (the
+arcade machines), `../../Resources/CgCasino.unity3d` (the casino games) and
+`../../Resources/CgLab.unity3d` (ground zero's lab props). A block uses one with
 `Model="#@modfolder:Resources/<bundle>.unity3d?<name>"`. Keeping them apart means a change to one
 set doesn't rebuild, and re-commit, the other.
 
@@ -32,7 +33,7 @@ also draws on a native Linux client. There are no Metal variants for macOS.
 
 ```sh
 ./build_all.sh <work_dir> [machine ...]   # Blender: bake the machines into <work_dir>
-./bundle.sh <work_dir> [CgArcade|CgCasino] # Unity: pack the bakes that bundle needs
+./bundle.sh <work_dir> [CgArcade|CgCasino|CgLab] # Unity: pack the bakes that bundle needs
 ```
 
 `build_all.sh` needs Blender 4.2 or newer. A machine takes three to five minutes on eight
@@ -48,6 +49,11 @@ Support (Mono), and a signed-in Unity account with a licence (Personal is enough
 `ArcadeBundle.Build` there in batch mode, which takes about twenty seconds. When Unity Hub is
 installed as a Flatpak the editor is started inside the Hub's sandbox, where its sign-in and
 licence are. `UNITY=<command>` starts it another way.
+
+The 2022.3 editor links against `libxml2.so.2`, which Arch dropped when libxml2 moved to
+`.so.16`. Install `libxml2-legacy`, or put its `usr/lib` somewhere of your own and start the editor
+with it: `UNITY="env LD_LIBRARY_PATH=<dir>/usr/lib $HOME/Unity/Hub/Editor/2022.3.62f2/Editor/Unity"`.
+`bundle.sh` also needs `rsync`.
 
 `unity/` holds only what is written by hand:
 
@@ -77,11 +83,18 @@ wheel, the playing cards, the jackpot counter). A reel slot's glass art has a bl
 the reels show through; `machines/slots.py` keeps that band's position, measured from the image,
 in the machine's `window`, so measure it again if you regenerate a glass.
 
+The lab props have no generated art. Every label on them (the freezer heads and door labels,
+the autoclave's panel, the filter plate and bank 3's tag, the decon sign, Chamber B's stencil, a
+gauge face) is cut from one sheet, `art/lab_labels.png`, drawn by `artgen/lab_extras.py`
+(`uv run --with pillow python -I artgen/lab_extras.py`). `machines/lab_art.py` says where each label is
+on the sheet; the art script and the models both read it.
+
 ## Layout
 
 - `machines/` has one module per machine, or per family: `slots.py` (reel slots, video slots,
   video poker), `tables.py` (roulette, poker, blackjack, craps) and `props.py` (money wheel,
-  stool, jackpot sign). `build()` returns a `Builder` with the geometry,
+  stool, jackpot sign) and `lab.py` (freezers, autoclave, biosafety cabinet, filter housings, decon
+  shower, Chamber B's port and hatch). `build()` returns a `Builder` with the geometry,
   the material for each part, the collider boxes and the block's size.
 - `cgarcade/build.py` is the geometry builder (boxes, extruded outlines, lathes, tubes).
 - `cgarcade/mats.py` makes every material from the same stack: base, scratches, chips down to

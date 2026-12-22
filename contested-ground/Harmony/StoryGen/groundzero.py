@@ -38,6 +38,24 @@ b.fill(0, 3, 0, 99, G - 1, 99, "terrainFiller")
 PANEL, STUCCO, ROOF = 48, 140, P["tarpaper"]       # white stucco on concrete, blue metal panels, tar paper
 WHITE, LINO, EPOXY = P["white"], P["tile_industrial"], P["tile6"]
 
+
+def fit(name, x0, z0, x1, z1, y, back):
+    """Put one of the lab props (cgLab*, CgLab.unity3d) so it takes exactly the cells x0..x1, z0..z1 over its whole
+    height from y, its back to `back`. A multi-block's cells run from its parent by MultiBlockDim, turned with it, so
+    this finds the parent that gives that footprint. Refuses cells already taken."""
+    import fronts
+    rot = fronts.rot_back_to(name, back)
+    h = (b.game.multidim(name) or (1, 1, 1))[1]
+    want = {(x, yy, z) for x in range(x0, x1 + 1) for yy in range(y, y + h) for z in range(z0, z1 + 1)}
+    for px in range(x0, x1 + 1):
+        for pz in range(z0, z1 + 1):
+            if {(px, y, pz), *b.other_cells(px, y, pz, name, rot)} == want:
+                taken = [c for c in want if not b.is_air(*c) or c in b.reserved]
+                assert not taken, (name, "cells taken", taken)
+                b.put(px, y, pz, name, rot)
+                return
+    raise AssertionError(f"{name}: no parent cell gives the footprint {(x0, z0, x1, z1)}")
+
 # ==== the admin building (west) =====================================================================================
 s.shell(8, 18, 36, 44, G - 1, 12, {"all": 100, "top": ROOF}, mat=BRICK, inner=P["drywall_creme"])
 recep = s.room("reception", "reception", 9, 19, 21, 26, y=G, floor=P["marble"], wall=WHITE, crown=WHITE, cap=2)
@@ -156,6 +174,9 @@ b.clear(68, G, 54, 78, G + 4, 62)
 b.mark_inside(68, G, 54, 78, G + 4, 62)
 chamber = s.yard("chamberB", 68, 54, 78, 62, y=G, h=5, cap=7)
 f.broken_wall(b, rng, "x", 53, 71, 74, G, h=3, wreck=None, wall_suffix=":cube")
+for x, z, rot in ((69, 53, 0), (77, 53, 0), (70, 63, 0), (76, 63, 0), (67, 56, 1), (67, 60, 1), (79, 56, 1), (79, 60, 1)):
+    b.put(x, G + 1, z, "cgLabChamberPort", rot)              # viewing ports through the chamber's steel, at eye height
+fit("cgLabChamberHatch", 75, 50, 76, 51, G, "south")          # its hatch, blown out across the hall floor
 for x in range(68, 79, 3):                                  # the chamber's spray nozzles and the floor drain grates
     d.put_toward(b, x, G + 4, 58, "steelShapes:pole", "top", tex=paint(P["rust"]))
 # hall columns that carry the roof, every 8 cells, clear of the chamber
@@ -233,16 +254,16 @@ for z in range(20, 30):                                     # lockers down both 
         s.back(43, G, z, "cntLockersTallRandomLootHelper", "west")
 for x in range(45, 56, 2):
     s.back(x, G, 19, "cntLockersShortRandomLootHelper", "south")
-for z in (33, 35):                                          # decon showers in a row
-    for x in range(44, 56, 3):
-        s.back(x, G + 2, 32 if z == 33 else 36, "showerHead", "south" if z == 33 else "north")
+for x in (44, 47, 52, 55):                                  # decon showers along both walls, clear of the doors
+    fit("cgLabDeconShower", x, 32, x, 32, G, "south")
+    fit("cgLabDeconShower", x, 36, x, 36, G, "north")
 s.back(71, G, 33, "cntLockersTallRandomLootHelper", "east")
 for x in (59, 60, 61):
     s.back(x, G, 36, "cntLootCrateLabEquipment", "north")
 
 # ---- autoclave and wash room, animal holding, the BSL lab -------------------------------------------------------
-for x in range(74, 82, 3):
-    b.fill(x, G, 20, x + 1, G + 2, 22, "steelShapes:cube", tex=paint(P["metal_plate"]))   # autoclaves along the wall
+for x in range(74, 82, 3):                                  # autoclaves along the south wall
+    fit("cgLabAutoclave", x, 19, x + 1, 21, G, "south")
 for z in (26, 29, 32):
     s.back(73, G, z, "utilitySink", "west")
 for x, z in [(78, 30), (80, 30), (84, 26)]:
@@ -258,7 +279,9 @@ for x in (44, 46, 51, 53):                                  # lab benches with f
 for x in range(47, 53):
     d.put_toward(b, x, G, 65, "steelShapes:cubeHalf", "bottom", tex=paint(P["metal_plate"]))
 s.put(49, G + 1, 65, "decoComputerMonitorKeyboardMouse", 0)
-s.back(54, G, 60, "cntFridgeStainlessSteelRandomLootHelper", "east")
+fit("cgLabFreezer", 54, 60, 54, 60, G, "east")
+for z in (59, 65, 69):                                      # biosafety cabinets down the west wall
+    fit("cgLabBioCabinet", 43, z, 43, z + 1, G, "west")
 s.back(43, G + 1, 62, "cntMedicineCabinetClosedRandomLootHelper", "west")
 
 # ---- the aerosol hall: the chamber's console, cylinders, carts; the corridor's things ----------------------------
@@ -298,10 +321,12 @@ s.back(43, B + 1, 47, "breakerBoxWallClosed", "west")
 s.back(50, B, 35, "cntRollingToolBoxRandomLootHelperRed", "south")
 # the core: rows of freezers, Freezer 4 among them (the objective), Dr. Quill's case
 s.place_objective(70, B, 64, "cgStoryStrainFreezer", "north")
+# The rest were emptied and left open. Only one shut freezer here and one in the BSL lab hold loot: the seven steel
+# fridges they replace were random helpers, 35% of them a lootable fridge (2.45 a placement).
 for x in (64, 66, 68, 72, 74, 76):
-    s.back(x, B, 64, "cntFridgeStainlessSteelRandomLootHelper", "north")
+    fit("cgLabFreezer" if x == 74 else "cgLabFreezerAjar", x, 64, x, 64, B, "north")
 for x in range(64, 78, 2):
-    s.back(x, B, 58, "cntFreezerBeveragesStandaloneEmptyClosed", "south")
+    fit("cgLabFreezerAjar", x, 58, x, 58, B, "south")
 s.place_case(84, B, 63, "cgStoryCaseCore")
 s.stash(core, [(x, B, z) for x, z in [(88, 64), (88, 63), (87, 64), (86, 64), (88, 49), (87, 49), (86, 49), (88, 50),
                                       (88, 51), (88, 52), (85, 64), (84, 64), (64, 49), (65, 49), (66, 49), (64, 50),
@@ -312,10 +337,8 @@ s.shell(74, 60, 91, 73, 18, 22, {"all": STUCCO, "top": P["metal_roof"]}, mat="st
 filt = s.room("filterHouse", "machine", 75, 61, 90, 72, y=19, h=3, floor=P["grey"], wall=P["steel_wall"],
               ceil=P["steel_wall"], group="GroupLabWorker", cap=2, lights=4)
 for bank, x0 in enumerate((76, 80, 84, 88)):
-    if bank == 2:
-        continue                                            # filter bank 3, out for service
-    for z in range(63, 71):
-        s.put(x0, 19, z, "electricalBox01" if z % 2 else "airConditioner", 1)
+    for z in range(63, 71, 2):                              # filter bank 3 (x 84) out for service: open, filters out
+        fit("cgLabFilterBankOpen" if bank == 2 else "cgLabFilterBank", x0, z, x0, z + 1, 19, "west")
 s.door(82, 19, 60, "ironDoorGrey")
 s.ladder(90, UP, 34, 17, "east")                            # roof hatch from the server room
 for y in range(G, 44):                                      # the exhaust stack, on its own footing beside the hall

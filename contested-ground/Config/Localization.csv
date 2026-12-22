@@ -154,6 +154,17 @@ cgCasinoTablePoker,blocks,Block,,,,Casino Poker Table
 cgCasinoTableBlackjack,blocks,Block,,,,Casino Blackjack Table
 cgCasinoTableCraps,blocks,Block,,,,Casino Craps Table
 cgCasinoMoneyWheel,blocks,Block,,,,Casino Money Wheel
+cgLabDesc,blocks,Block,,,,"Lab equipment from Calder Ridge, dead since the grid went down. A wrench still gets parts out of it."
+cgLabFreezerDesc,blocks,Block,,,,"An ultra-low sample freezer. Without power it's just an insulated steel box, but people kept things in it."
+cgLabFreezer,blocks,Block,,,,Lab Freezer
+cgLabFreezerAjar,blocks,Block,,,,Lab Freezer (ajar)
+cgLabAutoclave,blocks,Block,,,,Lab Autoclave
+cgLabBioCabinet,blocks,Block,,,,Lab Biosafety Cabinet
+cgLabFilterBank,blocks,Block,,,,Lab HEPA Filter Housing
+cgLabFilterBankOpen,blocks,Block,,,,Lab HEPA Filter Housing (open)
+cgLabDeconShower,blocks,Block,,,,Lab Decon Shower
+cgLabChamberPort,blocks,Block,,,,Lab Chamber Porthole
+cgLabChamberHatch,blocks,Block,,,,Lab Chamber Hatch (blown out)
 cgCarSalvageDesc,blocks,Block,,,,"A car someone left by the road. It might still run: look it over, siphon the gas, hotwire it with a wire tool, fix the engine with repair kits, swap in a battery or tyres, and drive it away."
 cgSiphonHose,items,Item,,,,Siphon Hose
 cgSiphonHoseDesc,items,Item,,,,"A length of hose for getting the gas out of a car's tank. Look at a car and siphon it: the gas comes out into gas cans."
