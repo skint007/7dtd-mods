@@ -229,15 +229,15 @@ namespace ContestedGround
 
         /// <summary>
         /// Whether something can go on a cell of a base: empty with room above, on solid floor,
-        /// nobody standing there, and only where the prefab has nothing, so repairs never want the
-        /// cell back.
+        /// not in front of a door, nobody standing there, and only where the prefab has nothing, so
+        /// repairs never want the cell back.
         /// </summary>
         internal static bool FreeFloor(World world, FactionBase b, BaseLayout layout, Vector3i spot)
         {
             BlockValue floor = world.GetBlock(spot + Vector3i.down);
             if (!world.GetBlock(spot).isair || !world.GetBlock(spot + Vector3i.up).isair
                 || !floor.Block.IsMovementBlocked(world, spot + Vector3i.down, floor, BlockFace.Top)
-                || !layout.At(spot - b.Position).isair)
+                || !layout.At(spot - b.Position).isair || BesideDoor(world, spot))
             {
                 return false;
             }
@@ -245,6 +245,21 @@ namespace ContestedGround
             List<Entity> entities = new List<Entity>();
             world.GetEntitiesInBounds(typeof(Entity), new Bounds(spot.ToVector3() + Vector3.one * 0.5f, Vector3.one), entities);
             return entities.Count == 0;
+        }
+
+        // A door on any side: a chest there can shut the way through (the mill's booth door opened
+        // straight onto it, and a quartermaster who stepped into the doorway couldn't get back).
+        private static bool BesideDoor(World world, Vector3i spot)
+        {
+            foreach (Vector3i side in new[] { Vector3i.forward, Vector3i.back, Vector3i.left, Vector3i.right })
+            {
+                if (world.GetBlock(spot + side).Block.HasTag(BlockTags.Door))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsChest(World world, Vector3i pos, out TEFeatureStorage storage)
