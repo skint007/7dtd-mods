@@ -1,6 +1,6 @@
 """Vendored from the Off the Map v2 build tools (~/Downloads/games/7dtd/pois/_tools/offmap/v2/otm.py, 2026-12-15)
-so the story POI scripts build from the repo; story.py subclasses Site. Unchanged apart from this docstring and
-reading the kit checkout from KIT, as build.sh does.
+so the story POI scripts build from the repo; story.py subclasses Site. Unchanged apart from this docstring,
+reading the kit checkout from KIT, as build.sh does, and a fixed total in sleepers().
 
 Off the Map v2: each POI is a hand-drawn plan, not a grid of identical cells.
 
@@ -594,7 +594,8 @@ class Site:
                 continue
             big = 7 if r.loot else max(1, min(6, q.area // 12))
             caps.append(max(0, min(len(s) - 1, r.cap if r.cap is not None else big)))
-        counts = sleeper_plan(self.tier, caps, random.Random(self.base + "sleepers"))
+        # A plan these rooms have the spots for; build.sh raises it to vanilla's with `poi edit rebalance-sleepers`.
+        counts = sleeper_plan(self.tier, caps, random.Random(self.base + "sleepers"), total={1: 8, 2: 15, 3: 23, 4: 42, 5: 110}[self.tier])
         # how each room wakes, in vanilla's mix for the tier: some active, some attack, wander, and at tiers 4-5
         # rooms that spawn when the player walks in (Builder.ambush); the loot room attacks
         wakes = sleeper_wakes(self.tier, counts, random.Random(self.base + "wakes"), loot_room=len(order) - 1)

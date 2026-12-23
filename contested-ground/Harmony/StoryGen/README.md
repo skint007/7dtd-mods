@@ -7,7 +7,7 @@ Dev tools for the story POIs (#106, #107). They live under Harmony/, which doesn
 | `clinic.py`, `airstation.py`, `evac.py`, `groundzero.py` | Build each prefab from its plan (the docstring says what the real place is and the route). |
 | `story.py` | The shared site: no quest tags, the objective block, the team member's case, outdoor encounter areas, detail helpers, copying a vanilla tent. |
 | `otm.py` | The carving library, vendored from the Off the Map v2 tools. |
-| `build.sh <script>...` | Build into `raw/`, weather into `final/`, run `7dtd-kit poi design` and `poi lint`, copy into `Prefabs/POIs/`. |
+| `build.sh <script>...` | Build into `raw/`, raise the sleepers to vanilla's (`poi edit rebalance-sleepers`, kit 0.18.0), weather into `final/`, run `7dtd-kit poi design` and `poi lint`, copy into `Prefabs/POIs/`. |
 | `render.sh <prefab> <out prefix> [ymax]` | Six renders: four corners, a cutaway, the top. |
 | `lore.py` | Every story text: item names, notes, audio log scripts, POI names. |
 | `write_localization.py` | Writes lore.py into `Config/Localization.csv` (only the story rows). |
