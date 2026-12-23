@@ -40,9 +40,10 @@ namespace FirstPersonBody
             }
 
             bool show = ShouldShow();
-            if (show && (Dirty || rig == null))
+            if (show && Dirty)
             {
-                // Cleared first so a model that can't be built logs once, not every frame.
+                // Cleared first so a model that can't be built logs once, not every frame. The next
+                // gear or view change tries again.
                 Dirty = false;
                 try
                 {
@@ -348,7 +349,9 @@ namespace FirstPersonBody
             }
 
             Transform model = player.emodel.GetModelTransform();
-            Quaternion yaw = Quaternion.Euler(0f, player.cameraTransform.eulerAngles.y, 0f);
+            // Not from the camera's rotation: a hard landing can tip it past straight down, which
+            // turns its yaw around.
+            Quaternion yaw = Quaternion.Euler(0f, player.vp_FPCamera.Yaw, 0f);
             rig.transform.SetPositionAndRotation(model.position, yaw);
 
             Vector3 forward = yaw * Vector3.forward;
