@@ -207,7 +207,9 @@ namespace FirstPersonBody
         private static void AddShadow(SkinnedMeshRenderer source)
         {
             var shadowObject = new GameObject(source.name + "_shadow");
-            shadowObject.transform.SetParent(source.transform.parent, false);
+            // Under its source: vanilla destroys base parts that gear replaces at the end of this
+            // frame, and their shadow has to go with them.
+            shadowObject.transform.SetParent(source.transform, false);
             var shadow = shadowObject.AddComponent<SkinnedMeshRenderer>();
             shadow.sharedMesh = source.sharedMesh;
             shadow.bones = source.bones;

@@ -8,7 +8,7 @@ Prototype, built for game v3.5. Checked in single player: standing, walking, run
 
 ## Tuning
 
-The `fpbody` console command shows the body's state. `fpbody <setting> <value>` changes a setting until you restart the game:
+The `fpbody` console command shows the body's state. `fpbody <setting> <value>` changes a setting until you restart the game. On someone else's server it only works if the server has the mod too and lets you use the command, because the game looks commands up there first.
 
 - `Back` (0.3): how far the neck sits behind the camera, in meters. Lower and chest armor hides your legs.
 - `LookBend` (0): how much the spine bends when you look up or down, from 0 to 1.
