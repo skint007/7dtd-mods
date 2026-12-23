@@ -3,13 +3,29 @@ using UnityEngine;
 
 namespace FirstPersonBody
 {
-    /// <summary>Vanilla redresses the player here on every equipment or view change. Redress the visible body too.</summary>
+    /// <summary>Vanilla redresses the player here when the view, looks or inventory gear change. Redress the visible body too.</summary>
     [HarmonyPatch(typeof(EModelSDCS), nameof(EModelSDCS.GenerateMeshes))]
     internal static class RedressPatch
     {
         private static void Postfix(EModelSDCS __instance)
         {
             if (__instance.playerEntity is EntityPlayerLocal)
+            {
+                BodyView.Dirty = true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Armor that breaks or that a script takes away changes the equipment without a redress, so
+    /// vanilla's own model keeps showing it. The visible body shouldn't.
+    /// </summary>
+    [HarmonyPatch(typeof(Equipment), nameof(Equipment.OnEquipmentChanged))]
+    internal static class EquipmentPatch
+    {
+        private static void Postfix(Equipment __instance)
+        {
+            if (__instance.m_entity is EntityPlayerLocal)
             {
                 BodyView.Dirty = true;
             }
