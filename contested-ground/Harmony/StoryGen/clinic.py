@@ -136,6 +136,7 @@ s.back(34, G + 1, 24, "cntMedicineCabinetClosedRandomLootHelper", "east")
 s.back(29, G + 1, 28, "lightDisplayXRayFull", "west")
 s.back(34, G, 29, "cntFileCabinetShortRandomLootHelper", "east")
 s.put(32, G, 24, "standIV", 0)
+s.fit("cgLabBioCabinet", 31, 29, 32, 29, G, "north")        # where they opened the swabs
 
 # ---- pharmacy: pill cases on the walls, stock on the floor -------------------------------------------------------
 for x in (29, 30, 32, 33):
@@ -143,6 +144,7 @@ for x in (29, 30, 32, 33):
 for x in (29, 33):
     s.back(x, G, 33, "cntMedicLootPileA", "north")
 s.back(34, G, 31, "cntCardboardBox", "east")
+s.fit("cgLabFreezerAjar", 34, 33, 34, 33, G, "east")        # the vaccine freezer, standing open: it warmed up long ago
 
 # ---- office: desk facing the door, the records cabinet (objective), the key box for the shed ----------------------
 f.desk(b, rng, 30, G, 37, "south", monitor=True, name="cntDeskWoodRandomLootHelper")
@@ -214,6 +216,10 @@ for x in (13, 19):
 # the clinic's name on a board along the front of the porch canopy
 b.fill(13, 7, 18, 18, 7, 18, W + "cube", tex=paint(P["white"]))
 sign(s, "clinic", 13, 7, 17, facing="south", board=False, ink=P["red"])
+# the decontamination line: two shower panels on the hall's front wall, by the white tent, on a washed-down pad
+b.fill(26, 2, 19, 30, 2, 21, C, tex=paint(P["concrete"]))
+for x in (27, 29):
+    s.fit("cgLabDeconShower", x, 21, x, 21, G, "north")
 s.road_exit(15, 0)
 s.lot_junk(28)
 

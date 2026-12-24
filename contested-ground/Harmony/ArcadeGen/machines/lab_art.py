@@ -10,6 +10,9 @@ RECTS = {
     # ultra-low freezer: the control head across the top of the door (0.76 x 0.2 m)
     "ult_head_on": (0, 0, 912, 240),
     "ult_head_off": (0, 240, 912, 480),
+    # the parts of ult_head_on that light up: the LCD window and the alarm lamp
+    "ult_lcd_on": (470, 36, 760, 200),
+    "ult_alarm_on": (804, 72, 860, 128),
     # its door label (0.36 x 0.24 m)
     "ult_label_4": (912, 0, 1344, 288),
     "ult_label": (912, 288, 1344, 576),
