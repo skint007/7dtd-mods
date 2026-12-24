@@ -58,7 +58,17 @@ s.door(29, G, 25, "interiorHouseDoorWhite")                 # security -> office
 s.door(15, G, 27, "interiorHouseDoorWhite")                 # reception -> records
 s.door(15, G, 36, "interiorHouseDoorWhite")                 # records -> director
 s.door(22, G, 40, "interiorHouseDoorWhite")                 # director -> conference
-s.smash(29, G, 36, w=1, along="x")                          # offices -> conference, knocked through
+s.smash(29, G, 36, w=1, along="x")                          # offices -> conference, knocked through,
+f.broken_wall(b, random.Random("cg_groundzero hole"), "x", 36, 28, 29, G)      # two wide, so it reads as a way on
+b.mark_inside(28, G, 36, 29, G + 1, 36)
+for x in range(26, 33):                                     # a rubblePileCement is 6 blocks across and fills the hole:
+    for z in (34, 35, 37, 38):                              # clear floor on both sides, small rubble beside it
+        b.put(x, G, z, "air")
+        if x in (28, 29):
+            s.keep.add((x, G, z))
+for x, z, name, rot in ((31, 35, "rubblePileConcreteSmall", 3), (26, 35, "rubblePileConcreteSmall", 0),
+                        (26, 37, "rubblePileConcreteSmall", 2)):
+    b.put(x, G, z, name, rot)
 s.door(36, G, 30, "commercialDoorV2Grey")                   # offices -> the yard, toward the lab
 s.windows(recep, "south", [1, 2, 3, 9, 10, 11], kind="steel", rng_broken=0.7)
 s.windows(secur, "south", [2, 3, 9, 10], kind="steel", rng_broken=0.6)
@@ -71,8 +81,7 @@ d.trim_windows(b, 8, 36, 18, 44, G, 11, tex=paint(P["granite_black"]), material=
 d.course(b, 8, 36, 18, 44, G, strip=P["granite_black"])
 d.course(b, 8, 36, 18, 44, 12, strip=PANEL)
 d.parapet(b, 8, 36, 18, 44, 13, tex=paint(PANEL))
-for args in [(22, 19, 22, 26, "east"), (15, 27, 21, 27, "north"), (9, 36, 21, 36, "north"), (22, 37, 22, 43, "east"),
-             (23, 25, 35, 25, "north")]:
+for args in [(22, 19, 22, 26, "east"), (15, 27, 21, 27, "north"), (9, 36, 21, 36, "north"), (22, 37, 22, 43, "east")]:
     s.stud_wall(*args, paint(WHITE), y0=G)
 # reception: the front desk, chairs; security: monitors and the gun safe; offices; records; the director's office
 for x in range(13, 19):
@@ -85,8 +94,8 @@ s.back(21, G, 19, "plantHouseTallPottedWhite", "east")
 s.back(9, G + 1, 25, "signMiscWarningQuarantine", "west")
 desk(b, rng, 28, G, 22, "south", monitor=True)
 desk(b, rng, 32, G, 22, "south", monitor=True)
-for x in (26, 28, 30, 32):
-    s.back(x, G + 2, 24, "tvSmallWall1x1", "north")
+for x in (24, 26, 32, 34):                                  # 1.7 wide at head height: clear of the door at x 29
+    f.back_to(b, x, G + 2, 24, "tvSmallWall1x1", "north")
 s.back(35, G, 19, "cntGunSafeArmyGreen", "east")
 for x, z, o in [(25, 28, "south"), (29, 28, "south"), (33, 28, "south"), (25, 32, "north"), (29, 32, "north"), (33, 32, "north")]:
     desk(b, rng, x, G, z, o, monitor=rng.random() < 0.7)
@@ -356,8 +365,12 @@ s.door(56, G, 8, "commercialDoorV2Grey")
 s.windows(guard, "north", [0, 1, 2], rows=(1,), kind="clear", rng_broken=0.7)
 s.windows(guard, "west", [0, 3], rows=(1,), kind="clear", rng_broken=0.7)
 s.put(42, G, 6, "cntArmyTruckRandomLootHelper", 0)
-b.put(38, G, 28, "cgCarPickup", 1)
-b.put(38, G, 22, "cgCarHatch", 1)
+# The alley between the buildings is 5 wide and the cars 4.4 and 5.9 long, so they stand along it. One block each, the
+# model centred on the block's south-west corner: x 38.8-41.2, clear of both walls (the game levels a car on whatever is
+# under it, a window sill too), of the walk past them and of the offices' side door at z 30.
+b.put(40, G, 34, "cgCarPickup", 0)
+b.put(40, G, 24, "cgCarHatch", 0)
+under_cars = {(x, z) for x in range(38, 42) for z in (*range(21, 27), *range(31, 37))}
 for z0 in (52, 60, 68):                                     # the generator yard: three gensets, Generator 2 burnt out
     b.fill(12, G, z0, 18, G + 2, z0 + 4, M + "cube", tex=paint(P["white"] if z0 != 60 else P["dark_grey"], top=P["metal_plate"]))
     b.fill(17, G + 3, z0 + 2, 17, G + 6, z0 + 2, "steelShapes:pole", tex=paint(P["rust"]))
@@ -371,7 +384,7 @@ s.yard("campus", 38, 46, 41, 94, y=G, cap=3)
 s.yard("generatorYard", 8, 48, 34, 92, y=G, cap=4)
 
 cells = [(x, z) for x in range(4, 96) for z in range(13, 96) if b.is_air(x, G, z) and b.name(x, G - 1, z).startswith("terr")
-         and not b.inside[z, G, x]]
+         and not b.inside[z, G, x] and (x, z) not in under_cars]
 f.scatter(b, rng, cells, G, 60, f.FLOOR_JUNK)
 f.scatter(b, rng, cells, G, 10, f.FLOOR_RUBBLE)
 f.scatter(b, rng, cells, G, 8, f.LOOSE_LOOT)
