@@ -3,17 +3,18 @@ still running), a steam autoclave, a biosafety cabinet, an exhaust HEPA housing 
 open and empty), a decon shower panel, and Chamber B's porthole and blown-out hatch.
 
 Every label is cut from one drawn sheet (art/lab_labels.png, artgen/lab_extras.py, layout in
-lab_art.py). As with the arcade, nothing glows: the shader has no emission. Freezer 4's display
-is an LCD, which shows its digits without light, and frost on its door says it still runs.
+lab_art.py). Everything is dead but Freezer 4: its display's backlight and its alarm lamp glow (`glow` on
+a material bakes a glow map, and the bundle then gives the model the glow shader), and it hums (`loop`).
 """
 import math
 
 from mathutils import Vector
 
+from cgarcade.bake import CHANNELS
 from cgarcade.build import Builder
 
 from . import parts
-from .lab_art import uv
+from .lab_art import RECTS, uv
 
 VIEWS = ((-35, 12), (145, 14))
 
@@ -35,6 +36,13 @@ def materials(b):
 def label(b, name, x0, z0, x1, z1, y, mat="labels", texel=1.8):
     """A label on a plane facing -y at depth y, its image cut from the sheet."""
     b.quad((x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1), mat, art=uv(name), texel=texel)
+
+
+def on_label(whole, part, x0, z0, x1):
+    """Where a part of a label lands (x0, z0, x1, z1) when the whole label's left, bottom and right are given."""
+    a, p = RECTS[whole], RECTS[part]
+    k = (x1 - x0) / (a[2] - a[0])
+    return x0 + (p[0] - a[0]) * k, z0 + (a[3] - p[3]) * k, x0 + (p[2] - a[0]) * k, z0 + (a[3] - p[1]) * k
 
 
 def disc_label(b, name, r, z, mat="labels", segs=24, texel=1.8):
@@ -132,6 +140,10 @@ def freezer(variant):
     b.material("box_white", kind="laminate", color=(0.75, 0.74, 0.7), under="board", chips=0.2)
     b.material("box_blue", kind="laminate", color=(0.12, 0.22, 0.42), under="board", chips=0.2)
     on = variant == "running"
+    if on:
+        b.material("display", kind="plexi", image="lab_labels.png", fade=0.0, dust=0.3, glow=1.0)
+        b.channels = (*CHANNELS, "glow")
+        b.block["loop"] = "FridgeSteelLP"                  # the game's own steel fridge, from sounds.xml
 
     # casters, the plinth with its vent, the body
     for sx in (-1, 1):
@@ -159,6 +171,12 @@ def freezer(variant):
     # the control head across the top front
     b.box((-0.4, FY0 - 0.015, 1.73), (0.4, FY0, 1.97), "dark", skip="B", texel=0.6)
     label(b, "ult_head_on" if on else "ult_head_off", -0.38, 1.75, 0.38, 1.95, FY0 - 0.016, texel=2.2)
+    if on:                                             # its lit parts again, a hair in front of the printed panel
+        x0, z0, x1, z1 = on_label("ult_head_on", "ult_lcd_on", -0.38, 1.75, 0.38)
+        label(b, "ult_lcd_on", x0, z0, x1, z1, FY0 - 0.018, mat="display", texel=2.2)
+        x0, z0, x1, z1 = on_label("ult_head_on", "ult_alarm_on", -0.38, 1.75, 0.38)
+        with b.at(loc=((x0 + x1) / 2, FY0, (z0 + z1) / 2), rot=(90, 0, 0)):
+            disc_label(b, "ult_alarm_on", (x1 - x0) / 2, 0.018, mat="display", texel=2.2)
     # the hinges on the left, the door
     x0, x1, z0, z1 = DOOR
     for z in (0.32, 1.5):

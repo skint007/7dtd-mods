@@ -20,6 +20,10 @@ Extract the ZIP into `Mods` so that `Mods/last-stops/ModInfo.xml` exists. Instal
 - Follow the stacks of bricks to the kilns at Red Clay. Look for switches on the upper floor and cross the service bridge to dispatch.
 - At Mercy Ridge, climb the blue wing and cross the glass bridge to the red wing. Check the waiting room before leaving through Emergency.
 
+## 1.4.0
+
+Four of the five places have more zombies, to match vanilla POIs of the same tier. The stash fight goes from 3 to 4 at Break Point, 4 to 6 at Sunstroke, 5 to 8 at Red Clay and 7 to 12 at Mercy Ridge, and Mercy Ridge has many more on the way there. The Egg Stop is unchanged, and so are the layouts and loot. Existing world chunks keep their old zombies, so use a fresh placement or a newly generated world.
+
 ## 1.3.1
 
 From a distance, the five places now show their 1.3.0 look instead of the older one.

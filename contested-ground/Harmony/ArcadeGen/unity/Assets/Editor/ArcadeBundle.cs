@@ -14,12 +14,15 @@ using UnityEngine.Rendering;
 /// -cgBundle is the bundle's own name (default cgarcade.unity3d); two bundles the game loads at
 /// once must have different names. -cgModels packs only those machines; without it every bake in
 /// &lt;bakes&gt; goes in. &lt;bakes&gt; has one folder per machine, as make.py writes them: &lt;name&gt;.cgm (mesh and collider
-/// boxes, already in Unity space) and &lt;name&gt;_color/_normal/_rough/_metal/_ao.png.
+/// boxes, already in Unity space) and &lt;name&gt;_color/_normal/_rough/_metal/_ao.png. A machine whose bake also has
+/// &lt;name&gt;_glow.png (a lit display) gets that in the alpha of its packed map and the glow shader.
+/// &lt;name&gt;.json can name a sound the model loops.
 /// </summary>
 public static class ArcadeBundle
 {
     private const string Root = "Assets/Arcade";
     private const string ShaderName = "ContestedGround/Prop";
+    private const string GlowShaderName = "ContestedGround/PropGlow";
     private const int BlockLayer = 16; // TerrainCollision, what the game's own prop prefabs sit on
     private const string BlockTag = "T_Block";
 
@@ -87,21 +90,19 @@ public static class ArcadeBundle
             AssetDatabase.CreateFolder(Root, name);
             File.Copy(Path.Combine(src, name + "_color.png"), dst + "/" + name + "_d.png");
             File.Copy(Path.Combine(src, name + "_normal.png"), dst + "/" + name + "_n.png");
-            File.WriteAllBytes(dst + "/" + name + "_rmo.png", PackRmo(src, name));
+            bool glow = File.Exists(Path.Combine(src, name + "_glow.png"));
+            File.WriteAllBytes(dst + "/" + name + (glow ? "_rmog.png" : "_rmo.png"), PackRmo(src, name, glow));
         }
 
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
-        Shader shader = Shader.Find(ShaderName);
-        if (shader == null)
-        {
-            throw new InvalidOperationException("shader " + ShaderName + " not found");
-        }
-
+        Shader shader = FindShader(ShaderName);
         var prefabs = new List<string>();
         foreach (string name in names)
         {
-            prefabs.Add(MakePrefab(Path.Combine(source, name, name + ".cgm"), Root + "/" + name, name, shader));
+            bool glow = File.Exists(Path.Combine(source, name, name + "_glow.png"));
+            prefabs.Add(MakePrefab(Path.Combine(source, name, name + ".cgm"), Root + "/" + name, name,
+                glow ? FindShader(GlowShaderName) : shader, glow));
         }
 
         AssetDatabase.SaveAssets();
@@ -122,6 +123,30 @@ public static class ArcadeBundle
         Directory.CreateDirectory(Path.GetDirectoryName(outFile));
         File.Copy(Path.Combine(stage, bundleName), outFile, true);
         Debug.Log("ARCADE_BUILD_OK " + names.Count + " prefabs, " + new FileInfo(outFile).Length + " bytes -> " + outFile);
+    }
+
+    // What <name>.json says about the block, as make.py writes it (only what's needed here).
+    [Serializable]
+    private class BakeInfo
+    {
+        public BlockInfo block;
+    }
+
+    [Serializable]
+    private class BlockInfo
+    {
+        public string loop;
+    }
+
+    private static Shader FindShader(string name)
+    {
+        Shader shader = Shader.Find(name);
+        if (shader == null)
+        {
+            throw new InvalidOperationException("shader " + name + " not found");
+        }
+
+        return shader;
     }
 
     // The game runs in linear colour on Direct3D 11. Vulkan and OpenGL shader variants go in as
@@ -171,8 +196,9 @@ public static class ArcadeBundle
         return args[at + 1];
     }
 
-    // Roughness, metallic and occlusion bakes into the red, green and blue of one image.
-    private static byte[] PackRmo(string dir, string name)
+    // Roughness, metallic and occlusion bakes into the red, green and blue of one image, and the glow bake (when
+    // there is one) into its alpha.
+    private static byte[] PackRmo(string dir, string name, bool glow)
     {
         Color32[] rough = Pixels(Path.Combine(dir, name + "_rough.png"), out int width, out int height);
         Color32[] metal = Pixels(Path.Combine(dir, name + "_metal.png"), out int w2, out int h2);
@@ -182,13 +208,23 @@ public static class ArcadeBundle
             throw new InvalidDataException(name + ": the roughness, metallic and occlusion bakes differ in size");
         }
 
+        Color32[] lit = null;
+        if (glow)
+        {
+            lit = Pixels(Path.Combine(dir, name + "_glow.png"), out int w4, out int h4);
+            if (w4 != width || h4 != height)
+            {
+                throw new InvalidDataException(name + ": the glow bake differs in size from the roughness bake");
+            }
+        }
+
         var packed = new Color32[rough.Length];
         for (int i = 0; i < packed.Length; i++)
         {
-            packed[i] = new Color32(rough[i].r, metal[i].r, ao[i].r, 255);
+            packed[i] = new Color32(rough[i].r, metal[i].r, ao[i].r, lit == null ? (byte)255 : lit[i].r);
         }
 
-        var texture = new Texture2D(width, height, TextureFormat.RGB24, false, true);
+        var texture = new Texture2D(width, height, lit == null ? TextureFormat.RGB24 : TextureFormat.RGBA32, false, true);
         texture.SetPixels32(packed);
         byte[] png = texture.EncodeToPNG();
         UnityEngine.Object.DestroyImmediate(texture);
@@ -210,7 +246,7 @@ public static class ArcadeBundle
         return pixels;
     }
 
-    private static string MakePrefab(string cgmPath, string folder, string name, Shader shader)
+    private static string MakePrefab(string cgmPath, string folder, string name, Shader shader, bool glow)
     {
         var go = new GameObject(name) { layer = BlockLayer, tag = BlockTag };
         Mesh mesh;
@@ -283,7 +319,7 @@ public static class ArcadeBundle
         var material = new Material(shader) { name = name };
         material.SetTexture("_MainTex", Texture(folder + "/" + name + "_d.png"));
         material.SetTexture("_Normal", Texture(folder + "/" + name + "_n.png"));
-        material.SetTexture("_RMOM", Texture(folder + "/" + name + "_rmo.png"));
+        material.SetTexture("_RMOM", Texture(folder + "/" + name + (glow ? "_rmog.png" : "_rmo.png")));
         AssetDatabase.CreateAsset(material, folder + "/" + name + ".mat");
 
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -297,6 +333,14 @@ public static class ArcadeBundle
         lods.RecalculateBounds();
 
         go.AddComponent<UpdateLightOnAllMaterials>();
+
+        // A machine that runs (block["loop"] in its machines/ module) hums: the game's own component plays
+        // that sound from sounds.xml for as long as the model is loaded.
+        string loop = JsonUtility.FromJson<BakeInfo>(File.ReadAllText(Path.ChangeExtension(cgmPath, ".json"))).block?.loop;
+        if (!string.IsNullOrEmpty(loop))
+        {
+            go.AddComponent<AudioPlayer>().soundName = loop;
+        }
 
         string path = folder + "/" + name + ".prefab";
         PrefabUtility.SaveAsPrefabAsset(go, path, out bool saved);
@@ -354,6 +398,13 @@ public class ArcadeTextures : AssetPostprocessor
         else if (name.EndsWith("_rmo", StringComparison.Ordinal))
         {
             importer.sRGBTexture = false;
+            standalone.format = TextureImporterFormat.BC7;
+        }
+        else if (name.EndsWith("_rmog", StringComparison.Ordinal))
+        {
+            // the same, with the glow mask in alpha
+            importer.sRGBTexture = false;
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
             standalone.format = TextureImporterFormat.BC7;
         }
         else

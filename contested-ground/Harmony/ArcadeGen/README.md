@@ -8,7 +8,7 @@ Blender or Unity by hand.
 
 Six Unity asset bundles with one prefab per machine: `../../Resources/CgArcade.unity3d` (the
 arcade machines), `../../Resources/CgCasino.unity3d` (the casino games),
-`../../Resources/CgLab.unity3d` (ground zero's lab props), `../../Resources/CgRail.unity3d`
+`../../Resources/CgLab.unity3d` (the lab props), `../../Resources/CgRail.unity3d`
 (the rail yard's signals, water column, lever frame and wheelsets) and
 `../../Resources/CgSeat.unity3d` (the mill market's waterwheel and millstones, the salvage yard's
 car crusher and crane) and `../../Resources/CgAir.unity3d` (the air monitoring station's
@@ -27,6 +27,13 @@ bundle:
 | `_Normal` | Normal map, BC5 |
 | `_RMOM` | Roughness (R), metallic (G), occlusion (B), BC7 |
 
+A model whose bake has a glow map (`<name>_glow.png`) uses `ContestedGround/PropGlow` instead: the same
+shader, with the glow in the alpha of the third map as light of its own. A machine asks for it with
+`glow=1.0` on the material of the lit part and `b.channels = (*CHANNELS, "glow")`. Only Freezer 4 does.
+
+A machine that runs can hum: `b.block["loop"]` names a looping sound from the game's `sounds.xml`, and the
+prefab gets the game's `AudioPlayer`, which plays it while the block's model is loaded.
+
 The game tells each block model how much sunlight reaches its block (`_MacroAO`), and the
 shader scales ambient and reflected light by it, so a machine indoors is not lit by the sky.
 
@@ -42,7 +49,7 @@ also draws on a native Linux client. There are no Metal variants for macOS.
 
 `build_all.sh` needs Blender 4.2 or newer. A machine takes three to five minutes on eight
 cores. Baking runs on the CPU: Cycles' HIP backend crashed on the bevel and occlusion nodes.
-`<work_dir>/<name>/` ends up with the five baked PNGs, the mesh (`<name>.cgm`, already in Unity
+`<work_dir>/<name>/` ends up with the baked PNGs (five, or six with a glow map), the mesh (`<name>.cgm`, already in Unity
 space, see `cgarcade/bake.py: export_mesh`), and two preview renders that use only the baked
 maps. With no machine named it runs `bundle.sh` for both bundles at the end.
 
@@ -63,8 +70,8 @@ with it: `UNITY="env LD_LIBRARY_PATH=<dir>/usr/lib $HOME/Unity/Hub/Editor/2022.3
 
 - `Assets/Editor/ArcadeBundle.cs` imports the bakes, makes a mesh, material and prefab per
   machine, and builds the bundle.
-- `Assets/Shaders/CgProp.shader` is the prop shader.
-- `Assets/Game/` has empty stand-ins for the game's `UpdateLight` classes. A component in a
+- `Assets/Shaders/CgProp.shader` is the prop shader, `CgPropGlow.shader` the one for lit parts.
+- `Assets/Game/` has empty stand-ins for the game's `UpdateLight` and `AudioPlayer` classes. A component in a
   bundle is found by class name, so in the game the prefab gets the real one.
 - `ProjectSettings/TagManager.asset` lists the game's tags and layers in the game's order.
   A prefab stores its tag as a number, so the order has to match
