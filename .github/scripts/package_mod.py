@@ -13,7 +13,8 @@ Only git-tracked files are packaged. build.sh, .gitignore files, and the C# sour
 folder is what ships, so it has to be rebuilt and committed before a release.
 
 --since <ref> fails if the mod's C# (.cs or .csproj) changed since <ref> but its DLL didn't, which
-catches a release that would ship a stale DLL.
+catches a release that would ship a stale DLL. Folders the .csproj leaves out of the build
+(<Compile Remove="Folder/**" />) don't count.
 
 Prints key=value lines (name, display_name, version, tag, zip) for $GITHUB_OUTPUT.
 """
@@ -48,6 +49,17 @@ def mod_info(mod: str) -> dict[str, str]:
             fail(f"{mod}/ModInfo.xml has no {field} value")
         info[field] = value
     return info
+
+
+def uncompiled_dirs(csproj: PurePosixPath) -> set[PurePosixPath]:
+    """Folders a project leaves out of its build with <Compile Remove="Folder/**" />."""
+    removed = set()
+    for element in ET.parse(csproj).getroot().iter("Compile"):
+        for pattern in element.get("Remove", "").replace("\\", "/").split(";"):
+            folder = pattern.strip().removesuffix("/**")
+            if folder and folder != pattern.strip() and "*" not in folder:
+                removed.add(csproj.parent / folder)
+    return removed
 
 
 def main() -> None:
@@ -89,9 +101,16 @@ def main() -> None:
 
     # Only C# counts: a source folder can also hold scripts that build the mod's other files
     # (Contested Ground's prefab and model generators), and changing those needs no new DLL.
+    # Nor do the Unity editor scripts among them, which the project doesn't compile.
     if args.since and source_dirs:
+        uncompiled = {d for f in tracked if f.suffix == ".csproj" for d in uncompiled_dirs(f)}
         changed = {PurePosixPath(f) for f in git("diff", "--name-only", args.since, "HEAD", "--", mod).splitlines()}
-        if any(is_source(f) and f.suffix in (".cs", ".csproj") for f in changed) and not changed & mod_dlls:
+        compiled = {
+            f
+            for f in changed
+            if is_source(f) and f.suffix in (".cs", ".csproj") and not uncompiled.intersection(f.parents)
+        }
+        if compiled and not changed & mod_dlls:
             fail(
                 f"{mod}'s C# source changed since {args.since}, but its DLL didn't. "
                 "Run build.sh and commit the rebuilt DLL."
