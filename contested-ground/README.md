@@ -866,7 +866,8 @@ The models are prefabs in a second asset bundle, `Resources/CgCasino.unity3d`.
 ## Lab props
 
 Nine pieces of lab equipment, in the creative menu under Decor (search "lab").
-Ground zero uses all of them. They're dead like the arcade machines: a wrench
+Ground zero uses all of them, and the field clinic and the air monitoring station
+use a few. They're dead like the arcade machines: a wrench
 gets scrap iron, mechanical and electrical parts out of them.
 
 | Block | Piece | Size (w x h x d) |
@@ -882,8 +883,8 @@ gets scrap iron, mechanical and electrical parts out of them.
 | `cgLabChamberHatch` | A test chamber's pressure door, blown out and lying on rubble | 2 x 1 x 2 |
 
 Freezer 4 at ground zero, where the original strain is, is a third freezer:
-the one still running, with frost on its door and its display showing -79. It's
-the story block `cgStoryStrainFreezer`, not in the creative menu.
+the one still running, with frost on its door. It hums, and its display (-79) and
+alarm lamp glow in the dark. It's the story block `cgStoryStrainFreezer`, not in the creative menu.
 
 The models are prefabs in a third asset bundle, `Resources/CgLab.unity3d`.
 

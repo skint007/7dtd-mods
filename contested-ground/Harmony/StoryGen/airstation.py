@@ -144,14 +144,15 @@ f.platform(b, 30, 32, 26, 27, UP, open_edges=[(30, 26, "west"), (31, 26, "south"
 for x, z in [(32, 26), (32, 27)]:
     b.fill(x, G, z, x, UP - 1, z, "steelShapes:pole", tex=paint(P["rust"]))
 
-# ---- lab: benches along the walls, the analysis bench with the filters (objective), sample fridge, fume hood ------
+# ---- lab: benches along the walls, the analysis bench with the filters (objective), sample freezers, fume hood ----
 s.place_objective(12, UP, 22, "cgStoryAirSampler", "north")
-for x in (9, 10, 16, 17, 18):
+for x in (9, 10, 16):
     d.put_toward(b, x, UP, 22, "steelShapes:cubeHalf", "bottom", tex=paint(P["metal_plate"]))
 s.put(10, UP + 1, 22, "decoComputerMonitor", 2)
-s.put(17, UP + 1, 22, "decoComputerMonitorKeyboardMouse", 2)
-s.back(19, UP, 17, "cntFridgeStainlessSteelRandomLootHelper", "east")
-s.back(19, UP, 19, "cntChemistryStationBustedRandomLootHelper", "east")
+s.put(16, UP + 1, 22, "decoComputerMonitorKeyboardMouse", 2)
+s.fit("cgLabBioCabinet", 17, 22, 18, 22, UP, "north")      # the fume hood the filters are handled in
+s.fit("cgLabFreezer", 19, 17, 19, 17, UP, "east")          # the sample freezers: one still shut, one left open
+s.fit("cgLabFreezerAjar", 9, 17, 9, 17, UP, "west")
 for x in (13, 14, 15):                                      # an island bench down the middle
     d.put_toward(b, x, UP, 19, "steelShapes:cubeHalf", "bottom", tex=paint(P["metal_plate"]))
 s.put(14, UP + 1, 19, "cntLootCrateLabEquipment", 0)

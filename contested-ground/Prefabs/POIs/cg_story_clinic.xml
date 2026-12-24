@@ -7,9 +7,9 @@
   <property name="TraderArea" value="False" />
   <property name="RotationToFaceNorth" value="2" />
   <property name="Zoning" value="Residential" />
-  <property name="AllowedTownships" value="wilderness" />
   <property name="YOffset" value="-3" />
   <property name="EditorGroups" value="Contested Ground, story" />
+  <property name="AllowedTownships" value="wilderness" />
   <property name="Tags" value="wilderness" />
   <property name="ThemeTags" value="cgStoryClinic" />
   <property name="ThemeRepeatDistance" value="800" />
@@ -26,7 +26,7 @@
   <property name="SleeperVolumeSize" value="6, 4, 11#7, 4, 11#9, 4, 9#9, 4, 7#8, 4, 8#8, 4, 8#12, 4, 8#6, 4, 7#6, 3, 4" />
   <property name="SleeperVolumeStart" value="2, 3, 5#8, 3, 5#28, 3, 7#11, 3, 23#11, 3, 31#19, 3, 31#23, 3, 40#29, 3, 23#15, 3, 43" />
   <property name="SleeperVolumeGroupId" value="0,0,0,0,0,0,0,0,0" />
-  <property name="SleeperVolumeGroup" value="GroupGenericZombie,2,2,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupHospital,2,2,GroupHospital,1,1,GroupHospital,1,1,GroupGenericZombie,2,2,GroupHospital,2,2,GroupHospital,4,4" />
+  <property name="SleeperVolumeGroup" value="GroupGenericZombie,2,2,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupHospital,1,1,GroupHospital,1,1,GroupHospital,1,1,GroupGenericZombie,2,2,GroupHospital,2,2,GroupHospital,4,4" />
   <property name="SleeperIsLootVolume" value="False,False,False,False,False,False,False,False,True" />
   <property name="SleeperIsQuestExclude" value="False,False,False,False,False,False,False,False,False" />
   <property name="SleeperIsBossVolume" value="False,False,False,False,False,False,False,False,True" />
@@ -36,9 +36,9 @@
     <property class="FetchContainer">
       <property name="0" value="14, 3, 23" />
       <property name="1" value="27, 3, 25" />
-      <property name="2" value="31, 3, 28" />
+      <property name="2" value="29, 3, 29" />
       <property name="3" value="22, 3, 32" />
-      <property name="4" value="34, 3, 33" />
+      <property name="4" value="29, 3, 33" />
       <property name="5" value="33, 3, 38" />
     </property>
     <property class="POILight">
@@ -86,15 +86,14 @@
       <property name="3" value="30, 3, 36" />
     </property>
     <property class="challenge_polymers">
-      <property name="0" value="44, 3, 2" />
-      <property name="1" value="44, 3, 4" />
-      <property name="2" value="8, 3, 8" />
-      <property name="3" value="25, 3, 14" />
-      <property name="4" value="42, 3, 18" />
-      <property name="5" value="21, 3, 25" />
-      <property name="6" value="34, 3, 25" />
+      <property name="0" value="9, 3, 10" />
+      <property name="1" value="39, 3, 16" />
+      <property name="2" value="7, 3, 18" />
+      <property name="3" value="44, 3, 21" />
+      <property name="4" value="21, 3, 25" />
+      <property name="5" value="29, 3, 25" />
+      <property name="6" value="2, 3, 36" />
       <property name="7" value="34, 3, 38" />
-      <property name="8" value="8, 3, 44" />
     </property>
     <property class="challenge_sinks">
       <property name="0" value="11, 3, 23" />
