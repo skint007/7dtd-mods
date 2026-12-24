@@ -84,10 +84,10 @@
       <property name="31" value="49, 14, 22" />
       <property name="32" value="15, 9, 23" />
       <property name="33" value="64, 9, 24" />
-      <property name="34" value="26, 10, 24" />
-      <property name="35" value="28, 10, 24" />
-      <property name="36" value="30, 10, 24" />
-      <property name="37" value="32, 10, 24" />
+      <property name="34" value="24, 10, 24" />
+      <property name="35" value="26, 10, 24" />
+      <property name="36" value="32, 10, 24" />
+      <property name="37" value="34, 10, 24" />
       <property name="38" value="15, 10, 26" />
       <property name="39" value="29, 10, 26" />
       <property name="40" value="45, 11, 26" />
@@ -299,8 +299,8 @@
     </property>
     <property class="challenge_cars">
       <property name="0" value="42, 8, 6" />
-      <property name="1" value="38, 8, 22" />
-      <property name="2" value="38, 8, 28" />
+      <property name="1" value="40, 8, 24" />
+      <property name="2" value="40, 8, 34" />
     </property>
     <property class="challenge_elec_parts">
       <property name="0" value="43, 3, 37" />
