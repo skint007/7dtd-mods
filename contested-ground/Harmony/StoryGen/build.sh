@@ -1,5 +1,5 @@
 #!/bin/bash
-# build.sh <script>...: build raw/<prefab>, weather it into final/, run `7dtd-kit poi design` and `poi lint`, print
+# build.sh <script>...: build raw/<prefab>, raise its sleepers to vanilla's, weather it into final/, run `7dtd-kit poi design` and `poi lint`, print
 # the errors and warnings, and copy the finished prefab into the mod's Prefabs/POIs.
 #   ./build.sh clinic airstation evac groundzero
 # Needs the 7dtd-agent-kit checkout (KIT) and the game (SEVEN_DAYS_TO_DIE).
@@ -17,7 +17,9 @@ for script in "$@"; do
   echo "$out" | tail -2
   tmp="final/.build_$base"
   rm -rf "$tmp" && mkdir -p "$tmp"
-  (cd "$KIT" && uv run 7dtd-kit poi edit weather "$OLDPWD/raw/$base" "$OLDPWD/$tmp/$base" --amount 2.0 > "$OLDPWD/logs/$script.weather" 2>&1)
+  mkdir "$tmp/sleepers"
+  (cd "$KIT" && uv run 7dtd-kit poi edit rebalance-sleepers "$OLDPWD/raw/$base" "$OLDPWD/$tmp/sleepers/$base" > "$OLDPWD/logs/$script.sleepers" 2>&1)
+  (cd "$KIT" && uv run 7dtd-kit poi edit weather "$OLDPWD/$tmp/sleepers/$base" "$OLDPWD/$tmp/$base" --amount 2.0 > "$OLDPWD/logs/$script.weather" 2>&1)
   for ext in tts xml blocks.nim ins; do mv -f "$tmp/$base.$ext" final/; done
   # Sign canvases stamped from vanilla parts need their sign library beside the prefab, or they show pink.
   rm -f "final/${base}_signs.xml"

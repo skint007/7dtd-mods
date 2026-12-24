@@ -16,7 +16,7 @@
   <property name="SleeperVolumeSize" value="9, 4, 7#10, 4, 7#11, 4, 7#8, 4, 7#5, 4, 5#10, 4, 8#10, 4, 9#10, 4, 10#10, 4, 7" />
   <property name="SleeperVolumeStart" value="6, 3, 14#15, 3, 14#6, 3, 22#17, 3, 22#20, 3, 30#26, 3, 27#26, 3, 17#26, 8, 17#26, 8, 28" />
   <property name="SleeperVolumeGroupId" value="0,0,0,0,0,0,0,0,0" />
-  <property name="SleeperVolumeGroup" value="GroupGenericZombie,1,1,GroupGenericZombie,2,2,GroupGenericZombie,2,2,GroupGenericZombie,2,2,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,2,2,GroupGenericZombie,3,3" />
+  <property name="SleeperVolumeGroup" value="GroupGenericZombie,1,1,GroupGenericZombie,2,2,GroupGenericZombie,2,2,GroupGenericZombie,2,2,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,2,2,GroupGenericZombie,4,4" />
   <property name="SleeperIsLootVolume" value="False,False,False,False,False,False,False,False,True" />
   <property name="SleeperIsQuestExclude" value="False,False,False,False,False,False,False,False,False" />
   <property name="SleeperIsBossVolume" value="False,False,False,False,False,False,False,False,True" />
