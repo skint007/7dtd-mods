@@ -34,7 +34,7 @@ public class EModelCgNpc : EModelSDCS
         entity = _entity;
         assets = _assets;
         entityClass = EntityClass.list[entity.entityClass];
-        archetype = NpcLooks.Body((entity as EntityCgNpc)?.Look ?? default);
+        archetype = (entity as EntityCgNpc)?.BodyArchetype() ?? NpcLooks.Body(default);
         ragdollChance = entityClass.RagdollOnDeathChance;
         bHasRagdoll = entityClass.HasRagdoll;
         modelTransformParent = ModelParent(transform);

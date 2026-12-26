@@ -42,6 +42,9 @@ namespace ContestedGround
             Territory = new Territory(GamePrefs.GetString(EnumGamePrefs.GameName).GetHashCode());
             Factions.ResetSlots();
             PlayerStore.Start();
+            Research.Start();
+            Cure.Clear();
+            Ending.Clear();
             // Saves from before the base POIs held trader compounds, which have no prefab.
             if (!TerritoryStore.Load(Territory) || Territory.Bases.Count == 0 || Territory.Bases.Any(b => BasePrefab.Find(b.Prefab) == null))
             {
@@ -59,6 +62,8 @@ namespace ContestedGround
             Debug.Log($"[ContestedGround] {Territory.Bases.Count} faction bases: " +
                 string.Join(", ", Factions.Active.Select(f => $"{f.Name} {Territory.Bases.Count(b => b.Owner == f)}")));
             Broadcast();
+            Research.Broadcast();
+            StoryPois.Start();
         }
 
         private static void Build()
@@ -66,8 +71,8 @@ namespace ContestedGround
             // New ids follow the old ones, so contracts still naming an old base find none and
             // end, rather than pointing at a different base.
             int id = Mathf.Max(Territory.NextId, Territory.Bases.Count > 0 ? Territory.Bases.Max(b => b.Id) + 1 : 1);
-            // The same fort keeps its supply chest.
-            Dictionary<Vector3i, Vector3i?> chests = Territory.Bases.GroupBy(b => b.Position).ToDictionary(g => g.Key, g => g.First().Chest);
+            // The same fort keeps its supply chest and its pantry.
+            Dictionary<Vector3i, FactionBase> before = Territory.Bases.GroupBy(b => b.Position).ToDictionary(g => g.Key, g => g.First());
             Territory.Bases.Clear();
             foreach (PrefabInstance poi in GameManager.Instance.GetDynamicPrefabDecorator()?.allPrefabs ?? new List<PrefabInstance>())
             {
@@ -76,8 +81,9 @@ namespace ContestedGround
                 {
                     // YOffset is how many of the prefab's layers sit below the terrain.
                     int ground = poi.boundingBoxPosition.y - (poi.prefab?.yOffset ?? 0);
+                    FactionBase old = before.TryGetValue(poi.boundingBoxPosition, out FactionBase found) ? found : null;
                     Territory.Bases.Add(new FactionBase { Id = id++, Position = poi.boundingBoxPosition, Size = poi.boundingBoxSize, Prefab = name, Rotation = poi.rotation & 3, GroundY = ground,
-                        Chest = chests.TryGetValue(poi.boundingBoxPosition, out Vector3i? chest) ? chest : null });
+                        Chest = old?.Chest, Pantry = old?.Pantry });
                 }
             }
 
@@ -107,6 +113,7 @@ namespace ContestedGround
         {
             if (Territory != null)
             {
+                Cure.ShuttingDown();
                 TerritoryStore.Save(Territory);
             }
 
@@ -124,6 +131,14 @@ namespace ContestedGround
             Claims.Clear();
             KillRewards.Clear();
             SupplyChest.Clear();
+            BaseChests.Clear();
+            Kitchen.Clear();
+            Samples.Clear();
+            Story.Stop();
+            Research.Stop();
+            Cure.Clear();
+            Ending.Clear();
+            StoryPois.Stop();
         }
 
         internal static void Update()
@@ -153,8 +168,13 @@ namespace ContestedGround
             SpecialZombies.Update();
             Contracts.Update();
             DeadDrops.Update();
+            StoryPois.Update();
             NpcDebug.Update();
             SupplyChest.Update();
+            Kitchen.Update();
+            Research.Update();
+            Story.Update();
+            Samples.Update();
 
             World world = GameManager.Instance.World;
             if (world.worldTime >= nextWarTick)
@@ -307,6 +327,7 @@ namespace ContestedGround
                 broken.Add(faction);
             }
 
+            Research.Forget(faction);
             Changed();
             SaveSoon();
         }
@@ -315,6 +336,8 @@ namespace ContestedGround
         internal static void Disbanded(Faction faction)
         {
             broken.Remove(faction);
+            Research.Forget(faction);
+            Story.Forget(faction);
             Changed();
             SaveSoon();
         }
@@ -325,6 +348,21 @@ namespace ContestedGround
         /// row make one save, so a client sending request after request can't make the server
         /// write the file each time.
         /// </summary>
+        /// <summary>Saves right now: for a win or a loss a crash a moment later mustn't undo.</summary>
+        internal static void SaveNow()
+        {
+            if (Territory != null)
+            {
+                dirty = !TerritoryStore.Save(Territory);
+            }
+        }
+
+        /// <summary>Something saved with the bases changed that clients don't see: saved with the next save.</summary>
+        internal static void SaveLater()
+        {
+            dirty = true;
+        }
+
         internal static void SaveSoon()
         {
             dirty = true;
@@ -396,6 +434,11 @@ namespace ContestedGround
         {
             foreach (BaseEvent e in events)
             {
+                if (e.Captured || e.Fell)
+                {
+                    Cure.BaseLost(e.Base, e.PreviousOwner);
+                }
+
                 if (e.LiveRaid)
                 {
                     NpcSpawner.StartRaid(e.Base, e.Attacker);
@@ -457,6 +500,7 @@ namespace ContestedGround
             {
                 client.SendPackage(NetPackageManager.GetPackage<NetPackageCgFactions>().Setup());
                 client.SendPackage(NetPackageManager.GetPackage<NetPackageCgBases>().Setup(Views()));
+                Research.SendTo(client);
             }
         }
     }

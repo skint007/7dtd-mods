@@ -15,6 +15,46 @@
         <Formatter ui="0%" serialize="0.00" />
         <Description key="cgBodyDamageTooltip" />
       </Slider>
+      <Slider name="NpcBandages" displayKey="cgNpcBandages" type="float" defaultValue="3">
+        <Incremental increment="1" minValue="0" maxValue="10" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgNpcBandagesTooltip" />
+      </Slider>
+      <Slider name="NpcBandageBelow" displayKey="cgNpcBandageBelow" type="float" defaultValue="0.7">
+        <Incremental increment="0.05" minValue="0.1" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgNpcBandageBelowTooltip" />
+      </Slider>
+      <Slider name="NpcBandageQuiet" displayKey="cgNpcBandageQuiet" type="float" defaultValue="20">
+        <Incremental increment="5" minValue="5" maxValue="120" />
+        <Formatter ui="0 s" serialize="0" />
+        <Description key="cgNpcBandageQuietTooltip" />
+      </Slider>
+      <Slider name="NpcBandageHeal" displayKey="cgNpcBandageHeal" type="float" defaultValue="0.3">
+        <Incremental increment="0.05" minValue="0.05" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgNpcBandageHealTooltip" />
+      </Slider>
+      <Slider name="PlayerBleedOut" displayKey="cgPlayerBleedOut" type="float" defaultValue="60">
+        <Incremental increment="10" minValue="10" maxValue="300" />
+        <Formatter ui="0 s" serialize="0" />
+        <Description key="cgPlayerBleedOutTooltip" />
+      </Slider>
+      <Slider name="NpcBleedOut" displayKey="cgNpcBleedOut" type="float" defaultValue="30">
+        <Incremental increment="5" minValue="5" maxValue="300" />
+        <Formatter ui="0 s" serialize="0" />
+        <Description key="cgNpcBleedOutTooltip" />
+      </Slider>
+      <Slider name="PickUpTime" displayKey="cgPickUpTime" type="float" defaultValue="5">
+        <Incremental increment="1" minValue="1" maxValue="30" />
+        <Formatter ui="0 s" serialize="0" />
+        <Description key="cgPickUpTimeTooltip" />
+      </Slider>
+      <Slider name="SelfReviveTime" displayKey="cgSelfReviveTime" type="float" defaultValue="10">
+        <Incremental increment="1" minValue="1" maxValue="60" />
+        <Formatter ui="0 s" serialize="0" />
+        <Description key="cgSelfReviveTimeTooltip" />
+      </Slider>
     </Category>
     <Category name="Factions" displayKey="cgFactionsCategory">
       <Slider name="WarPace" displayKey="cgWarPace" type="float" defaultValue="1">
@@ -36,6 +76,129 @@
         <Incremental increment="0.25" minValue="0" maxValue="2" />
         <Formatter ui="0%" serialize="0.00" />
         <Description key="cgHuntsTooltip" />
+      </Slider>
+    </Category>
+    <!-- The story: the race for the cure and the lab's broadcast (Harmony/Research.cs, Story.cs, Samples.cs). -->
+    <Category name="Story" displayKey="cgStoryCategory">
+      <Slider name="RivalResearchDays" displayKey="cgRivalResearchDays" type="float" defaultValue="60">
+        <Incremental increment="5" minValue="10" maxValue="200" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgRivalResearchDaysTooltip" />
+      </Slider>
+      <Slider name="BloodMoonResearch" displayKey="cgBloodMoonResearch" type="float" defaultValue="6">
+        <Incremental increment="1" minValue="0" maxValue="20" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgBloodMoonResearchTooltip" />
+      </Slider>
+      <Slider name="BloodMoonPlayerBonus" displayKey="cgBloodMoonPlayerBonus" type="float" defaultValue="0.5">
+        <Incremental increment="0.1" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgBloodMoonPlayerBonusTooltip" />
+      </Slider>
+      <Slider name="SampleResearch" displayKey="cgSampleResearch" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="5" />
+        <Formatter ui="0.##" serialize="0.00" />
+        <Description key="cgSampleResearchTooltip" />
+      </Slider>
+      <Slider name="OffNightSampleChance" displayKey="cgOffNightSampleChance" type="float" defaultValue="0.1">
+        <Incremental increment="0.05" minValue="0" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgOffNightSampleChanceTooltip" />
+      </Slider>
+      <Slider name="BroadcastMinutes" displayKey="cgBroadcastMinutes" type="float" defaultValue="3">
+        <Incremental increment="1" minValue="0" maxValue="30" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgBroadcastMinutesTooltip" />
+      </Slider>
+      <Slider name="ScientistRescueResearch" displayKey="cgScientistRescueResearch" type="float" defaultValue="5">
+        <Incremental increment="1" minValue="0" maxValue="20" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgScientistRescueResearchTooltip" />
+      </Slider>
+      <Slider name="ResearcherResearch" displayKey="cgResearcherResearch" type="float" defaultValue="8">
+        <Incremental increment="1" minValue="0" maxValue="20" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgResearcherResearchTooltip" />
+      </Slider>
+      <Slider name="StealResearch" displayKey="cgStealResearch" type="float" defaultValue="5">
+        <Incremental increment="1" minValue="0" maxValue="20" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgStealResearchTooltip" />
+      </Slider>
+      <Slider name="LabSabotageResearch" displayKey="cgLabSabotageResearch" type="float" defaultValue="5">
+        <Incremental increment="1" minValue="0" maxValue="20" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgLabSabotageResearchTooltip" />
+      </Slider>
+      <Slider name="RecoverDataResearch" displayKey="cgRecoverDataResearch" type="float" defaultValue="6">
+        <Incremental increment="1" minValue="0" maxValue="20" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgRecoverDataResearchTooltip" />
+      </Slider>
+      <Slider name="GroundZeroSpecials" displayKey="cgStoryGroundZeroSpecials" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgStoryGroundZeroSpecialsTooltip" />
+      </Slider>
+      <Slider name="CureHorde" displayKey="cgCureHorde" type="float" defaultValue="2">
+        <Incremental increment="0.25" minValue="1" maxValue="4" />
+        <Formatter ui="0.##x" serialize="0.00" />
+        <Description key="cgCureHordeTooltip" />
+      </Slider>
+      <Slider name="CureSpecials" displayKey="cgCureSpecials" type="float" defaultValue="3">
+        <Incremental increment="0.5" minValue="1" maxValue="5" />
+        <Formatter ui="0.#x" serialize="0.00" />
+        <Description key="cgCureSpecialsTooltip" />
+      </Slider>
+      <Slider name="CureRaids" displayKey="cgCureRaids" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="3" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgCureRaidsTooltip" />
+      </Slider>
+      <Slider name="CloudThinning" displayKey="cgCloudThinning" type="float" defaultValue="0.2">
+        <Incremental increment="0.05" minValue="0" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgCloudThinningTooltip" />
+      </Slider>
+      <Slider name="ThinnedHordeFloor" displayKey="cgThinnedHordeFloor" type="float" defaultValue="0.4">
+        <Incremental increment="0.05" minValue="0" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgThinnedHordeFloorTooltip" />
+      </Slider>
+      <Slider name="ThinnedSpecialsFloor" displayKey="cgThinnedSpecialsFloor" type="float" defaultValue="0">
+        <Incremental increment="0.05" minValue="0" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgThinnedSpecialsFloorTooltip" />
+      </Slider>
+      <Slider name="BanditHardening" displayKey="cgBanditHardening" type="float" defaultValue="0.15">
+        <Incremental increment="0.05" minValue="0" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgBanditHardeningTooltip" />
+      </Slider>
+      <Slider name="BanditHardMax" displayKey="cgBanditHardMax" type="float" defaultValue="2">
+        <Incremental increment="0.25" minValue="1" maxValue="4" />
+        <Formatter ui="0.##x" serialize="0.00" />
+        <Description key="cgBanditHardMaxTooltip" />
+      </Slider>
+      <Slider name="FewerHordes" displayKey="cgFewerHordes" type="float" defaultValue="0.5">
+        <Incremental increment="0.05" minValue="0" maxValue="1" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgFewerHordesTooltip" />
+      </Slider>
+      <Slider name="RoadPatrols" displayKey="cgRoadPatrols" type="float" defaultValue="1">
+        <Incremental increment="0.25" minValue="0" maxValue="2" />
+        <Formatter ui="0%" serialize="0.00" />
+        <Description key="cgRoadPatrolsTooltip" />
+      </Slider>
+      <Slider name="Toll" displayKey="cgToll" type="float" defaultValue="50">
+        <Incremental increment="10" minValue="0" maxValue="1000" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgTollTooltip" />
+      </Slider>
+      <Slider name="CheckpointGuards" displayKey="cgCheckpointGuards" type="float" defaultValue="3">
+        <Incremental increment="1" minValue="1" maxValue="6" />
+        <Formatter ui="0" serialize="0" />
+        <Description key="cgCheckpointGuardsTooltip" />
       </Slider>
     </Category>
   </World>

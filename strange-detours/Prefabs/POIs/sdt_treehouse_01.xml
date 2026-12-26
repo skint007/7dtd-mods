@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab>
+  <property name="QuestTags" value="clear, fetch, infested" />
+  <property name="CopyAirBlocks" value="True" />
+  <property name="ExcludeDistantPOIMesh" value="False" />
+  <property name="ExcludePOICulling" value="False" />
+  <property name="DifficultyTier" value="1" />
+  <property name="ShowQuestClearCount" value="1" />
+  <property name="TraderArea" value="False" />
+  <property name="RotationToFaceNorth" value="2" />
+  <property name="Zoning" value="residential" />
+  <property name="YOffset" value="-3" />
+  <property name="EditorGroups" value="residential" />
+  <property name="Tags" value="residential" />
+  <property name="PrefabSize" value="42, 30, 42" />
+  <property name="SleeperVolumeSize" value="6, 3, 6#5, 3, 5#7, 3, 7#9, 3, 9#8, 3, 7#7, 3, 5" />
+  <property name="SleeperVolumeStart" value="30, 8, 31#20, 10, 33#9, 12, 23#18, 22, 23#5, 3, 4#19, 9, 15" />
+  <property name="SleeperVolumeGroupId" value="0,0,0,0,0,0" />
+  <property name="SleeperVolumeGroup" value="GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,3,3" />
+  <property name="SleeperIsLootVolume" value="False,False,False,False,False,True" />
+  <property name="SleeperIsQuestExclude" value="False,False,False,False,False,False" />
+  <property name="SleeperIsBossVolume" value="False,False,False,False,False,True" />
+  <property name="SleeperVolumeFlags" value="0,0,2,0,0,2" />
+  <property name="SleeperVolumeTriggeredBy" value=" # # # # # " />
+  <property class="IndexedBlockOffsets">
+    <property class="FetchContainer">
+      <property name="0" value="33, 3, 16" />
+      <property name="1" value="13, 12, 26" />
+      <property name="2" value="33, 8, 28" />
+      <property name="3" value="11, 10, 34" />
+      <property name="4" value="23, 10, 36" />
+    </property>
+    <property class="POILight">
+      <property name="0" value="32, 4, 17" />
+    </property>
+    <property class="Rally">
+      <property name="0" value="24, 3, 1" />
+    </property>
+    <property class="TraderOnOff">
+      <property name="0" value="34, 3, 14" />
+      <property name="1" value="18, 9, 17" />
+      <property name="2" value="22, 9, 20" />
+    </property>
+    <property class="challenge_mech_parts">
+      <property name="0" value="32, 3, 16" />
+    </property>
+    <property class="challenge_polymers">
+      <property name="0" value="24, 3, 6" />
+      <property name="1" value="8, 3, 7" />
+      <property name="2" value="32, 3, 15" />
+      <property name="3" value="8, 4, 20" />
+      <property name="4" value="33, 3, 25" />
+      <property name="5" value="15, 12, 25" />
+      <property name="6" value="16, 3, 26" />
+      <property name="7" value="38, 3, 27" />
+      <property name="8" value="20, 22, 29" />
+    </property>
+    <property class="quest_wood">
+      <property name="0" value="14, 19, 17" />
+      <property name="1" value="14, 22, 17" />
+      <property name="2" value="16, 22, 17" />
+      <property name="3" value="21, 22, 17" />
+      <property name="4" value="23, 22, 17" />
+      <property name="5" value="24, 22, 17" />
+      <property name="6" value="11, 19, 18" />
+      <property name="7" value="10, 22, 18" />
+      <property name="8" value="11, 22, 18" />
+      <property name="9" value="10, 19, 19" />
+      <property name="10" value="18, 21, 19" />
+      <property name="11" value="26, 21, 19" />
+      <property name="12" value="10, 22, 19" />
+      <property name="13" value="22, 22, 19" />
+      <property name="14" value="25, 22, 19" />
+      <property name="15" value="31, 23, 19" />
+      <property name="16" value="13, 18, 20" />
+      <property name="17" value="7, 20, 20" />
+      <property name="18" value="10, 22, 20" />
+      <property name="19" value="17, 22, 20" />
+      <property name="20" value="21, 22, 20" />
+      <property name="21" value="23, 22, 20" />
+      <property name="22" value="24, 22, 20" />
+      <property name="23" value="14, 23, 20" />
+      <property name="24" value="8, 17, 21" />
+      <property name="25" value="11, 19, 21" />
+      <property name="26" value="18, 20, 21" />
+      <property name="27" value="19, 20, 21" />
+      <property name="28" value="27, 20, 21" />
+      <property name="29" value="10, 22, 21" />
+      <property name="30" value="11, 22, 21" />
+      <property name="31" value="16, 22, 21" />
+      <property name="32" value="32, 24, 21" />
+      <property name="33" value="8, 19, 22" />
+      <property name="34" value="11, 19, 22" />
+      <property name="35" value="25, 20, 22" />
+      <property name="36" value="34, 20, 22" />
+      <property name="37" value="10, 21, 22" />
+      <property name="38" value="15, 22, 22" />
+      <property name="39" value="26, 23, 22" />
+      <property name="40" value="29, 24, 22" />
+      <property name="41" value="30, 24, 22" />
+      <property name="42" value="30, 19, 23" />
+      <property name="43" value="16, 20, 23" />
+      <property name="44" value="14, 21, 23" />
+      <property name="45" value="25, 19, 24" />
+      <property name="46" value="29, 19, 24" />
+      <property name="47" value="16, 20, 24" />
+      <property name="48" value="29, 23, 24" />
+      <property name="49" value="30, 23, 24" />
+      <property name="50" value="31, 23, 24" />
+      <property name="51" value="32, 23, 24" />
+      <property name="52" value="33, 23, 24" />
+      <property name="53" value="29, 19, 25" />
+      <property name="54" value="15, 20, 25" />
+      <property name="55" value="10, 23, 25" />
+      <property name="56" value="36, 16, 26" />
+      <property name="57" value="26, 19, 26" />
+      <property name="58" value="31, 21, 26" />
+      <property name="59" value="33, 21, 26" />
+      <property name="60" value="30, 22, 26" />
+      <property name="61" value="8, 23, 26" />
+      <property name="62" value="12, 23, 26" />
+      <property name="63" value="13, 23, 26" />
+      <property name="64" value="15, 23, 26" />
+      <property name="65" value="14, 19, 27" />
+      <property name="66" value="18, 19, 27" />
+      <property name="67" value="30, 19, 27" />
+      <property name="68" value="38, 19, 27" />
+      <property name="69" value="30, 22, 27" />
+      <property name="70" value="32, 22, 27" />
+      <property name="71" value="33, 22, 27" />
+      <property name="72" value="8, 18, 28" />
+      <property name="73" value="9, 18, 28" />
+      <property name="74" value="15, 19, 28" />
+      <property name="75" value="27, 19, 28" />
+      <property name="76" value="35, 22, 28" />
+      <property name="77" value="7, 23, 28" />
+      <property name="78" value="8, 23, 28" />
+      <property name="79" value="9, 23, 28" />
+      <property name="80" value="11, 24, 28" />
+      <property name="81" value="26, 19, 29" />
+      <property name="82" value="8, 23, 29" />
+      <property name="83" value="9, 23, 29" />
+      <property name="84" value="16, 23, 29" />
+      <property name="85" value="28, 23, 29" />
+      <property name="86" value="32, 23, 29" />
+      <property name="87" value="33, 23, 29" />
+      <property name="88" value="23, 19, 30" />
+      <property name="89" value="24, 19, 30" />
+      <property name="90" value="26, 19, 30" />
+      <property name="91" value="8, 23, 30" />
+      <property name="92" value="9, 23, 30" />
+      <property name="93" value="23, 19, 31" />
+      <property name="94" value="16, 20, 31" />
+      <property name="95" value="36, 22, 31" />
+      <property name="96" value="8, 23, 31" />
+      <property name="97" value="32, 16, 32" />
+      <property name="98" value="25, 20, 32" />
+      <property name="99" value="9, 22, 32" />
+      <property name="100" value="27, 25, 32" />
+      <property name="101" value="28, 25, 32" />
+      <property name="102" value="21, 19, 33" />
+      <property name="103" value="27, 20, 33" />
+      <property name="104" value="12, 25, 33" />
+      <property name="105" value="15, 25, 33" />
+      <property name="106" value="26, 25, 33" />
+      <property name="107" value="19, 20, 34" />
+      <property name="108" value="26, 20, 34" />
+      <property name="109" value="12, 21, 34" />
+      <property name="110" value="14, 21, 34" />
+      <property name="111" value="17, 23, 34" />
+      <property name="112" value="11, 25, 34" />
+      <property name="113" value="12, 25, 34" />
+      <property name="114" value="13, 25, 34" />
+      <property name="115" value="20, 25, 34" />
+      <property name="116" value="23, 25, 34" />
+      <property name="117" value="24, 25, 34" />
+      <property name="118" value="26, 25, 34" />
+      <property name="119" value="27, 25, 34" />
+      <property name="120" value="29, 25, 34" />
+      <property name="121" value="30, 25, 34" />
+      <property name="122" value="27, 19, 35" />
+      <property name="123" value="16, 21, 35" />
+      <property name="124" value="35, 22, 35" />
+      <property name="125" value="17, 24, 35" />
+      <property name="126" value="11, 25, 35" />
+      <property name="127" value="20, 25, 35" />
+      <property name="128" value="21, 25, 35" />
+      <property name="129" value="22, 25, 35" />
+      <property name="130" value="24, 25, 35" />
+      <property name="131" value="25, 25, 35" />
+      <property name="132" value="27, 25, 35" />
+      <property name="133" value="28, 25, 35" />
+      <property name="134" value="14, 22, 36" />
+      <property name="135" value="30, 22, 36" />
+      <property name="136" value="13, 25, 36" />
+      <property name="137" value="14, 25, 36" />
+      <property name="138" value="20, 25, 36" />
+      <property name="139" value="22, 25, 36" />
+      <property name="140" value="23, 25, 36" />
+      <property name="141" value="3, 3, 37" />
+      <property name="142" value="22, 19, 37" />
+      <property name="143" value="19, 25, 37" />
+      <property name="144" value="38, 3, 38" />
+      <property name="145" value="19, 21, 38" />
+      <property name="146" value="25, 21, 38" />
+    </property>
+  </property>
+</prefab>

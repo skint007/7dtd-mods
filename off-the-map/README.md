@@ -31,3 +31,7 @@ Search by prefab ID in the prefab editor to see a specific building.
 | 5 | Uptime Data Exchange | A windowless data center behind a fence, with gensets in the yard. Restore power in the switchgear room to enter the data hall. | `otm_uptime_01` |
 
 Two locations have no switches or key racks. In most of the others, a control near the loot opens a way out. Uptime Data Exchange and Root Nine Seed Bank need power restored before you can reach the deepest rooms.
+
+## 2.3.0
+
+Twelve of the fifteen locations have more zombies, to match vanilla POIs of the same tier. The final loot room goes from 3 to 4 at tier 2, 4 to 6 at tier 3, 5 to 8 at tier 4 and 7 to 12 at tier 5, and the tier 5 locations have many more on the way there. Bea's Last Buzz, Vespers Chapel and Rerun Drive-In are unchanged, and so are the layouts and loot. Locations already generated in a save keep their old zombies.

@@ -18,8 +18,18 @@
       <window name="cgFoundWindow"/>
     </window_group>
   </append>
+  <!-- What one of our NPCs says, above the dialog's responses (Harmony/NpcTalk.cs). -->
+  <append xpath="/xui/window_group[@name='dialog']">
+    <window name="cgDialogStatement"/>
+  </append>
   <!-- The HUD lines show with the rest of the HUD. -->
   <append xpath="/xui/window_group[@name='toolbelt']">
     <window name="cgHud"/>
+  </append>
+  <!-- A salvage car's report, from "Look it over" on the car. -->
+  <append xpath="/xui">
+    <window_group name="cgCarReport">
+      <window name="cgCarReportWindow"/>
+    </window_group>
   </append>
 </configs>

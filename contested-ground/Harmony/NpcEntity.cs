@@ -64,7 +64,19 @@ public class EntityCgNpc : EntitySurvivor
 
     internal NpcRole Role => Npcs.RoleFromClassName(EntityClass.list[entityClass].entityClassName);
 
-    internal NpcLook Look => look ??= NpcLooks.For(entityId, Faction, Role);
+    internal NpcLook Look => look ??= PickLook();
+
+    /// <summary>The look picked from the entity id. A turned body takes the one it had in life.</summary>
+    internal virtual NpcLook PickLook() => NpcLooks.For(entityId, Faction, Role);
+
+    /// <summary>What <see cref="EModelCgNpc"/> builds the body from.</summary>
+    internal virtual Archetype BodyArchetype() => NpcLooks.Body(Look);
+
+    /// <summary>Puts the armor on, before the model is built.</summary>
+    internal virtual void Dress() => NpcLooks.Dress(this, Look);
+
+    /// <summary>Whether it calls out (NpcVoices). The turned don't.</summary>
+    internal virtual bool Talks => true;
 
     internal NpcSkill Skill => skill ??= NpcSkill.For(entityId, Role);
 
@@ -123,11 +135,35 @@ public class EntityCgNpc : EntitySurvivor
         }
     }
 
+    // How far the NPC sees: its class's SightRange, the way EntityAlive does it for zombies.
+    // EntityNPC, a trader's class, returns a fixed 80 m instead and never sets sightRange,
+    // which the light check for players (CanSeeStealth) divides by. Left at 0, every
+    // player failed that check at any distance in any light, so no NPC ever spotted a
+    // player and only fought back once hit (#130).
+    public override float GetSeeDistance()
+    {
+        senseScale = 1f;
+        if (IsSleeping)
+        {
+            sightRange = sleeperSightRange;
+            return sightRange;
+        }
+
+        sightRange = sightRangeBase;
+        if (aiManager != null)
+        {
+            senseScale = 1f + EAIManager.CalcSenseScale() * aiManager.feralSense;
+            sightRange = sightRangeBase * senseScale;
+        }
+
+        return sightRange;
+    }
+
     // Armor goes on before the model is built, so the model shows it.
     public override void InitCommon()
     {
         base.InitCommon();
-        NpcLooks.Dress(this, Look);
+        Dress();
     }
 
     // Open unlocked doors on the way, like vanilla bandits, so gates don't shut NPCs out.
@@ -138,6 +174,23 @@ public class EntityCgNpc : EntitySurvivor
         {
             moveHelper.CanOpenDoors = true;
         }
+
+        if (SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer)
+        {
+            EAICgRevive.AddTo(this);
+        }
+    }
+
+    // Down (Downed.cs): no AI at all, so no moving, aiming or shooting, until they're up again.
+    public override void updateTasks()
+    {
+        if (Downed.IsDowned(entityId))
+        {
+            SetMoveForwardWithModifiers(0f, 0f, 0f, false);
+            return;
+        }
+
+        base.updateTasks();
     }
 
     // An attack target that left the world without dying, such as a sleeper its volume put
@@ -182,7 +235,10 @@ public class EntityCgNpc : EntitySurvivor
                 rotation.x = Mathf.Atan2(look.y, new Vector2(look.x, look.z).magnitude) * Mathf.Rad2Deg;
             }
 
-            NpcVoices.Update(this);
+            if (Talks && !Downed.IsDowned(entityId))
+            {
+                NpcVoices.Update(this);
+            }
         }
 
         Transform hand = emodel?.avatarController?.GetRightHandTransform();
@@ -199,10 +255,23 @@ public class EntityCgNpc : EntitySurvivor
 
     public override float GetMoveSpeedAggro() => moveSpeedAggro;
 
-    /// <summary>Same faction, or an ally. Neutral wanderers are friends with each other.</summary>
+    /// <summary>
+    /// Same faction, or an ally. Neutral wanderers are friends with each other, and the turned
+    /// (Turning.cs) only with each other.
+    /// </summary>
     internal bool IsFriend(Entity other)
     {
-        return other is EntityCgNpc npc && npc != this && (npc.Faction == Faction || (Faction != null && Faction.IsAllyOf(npc.Faction)));
+        if (!(other is EntityCgNpc npc) || npc == this)
+        {
+            return false;
+        }
+
+        if (this is EntityCgTurned || npc is EntityCgTurned)
+        {
+            return this is EntityCgTurned && npc is EntityCgTurned;
+        }
+
+        return npc.Faction == Faction || (Faction != null && Faction.IsAllyOf(npc.Faction));
     }
 
     // No friendly fire: a gunner's misses hit whoever stands in the way.
@@ -216,16 +285,28 @@ public class EntityCgNpc : EntitySurvivor
         return base.DamageEntity(_damageSource, _strength, _criticalHit, impulseScale);
     }
 
-    // Starting a fight ends a player's spawn grace with every faction. Hits land here both from
-    // DamageEntity and from a client's hit sent to the server, which skips DamageEntity.
+    // Starting a fight ends a player's spawn grace with every faction. Hurting a faction's NPC (not
+    // a neutral wanderer) also ends a low-level player's protection from hunt squads; only a hit
+    // that took health counts, which vanilla decides in the base call (a body shot in a Headshots
+    // Only world does none, nor does a hit in a downed NPC's grace, Downed.cs). Hits land here both
+    // from DamageEntity and from a client's hit sent to the server, which skips DamageEntity.
     public override void ProcessDamageResponseLocal(DamageResponse _dmResponse)
     {
-        if (!isEntityRemote && _dmResponse.Source != null && world.GetEntity(_dmResponse.Source.getEntityId()) is EntityPlayer player)
+        // Not on the turned: they're nobody's faction, so fighting one starts no fight with one.
+        EntityPlayer attacker = !isEntityRemote && !(this is EntityCgTurned) && _dmResponse.Source != null
+            ? world.GetEntity(_dmResponse.Source.getEntityId()) as EntityPlayer
+            : null;
+        if (attacker != null)
         {
-            SpawnGrace.End(player);
+            SpawnGrace.End(attacker);
         }
 
+        int before = Health;
         base.ProcessDamageResponseLocal(_dmResponse);
+        if (attacker != null && Faction != null && Health < before)
+        {
+            NpcSpawner.Instigated(attacker);
+        }
     }
 
     // The player animator wants speeds in meters per second, which is what a remote player
@@ -265,21 +346,48 @@ public class EntityCgNpc : EntitySurvivor
         }
     }
 
+    /// <summary>Quartermasters, scientists and cooks: they keep to one spot on one floor.</summary>
+    internal bool KeepsToFloor => Role == NpcRole.Quartermaster || Role == NpcRole.Scientist || Role == NpcRole.Cook;
+
+    // At their desk, bench or stove they never jump. The game's stuck check makes a walker that
+    // stops getting anywhere jump (or swing at the air), and a cook brushing the cabinet beside his
+    // stove landed on top of it, where every walk back to his spot counted as there. Anywhere else
+    // (walking in to a new base, or away from a lost one, whose post is wider) they may: a path can
+    // need a jump up a one-block step.
+    private bool AtSmallPost
+    {
+        get
+        {
+            if (!KeepsToFloor || PostRadius <= 0f || PostRadius > 2f)
+            {
+                return false;
+            }
+
+            float dx = position.x - Post.x, dz = position.z - Post.z, reach = PostRadius + 3f;
+            return dx * dx + dz * dz <= reach * reach;
+        }
+    }
+
+    public override bool Jumping
+    {
+        get => base.Jumping;
+        set => base.Jumping = value && !AtSmallPost;
+    }
+
     // NpcSpawner decides when our NPCs go away. Vanilla would despawn them whenever no player
     // is online, which on a server includes the moment a raid starts after everyone logs off.
     public override bool canDespawn() => false;
 
-    // Quartermasters can be talked to (Quartermaster.cs); nobody else answers.
+    // Every NPC can be talked to: quartermasters about faction business (Quartermaster.cs),
+    // scientists about the story (Story.cs), everyone else about the world and themselves
+    // (NpcTalk.cs). One who won't talk (Hostile, fighting) says why in a tooltip.
     public override void InitLocalActivationCommands(System.Action<EntityActivationCommand> _addCallback)
     {
         base.InitLocalActivationCommands(_addCallback);
-        if (Role == NpcRole.Quartermaster)
-        {
-            _addCallback(new EntityActivationCommand("talk", "talk"));
-        }
+        _addCallback(new EntityActivationCommand("talk", "talk"));
     }
 
-    // No talk prompt over a dead quartermaster. Vanilla's AllowActivationCommand takes a
+    // No talk prompt over a dead or downed NPC. Vanilla's AllowActivationCommand takes a
     // ReadOnlySpan, which a net48 build can't name, so this is a postfix on EntityAlive's
     // version (ours inherits it) instead of an override. Talking is the NPCs' only command.
     [HarmonyLib.HarmonyPatch(typeof(EntityAlive), "AllowActivationCommand")]
@@ -287,7 +395,8 @@ public class EntityCgNpc : EntitySurvivor
     {
         private static void Postfix(EntityAlive __instance, ref bool __result)
         {
-            if (__instance is EntityCgNpc && !__instance.IsAlive())
+            // Nor over the turned: there's nobody left to talk to.
+            if (__instance is EntityCgNpc && (!__instance.IsAlive() || Downed.IsDowned(__instance.entityId) || __instance is EntityCgTurned))
             {
                 __result = false;
             }
@@ -296,9 +405,22 @@ public class EntityCgNpc : EntitySurvivor
 
     public override void OnEntityActivated(EntityActivationCommand _command, EntityPlayerLocal _playerFocusing)
     {
-        if (_command.commandId == "talk")
+        if (_command.commandId != "talk")
+        {
+            return;
+        }
+
+        if (Role == NpcRole.Scientist)
+        {
+            ContestedGround.Scientist.Talk(this, _playerFocusing);
+        }
+        else if (Role == NpcRole.Quartermaster)
         {
             ContestedGround.Quartermaster.Talk(this, _playerFocusing);
+        }
+        else
+        {
+            ContestedGround.NpcTalk.Talk(this, _playerFocusing);
         }
     }
 
@@ -384,6 +506,42 @@ internal static class DroneAllyNullShooter
 }
 
 /// <summary>
+/// Vanilla opens a shut door on an NPC's path only when the path's next cell holds the door's tile
+/// entity. A multi-block door (a fort's 7x4 roll-up gate) keeps it in one corner cell, and its other
+/// cells are children, so a path through any of them found no door and NPCs stood at a shut,
+/// unlocked gate. This opens the door the child cell belongs to, as vanilla would. Vanilla calls
+/// the check only for entities that may open doors (EntityCgNpc.PostInit, and its own bandits).
+/// </summary>
+[HarmonyLib.HarmonyPatch(typeof(EntityMoveHelper), nameof(EntityMoveHelper.CheckForDoorAndOpen))]
+internal static class OpenWholeDoors
+{
+    private static void Postfix(EntityMoveHelper __instance)
+    {
+        EntityAlive entity = __instance.entity;
+        GamePath.PathEntity path = entity.navigator?.getPath();
+        GamePath.PathPoint point = path == null || path.isFinished() ? null : path.CurrentPoint;
+        if (point == null)
+        {
+            return;
+        }
+
+        Vector3i cell = point.GetBlockPos();
+        BlockValue value = entity.world.GetBlock(cell);
+        if (!value.ischild || !value.Block.HasTag(BlockTags.Door))
+        {
+            return;
+        }
+
+        Vector3i parent = value.Block.multiBlockPos.GetParentPos(cell, value);
+        if (entity.world.GetTileEntity(parent) is TileEntityComposite te && te.TryGetSelfOrFeature(out TEFeatureDoor door) && !door.IsOpen()
+            && !(te.TryGetSelfOrFeature(out TEFeatureLockable lockable) && lockable.IsLocked()))
+        {
+            door.SetOpen(_open: true, _animate: true);
+        }
+    }
+}
+
+/// <summary>
 /// Targets the nearest enemy of the NPC's faction that it can see: zombies, hostile animals,
 /// NPCs of rival factions, and players it shoots on sight (Standing.ShotOnSight).
 /// Neutral wanderers only fight zombies and animals.
@@ -459,7 +617,7 @@ public class EAICgFactionTarget : EAITarget
         }
 
         // Standing can change mid-fight. Someone who attacked the NPC stays a target.
-        if (!revenge && !Npcs.IsEnemy((theEntity as EntityCgNpc)?.Faction, target))
+        if (!revenge && !Npcs.IsEnemyOf(theEntity, target))
         {
             dropReason = "no longer an enemy";
             return false;
@@ -527,7 +685,7 @@ public class EAICgFactionTarget : EAITarget
     private EntityAlive Hunted()
     {
         EntityPlayer player = (theEntity as EntityCgNpc)?.HuntTarget;
-        return player != null && player.IsAlive() && !player.IsIgnoredByAI() && Npcs.IsEnemy((theEntity as EntityCgNpc).Faction, player)
+        return player != null && player.IsAlive() && !player.IsIgnoredByAI() && Npcs.IsEnemyOf(theEntity, player)
             && theEntity.GetDistanceSq(player) <= FindRange * FindRange ? player : null;
     }
 
@@ -537,7 +695,8 @@ public class EAICgFactionTarget : EAITarget
         theEntity.world.GetEntitiesInBounds(typeof(EntityCgNpc), BoundsUtils.ExpandBounds(theEntity.boundingBox, AlertRange, 6f, AlertRange), nearby);
         foreach (Entity entity in nearby)
         {
-            if (entity is EntityCgNpc friend && friend != theEntity && friend.IsAlive() && friend.Faction == own && !Npcs.IsCaptive(friend) && friend.GetAttackTarget() == null)
+            if (entity is EntityCgNpc friend && friend != theEntity && friend.IsAlive() && friend.Faction == own && !Npcs.IsCaptive(friend) && friend.GetAttackTarget() == null
+                && (friend is EntityCgTurned) == (theEntity is EntityCgTurned))
             {
                 friend.SetRevengeTarget(attacker);
             }
@@ -553,7 +712,7 @@ public class EAICgFactionTarget : EAITarget
         CgFaction own = (theEntity as EntityCgNpc)?.Faction;
         bool lookout = (theEntity as EntityCgNpc)?.Role == NpcRole.Sentry;
         theEntity.world.GetEntitiesInBounds(typeof(EntityAlive), BoundsUtils.ExpandBounds(theEntity.boundingBox, FindRange, 12f, FindRange), nearby);
-        nearby.RemoveAll(e => !(e is EntityAlive alive) || alive == theEntity || !alive.IsAlive() || !Npcs.IsEnemy(own, alive));
+        nearby.RemoveAll(e => !(e is EntityAlive alive) || alive == theEntity || !alive.IsAlive() || !Npcs.IsEnemyOf(theEntity, alive));
         nearby.Sort((a, b) => theEntity.GetDistanceSq(a).CompareTo(theEntity.GetDistanceSq(b)));
 
         // Nearest first, so the first one the NPC can see wins and sight checks stop there.
@@ -809,7 +968,7 @@ public class EAICgShoot : EAIBase
     private void Step()
     {
         NpcRole role = ((EntityCgNpc)theEntity).Role;
-        if (role == NpcRole.Sentry || role == NpcRole.Quartermaster)
+        if (role == NpcRole.Sentry || role == NpcRole.Quartermaster || role == NpcRole.Scientist || role == NpcRole.Cook)
         {
             return;
         }
@@ -1089,6 +1248,9 @@ public class EAICgPatrol : EAIBase
     // A fresh path gets this long before running out counts: the area asked for may still be building.
     private const float PathGrace = 2f;
     private const int MaxRetries = 3;
+    // Posts this small are one spot to keep to (a quartermaster's desk, a scientist's bench), not
+    // a base to walk about in.
+    private const float KeepToFloorRadius = 2f;
 
     private Vector3 destination;
     private float limit;
@@ -1138,6 +1300,19 @@ public class EAICgPatrol : EAIBase
         // Heading back aims near the post rather than at it: a base's middle may be a pit. No
         // floor at the spot picked: try another next time.
         Vector2 spot = UnityEngine.Random.insideUnitCircle * npc.PostRadius * (returning ? 0.3f : 1f);
+        if (npc.PostRadius <= KeepToFloorRadius)
+        {
+            // A desk or a lab bench: step about on the post's own floor only. Ground would stand
+            // them on the counter or bench beside it (its top is the first floor up from the
+            // ground), and a quartermaster up on his counter steps down on the customers' side.
+            // Nor into a counter's, a stove's or a crate's own cell: the game's face test lets them by,
+            // and a cook sent into the counter beside his stove climbed onto it and couldn't get down.
+            int y = Mathf.FloorToInt(npc.Post.y + 0.5f);
+            destination = new Vector3(npc.Post.x + spot.x, y, npc.Post.z + spot.y);
+            Vector3i cell = new Vector3i(Mathf.FloorToInt(destination.x), y, Mathf.FloorToInt(destination.z));
+            return Npcs.StandingHeight(theEntity.world, cell.x, cell.z, y, y) == y && Npcs.Clear(theEntity.world, cell) && Npcs.Clear(theEntity.world, cell + Vector3i.up);
+        }
+
         return Ground(npc.Post.x + spot.x, npc.Post.z + spot.y, npc.Post.y, out destination);
     }
 
@@ -1220,8 +1395,10 @@ public class EAICgPatrol : EAIBase
         return to.x * to.x + to.z * to.z;
     }
 
-    // On the spot's floor too: not on a roof or walkway right above it.
-    private bool There() => Left() <= ArriveRange * ArriveRange && Mathf.Abs(destination.y - theEntity.position.y) < 1.5f;
+    // On the spot's floor too: not on a roof or walkway right above it, nor, for a desk or a bench,
+    // on the counter beside it.
+    private bool There() => Left() <= ArriveRange * ArriveRange
+        && Mathf.Abs(destination.y - theEntity.position.y) < (((EntityCgNpc)theEntity).PostRadius <= KeepToFloorRadius ? 0.5f : 1.5f);
 
     private bool Idle()
     {

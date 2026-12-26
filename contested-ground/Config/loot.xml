@@ -4,6 +4,10 @@
     <lootcontainer name="cgSupplyChest" count="0" size="10,8" sound_open="UseActions/crate_iron_open" sound_close="UseActions/crate_iron_close" loot_quality_template="qualBaseTemplate">
       <item name="cobweb" count="0"/>
     </lootcontainer>
+    <!-- A cook's pantry (Harmony/Kitchen.cs): empty, like a player's crate, with room for the makings and the dishes. -->
+    <lootcontainer name="cgPantry" count="0" size="10,8" sound_open="UseActions/crate_wood_open" sound_close="UseActions/crate_wood_close" loot_quality_template="qualBaseTemplate">
+      <item name="cobweb" count="0"/>
+    </lootcontainer>
   </append>
 
   <!-- Bandit job notes (Harmony/BanditJobs.cs) turn up now and then in mailboxes, desks and file
@@ -43,4 +47,99 @@
                    sound_close="UseActions/vehicle_storage_close" loot_quality_template="qualBaseTemplate"/>
   </append>
   <!-- /CG_CARS -->
+  <!-- Story POIs (Harmony/StoryPois.cs). The objective blocks always hold what the research needs (StoryPois
+       adds it if Loot Abundance rounds it away; optional extras need force_prob, since count="all"
+       ignores prob without it),
+       with supplies that fit the place; a team member's case holds that place's notes and log. -->
+  <append xpath="/lootcontainers">
+    <!-- Field clinic (tier 2): the case files, and what the medics left. -->
+    <lootgroup name="cgStoryClinicRecordsContents" count="all">
+      <item name="cgStoryPatientFiles"/>
+      <item group="groupMedicalUncommon" count="1,2"/>
+      <item group="groupMedicalRare" count="1" force_prob="true" prob="0.5"/>
+      <item name="cgMutantSample" count="1" force_prob="true" prob="0.3"/>
+    </lootgroup>
+    <lootcontainer name="cgStoryClinicRecords" count="1" size="6,2" sound_open="UseActions/open_file_cabinet" sound_close="UseActions/close_file_cabinet" loot_quality_template="qualBaseTemplate">
+      <item group="cgStoryClinicRecordsContents"/>
+    </lootcontainer>
+    <!-- Air monitoring station (tier 3): the filter cartridges from the day of the leak. -->
+    <lootgroup name="cgStoryAirSamplerContents" count="all">
+      <item name="cgStoryAirFilters"/>
+      <item name="resourceElectricParts" count="3,8"/>
+      <item group="groupRareElectrical" count="1" force_prob="true" prob="0.6"/>
+      <item name="resourceDuctTape" count="1,3" force_prob="true" prob="0.5"/>
+    </lootgroup>
+    <lootcontainer name="cgStoryAirSampler" count="1" size="6,3" sound_open="chem_station_open" sound_close="chem_station_close" loot_quality_template="qualBaseTemplate">
+      <item group="cgStoryAirSamplerContents"/>
+    </lootcontainer>
+    <!-- Evacuation site (tier 4): the lab's hard drives, and what a convoy needs to get moving. -->
+    <lootgroup name="cgStoryEvacCaseContents" count="all">
+      <item name="cgStoryLabDrives"/>
+      <item group="groupAmmoMedium" count="1,2"/>
+      <item group="groupMedicalUncommon" count="1"/>
+      <item name="cgCarTyre" count="1,2" force_prob="true" prob="0.5"/>
+      <item name="cgSiphonHose" count="1" force_prob="true" prob="0.4"/>
+      <item name="resourceRepairKit" count="1,2" force_prob="true" prob="0.6"/>
+    </lootgroup>
+    <lootcontainer name="cgStoryEvacCase" count="1" size="8,4" sound_open="UseActions/chest_tier4_open" sound_close="UseActions/chest_tier4_close" loot_quality_template="qualBaseTemplate">
+      <item group="cgStoryEvacCaseContents"/>
+    </lootcontainer>
+    <!-- Ground zero's core (tier 5): the original strain. -->
+    <lootgroup name="cgStoryStrainFreezerContents" count="all">
+      <item name="cgStoryOriginalStrain"/>
+      <item group="groupMedicalRare" count="1,2"/>
+      <item name="cgMutantSample" count="2,4"/>
+    </lootgroup>
+    <lootcontainer name="cgStoryStrainFreezer" count="1" size="6,3" sound_open="UseActions/fridgesteel_open" sound_close="UseActions/fridgesteel_close" loot_quality_template="qualBaseTemplate">
+      <item group="cgStoryStrainFreezerContents"/>
+    </lootcontainer>
+    <!-- A team member's case: the clinic notes and log. -->
+    <lootgroup name="cgStoryCaseClinicContents" count="all">
+      <item name="cgStoryNoteClinic01"/>
+      <item name="cgStoryNoteClinic02"/>
+      <item name="cgStoryNoteClinic03"/>
+      <item name="cgStoryLogClinic"/>
+    </lootgroup>
+    <lootcontainer name="cgStoryCaseClinic" count="1" size="5,2" sound_open="UseActions/open_suitcase" sound_close="UseActions/close_suitcase" loot_quality_template="qualBaseTemplate">
+      <item group="cgStoryCaseClinicContents"/>
+    </lootcontainer>
+    <!-- A team member's case: the air notes and log. -->
+    <lootgroup name="cgStoryCaseAirContents" count="all">
+      <item name="cgStoryNoteAir01"/>
+      <item name="cgStoryNoteAir02"/>
+      <item name="cgStoryNoteAir03"/>
+      <item name="cgStoryLogAir"/>
+    </lootgroup>
+    <lootcontainer name="cgStoryCaseAir" count="1" size="5,2" sound_open="UseActions/open_suitcase" sound_close="UseActions/close_suitcase" loot_quality_template="qualBaseTemplate">
+      <item group="cgStoryCaseAirContents"/>
+    </lootcontainer>
+    <!-- A team member's case: the evac notes and log. -->
+    <lootgroup name="cgStoryCaseEvacContents" count="all">
+      <item name="cgStoryNoteEvac01"/>
+      <item name="cgStoryNoteEvac02"/>
+      <item name="cgStoryNoteEvac03"/>
+      <item name="cgStoryLogEvac"/>
+    </lootgroup>
+    <lootcontainer name="cgStoryCaseEvac" count="1" size="5,2" sound_open="UseActions/open_suitcase" sound_close="UseActions/close_suitcase" loot_quality_template="qualBaseTemplate">
+      <item group="cgStoryCaseEvacContents"/>
+    </lootcontainer>
+    <!-- A team member's case: the lab notes and log. -->
+    <lootgroup name="cgStoryCaseLabContents" count="all">
+      <item name="cgStoryNoteLab01"/>
+      <item name="cgStoryNoteLab02"/>
+      <item name="cgStoryNoteLab03"/>
+      <item name="cgStoryLogLab01"/>
+    </lootgroup>
+    <lootcontainer name="cgStoryCaseLab" count="1" size="5,2" sound_open="UseActions/open_suitcase" sound_close="UseActions/close_suitcase" loot_quality_template="qualBaseTemplate">
+      <item group="cgStoryCaseLabContents"/>
+    </lootcontainer>
+    <!-- A team member's case: the core notes and log. -->
+    <lootgroup name="cgStoryCaseCoreContents" count="all">
+      <item name="cgStoryNoteLab04"/>
+      <item name="cgStoryLogLab02"/>
+    </lootgroup>
+    <lootcontainer name="cgStoryCaseCore" count="1" size="5,2" sound_open="UseActions/open_suitcase" sound_close="UseActions/close_suitcase" loot_quality_template="qualBaseTemplate">
+      <item group="cgStoryCaseCoreContents"/>
+    </lootcontainer>
+  </append>
 </configs>

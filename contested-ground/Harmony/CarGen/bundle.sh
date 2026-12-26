@@ -2,7 +2,8 @@
 # Pack baked cars into the mod's car bundle (Resources/CgCars.unity3d).
 #   bundle.sh <work_dir> [out_file]
 # Packs every car Config/blocks.xml names in CgCars.unity3d (block models end in "Block"; the
-# driven car is the same name without it), plus the shared wheel and steering wheel. <work_dir> is
+# driven car is the same name without it), plus the wheels each car can wear, the steering wheel
+# and the livery atlas (art/liveries.png, laid out by art/liveries.txt; see artgen/liveries.py). <work_dir> is
 # the folder build_all.sh baked into (not under /tmp when Unity runs in the Flatpak). The Unity
 # project in unity/ is copied to <work_dir>/unity so its Library cache stays out of the mod folder.
 #
@@ -40,7 +41,7 @@ if [[ -z "$cars" ]]; then
   exit 1
 fi
 missing=()
-for model in $cars cgCarWheel cgCarSteer; do
+for model in $cars cgCarSteer; do
   [[ -f "$work/$model/$model.cgm" ]] || missing+=("$model")
 done
 if (( ${#missing[@]} )); then
@@ -58,11 +59,19 @@ for part in Assets/Editor Assets/Game Assets/Shaders ProjectSettings/ProjectVers
   rsync -a --delete --exclude '*.meta' "$here/unity/$part" "$(dirname "$project/$part")/"
 done
 
+livery=()
+if [[ -f "$here/art/liveries.png" && -f "$here/art/liveries.txt" ]]; then
+  # liveries.txt: the grid and each cell's clear margin ("4x4 0.03125") on the first line, then one
+  # "kind=chance|cell:paint,..." a line
+  livery=(-cgLivery "$here/art/liveries.png" -cgLiveryGrid "$(head -1 "$here/art/liveries.txt")"
+          -cgLiveries "$(tail -n +2 "$here/art/liveries.txt" | sed '/^$/d' | paste -sd';')")
+fi
+
 log="$work/unity-build-cars.log"
 rm -f "$log"
 "${unity[@]}" -batchmode -nographics -quit -projectPath "$project" -buildTarget Win64 \
   -executeMethod CarBundle.Build -cgSource "$work" -cgOut "$out" -cgBundle cgcars.unity3d \
-  -cgCars "$(echo "$cars" | paste -sd,)" -logFile "$log" &
+  -cgCars "$(echo "$cars" | paste -sd,)" "${livery[@]}" -logFile "$log" &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' INT TERM EXIT
 while kill -0 "$pid" 2>/dev/null; do

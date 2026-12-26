@@ -63,6 +63,25 @@ namespace ContestedGround
             Check(ItemClass.GetItemClass(StarterKit.Gun)?.Actions[0] is ItemActionRanged, $"starter kit gun {StarterKit.Gun}");
             Check(!ItemClass.GetItem(StarterKit.Ammo).IsEmpty(), $"starter kit ammo {StarterKit.Ammo}");
 
+            // A new character's other starting items (Config/entityclasses.xml) and no Duke opening
+            // (Config/gameevents.xml).
+            bool startingItems = EntityClass.list.TryGetValue(EntityClass.FromString("playerMale"), out EntityClass playerClass)
+                && playerClass.Properties.Classes.ContainsKey(EntityClass.PropItemsOnEnterGame);
+            Check(startingItems, "playerMale starting items");
+            if (startingItems)
+            {
+                DynamicProperties start = playerClass.Properties.Classes[EntityClass.PropItemsOnEnterGame];
+                foreach (string mode in new[] { "GameModeSurvival", "GameModeSurvivalSP", "GameModeSurvivalMP" })
+                {
+                    string items = start.GetString(mode);
+                    Check(items.Contains("medicalBandage=3") && items.Contains("drinkJarBoiledWater=2"), $"starting items in {mode} have 3 bandages and 2 water");
+                    Check(!items.Contains("noteDuke01"), $"starting items in {mode} have no Duke note");
+                }
+            }
+
+            Check(GameEventManager.GameEventSequences.TryGetValue("challenge_group_reward_basics", out GameEventActionSequence basics)
+                && !basics.Actions.Any(a => a is GameEvent.SequenceActions.ActionAddQuest), "the Basics challenge reward gives no starter quest");
+
             foreach (NpcGun gun in NpcGun.All)
             {
                 ItemClass gunClass = ItemClass.GetItemClass(gun.Item);
@@ -78,6 +97,9 @@ namespace ContestedGround
 
             Check(Block.GetBlockByName(SupplyChest.BlockName) is BlockCgSupplyChest chest && chest.CompositeData.HasFeature<TEFeatureStorage>(), $"block {SupplyChest.BlockName} is a BlockCgSupplyChest with storage");
             Check(LootContainer.GetLootContainer(SupplyChest.BlockName) != null, $"loot container {SupplyChest.BlockName}");
+            Check(Block.GetBlockByName(Kitchen.BlockName) is BlockCgPantry pantry && pantry.CompositeData.HasFeature<TEFeatureStorage>(), $"block {Kitchen.BlockName} is a BlockCgPantry with storage");
+            Check(LootContainer.GetLootContainer(Kitchen.BlockName) != null, $"loot container {Kitchen.BlockName}");
+            Check(Kitchen.Dishes.Count > 20, $"the cook knows the game's food and drink recipes ({Kitchen.Dishes.Count})");
 
             // Bandit jobs: the dead drop, the sabotage target, the job note and the strongbox.
             Check(Block.GetBlockByName(DeadDrops.BlockName) is BlockCgDeadDrop, $"block {DeadDrops.BlockName} is a BlockCgDeadDrop");
@@ -92,6 +114,16 @@ namespace ContestedGround
                 Check(NPCInfo.npcInfoList.ContainsKey("cgQuartermaster_" + faction.Id), $"npc.xml cgQuartermaster_{faction.Id}");
             }
 
+            // The story: scientists' dialogs, the broadcast note and the scientist marker.
+            foreach (Faction faction in Factions.All)
+            {
+                string scientist = "cgScientist_" + faction.Id;
+                Check(NPCInfo.npcInfoList.TryGetValue(scientist, out NPCInfo info) && Dialog.DialogList.ContainsKey(info.DialogID ?? ""), $"npc.xml {scientist} with its dialog");
+            }
+
+            Check(!ItemClass.GetItem(Story.NoteItem).IsEmpty(), $"item {Story.NoteItem}");
+            Check(NavObjectClass.GetNavObjectClass("cg_scientist") != null, "map marker cg_scientist");
+
             Check(BuffManager.GetBuff(SpecialZombies.SnatchedBuff) != null, $"buff {SpecialZombies.SnatchedBuff}");
             Check(BuffManager.GetBuff("cgBuffSnatchCooldown") != null, "buff cgBuffSnatchCooldown");
 
@@ -102,12 +134,37 @@ namespace ContestedGround
 
             Check(NavObjectClass.GetNavObjectClass("cg_base_fallen") != null, "map marker cg_base_fallen");
             Check(NavObjectClass.GetNavObjectClass("cg_contract") != null, "map marker cg_contract");
+            Check(NavObjectClass.GetNavObjectClass(ContractMarkers.AreaClass) != null, $"map marker {ContractMarkers.AreaClass}");
+            foreach (TargetMark mark in new[] { TargetMark.Kill, TargetMark.Rescue, TargetMark.Escort })
+            {
+                Check(NavObjectClass.GetNavObjectClass(ContractMarkers.ClassOf(mark)) != null, $"target marker {ContractMarkers.ClassOf(mark)}");
+            }
+
+            // Every contract type has its journal quest, which can't be shared or pay anything itself.
+            foreach (ContractType type in System.Enum.GetValues(typeof(ContractType)))
+            {
+                string id = type == ContractType.None ? ContractJournal.GenericQuest : ContractView.QuestIdOf(type);
+                QuestClass quest = QuestClass.GetQuest(id);
+                Check(quest != null && !quest.Shareable && quest.Rewards.Count == 0 && quest.Objectives.Count == 0, $"contract quest {id}");
+            }
             Check(NavObjectClass.GetNavObjectClass("cg_quartermaster") != null, "map marker cg_quartermaster");
 
             Check(EAIManager.GetType("CgFactionTarget, ContestedGround") == typeof(EAICgFactionTarget), "AI task CgFactionTarget");
             Check(EAIManager.GetType("CgShoot, ContestedGround") == typeof(EAICgShoot), "AI task CgShoot");
             Check(EAIManager.GetType("CgPatrol, ContestedGround") == typeof(EAICgPatrol), "AI task CgPatrol");
             Check(EAIManager.GetType("CgWatch, ContestedGround") == typeof(EAICgWatch), "AI task CgWatch");
+            Check(EAIManager.GetType("CgFollow, ContestedGround") == typeof(EAICgFollow), "AI task CgFollow");
+            // Captives walk with CgFollow once a contract lets them go (Escorts.cs).
+            foreach (Faction faction in Factions.All)
+            {
+                string captive = Npcs.ClassName(faction, NpcRole.Captive);
+                EntityClass ec = EntityClass.list.TryGetValue(EntityClass.FromString(captive), out EntityClass found) ? found : null;
+                Check(ec != null && ec.Properties.GetString("AITask-1") == "CgFollow, ContestedGround", $"{captive} follows with CgFollow");
+            }
+
+            // Story contracts: the research data to take and the lab equipment to wreck.
+            Check(Block.GetBlockByName(Contracts.DataBlock) is BlockCgResearchData, $"block {Contracts.DataBlock} is a BlockCgResearchData");
+            Check(Block.GetBlockByName(Contracts.LabBlock) != null, $"block {Contracts.LabBlock}");
             Check(ReflectionHelpers.GetTypeWithPrefix("EModel", "CgNpc, ContestedGround") == typeof(EModelCgNpc), "model EModelCgNpc");
             Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgFactionsWindow, ContestedGround") == typeof(XUiC_CgFactionsWindow), "UI controller CgFactionsWindow");
             Check(ReflectionHelpers.GetTypeWithPrefix("XUiC_", "ContestedGround.CgHud, ContestedGround") == typeof(XUiC_CgHud), "UI controller CgHud");

@@ -140,10 +140,14 @@ namespace ContestedGround
         internal const int BatteryStarts = 25;
         internal const int TankHolds = 35;
         internal const int EnginePerKit = 30;
+        internal const int TankPatchTape = 2;
         private const byte Version = 2;
 
         internal string Vehicle = "";
+
+        // a block with a TintColor is that paint; one without takes whatever its look rolls
         internal Color Paint = Color.white;
+        internal bool Painted;
 
         // set once anything about the car changes; until then it is the roll
         internal bool Changed;
@@ -163,6 +167,7 @@ namespace ContestedGround
             if (block.tintColor.a > 0f)
             {
                 Paint = block.tintColor;
+                Painted = true;
             }
         }
 
@@ -185,6 +190,22 @@ namespace ContestedGround
         {
             base.UpgradeDowngradeFrom(_other);
             CopyFromInternal(_other);
+        }
+
+        /// <summary>
+        /// The seed of how this car looks (<see cref="CarLook"/>): rolled from where it stands,
+        /// so it is the same on every client without being sent, with the block's paint, if it
+        /// has one, in the low five bits. The car you drive away keeps it.
+        /// </summary>
+        internal int LookSeed()
+        {
+            int seed = (int)(CarRolls.Bits(ToWorldPos(), 40) & CarLook.Rolled);
+            if (Painted)
+            {
+                seed = CarLook.PaintChosen | (seed & ~31) | CarLook.NearestPaint(Paint);
+            }
+
+            return seed == 0 ? 32 : seed;
         }
 
         /// <summary>Fills in the roll when nothing has changed yet.</summary>
@@ -420,7 +441,7 @@ namespace ContestedGround
             Vector3i pos = ToWorldPos();
             if (CommandIs(_commandName, "cgInspect"))
             {
-                CarActions.Tip(_player, Report());
+                CarReport.Open(_player, pos);
                 return true;
             }
 
@@ -465,7 +486,7 @@ namespace ContestedGround
 
             if (CommandIs(_commandName, "cgTank"))
             {
-                return Repair(_player, pos, CarAction.Tank, 4f, DuctTape, 2, "You need 2 duct tape to patch the tank.");
+                return Repair(_player, pos, CarAction.Tank, 4f, DuctTape, TankPatchTape, $"You need {TankPatchTape} duct tape to patch the tank.");
             }
 
             if (CommandIs(_commandName, "cgTakeBattery"))
@@ -570,6 +591,8 @@ namespace ContestedGround
             }
         }
 
+        internal static uint Bits(Vector3i pos, int salt) => Hash(pos, salt);
+
         internal static float Unit(Vector3i pos, int salt) => (Hash(pos, salt) & 0xFFFFFF) / (float)0x1000000;
 
         internal static bool Chance(Vector3i pos, int salt, float p) => Unit(pos, salt) < p;
@@ -585,11 +608,13 @@ namespace ContestedGround
     {
         internal static int Pack(int quality, int charge) => (Mathf.Clamp(quality, 1, 6) << 8) | Mathf.Clamp(charge, 0, 100);
 
-        internal static int Pack(ItemValue value)
+        internal static int Pack(ItemValue value) => Pack(value.Quality, Charge(value));
+
+        /// <summary>A battery's charge, 0 to 100.</summary>
+        internal static int Charge(ItemValue value)
         {
             float max = value.MaxUseTimes;
-            int charge = max > 0f ? Mathf.RoundToInt(100f * (1f - value.UseTimes / max)) : 100;
-            return Pack(value.Quality, charge);
+            return max > 0f ? Mathf.RoundToInt(100f * (1f - value.UseTimes / max)) : 100;
         }
 
         internal static void Unpack(int packed, out int quality, out int charge)
@@ -607,7 +632,7 @@ namespace ContestedGround
         }
     }
 
-    /// <summary>Shows a roadside car's state on its model: flat tyres sit low.</summary>
+    /// <summary>Shows a roadside car's state on its model: flat tyres sit low, and its look.</summary>
     internal static class CarModel
     {
         internal static void Refresh(TEFeatureCgCar car)
@@ -632,7 +657,7 @@ namespace ContestedGround
                 model.Find("Wheel" + i + "Flat")?.gameObject.SetActive(flat);
             }
 
-            UpdateLight.SetTintColor(model, car.Paint);
+            CarPaint.Apply(model, car.LookSeed(), false);
         }
     }
 
@@ -652,17 +677,20 @@ namespace ContestedGround
     /// <summary>The client half: checks, timers, inventory, and the request to the server.</summary>
     internal static class CarActions
     {
-        internal static bool Has(EntityPlayerLocal player, string item, int count = 1)
+        internal static bool Has(EntityPlayerLocal player, string item, int count = 1) => Count(player, item) >= count;
+
+        /// <summary>How many of an item the player has in their pack and toolbelt.</summary>
+        internal static int Count(EntityPlayerLocal player, string item)
         {
             ItemValue value = ItemClass.GetItem(item);
             if (value.IsEmpty())
             {
-                return false;
+                return 0;
             }
 
             // counting modded ones too: a wrench with a grip on it is still a wrench
             XUiM_PlayerInventory inventory = player.PlayerUI.xui.PlayerInventory;
-            return inventory.Backpack.GetItemCount(value, -1, -1, false) + inventory.Toolbelt.GetItemCount(value, false, -1, -1, false) >= count;
+            return inventory.Backpack.GetItemCount(value, -1, -1, false) + inventory.Toolbelt.GetItemCount(value, false, -1, -1, false);
         }
 
         internal static bool HasAny(EntityPlayerLocal player, string[] items)
@@ -688,18 +716,81 @@ namespace ContestedGround
                 return false;
             }
 
+            if (item == TEFeatureCgCar.Battery && count == 1)
+            {
+                ticket = TakeBestBattery(player);
+                return true;
+            }
+
             var stack = new ItemStack(value, count);
             var removed = new List<ItemStack>();
             player.PlayerUI.xui.PlayerInventory.RemoveItems(new[] { stack }, 1, removed);
             player.PlayerUI.xui.CollectedItemList.RemoveItemStack(stack);
+            ticket = NextTicket();
+            taken[ticket] = removed;
+            return true;
+        }
+
+        /// <summary>
+        /// Takes the best-charged car battery in the pack or toolbelt, not the first one found:
+        /// the server refuses a flat one, so a flat battery ahead of a charged one would block
+        /// fitting it. Batteries don't stack, so each is a slot of its own. Returns the ticket.
+        /// </summary>
+        private static int TakeBestBattery(EntityPlayerLocal player)
+        {
+            XUiM_PlayerInventory inventory = player.PlayerUI.xui.PlayerInventory;
+            int type = ItemClass.GetItem(TEFeatureCgCar.Battery).type;
+            Bag pack = inventory.Backpack;
+            Inventory belt = inventory.Toolbelt;
+
+            int best = -1;
+            int bestCharge = -1;
+            bool inPack = false;
+            for (int i = 0; i < pack.SlotCount; i++)
+            {
+                ItemStack stack = pack.ItemGrid[i];
+                if (stack.itemValue.type == type && CarBattery.Charge(stack.itemValue) > bestCharge)
+                {
+                    (best, bestCharge, inPack) = (i, CarBattery.Charge(stack.itemValue), true);
+                }
+            }
+
+            for (int i = 0; i < belt.Length; i++)
+            {
+                ItemStack stack = belt.GetItem(i);
+                if (stack.itemValue.type == type && CarBattery.Charge(stack.itemValue) > bestCharge)
+                {
+                    (best, bestCharge, inPack) = (i, CarBattery.Charge(stack.itemValue), false);
+                }
+            }
+
+            // Has() found one, so best is set
+            ItemStack removed = (inPack ? pack.ItemGrid[best] : belt.GetItem(best)).Clone();
+            if (inPack)
+            {
+                pack.SetSlot(best, ItemStack.Empty.Clone());
+                inventory.dispatchBackpackItemsChanged();
+            }
+            else
+            {
+                belt.clearSlotByIndex(best);
+                inventory.dispatchToolbeltItemsChanged();
+            }
+
+            player.PlayerUI.xui.CollectedItemList.RemoveItemStack(new ItemStack(removed.itemValue, 1));
+            int ticket = NextTicket();
+            taken[ticket] = new List<ItemStack> { removed };
+            return ticket;
+        }
+
+        private static int NextTicket()
+        {
             if (++lastTicket <= 0)
             {
                 lastTicket = 1;
             }
 
-            ticket = lastTicket;
-            taken[ticket] = removed;
-            return true;
+            return lastTicket;
         }
 
         // what each Take removed, as it was (quality and all), until the server answers: a
@@ -751,6 +842,7 @@ namespace ContestedGround
             player.AimingGun = false;
             var data = new TimerEventData { Data = player };
             data.FullTimeFinishEvent += _ => done();
+            CarReport.TimerStarting(data);
             XUiC_Timer.OpenTimer(player.PlayerUI.xui, seconds, data);
             if (!string.IsNullOrEmpty(sound))
             {
@@ -766,6 +858,14 @@ namespace ContestedGround
 
         internal static void Send(Vector3i pos, CarAction action, int ticket = 0, int detail = 0)
         {
+            // every request gets a ticket, which the server's answer carries back: the report
+            // window knows its own job's answer by it
+            if (ticket == 0)
+            {
+                ticket = NextTicket();
+            }
+
+            CarReport.Sending(ticket);
             ConnectionManager connections = SingletonMonoBehaviour<ConnectionManager>.Instance;
             if (connections.IsServer)
             {
@@ -814,6 +914,9 @@ namespace ContestedGround
             {
                 Tip(player, text, denied);
             }
+
+            // a button in the report window started this: put the window back on the car
+            CarReport.Replied(ticket);
         }
     }
 
@@ -851,7 +954,7 @@ namespace ContestedGround
                 CarAction.Tank => TEFeatureCgCar.DuctTape,
                 _ => null,
             };
-            int paidCount = action == CarAction.Tank ? 2 : 1;
+            int paidCount = action == CarAction.Tank ? TEFeatureCgCar.TankPatchTape : 1;
             void Refuse(string text) => Answer(text, paid, paid == null ? 0 : paidCount, true, paid != null);
 
             if ((player.position - (pos.ToVector3() + Vector3.one * 0.5f)).magnitude > Reach)
@@ -1217,7 +1320,8 @@ namespace ContestedGround
             "cgcar            - the state of the car you're looking at and its commands (* = available now)\n" +
             "cgcar <command>  - use one, as from its radial menu (e.g. cgcar TEFeatureCgFuel:cgSiphon)\n" +
             "cgcar enter | refuel - get in, or refuel from your pack, the salvaged car you drove away nearest you\n" +
-            "cgcar kit        - with the creative or debug menu on: the tools and parts to fix a car";
+            "cgcar kit        - with the creative or debug menu on: the tools and parts to fix a car\n" +
+            "cgcar look [n]   - how the car you're looking at is dressed; with a number, try look n on it (on your screen only)";
 
         public override void Execute(System.Collections.Generic.List<string> args, CommandSenderInfo sender)
         {
@@ -1353,6 +1457,34 @@ namespace ContestedGround
                     CommandUtil.Out($"  {(cmd.enabled ? "*" : " ")} {cmd.text}");
                 }
 
+                return;
+            }
+
+            if (args[0] == "look")
+            {
+                TEFeatureCgCar car = te.GetFeature<TEFeatureCgCar>();
+                Transform model = te.GetChunk()?.GetBlockEntity(pos)?.transform;
+                if (car == null || model == null)
+                {
+                    CommandUtil.Out("That car has no model here.");
+                    return;
+                }
+
+                int seed = car.LookSeed();
+                if (args.Count > 1)
+                {
+                    if (!int.TryParse(args[1], out seed) || seed < 0)
+                    {
+                        CommandUtil.Out("cgcar look <number>: a whole number, 0 or more.");
+                        return;
+                    }
+
+                    // only on this client's model, and only until the car is next refreshed:
+                    // nothing is saved or sent, so anyone may try it
+                    CarPaint.Apply(model, seed, false);
+                }
+
+                CommandUtil.Out(CarPaint.Describe(model, seed));
                 return;
             }
 

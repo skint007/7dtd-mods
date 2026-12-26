@@ -17,6 +17,12 @@ namespace ContestedGround
         Sentry,
         // Stands near the middle of a base and talks to players (Quartermaster.cs).
         Quartermaster,
+        // Works on the faction's cure research at its best base, beside the quartermaster, and
+        // talks to players about it (Story.cs). Doesn't fight.
+        Scientist,
+        // Cooks in the base's kitchen from what members put in the pantry beside them (Kitchen.cs).
+        // Doesn't fight.
+        Cook,
     }
 
     /// <summary>Who's who among the NPCs, and spawning them. Server only unless noted.</summary>
@@ -68,14 +74,30 @@ namespace ContestedGround
             {
                 case EntityZombie _:
                 case EntityEnemyAnimal _:
+                case EntityCgTurned _:
                     return true;
                 case EntityCgNpc npc:
-                    return own != null && !IsCaptive(npc) && own.IsRivalOf(npc.Faction);
+                    return own != null && !IsCaptive(npc) && (own.IsRivalOf(npc.Faction) || Cure.AtWar(own, npc.Faction));
                 case EntityPlayer player:
-                    return own != null && !player.IsIgnoredByAI() && !SpawnGrace.Has(player) && Standing.ShotOnSight(player, own);
+                    return own != null && !player.IsIgnoredByAI() && !SpawnGrace.Has(player)
+                        && (Standing.ShotOnSight(player, own) || Cure.AtWar(own, Standing.MemberOf(player)) || Ending.Dodging(player, own));
                 default:
                     return false;
             }
+        }
+
+        /// <summary>
+        /// Whether <paramref name="self"/> should attack <paramref name="other"/>: by faction
+        /// (<see cref="IsEnemy"/>), or for the turned, every living player and NPC but their own.
+        /// </summary>
+        internal static bool IsEnemyOf(EntityAlive self, EntityAlive other)
+        {
+            if (self is EntityCgTurned)
+            {
+                return other is EntityPlayer player ? !player.IsIgnoredByAI() : other is EntityCgNpc && !(other is EntityCgTurned) && !other.IsIgnoredByAI();
+            }
+
+            return IsEnemy((self as EntityCgNpc)?.Faction, other);
         }
 
         /// <summary>Spawns an NPC at a position. Returns null if the class doesn't exist.</summary>
@@ -131,6 +153,18 @@ namespace ContestedGround
             Vector3i pos = new Vector3i(x, y, z);
             BlockValue block = world.GetBlock(pos);
             return block.Block.IsMovementBlocked(world, pos, block, BlockFace.None);
+        }
+
+        /// <summary>
+        /// Whether a cell is empty to walk into: air, or a block nobody bumps into (grass, a rug, a
+        /// trash pile). Counters, cabinets and stoves don't block movement by the game's face test,
+        /// since they aren't whole cubes, so <see cref="StandingHeight"/> passes their cells; an NPC
+        /// sent into one climbs on top.
+        /// </summary>
+        internal static bool Clear(World world, Vector3i pos)
+        {
+            BlockValue block = world.GetBlock(pos);
+            return block.isair || !block.Block.IsCollideMovement;
         }
 
         /// <summary>Whether there's room to stand with feet at this position.</summary>

@@ -13,10 +13,40 @@
         <triggered_effect trigger="onSelfBuffRemove" action="AddBuff" buff="cgBuffSnatchCooldown"/>
       </effect_group>
     </buff>
+    <!-- At ground zero (Harmony/StoryPois.cs, GroundZeroSpawner): the air is thickest there. The server renews it
+         every few seconds while the player is inside; a haze, and a note on the HUD. -->
+    <buff name="cgBuffThickAir" name_key="cgStoryThickAirName" description_key="cgStoryThickAirDesc" icon="ui_game_symbol_infection" icon_color="140,220,90">
+      <stack_type value="replace"/>
+      <duration value="6"/>
+      <effect_group>
+        <triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Infected" intensity="0.35" fade="2"/>
+        <triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Infected" intensity="0" fade="2"/>
+        <triggered_effect trigger="onSelfDied" action="ModifyScreenEffect" effect_name="Infected" intensity="0" fade="0"/>
+      </effect_group>
+    </buff>
     <!-- Can't be grabbed again straight away. -->
     <buff name="cgBuffSnatchCooldown" hidden="true">
       <stack_type value="ignore"/>
       <duration value="12"/>
+    </buff>
+    <!-- Downed and bleeding out. Harmony/Downed.cs puts it on the local player when the server
+         says they're down and takes it off when they're up or dead; it keeps them crouched (a
+         crawl) and stops weapons. The icon shows the seconds left. -->
+    <buff name="cgBuffDowned" name_key="cgBuffDownedName" description_key="cgBuffDownedDesc" icon="ui_game_symbol_critical" icon_color="255,0,0" icon_blink="true">
+      <stack_type value="ignore"/>
+      <duration value="0"/>
+      <display_value value=".cgDownedLeft"/>
+      <display_value_format value="time"/>
+      <effect_group>
+        <passive_effect name="WalkSpeed" operation="perc_add" value="-0.6"/>
+        <passive_effect name="CrouchSpeed" operation="perc_add" value="-0.6"/>
+        <passive_effect name="RunSpeed" operation="perc_add" value="-0.75"/>
+        <passive_effect name="JumpStrength" operation="perc_set" value="0"/>
+        <triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Blur" intensity="0.5" fade="0.5"/>
+        <triggered_effect trigger="onSelfBuffStart" action="ModifyScreenEffect" effect_name="Greyscale" intensity="0.6" fade="0.5"/>
+        <triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Blur" intensity="0" fade="1"/>
+        <triggered_effect trigger="onSelfBuffRemove" action="ModifyScreenEffect" effect_name="Greyscale" intensity="0" fade="1"/>
+      </effect_group>
     </buff>
   </append>
 </configs>

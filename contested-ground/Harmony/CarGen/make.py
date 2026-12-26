@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(here, "..", "ArcadeGen"))
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
-from cgarcade import bake  # noqa: E402
+from cgcars import carbake  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("model")
@@ -61,6 +61,14 @@ def look(builder, png):
         obj.data.materials.append(m)
         palette[key] = c
     scene = bpy.context.scene
+    meta = getattr(builder, "car", None)
+    if meta:
+        tyre = bpy.data.materials.new("tyre")
+        tyre.diffuse_color = (0.02, 0.02, 0.02, 1)
+        for x, y, z in meta["wheels"]:
+            bpy.ops.mesh.primitive_cylinder_add(radius=meta["wheel_r"], depth=meta["wheel_w"], vertices=40, location=(x, y, z),
+                                                rotation=(0, math.pi / 2, 0))
+            bpy.context.object.data.materials.append(tyre)
     try:
         scene.render.engine = "BLENDER_WORKBENCH"
     except TypeError as e:
@@ -69,6 +77,7 @@ def look(builder, png):
     shading.light = "STUDIO"
     shading.color_type = "MATERIAL"
     shading.show_cavity = True
+    shading.show_backface_culling = True  # as the game draws it: a face wound the wrong way is a hole
     shading.show_object_outline = False
     scene.render.resolution_x, scene.render.resolution_y = 1000, 700
     bb = [Vector(c) for c in obj.bound_box]
@@ -81,7 +90,7 @@ def look(builder, png):
     scene.collection.objects.link(cam)
     scene.camera = cam
     dist = radius / math.tan(cam_d.angle / 2) * 1.0
-    views = getattr(mod, "LOOK", ((-35, 14), (35, 30), (145, 18), (-90, 0), (180, 8), (-20, 60)))
+    views = getattr(mod, "LOOK", ((-35, 12), (-90, 2), (145, 14), (0, 5), (180, 5), (-40, 50)))
     out = []
     for i, (az, el) in enumerate(views):
         a, e = math.radians(az), math.radians(el)
@@ -105,9 +114,8 @@ out = os.path.join(args.out, b.name)
 layout = os.path.join(out, f"{b.name}.car.json")
 if os.path.exists(layout):
     os.remove(layout)
-channels = bake.CHANNELS + (("paint",) if any(s.get("paint") for s in b.specs.values()) else ())
-info = bake.process(b, out, args.art, size=args.size, samples=args.samples, wear=b.block.get("wear", 1.0),
-                    do_preview=not args.no_preview, views=getattr(mod, "VIEWS", None), channels=channels)
+info = carbake.process(b, out, args.art, size=args.size, samples=args.samples, wear=b.block.get("wear", 1.0),
+                       do_preview=not args.no_preview, views=getattr(mod, "VIEWS3", None))
 meta = getattr(b, "car", None)
 if meta is not None:
     car = dict(name=b.name, length=meta["L"], width=meta["W"], wheel_r=meta["wheel_r"], wheel_w=meta["wheel_w"], mass=meta["mass"],
@@ -115,7 +123,13 @@ if meta is not None:
                steer=unity(meta["steer"]), steer_tilt=meta["steer_tilt"],
                seats=[dict(pos=unity((x, y, z)), kind=k) for x, y, z, k in meta["seats"]],
                head=[unity(p) for p in meta["lights"]["head"]], tail=[unity(p) for p in meta["lights"]["tail"]],
-               roof=meta["roof_z"], belt=meta["belt"], extra=meta.get("extra", {}))
+               roof=round(info["hi"][2], 4), belt=meta["belt"], extra=meta.get("extra", {}),
+               wheel_styles="+".join(meta.get("wheel_styles") or [meta.get("wheel_style", "alloy")]),
+               panels=meta.get("panels", 0), odd_ok=meta.get("odd_ok", 0), windows=meta.get("windows", 0))
+    if meta.get("dual"):
+        car["dual_axles"] = "+".join(str(a) for a in meta["dual"])
+    if meta.get("livery"):
+        car["livery_kind"] = meta["livery"]["kind"]
     with open(layout + ".tmp", "w") as f:
         json.dump(car, f, indent=1)
     os.replace(layout + ".tmp", layout)

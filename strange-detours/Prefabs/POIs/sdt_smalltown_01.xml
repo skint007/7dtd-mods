@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<prefab>
+  <property name="QuestTags" value="clear, fetch, infested" />
+  <property name="CopyAirBlocks" value="True" />
+  <property name="ExcludeDistantPOIMesh" value="False" />
+  <property name="ExcludePOICulling" value="False" />
+  <property name="DifficultyTier" value="2" />
+  <property name="ShowQuestClearCount" value="1" />
+  <property name="TraderArea" value="False" />
+  <property name="RotationToFaceNorth" value="2" />
+  <property name="Zoning" value="countrytown" />
+  <property name="YOffset" value="-4" />
+  <property name="EditorGroups" value="countrytown" />
+  <property name="Tags" value="countrytown,nodiagonal" />
+  <property name="PrefabSize" value="42, 22, 42" />
+  <property name="SleeperVolumeSize" value="14, 4, 7#9, 4, 11#10, 4, 15#8, 4, 7#7, 4, 12#9, 3, 13#17, 3, 3#17, 3, 8#3, 3, 15#16, 4, 7#17, 4, 7" />
+  <property name="SleeperVolumeStart" value="4, 4, 10#4, 4, 18#12, 4, 21#4, 4, 29#22, 5, 22#22, 1, 23#4, 9, 18#21, 9, 18#4, 9, 21#4, 9, 10#21, 9, 10" />
+  <property name="SleeperVolumeGroupId" value="0,0,0,0,0,0,0,0,0,0,0" />
+  <property name="SleeperVolumeGroup" value="GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,1,1,GroupGenericZombie,2,2,GroupGenericZombie,4,4" />
+  <property name="SleeperIsLootVolume" value="False,False,False,False,False,False,False,False,False,False,True" />
+  <property name="SleeperIsQuestExclude" value="False,False,False,False,False,False,False,False,False,False,False" />
+  <property name="SleeperIsBossVolume" value="False,False,False,False,False,False,False,False,False,False,True" />
+  <property name="SleeperVolumeFlags" value="2,0,2,0,0,2,0,0,0,2,2" />
+  <property name="SleeperVolumeTriggeredBy" value=" # # # # # # # # # # " />
+  <property class="IndexedBlockOffsets">
+    <property class="FetchContainer">
+      <property name="0" value="14, 4, 14" />
+      <property name="1" value="21, 4, 14" />
+      <property name="2" value="36, 9, 19" />
+      <property name="3" value="28, 1, 26" />
+      <property name="4" value="14, 4, 32" />
+      <property name="5" value="33, 1, 35" />
+    </property>
+    <property class="POILight">
+      <property name="0" value="10, 6, 10" />
+      <property name="1" value="6, 7, 12" />
+      <property name="2" value="11, 7, 12" />
+      <property name="3" value="16, 7, 12" />
+      <property name="4" value="21, 7, 12" />
+      <property name="5" value="27, 7, 12" />
+      <property name="6" value="32, 7, 12" />
+      <property name="7" value="21, 11, 12" />
+      <property name="8" value="6, 12, 12" />
+      <property name="9" value="11, 12, 12" />
+      <property name="10" value="16, 12, 12" />
+      <property name="11" value="23, 12, 12" />
+      <property name="12" value="28, 12, 12" />
+      <property name="13" value="33, 12, 12" />
+      <property name="14" value="19, 6, 15" />
+      <property name="15" value="31, 6, 16" />
+      <property name="16" value="6, 11, 16" />
+      <property name="17" value="31, 6, 18" />
+      <property name="18" value="7, 7, 18" />
+      <property name="19" value="13, 7, 18" />
+      <property name="20" value="21, 7, 18" />
+      <property name="21" value="31, 7, 18" />
+      <property name="22" value="36, 7, 18" />
+      <property name="23" value="12, 9, 19" />
+      <property name="24" value="21, 9, 19" />
+      <property name="25" value="32, 9, 19" />
+      <property name="26" value="5, 9, 21" />
+      <property name="27" value="36, 9, 21" />
+      <property name="28" value="5, 7, 22" />
+      <property name="29" value="36, 7, 23" />
+      <property name="30" value="9, 15, 23" />
+      <property name="31" value="16, 15, 23" />
+      <property name="32" value="23, 15, 23" />
+      <property name="33" value="30, 15, 23" />
+      <property name="34" value="24, 3, 25" />
+      <property name="35" value="14, 4, 25" />
+      <property name="36" value="28, 3, 27" />
+      <property name="37" value="33, 5, 27" />
+      <property name="38" value="35, 11, 27" />
+      <property name="39" value="5, 7, 31" />
+      <property name="40" value="5, 9, 31" />
+      <property name="41" value="37, 11, 31" />
+      <property name="42" value="29, 3, 32" />
+      <property name="43" value="22, 3, 35" />
+      <property name="44" value="34, 9, 35" />
+    </property>
+    <property class="Rally">
+      <property name="0" value="10, 4, 4" />
+    </property>
+    <property class="TraderOnOff">
+      <property name="0" value="11, 4, 9" />
+      <property name="1" value="20, 9, 12" />
+      <property name="2" value="18, 4, 15" />
+      <property name="3" value="11, 4, 17" />
+      <property name="4" value="31, 4, 17" />
+      <property name="5" value="6, 9, 17" />
+    </property>
+    <property class="challenge_mech_parts">
+      <property name="0" value="26, 9, 14" />
+      <property name="1" value="17, 9, 16" />
+      <property name="2" value="24, 1, 35" />
+    </property>
+    <property class="challenge_polymers">
+      <property name="0" value="33, 4, 4" />
+      <property name="1" value="14, 4, 13" />
+      <property name="2" value="16, 9, 14" />
+      <property name="3" value="18, 9, 16" />
+      <property name="4" value="13, 10, 16" />
+      <property name="5" value="20, 4, 19" />
+      <property name="6" value="24, 1, 22" />
+      <property name="7" value="32, 1, 27" />
+      <property name="8" value="35, 1, 28" />
+      <property name="9" value="30, 1, 30" />
+      <property name="10" value="19, 4, 32" />
+      <property name="11" value="19, 4, 33" />
+    </property>
+    <property class="challenge_sinks">
+      <property name="0" value="22, 2, 25" />
+      <property name="1" value="39, 5, 27" />
+      <property name="2" value="27, 1, 31" />
+      <property name="3" value="28, 1, 31" />
+      <property name="4" value="22, 2, 31" />
+      <property name="5" value="27, 2, 31" />
+      <property name="6" value="28, 2, 31" />
+    </property>
+    <property class="challenge_steel">
+      <property name="0" value="5, 4, 16" />
+      <property name="1" value="37, 9, 22" />
+      <property name="2" value="29, 1, 35" />
+    </property>
+    <property class="quest_wood">
+      <property name="0" value="9, 4, 39" />
+    </property>
+  </property>
+</prefab>

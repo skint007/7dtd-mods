@@ -27,14 +27,22 @@ namespace ContestedGround
 
         internal static Faction Bandits => Factions.ById("bandits");
 
-        // Player entity id -> the generator their sabotage job wants destroyed, while they're near it.
-        private static readonly Dictionary<int, Vector3i> generators = new Dictionary<int, Vector3i>();
+        // Player entity id and contract slot -> the block their job placed (the generator to
+        // destroy, a lab's equipment or research data), while they're near it.
+        private static readonly Dictionary<(int, ContractSlot), Vector3i> placed = new Dictionary<(int, ContractSlot), Vector3i>();
+        // The block name each of those is.
+        private static readonly Dictionary<(int, ContractSlot), string> placedBlock = new Dictionary<(int, ContractSlot), string>();
         // Players told where their robbery's chest is.
         private static readonly HashSet<int> told = new HashSet<int>();
+        // Wrecked blocks whose loss has been counted, until a new one is placed there: one wreck
+        // costs its base once, however many players were after it.
+        private static readonly HashSet<Vector3i> counted = new HashSet<Vector3i>();
 
         internal static void Clear()
         {
-            generators.Clear();
+            counted.Clear();
+            placed.Clear();
+            placedBlock.Clear();
             told.Clear();
         }
 
@@ -104,77 +112,156 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// A sabotage job near its target: finds or places the generator, and says whether it was
+        /// A job to wreck something near its target (the Bandits' generator by the quartermaster, a
+        /// lab's equipment by the scientist): finds or places the block, and says whether it was
         /// destroyed while the player was near. Away from the base the job lets go of it, so one
         /// destroyed meanwhile is put back rather than counted. Server only.
         /// </summary>
-        internal static bool UpdateSabotage(EntityPlayer player, FactionBase target, bool near)
+        internal static bool UpdateWreck(EntityPlayer player, ContractSlot slot, FactionBase target, bool near, string block, bool atScientist, string hint) =>
+            UpdateWreck(player, slot, target, near, block, atScientist, hint, out _);
+
+        /// <summary>
+        /// The same, also saying whether this player is the first to count this block going (several
+        /// players can be after the same one), so what its loss costs is only taken once.
+        /// </summary>
+        internal static bool UpdateWreck(EntityPlayer player, ContractSlot slot, FactionBase target, bool near, string block, bool atScientist, string hint, out bool first)
         {
-            int id = player.entityId;
+            first = false;
+            (int, ContractSlot) key = (player.entityId, slot);
             World world = GameManager.Instance.World;
             if (!near)
             {
-                generators.Remove(id);
+                Forget(key);
                 return false;
             }
 
-            if (generators.TryGetValue(id, out Vector3i pos))
+            if (placed.TryGetValue(key, out Vector3i pos))
             {
-                if (!BaseRepair.Loaded(world, pos) || IsGenerator(world, pos))
+                if (!BaseRepair.Loaded(world, pos) || Is(world, pos, block))
                 {
                     return false;
                 }
 
-                generators.Remove(id);
+                Forget(key);
+                // Counted once for each block put there: a new one in the same spot counts again.
+                first = !counted.Contains(pos);
+                counted.Add(pos);
                 return true;
             }
 
-            if (!PlaceGenerator(target, out pos))
-            {
-                return false;
-            }
-
-            generators[id] = pos;
-            Contracts.SetTarget(player, pos);
-            Standing.Notify(player, "The generator to destroy is marked on your compass, near the quartermaster.");
+            Ensure(player, slot, target, block, atScientist, hint);
             return false;
         }
 
-        /// <summary>A player's Bandit job ended: forgets its target, and takes away a generator nobody else is after.</summary>
-        internal static void End(EntityPlayer player)
+        /// <summary>
+        /// A job to take something near its target (a lab's research data): finds or places the
+        /// block and marks it while the player is near. Returns where it is, or null. Server only.
+        /// </summary>
+        internal static Vector3i? UpdateTake(EntityPlayer player, ContractSlot slot, FactionBase target, bool near, string block, bool atScientist, string hint)
         {
-            told.Remove(player.entityId);
-            if (!generators.TryGetValue(player.entityId, out Vector3i pos))
+            (int, ContractSlot) key = (player.entityId, slot);
+            World world = GameManager.Instance.World;
+            if (!near)
+            {
+                Forget(key);
+                return null;
+            }
+
+            // Broken or taken by someone else meanwhile: put another one out.
+            if (placed.TryGetValue(key, out Vector3i pos) && BaseRepair.Loaded(world, pos) && !Is(world, pos, block))
+            {
+                Forget(key);
+            }
+
+            return placed.TryGetValue(key, out pos) ? pos : Ensure(player, slot, target, block, atScientist, hint);
+        }
+
+        /// <summary>
+        /// A job's block was taken (a lab's research data): removes it and lets go of it for every
+        /// player after it, so each gets a new one rather than the same one again. Server only.
+        /// </summary>
+        internal static void Consume(Vector3i pos)
+        {
+            foreach ((int, ContractSlot) key in placed.Where(e => e.Value == pos).Select(e => e.Key).ToList())
+            {
+                Forget(key);
+            }
+
+            World world = GameManager.Instance.World;
+            if (BaseRepair.Loaded(world, pos) && !world.GetBlock(pos).isair)
+            {
+                GameManager.Instance.SetBlocksRPC(new List<BlockChangeInfo> { new BlockChangeInfo(pos, BlockValue.Air, MarchingCubes.DensityAir) });
+            }
+        }
+
+        /// <summary>The block a player's job placed or found, while they're near it, or null.</summary>
+        internal static Vector3i? PlacedFor(EntityPlayer player, ContractSlot slot) => placed.TryGetValue((player.entityId, slot), out Vector3i pos) ? pos : (Vector3i?)null;
+
+        // Finds or places a job's block and points the player's marker at it.
+        private static Vector3i? Ensure(EntityPlayer player, ContractSlot slot, FactionBase target, string block, bool atScientist, string hint)
+        {
+            if (!PlaceNear(target, block, atScientist, out Vector3i pos))
+            {
+                return null;
+            }
+
+            placed[(player.entityId, slot)] = pos;
+            placedBlock[(player.entityId, slot)] = block;
+            Contracts.SetTarget(player, pos, slot);
+            Standing.Notify(player, hint);
+            return pos;
+        }
+
+        private static void Forget((int, ContractSlot) key)
+        {
+            placed.Remove(key);
+            placedBlock.Remove(key);
+        }
+
+        /// <summary>A player's job in a slot ended: forgets its target, and takes away a placed block nobody else is after.</summary>
+        internal static void End(EntityPlayer player, ContractSlot slot)
+        {
+            if (slot == ContractSlot.Regular)
+            {
+                told.Remove(player.entityId);
+            }
+
+            (int, ContractSlot) key = (player.entityId, slot);
+            if (!placed.TryGetValue(key, out Vector3i pos))
             {
                 return;
             }
 
-            generators.Remove(player.entityId);
+            string block = placedBlock.TryGetValue(key, out string name) ? name : GeneratorBlock;
+            Forget(key);
             World world = GameManager.Instance.World;
-            if (!generators.ContainsValue(pos) && BaseRepair.Loaded(world, pos) && IsGenerator(world, pos))
+            if (!placed.ContainsValue(pos) && BaseRepair.Loaded(world, pos) && Is(world, pos, block))
             {
                 GameManager.Instance.SetBlocksRPC(new List<BlockChangeInfo> { new BlockChangeInfo(pos, BlockValue.Air, MarchingCubes.DensityAir) });
             }
         }
 
         /// <summary>
-        /// Forgets the targets of players who left or died. A generator destroyed while its
-        /// holder was away is put back when they return, not counted. Server only.
+        /// Forgets the targets of players who left or died. A block destroyed while its holder
+        /// was away is put back when they return, not counted. Server only.
         /// </summary>
         internal static void ForgetAbsent(World world)
         {
-            foreach (int gone in generators.Keys.Concat(told).Distinct().Where(id => !(world.GetEntity(id) is EntityPlayer p && p.IsAlive())).ToList())
+            bool Gone(int id) => !(world.GetEntity(id) is EntityPlayer p && p.IsAlive());
+            foreach ((int, ContractSlot) key in placed.Keys.Where(k => Gone(k.Item1)).ToList())
             {
-                generators.Remove(gone);
-                told.Remove(gone);
+                Forget(key);
             }
+
+            told.RemoveWhere(Gone);
         }
 
-        private static bool IsGenerator(World world, Vector3i pos) => world.GetBlock(pos).Block?.GetBlockName() == GeneratorBlock;
+        private static bool Is(World world, Vector3i pos, string block) => world.GetBlock(pos).Block?.GetBlockName() == block;
 
-        // The base's generator near the quartermaster: one already there (left from an earlier
-        // job), else a new one on free floor 3 to 6 blocks from them.
-        private static bool PlaceGenerator(FactionBase b, out Vector3i pos)
+        // A job's block near the quartermaster or the scientist: one already there (left from an
+        // earlier job), else a new one on free floor 3 to 6 blocks from them, clear of the
+        // supply chest and of where the other of the two stands.
+        private static bool PlaceNear(FactionBase b, string block, bool atScientist, out Vector3i pos)
         {
             pos = default;
             World world = GameManager.Instance.World;
@@ -183,7 +270,23 @@ namespace ContestedGround
                 return false;
             }
 
-            Vector3i deskPos = new Vector3i(Mathf.FloorToInt(desk.x), Mathf.FloorToInt(desk.y), Mathf.FloorToInt(desk.z));
+            Vector3 anchor = desk;
+            Vector3? other = null;
+            if (atScientist)
+            {
+                if (!NpcSpawner.ScientistAt(b, out anchor))
+                {
+                    return false;
+                }
+
+                other = desk;
+            }
+            else if (NpcSpawner.ScientistAt(b, out Vector3 scientist))
+            {
+                other = scientist;
+            }
+
+            Vector3i at0 = new Vector3i(Mathf.FloorToInt(anchor.x), Mathf.FloorToInt(anchor.y), Mathf.FloorToInt(anchor.z));
             List<Vector3i> spots = new List<Vector3i>();
             for (int dx = -GeneratorReach; dx <= GeneratorReach; dx++)
             {
@@ -191,17 +294,19 @@ namespace ContestedGround
                 {
                     for (int dy = -2; dy <= 2; dy++)
                     {
-                        Vector3i at = deskPos + new Vector3i(dx, dy, dz);
-                        if (BaseRepair.Loaded(world, at) && IsGenerator(world, at))
+                        Vector3i at = at0 + new Vector3i(dx, dy, dz);
+                        if (BaseRepair.Loaded(world, at) && Is(world, at, block))
                         {
                             pos = at;
                             return true;
                         }
                     }
 
-                    if (new Vector2(dx, dz).magnitude >= GeneratorMinDistance)
+                    Vector3i spot = at0 + new Vector3i(dx, 0, dz);
+                    if (new Vector2(dx, dz).magnitude >= GeneratorMinDistance
+                        && (!other.HasValue || new Vector2(spot.x + 0.5f - other.Value.x, spot.z + 0.5f - other.Value.z).magnitude >= 2f))
                     {
-                        spots.Add(deskPos + new Vector3i(dx, 0, dz));
+                        spots.Add(spot);
                     }
                 }
             }
@@ -212,23 +317,33 @@ namespace ContestedGround
                 return false;
             }
 
-            spots.Sort((p, q) => (p - deskPos).ToVector3().sqrMagnitude.CompareTo((q - deskPos).ToVector3().sqrMagnitude));
+            spots.Sort((p, q) => (p - at0).ToVector3().sqrMagnitude.CompareTo((q - at0).ToVector3().sqrMagnitude));
+            List<Entity> standing = new List<Entity>();
             foreach (Vector3i spot in spots)
             {
-                // Not where another player's generator just went, so its loss still counts for them.
-                if (spot == b.Chest || generators.ContainsValue(spot) || !BaseRepair.Loaded(world, spot) || !SupplyChest.FreeFloor(world, b, layout, spot))
+                // Not where another player's block just went, so its loss still counts for them,
+                // nor on anyone standing there.
+                if (spot == b.Chest || placed.ContainsValue(spot) || !BaseRepair.Loaded(world, spot) || !SupplyChest.FreeFloor(world, b, layout, spot))
                 {
                     continue;
                 }
 
-                GameManager.Instance.SetBlocksRPC(new List<BlockChangeInfo> { new BlockChangeInfo(spot, Block.GetBlockValue(GeneratorBlock), MarchingCubes.DensityAir) });
-                if (!IsGenerator(world, spot))
+                standing.Clear();
+                world.GetEntitiesInBounds(typeof(EntityAlive), new Bounds(spot.ToVector3() + new Vector3(0.5f, 1f, 0.5f), new Vector3(1.6f, 2f, 1.6f)), standing);
+                if (standing.Count > 0)
+                {
+                    continue;
+                }
+
+                GameManager.Instance.SetBlocksRPC(new List<BlockChangeInfo> { new BlockChangeInfo(spot, Block.GetBlockValue(block), MarchingCubes.DensityAir) });
+                if (!Is(world, spot, block))
                 {
                     return false;
                 }
 
                 pos = spot;
-                Debug.Log($"[ContestedGround] Placed a sabotage generator in base #{b.Id} at {spot}.");
+                counted.Remove(spot);
+                Debug.Log($"[ContestedGround] Placed {block} in base #{b.Id} at {spot}.");
                 return true;
             }
 

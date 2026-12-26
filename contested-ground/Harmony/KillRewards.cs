@@ -10,6 +10,9 @@ namespace ContestedGround
     /// - Killing zombies at a base during a blood moon earns standing with its owner, capped
     ///   per player per night.
     /// - Killing a special zombie anywhere near a base earns more.
+    ///
+    /// Someone downed (Downed.cs) only counts once they die, finished off or bled out, and the
+    /// kill is whoever downed them, so picking someone up and downing them again pays nothing.
     /// </summary>
     internal static class KillRewards
     {
@@ -32,6 +35,8 @@ namespace ContestedGround
             {
                 return;
             }
+
+            killer = Downed.CreditFor(killed, killer);
 
             Territory territory = FactionServer.Territory;
             FactionBase near = territory.At(killed.position, DefenseMargin);
