@@ -50,10 +50,11 @@ The DLL needs the .NET SDK and a 7 Days to Die install with its bundled `0_TFP_H
 ./build.sh "/path/to/7 Days To Die"
 ```
 
-The textures are made by `Art/build_textures.py` (Python 3 with numpy and pillow) from the surface photos in
-`Art/sources`, which were generated with an image model from the prompts in `Art/prompts.tsv`. The script lays
-out the boards, parquet and tiles on a grid that lines up across blocks, makes the rest repeat without seams,
-derives the normal and surface maps, and writes `Textures/` and `Textures/textures.xml`.
+The textures are made by `Harmony/Art/build_textures.py` (Python 3 with numpy and pillow) from the surface
+photos in `Harmony/Art/sources`, which were generated with an image model from the prompts in
+`Harmony/Art/prompts.tsv`. The script lays out the boards, parquet and tiles on a grid that lines up across
+blocks, makes the rest repeat without seams, derives the normal and surface maps, and writes `Textures/` and
+`Textures/textures.xml`. The release zip leaves the `Harmony` folder out.
 
 To add a texture, add a row to `TEXTURES` in the script, run it, and add a matching `<paint>` to
 `Config/painting.xml` and a name to `Config/Localization.csv`.
