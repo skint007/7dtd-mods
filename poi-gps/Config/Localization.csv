@@ -1,0 +1,22 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,KeepLoaded,english
+poiGpsTab,UI,Menu,x,,,General
+poiGpsCategory,UI,Menu,x,,,POI GPS
+poiGpsKey,UI,Menu,x,,,Show the way
+poiGpsKeyTooltip,UI,Menu,x,,,Shows the way to the loot room of the building you're in or next to. Default: the period key.
+poiGpsColor,UI,Menu,x,,,Color
+poiGpsColorTooltip,UI,Menu,x,,,The color of the path and the arrows. Blocks you have to break are always orange.
+poiGpsSeconds,UI,Menu,x,,,Time shown (seconds)
+poiGpsSecondsTooltip,UI,Menu,x,,,How long the path stays before it fades. Default: 12.
+poiGpsDistance,UI,Menu,x,,,Distance shown (blocks)
+poiGpsDistanceTooltip,UI,Menu,x,,,How much of the way ahead of you to show. Default: 28.
+poiGpsLine,UI,Menu,x,,,Line on the floor
+poiGpsLineTooltip,UI,Menu,x,,,Draws the path as a line on the floor. Default: On.
+poiGpsArrows,UI,Menu,x,,,Floating arrows
+poiGpsArrowsTooltip,UI,Menu,x,,,Floats arrows over the path. Default: On.
+poiGpsSwitchTrue,UI,Menu,x,,,On
+poiGpsSwitchFalse,UI,Menu,x,,,Off
+poiGpsNoPoi,UI,Tooltip,,,,POI GPS: you're not at a building.
+poiGpsNoGoal,UI,Tooltip,,,,POI GPS: no loot room known here.
+poiGpsNoWay,UI,Tooltip,,,,POI GPS: no clear way found from here.
+poiGpsLocked,UI,Tooltip,,,,POI GPS: no open way found. This one goes through a locked door.
+poiGpsArrived,UI,Tooltip,,,,POI GPS: you're at the loot room.

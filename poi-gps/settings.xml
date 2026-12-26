@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Client-side settings. Each player can edit their own copy. With the Gears mod 8.x installed,
+     this file is ignored. Change the settings in Gears' in-game menu instead. -->
+<PoiGps>
+  <!-- Unity KeyCode name, such as Period, Mouse3, Alpha5, or G. -->
+  <ShowKey value="Period" />
+  <!-- Red, green, blue, 0 to 255 each. Blocks you have to break are always orange. -->
+  <Color value="60,210,255" />
+  <!-- How long the path stays before it fades. -->
+  <Seconds value="12" />
+  <!-- How much of the way ahead of you to show, in blocks of walking. -->
+  <Distance value="28" />
+  <!-- The line on the floor, and the floating arrows. -->
+  <ShowLine value="true" />
+  <ShowArrows value="true" />
+</PoiGps>

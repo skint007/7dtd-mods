@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="PoiGps" />
+  <DisplayName value="POI GPS" />
+  <Description value="Stuck in a building? Press a key and a glowing path shows the way to the loot room for a few seconds." />
+  <Author value="skint007" />
+  <Version value="1.0.0" />
+  <Website value="https://github.com/skint007/7dtd-mods" />
+  <SkipWithAntiCheat value="true" />
+</xml>

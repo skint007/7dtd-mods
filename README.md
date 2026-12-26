@@ -11,6 +11,7 @@ Mods for 7 Days to Die.
 | [`combine-upgrades`](combine-upgrades) | tested in-game | Combine two same-level mods, workstation tools, batteries, or solar cells at the combine station to make one a level higher. |
 | [`party-map`](party-map) | tested in-game | Party members who are online share the map they uncover. |
 | [`common-sense`](common-sense) | untested in-game | Horns, shouts, and car alarms attract zombies, your character yells one-liners after some takedowns, and zombies and animals hunt each other. |
+| [`poi-gps`](poi-gps) | tested in-game | Stuck in a building? Press a key and a glowing path shows the way to the loot room for a few seconds. Client-side. |
 | [`health-bars`](health-bars) | tested in single player | A health bar over hurt zombies, NPCs, animals and other players within 15 m that you can see. |
 | [`ammo-crates`](ammo-crates) | untested in-game | Pack 1000 loose rounds into a crate and open it to get them back. |
 | [`first-person-body`](first-person-body) | tested in single player | Look down in first person and see your own body, legs and feet in the armor you're wearing. |

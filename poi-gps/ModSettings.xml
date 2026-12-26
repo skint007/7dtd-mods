@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings page for the Gears mod (8.x). Gears only reads this when it is installed, and
+     PoiGpsGears applies the values. Without Gears, edit settings.xml instead. -->
+<ModSettings version="2">
+  <Global>
+    <Tab name="General" displayKey="poiGpsTab">
+      <Category name="General" displayKey="poiGpsCategory">
+        <Binding name="ShowKey" displayKey="poiGpsKey">
+          <Description key="poiGpsKeyTooltip" />
+        </Binding>
+        <Color name="Color" displayKey="poiGpsColor" defaultValue="60,210,255">
+          <Description key="poiGpsColorTooltip" />
+        </Color>
+        <Slider name="Seconds" displayKey="poiGpsSeconds" type="int" defaultValue="12">
+          <Incremental increment="1" minValue="3" maxValue="60" />
+          <Description key="poiGpsSecondsTooltip" />
+        </Slider>
+        <Slider name="Distance" displayKey="poiGpsDistance" type="int" defaultValue="28">
+          <Incremental increment="2" minValue="10" maxValue="80" />
+          <Description key="poiGpsDistanceTooltip" />
+        </Slider>
+        <Switch name="ShowLine" displayKey="poiGpsLine" type="bool" defaultValue="true">
+          <Buttons left="false" right="true" />
+          <LocalizationPrefix prefix="poiGpsSwitch" />
+          <Description key="poiGpsLineTooltip" />
+        </Switch>
+        <Switch name="ShowArrows" displayKey="poiGpsArrows" type="bool" defaultValue="true">
+          <Buttons left="false" right="true" />
+          <LocalizationPrefix prefix="poiGpsSwitch" />
+          <Description key="poiGpsArrowsTooltip" />
+        </Switch>
+      </Category>
+    </Tab>
+  </Global>
+</ModSettings>
