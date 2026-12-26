@@ -1,8 +1,7 @@
 # Packages changed mods on every PR and push to main, and on push to main releases any mod
 # whose ModInfo.xml version hasn't been released yet.
 #
-#   - Pull request -> validate and package each changed mod, and attach the zip to the run
-#                     so it can be tested. No release.
+#   - Pull request -> validate and package each changed mod. No release.
 #   - Push to main -> the same, then for each mod whose ModInfo.xml Version changed and has
 #                     no <mod>-v<version> release yet: upload to Nexus Mods (when the mod has
 #                     a file ID in nexus/nexus.json) and create a GitHub release.
@@ -112,16 +111,6 @@ jobs:
         env:
           SINCE: ${{ steps.check.outputs.new_version == 'true' && steps.check.outputs.since || '' }}
         run: python3 .github/scripts/package_mod.py "$MOD" dist ${SINCE:+--since "$SINCE"} >> "$GITHUB_OUTPUT"
-
-      # Only a convenience for testing: the release step uses the zip on disk. When the account's
-      # artifact storage is full the upload fails, and that mustn't hold up a release.
-      - name: Attach the zip to the run
-        uses: actions/upload-artifact@v7
-        continue-on-error: true
-        with:
-          name: ${{ steps.pkg.outputs.name }}-${{ steps.pkg.outputs.version }}
-          path: ${{ steps.pkg.outputs.zip }}
-          retention-days: 7
 
       - name: Read Nexus file ID
         id: nexus

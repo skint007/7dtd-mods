@@ -33,8 +33,7 @@ CI releases a mod when its `Version` in `ModInfo.xml` changes on `main`.
    source change. CI doesn't compile anything. It ships the committed DLL, and fails a
    release whose source changed since the last release when the DLL didn't.
 2. Bump `Version` in the mod's `ModInfo.xml`.
-3. Open a PR. CI checks the mod's XML and attaches the release zip to the run so you can
-   test it.
+3. Open a PR. CI checks the mod's XML and that it packages.
 4. Merge. For each mod whose `Version` changed and has no `<mod>-v<version>` release yet,
    CI uploads the zip to Nexus Mods and then creates the GitHub release. Other edits to a
    mod, such as a README fix, don't release it.
