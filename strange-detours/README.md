@@ -42,6 +42,13 @@ Search by prefab ID in the prefab editor to see a specific one.
 - At the aquarium, the way on runs over the top of the tank and down into it.
 - Several places have a key or switch near the stash that opens a short way out.
 
+## 1.0.1
+
+- Tables in the model town and the amusement park have legs. They used to hang in the air.
+- The seats and tables in the amusement park's tilted room are built into its sloping floor.
+- Doors in the firework barn, the mall and the launch tower sit in their walls instead of sticking out of them.
+- Nothing hovers any more at the mannequin factory's presses, the observatory's steps, the ark's sawmill or the ski slope's slalom poles.
+
 ## 1.0.0
 
 First release.

@@ -40,18 +40,19 @@
       <property name="6" value="9, 5, 16" />
       <property name="7" value="12, 7, 18" />
       <property name="8" value="18, 7, 18" />
-      <property name="9" value="7, 10, 22" />
-      <property name="10" value="13, 10, 22" />
-      <property name="11" value="18, 10, 22" />
-      <property name="12" value="29, 7, 23" />
-      <property name="13" value="22, 9, 23" />
-      <property name="14" value="22, 10, 25" />
-      <property name="15" value="7, 10, 26" />
-      <property name="16" value="28, 7, 30" />
-      <property name="17" value="26, 7, 31" />
-      <property name="18" value="17, 8, 32" />
-      <property name="19" value="21, 8, 32" />
-      <property name="20" value="25, 8, 32" />
+      <property name="9" value="7, 9, 20" />
+      <property name="10" value="14, 9, 20" />
+      <property name="11" value="7, 10, 22" />
+      <property name="12" value="13, 10, 22" />
+      <property name="13" value="18, 10, 22" />
+      <property name="14" value="29, 7, 23" />
+      <property name="15" value="22, 10, 25" />
+      <property name="16" value="7, 10, 26" />
+      <property name="17" value="28, 7, 30" />
+      <property name="18" value="26, 7, 31" />
+      <property name="19" value="17, 8, 32" />
+      <property name="20" value="21, 8, 32" />
+      <property name="21" value="25, 8, 32" />
     </property>
     <property class="Rally">
       <property name="0" value="18, 5, 1" />
