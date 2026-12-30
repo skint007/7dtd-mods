@@ -449,7 +449,8 @@ newly generated worlds.
 | Founding and disbanding player factions | PlayerFactions.cs, Factions.cs, Config/dialogs.xml, Config/XUi_* | Server; the founding window on the client |
 | Base build rules, no spawns in bases | BaseRules.cs | Acting player's game, checked again on the server |
 | Supply chests and base repairs | SupplyChest.cs, BaseRepair.cs, Config/blocks.xml, Config/loot.xml | Server; the chest refuses outsiders on their own game too |
-| Standing for supply chest donations | Donations.cs, SupplyChest.cs, PlayerStore.cs | Server |
+| Standing for supply chest donations: the books, with no game in them | DonationLedger.cs, Tests/DonationLedgerTests.cs | Server |
+| Counting chests for the books and paying donors | Donations.cs, SupplyChest.cs | Server |
 | Base chests: placing, finding, who may open, only the holder changes them | BaseChests.cs | Server; the chest refuses outsiders on their own game too |
 | Base cooks, the pantry, what they cook and what members tell them | Kitchen.cs, NpcSpawner.cs, BasePrefabs.cs, NpcTalk.cs, TalkLines.cs, Requests.cs, Config/blocks.xml, Config/loot.xml, Config/entityclasses.xml, Config/dialogs.xml | Server; the kitchen options in the talk dialog on the client |
 | Contracts: slots, offers, starting and ending them, the people they're about | Contracts.cs | Server |

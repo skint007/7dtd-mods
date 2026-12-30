@@ -30,9 +30,10 @@
     <MSBuild Projects="../ContestedGround.csproj" Targets="Build" Properties="Configuration=Release;GameDir=$(GameDir)" RemoveProperties="TargetFramework" />
   </Target>
 
+  <!-- Copied beside the tests (bin is ignored): the runner reads signatures before GameAssemblies is up. -->
   <ItemGroup>
     <Reference Include="ContestedGround" HintPath="../bin/Release/ContestedGround.dll" />
-    <Reference Include="Assembly-CSharp" HintPath="$(GameManagedDir)/Assembly-CSharp.dll" Private="false" />
-    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(GameManagedDir)/Assembly-CSharp.dll" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManagedDir)/UnityEngine.CoreModule.dll" />
   </ItemGroup>
 </Project>
