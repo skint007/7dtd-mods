@@ -4,27 +4,6 @@ using UnityEngine;
 
 namespace ContestedGround
 {
-    /// <summary>NPC roles. Each faction has one entity class per role (Config/entityclasses.xml).</summary>
-    internal enum NpcRole
-    {
-        Melee,
-        Ranged,
-        // A tougher target for assassination contracts.
-        Officer,
-        // A prisoner for rescue contracts. Doesn't fight.
-        Captive,
-        // A rifleman on a base's watch tower. Shoots from there and never walks off.
-        Sentry,
-        // Stands near the middle of a base and talks to players (Quartermaster.cs).
-        Quartermaster,
-        // Works on the faction's cure research at its best base, beside the quartermaster, and
-        // talks to players about it (Story.cs). Doesn't fight.
-        Scientist,
-        // Cooks in the base's kitchen from what members put in the pantry beside them (Kitchen.cs).
-        // Doesn't fight.
-        Cook,
-    }
-
     /// <summary>Who's who among the NPCs, and spawning them. Server only unless noted.</summary>
     internal static class Npcs
     {

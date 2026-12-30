@@ -1469,8 +1469,7 @@ namespace ContestedGround
 
         internal static void AddTo(EntityCgNpc npc)
         {
-            NpcRole role = npc.Role;
-            if (npc.aiManager == null || npc is EntityCgTurned || (role != NpcRole.Melee && role != NpcRole.Ranged && role != NpcRole.Officer))
+            if (npc.aiManager == null || npc is EntityCgTurned || !npc.Role.PicksUpOthers())
             {
                 return;
             }

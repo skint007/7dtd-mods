@@ -267,7 +267,7 @@ namespace ContestedGround
 
             // Not one on their way out of a base the scientist has moved from.
             FactionBase home = Research.ScientistBase(npc.Faction);
-            if (home == null || NpcSpawner.GuardedBy(npc.entityId) != home || NpcSpawner.IsLeaving(npc.entityId))
+            if (home == null || NpcSpawner.BaseOf(npc.entityId) != home || NpcSpawner.IsLeaving(npc.entityId))
             {
                 return;
             }

@@ -74,7 +74,7 @@ public class EAICgBandage : EAIBase
 
     public override bool CanExecute()
     {
-        if (!(theEntity is EntityCgNpc npc) || theEntity.isEntityRemote || npc.Role == NpcRole.Captive || npc.Role == NpcRole.Quartermaster)
+        if (!(theEntity is EntityCgNpc npc) || theEntity.isEntityRemote || !npc.Role.Bandages())
         {
             return false;
         }

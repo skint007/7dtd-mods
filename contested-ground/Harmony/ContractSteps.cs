@@ -108,7 +108,7 @@ namespace ContestedGround
         /// the giver doesn't side with (StoryOffers).
         /// </summary>
         internal static int GuardsNear(EntityAlive captive, Faction giver) => GameManager.Instance.World.Entities.list.OfType<EntityCgNpc>()
-            .Count(n => n.IsAlive() && n != captive && n.Role != NpcRole.Quartermaster && n.Role != NpcRole.Scientist && n.Role != NpcRole.Cook && n.Role != NpcRole.Captive && n.Faction != null && n.Faction != giver && !giver.IsAllyOf(n.Faction)
+            .Count(n => n.IsAlive() && n != captive && n.Role.IsGuard() && n.Faction != null && n.Faction != giver && !giver.IsAllyOf(n.Faction)
                 && (n.position - captive.position).sqrMagnitude < RescueClearRange * RescueClearRange);
 
         // Points the view's target marker at a spawned person.

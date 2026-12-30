@@ -396,7 +396,7 @@ namespace ContestedGround
                 return "I don't do the cooking around here.";
             }
 
-            FactionBase b = NpcSpawner.GuardedBy(npc.entityId);
+            FactionBase b = NpcSpawner.BaseOf(npc.entityId);
             if (b == null || b.Owner != npc.Faction || NpcSpawner.IsLeaving(npc.entityId))
             {
                 return "This isn't my kitchen any more. I'm packing up my knives.";
@@ -450,7 +450,7 @@ namespace ContestedGround
             }
 
             string refusal = NpcTalk.ServerRefusal(npc, player, false);
-            FactionBase b = NpcSpawner.GuardedBy(npc.entityId);
+            FactionBase b = NpcSpawner.BaseOf(npc.entityId);
             if (refusal == null && (b == null || b.Owner != npc.Faction || Standing.MemberOf(player) != b.Owner))
             {
                 refusal = b?.Owner != null ? $"Only {b.Owner.Name} members get a say in my kitchen." : "This isn't my kitchen any more.";

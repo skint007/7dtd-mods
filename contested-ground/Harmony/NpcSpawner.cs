@@ -120,8 +120,8 @@ namespace ContestedGround
             groups.Clear();
         }
 
-        /// <summary>The base the NPC guards (sentries included), or null.</summary>
-        internal static FactionBase GuardedBy(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Guard && g.Members.Contains(entityId))?.Base;
+        /// <summary>The base the NPC belongs to, guards and staff alike, or null.</summary>
+        internal static FactionBase BaseOf(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Guard && g.Members.Contains(entityId))?.Base;
 
         /// <summary>Whether a base's guards fought a player or rival NPC in the last little while.</summary>
         internal static bool Fighting(FactionBase b) =>
@@ -210,7 +210,7 @@ namespace ContestedGround
                     // the new owner. The old quartermaster walks out of the base, freeing the desk
                     // for the new one, and goes once out of the fight and out of sight
                     // (SendOffLeaving), never in front of a player.
-                    foreach (EntityCgNpc keeper in group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n?.Role == NpcRole.Quartermaster || n?.Role == NpcRole.Scientist || n?.Role == NpcRole.Cook))
+                    foreach (EntityCgNpc keeper in group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n != null && n.Role.IsStaff()))
                     {
                         leaving[keeper.entityId] = (b, Time.time);
                         SendAway(keeper, b);
