@@ -69,11 +69,8 @@ namespace ContestedGround
         /// <summary>Whether the store is up, so server code reads it instead of the cvars.</summary>
         internal static bool Active { get; private set; }
 
-        /// <summary>Changed since the last save.</summary>
-        internal static bool Dirty;
-
         /// <summary>The books of what players gave the supply chests.</summary>
-        internal static readonly DonationLedger Ledger = new DonationLedger(() => All, ById, IdOf, () => Dirty = true);
+        internal static readonly DonationLedger Ledger = new DonationLedger(() => All, ById, IdOf, WorldSave.Later);
 
         /// <summary>The id a record is saved under, or null for one that isn't.</summary>
         internal static string IdOf(PlayerRecord record) => records.FirstOrDefault(entry => entry.Value == record).Key;
@@ -120,14 +117,17 @@ namespace ContestedGround
                 Debug.LogWarning($"[ContestedGround] Couldn't list the player saves: {ex.Message}");
             }
 
-            Dirty = records.Count > 0;
+            if (records.Count > 0)
+            {
+                WorldSave.Later();
+            }
+
             Active = true;
         }
 
         internal static void Stop()
         {
             Active = false;
-            Dirty = false;
             records.Clear();
             unnamed.Clear();
         }
@@ -150,13 +150,13 @@ namespace ContestedGround
             if (!records.TryGetValue(id, out PlayerRecord record))
             {
                 records[id] = record = new PlayerRecord();
-                Dirty = true;
+                WorldSave.Later();
             }
 
             if (record.Pending)
             {
                 PlayerFacts.Import(record, player.Buffs.CVars);
-                Dirty = true;
+                WorldSave.Later();
                 Debug.Log($"[ContestedGround] Imported {id}'s faction state from their cvars.");
             }
 
@@ -166,7 +166,7 @@ namespace ContestedGround
         /// <summary>Marks a player's record changed: it saves later, and the cvar copy goes out now.</summary>
         internal static void Changed(EntityPlayer player)
         {
-            Dirty = true;
+            WorldSave.Later();
             Push(player);
         }
 
@@ -178,9 +178,25 @@ namespace ContestedGround
         internal static void Push(EntityPlayer player) =>
             PlayerFacts.Write(Of(player), (cvar, value) => player.Buffs.SetCustomVar(cvar, value, _forceSendToClients: true));
 
-        /// <summary>Reads the saved players section, replacing what <see cref="Start"/> set up.</summary>
-        internal static void Read(XmlElement section)
+        /// <summary>Pushes everyone's in the world: a host or solo player can spawn before the server's world has started.</summary>
+        internal static void PushAll()
         {
+            foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
+            {
+                Push(player);
+            }
+        }
+
+        /// <summary>Reads the saved players section, replacing what <see cref="Start"/> set up.</summary>
+        internal static void Read(XmlElement root)
+        {
+            // Saves from before the server kept player state have no players section, so everyone
+            // keeps the import Start set up.
+            if (!(root["Players"] is XmlElement section))
+            {
+                return;
+            }
+
             // Read everything first, so a bad entry leaves the import-everyone start in place.
             Dictionary<string, PlayerRecord> read = new Dictionary<string, PlayerRecord>();
             foreach (XmlElement e in section.SelectNodes("Player"))
@@ -255,12 +271,11 @@ namespace ContestedGround
             {
                 records[entry.Key] = entry.Value;
             }
-
-            Dirty = false;
         }
 
-        internal static void Write(XmlDocument doc, XmlElement root)
+        internal static void Write(XmlElement root)
         {
+            XmlDocument doc = root.OwnerDocument;
             XmlElement section = doc.CreateElement("Players");
             root.AppendChild(section);
             foreach (KeyValuePair<string, PlayerRecord> entry in records)

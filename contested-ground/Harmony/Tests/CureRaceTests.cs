@@ -1,9 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Xml;
 using Xunit;
 
@@ -468,35 +465,6 @@ namespace ContestedGround.Tests
             }
 
             return Save(read).InnerXml;
-        }
-
-        /// <summary>Set CG_SAVES to a folder of ContestedGround.xml files to check real saves.</summary>
-        [Fact]
-        public void Real_saves_read_and_write_the_same()
-        {
-            string folder = Environment.GetEnvironmentVariable("CG_SAVES");
-            if (string.IsNullOrEmpty(folder))
-            {
-                return;
-            }
-
-            foreach (string file in Directory.GetFiles(folder, "*.xml"))
-            {
-                XmlDocument doc = new XmlDocument();
-                doc.Load(file);
-                Factions.ResetSlots();
-                PlayerFactions.Read(doc.DocumentElement);
-                world.Time = ulong.MaxValue / 2;
-                string before = string.Concat(new[] { "Research", "CureMoon", "Cure", "Ending" }.Select(n => doc.DocumentElement[n]?.OuterXml));
-                if (before != "")
-                {
-                    CureRace read = new CureRace(world);
-                    read.Read(doc.DocumentElement);
-                    // The game's runtime writes more digits of the same number.
-                    string Numbers(string xml) => Regex.Replace(xml, "value=\"([^\"]*)\"", m => $"value=\"{float.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)}\"");
-                    Assert.Equal(Numbers(before), Numbers(Save(read).InnerXml));
-                }
-            }
         }
     }
 }

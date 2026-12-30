@@ -427,15 +427,21 @@ have all been replaced, one tier at a time, by forts built for the mod with scri
 | Seat | The Bandits' salvage yard: an auto salvage yard the Bandits fortified from its own junk, walled in with crushed cars stacked four high between rusted steel posts, the walk on scrap-steel bales behind a parapet of odd sheet with rebar along its top and over the open gate on a steel bridge, four corner lookouts (a stack of crushed cars with a sheet hut, a short school bus on a stilted deck, the baler's cab over the crusher's bed, the yard crane's cab with its jib and magnet), the parts office with the barred counter and Doc's lab behind it, the garage and chop shop, the wreck rows, the bale stacks, the scrap mountain, the trailer camp with the cookhouse, the fire-barrel mess and the bunk bus, the holding pen, the latrine and the fuel point | `cg_base_scrapyard` (96 x 96) | (new) | Done |
 
 Taking a fort's prefab out breaks saves on worlds that have it: when a saved base names a prefab the mod no
-longer lists, `FactionServer.Start` builds all bases again from the POIs it knows, so ownership and strength
+longer lists, `FactionServer.Started` builds all bases again from the POIs it knows, so ownership and strength
 start over, and the removed forts are no bases at all (their POIs stay, empty). New forts only appear in
 newly generated worlds.
 
 ## How it's built
 
+The rules that can do without the game are kept apart from it and tested outside it: `SEVEN_DAYS_TO_DIE="/path/to/game"
+dotnet test Harmony/Tests`. Set `CG_SAVES` to a folder of ContestedGround.xml files to read and write real saves too.
+Anything with something to do as a world starts, runs, saves or ends is a row in WorldParts.cs.
+
 | Part | Files | Runs on |
 | --- | --- | --- |
-| Territory model, war tick, blood moon losses | Territory.cs, TerritoryStore.cs, FactionServer.cs | Server |
+| Every system's start, update, save and end, in order | WorldParts.cs, WorldSession.cs | Everywhere |
+| When the save is written, and the file itself | WorldSave.cs, TerritoryStore.cs | Server |
+| Territory model, war tick, blood moon losses | Territory.cs, FactionServer.cs, BaseSave.cs | Server |
 | Standing, membership, saved player state | Standing.cs, Factions.cs, PlayerStore.cs | Server (a cvar copy for clients) |
 | What clients are told of a player's record: which cvars, how it's written in them, and who may change them | PlayerFacts.cs | Server writes, clients read |
 | NPCs and their AI | NpcEntity.cs, Npcs.cs | Server |

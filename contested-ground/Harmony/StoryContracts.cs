@@ -280,7 +280,7 @@ namespace ContestedGround
                 Reward(job);
                 // The player's game may save their inventory without what they handed over before our
                 // next save: don't let a crash in between lose what this paid or recorded.
-                FactionServer.SaveSoon();
+                WorldSave.Soon();
             }
 
             /// <summary>What <see cref="ContractKind.Update"/> does while the race is on.</summary>
@@ -466,7 +466,7 @@ namespace ContestedGround
                 if (down != held.Down)
                 {
                     held.Down = down;
-                    PlayerStore.Dirty = true;
+                    WorldSave.Later();
                 }
 
                 Escorts.Follow(researcher, player);
@@ -475,7 +475,7 @@ namespace ContestedGround
                 if (!held.LastSeen.HasValue || (held.LastSeen.Value - at).sqrMagnitude > LastSeenStep * LastSeenStep)
                 {
                     held.LastSeen = at;
-                    PlayerStore.Dirty = true;
+                    WorldSave.Later();
                 }
 
                 FactionBase home = Research.ScientistBase(job.Giver);

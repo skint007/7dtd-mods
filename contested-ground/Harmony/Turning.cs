@@ -261,7 +261,7 @@ namespace ContestedGround
                     }
                 }
 
-                FactionServer.SaveSoon();
+                WorldSave.Soon();
                 Downed.SendSettings(null);
             }
         }
@@ -321,8 +321,9 @@ namespace ContestedGround
             }
         }
 
-        internal static void Write(XmlDocument doc, XmlElement root)
+        internal static void Write(XmlElement root)
         {
+            XmlDocument doc = root.OwnerDocument;
             if (!Enabled)
             {
                 root.SetAttribute("turning", "false");
@@ -399,7 +400,7 @@ namespace ContestedGround
             {
                 carriers.Remove(carrier);
                 DropPack(carrier, killed.position);
-                FactionServer.SaveSoon();
+                WorldSave.Soon();
                 return;
             }
 
@@ -451,7 +452,7 @@ namespace ContestedGround
                 Look = carrier.Look,
                 Carrier = carrier,
             });
-            FactionServer.SaveSoon();
+            WorldSave.Soon();
         }
 
         internal static void Update()
@@ -512,7 +513,7 @@ namespace ContestedGround
                         {
                             carriers.RemoveAt(i);
                             DropPack(carrier, carrier.Position);
-                            FactionServer.SaveSoon();
+                            WorldSave.Soon();
                         }
 
                         continue;
@@ -548,7 +549,7 @@ namespace ContestedGround
                     carrier.EntityId = -1;
                 }
 
-                FactionServer.SaveSoon();
+                WorldSave.Soon();
             }
         }
 
@@ -717,7 +718,7 @@ namespace ContestedGround
             }
 
             NpcDebug.Log(GameManager.Instance.World.GetEntity(carrier.EntityId), $"carries {carrier.Look.Name}'s pack: {carrier.Pack.Count} stacks");
-            FactionServer.SaveSoon();
+            WorldSave.Soon();
         }
 
         private static PersistentPlayerData OwnerData(Carrier carrier)

@@ -153,7 +153,7 @@ namespace ContestedGround
             // On screen too, for players with chat hidden: what changed, in a few words.
             Standing.Notify(player, Kind == EndingKind.Lost ? "The cure is lost: the air will never clear." : $"The cure is in the air: {Title(Kind)}.");
             Standing.Tell(player, $"{cure} {Changes(Kind, Ruler)}");
-            PlayerStore.Dirty = true;
+            WorldSave.Later();
         }
 
         /// <summary>A player spawned: tells them the ending if they haven't heard it. Server only.</summary>

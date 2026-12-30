@@ -127,6 +127,18 @@ namespace ContestedGround
         internal static bool Fighting(FactionBase b) =>
             groups.Any(g => g.Kind == Kind.Guard && g.Base == b && Time.time - g.LastFight < FightMemorySeconds);
 
+        /// <summary>
+        /// A player spawned: a hunt ends on death and doesn't survive a restart, so neither should its
+        /// HUD warning. Teleports also count as spawning, so it stays while a hunt is on.
+        /// </summary>
+        internal static void EndStaleHunt(EntityPlayer player)
+        {
+            if (!IsHunted(player.entityId))
+            {
+                player.Buffs.SetCustomVar(HuntedCVar, 0f);
+            }
+        }
+
         /// <summary>The player a hunter's squad is after, or -1 if it isn't hunting.</summary>
         internal static int HuntOf(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Hunt && g.Members.Contains(entityId))?.Target ?? -1;
 
@@ -784,7 +796,7 @@ namespace ContestedGround
             }
 
             record.Instigated = true;
-            PlayerStore.Dirty = true;
+            WorldSave.Later();
             Debug.Log($"[ContestedGround] {player.EntityName} attacked a faction NPC: hunt squads may come for them before level {MinHuntLevel}");
         }
 

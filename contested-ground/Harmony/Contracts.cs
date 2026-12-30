@@ -478,7 +478,7 @@ namespace ContestedGround
 
             EndAway(record, job.Type, ContractOutcome.Failed, $"While you were away: {person} you were after was killed, so your contract failed.");
             job.Clear();
-            PlayerStore.Dirty = true;
+            WorldSave.Later();
         }
 
         /// <summary>
@@ -493,7 +493,7 @@ namespace ContestedGround
             }
 
             record.EndedAway.Add(new EndedAway { Type = type, Outcome = outcome, Why = why });
-            PlayerStore.Dirty = true;
+            WorldSave.Later();
         }
 
         // A player back in the world hears how the contracts that ended while they were away
@@ -516,7 +516,7 @@ namespace ContestedGround
             }
 
             record.EndedAway.Clear();
-            PlayerStore.Dirty = true;
+            WorldSave.Later();
         }
 
         // Ends a player's contract in a slot and tells them how it ended, for the journal's popup,

@@ -12,7 +12,11 @@ namespace ContestedGround.Tests
     internal static class GameAssemblies
     {
         [ModuleInitializer]
-        internal static void Init()
+        internal static void Init() => Init(Path.Combine(Path.GetDirectoryName(Here()), "..", ".."));
+
+        private static string Here([CallerFilePath] string file = null) => file;
+
+        private static void Init(string mod)
         {
             string game = Environment.GetEnvironmentVariable("SEVEN_DAYS_TO_DIE")
                 ?? throw new InvalidOperationException("Set SEVEN_DAYS_TO_DIE to the game's folder.");
@@ -21,6 +25,8 @@ namespace ContestedGround.Tests
                 Path.Combine(game, "7DaysToDie_Data", "Managed"),
                 Path.Combine(game, "7DaysToDieServer_Data", "Managed"),
                 Path.Combine(game, "Mods", "0_TFP_Harmony"),
+                // GearsAPI.dll.
+                mod,
             };
             AppDomain.CurrentDomain.AssemblyResolve += (_, e) =>
             {

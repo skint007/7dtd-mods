@@ -223,7 +223,7 @@ namespace ContestedGround
             Standing.Change(player, faction, count * StandingPerSample, $"{faction.Name} took {count} mutant sample{(count == 1 ? "" : "s")}.{research}");
             // Vanilla may save the player without the samples before our next save: don't let a
             // crash in between lose what they were paid.
-            FactionServer.SaveSoon();
+            WorldSave.Soon();
         }
 
         /// <summary>Gives up on handovers the player's game never answered.</summary>

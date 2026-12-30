@@ -225,7 +225,7 @@ namespace ContestedGround
                 if (b.Kitchen.For != b.Owner.Id)
                 {
                     b.Kitchen.Reset(b.Owner.Id, now);
-                    FactionServer.SaveLater();
+                    WorldSave.Later();
                 }
 
                 if (b.Live)
@@ -267,7 +267,7 @@ namespace ContestedGround
             }
 
             k.Clock = (ulong)count < owed ? now : k.Clock + (ulong)count * per;
-            FactionServer.SaveLater();
+            WorldSave.Later();
         }
 
         /// <summary>Makes one dish from the pantry, if anything can be made. Returns whether it did.</summary>
@@ -501,7 +501,7 @@ namespace ContestedGround
                 return null;
             }
 
-            FactionServer.SaveLater();
+            WorldSave.Later();
             NpcTalk.Answer(player, npcId, Topic, said + " " + Report(npc, player));
             return null;
         }

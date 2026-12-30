@@ -130,7 +130,7 @@ namespace ContestedGround
                 {
                     record.FoundCredit = credit;
                     PlayerStore.Changed(player);
-                    FactionServer.SaveSoon();
+                    WorldSave.Soon();
                 }
 
                 return credit > 0 ? $"{why} The {credit:N0} dukes you paid count toward your next try." : why;
@@ -206,7 +206,7 @@ namespace ContestedGround
             // It keeps its name until the slot is founded again, so hunters, quartermasters and
             // windows still about name it rather than the free banner.
             slot.Active = false;
-            PlayerStore.Dirty = true;
+            WorldSave.Later();
             foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
             {
                 PlayerStore.Push(player);
@@ -252,8 +252,9 @@ namespace ContestedGround
             }
         }
 
-        internal static void Write(XmlDocument doc, XmlElement root)
+        internal static void Write(XmlElement root)
         {
+            XmlDocument doc = root.OwnerDocument;
             foreach (Faction slot in Factions.Slots.Where(f => f.Active))
             {
                 XmlElement e = doc.CreateElement("Faction");
