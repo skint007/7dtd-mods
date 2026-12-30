@@ -702,7 +702,7 @@ namespace ContestedGround
                 // Over once nobody the raiders could take it from holds it, or their own side has
                 // no base left to take it for.
                 Faction owner = group.Base.Owner;
-                bool timeUp = group.Cure ? !Cure.Tonight(group.Base) : now - group.Started > RaidSeconds;
+                bool timeUp = group.Cure ? !(Research.Race.Night && Research.Race.MakerBaseId == group.Base.Id) : now - group.Started > RaidSeconds;
                 // A cure raid whose base stops being live is despawned with it (DespawnFarAway),
                 // not left out as a patrol the cap doesn't count.
                 bool over = group.Members.Count == 0 || timeUp || owner == null || owner == group.Faction || group.Faction.IsAllyOf(owner) || (!group.Base.Live && !group.Cure)

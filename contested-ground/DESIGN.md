@@ -467,7 +467,9 @@ newly generated worlds.
 | Faction screen, HUD | FactionUi.cs, Config/XUi_* | Client (research from the server's copy) |
 | Blood moon tracking | BloodMoon.cs | Server |
 | Special zombies | SpecialZombies.cs, Config/entityclasses.xml | Server |
-| Research meters, the race for the cure | Research.cs, BloodMoon.cs, TerritoryStore.cs | Server (a copy for clients) |
+| The race for the cure: meters, scientists, the strain, the cure's night, winning, the vote and the ending. All the rules, with no game in them | CureRace.cs, Tests/CureRaceTests.cs | Server |
+| The race's world in the game: clock, sky, members, and who's told what | GameRaceWorld.cs | Server |
+| Research meters on clients, keeping the race going | Research.cs, BloodMoon.cs | Server (a copy for clients) |
 | Making the cure: the triggered blood moon, raids on the base, winning or losing the strain | Cure.cs, Research.cs, BloodMoon.cs, NpcSpawner.cs, SpecialZombies.cs, Story.cs, Config/dialogs.xml | Server; the scientist's "Make the cure" option on the client, from the server's copy |
 | The world after the cure: endings, the cloud thinning, road patrols, checkpoints and tolls, markets, a player faction's vote | Ending.cs, Cure.cs (blood moon scaling), Research.cs, NpcSpawner.cs, Npcs.cs, StoryPois.cs, Story.cs, TalkLines.cs, FactionUi.cs, Config/dialogs.xml, Config/items.xml, Config/traders.xml | Server; vote and toll options on the client from the server's copy and a cvar, the toll taken on the player's game |
 | Mutant sample turn-ins | Samples.cs, Quartermaster.cs, Requests.cs | Server checks its copy of the player's inventory; their game takes the samples out |

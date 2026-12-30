@@ -145,7 +145,7 @@ namespace ContestedGround
                     nextWave[b.Id] = due = now + WaveDelay();
                 }
 
-                float scale = BloodMoonScale.Specials(b);
+                float scale = Research.Race.SpecialScale(b);
                 if (scale <= 0f || now < due || targets.Count(t => t.Value == b.Id) >= Mathf.Max(1, Mathf.RoundToInt(MaxPerBase * scale)))
                 {
                     continue;

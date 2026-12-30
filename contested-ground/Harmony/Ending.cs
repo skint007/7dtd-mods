@@ -1,33 +1,14 @@
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
-using System.Xml;
 using HarmonyLib;
 using UnityEngine;
 
 namespace ContestedGround
 {
-    /// <summary>How the world changed after the race for the cure. Saved as the number.</summary>
-    internal enum EndingKind : byte
-    {
-        // The race is on.
-        None = 0,
-        // A player faction won and its members are voting on its ending.
-        Vote = 1,
-        // Whiteriver's: the cure given out free. Settlements come back, the roads get safer.
-        Free = 2,
-        // The Duke's: the cure for loyalty. Checkpoints and tolls on the roads.
-        Rule = 3,
-        // The Free Traders': the cure sold. Markets come back.
-        Markets = 4,
-        // The Bandits': the cure is lost. The air never clears.
-        Lost = 5,
-    }
-
     /// <summary>
     /// The world after the cure (#109). Server (or host) only, apart from <see cref="EndingView"/>.
     ///
-    /// When the race is won (Research.RaceWon), whoever won:
+    /// When the race is won, whoever won (the rules are in <see cref="CureRace"/>):
     /// - Unless the Bandits won, the cure is in the air: Turning switches off (nobody goes down
     ///   or rises any more, players included; the turned already up stay), ground zero stops
     ///   breeding specials, no special joins a horde outside blood moons, and each blood moon
@@ -49,7 +30,6 @@ namespace ContestedGround
     internal static class Ending
     {
         private const float UpdateSeconds = 3f;
-        private const ulong VoteTicks = 24000;
         // Road patrols: how often a player on a road may draw one, how far from the ruler's
         // bases, how many NPCs at most (times Settings.RoadPatrols).
         private const float RoadPatrolCheckSeconds = 90f;
@@ -86,18 +66,9 @@ namespace ContestedGround
             internal bool Cleared;
         }
 
-        internal static EndingKind Kind { get; private set; }
-        // Blood moons that have started since the cure: the cloud thins (or thickens) with each.
-        private static int moons;
-        // The blood moon day last counted in moons, so a restart mid-night doesn't count it again.
-        private static int countedDay;
-        private static int day;
-        private static ulong appliedAt;
-        private static ulong voteUntil;
-        // Player persistent id -> their vote.
-        private static readonly Dictionary<string, EndingKind> votes = new Dictionary<string, EndingKind>();
-        // Players told about the ending, by persistent id.
-        private static readonly HashSet<string> told = new HashSet<string>();
+        private static CureRace Race => Research.Race;
+
+        internal static EndingKind Kind => Race.Kind;
 
         private static readonly List<Checkpoint> checkpoints = new List<Checkpoint>();
         // Player entity id -> world time their toll runs out; when they were warned; until when
@@ -131,9 +102,6 @@ namespace ContestedGround
         /// <summary>The faction whose ending it is: the winner, while it's still around.</summary>
         internal static Faction Ruler => Kind == EndingKind.None ? null : Research.Winner;
 
-        /// <summary>Whether the cure is out: the race is won by anyone but the Bandits.</summary>
-        internal static bool CureOut => Kind != EndingKind.None && Kind != EndingKind.Lost;
-
         /// <summary>A short name for an ending, for messages and the faction screen.</summary>
         internal static string Title(EndingKind kind) => kind switch
         {
@@ -145,8 +113,8 @@ namespace ContestedGround
             _ => "",
         };
 
-        // What each ending does, in a sentence, for whoever runs it.
-        private static string Changes(EndingKind kind, Faction ruler)
+        /// <summary>What each ending does, in a sentence, for whoever runs it.</summary>
+        internal static string Changes(EndingKind kind, Faction ruler)
         {
             string who = ruler?.Name ?? "Its makers";
             switch (kind)
@@ -166,94 +134,8 @@ namespace ContestedGround
 
         // ---- The race won ----
 
-        /// <summary>Research.RaceWon: the cure is out (or lost), and the winner's ending starts. Server only.</summary>
-        internal static void RaceWon(Faction winner)
-        {
-            if (Kind != EndingKind.None)
-            {
-                return;
-            }
-
-            Begin(winner);
-        }
-
-        private static void Begin(Faction winner)
-        {
-            World world = GameManager.Instance.World;
-            day = GameUtils.WorldTimeToDays(world.worldTime);
-            moons = 0;
-            // Won under a red sky: that night isn't one of the blood moons after the cure.
-            countedDay = RedSky() ? BloodMoonDay() : 0;
-            votes.Clear();
-            told.Clear();
-            if (winner?.Id == "bandits")
-            {
-                Apply(EndingKind.Lost);
-                return;
-            }
-
-            // The cure is in the air: nobody goes down or turns any more.
-            Turning.SetEnabled(false);
-            if (winner != null && winner.PlayerMade)
-            {
-                Kind = EndingKind.Vote;
-                voteUntil = world.worldTime + VoteTicks;
-                Debug.Log($"[ContestedGround] {winner.Name} won the race; its members vote on the ending until {voteUntil}");
-                Standing.Announce($"The cure is in the air: the dead stop rising. [{winner.Color}]{winner.Name}[-] decides what the world does with it.");
-                foreach (EntityPlayer p in world.Players.list)
-                {
-                    if (Standing.MemberOf(p) == winner)
-                    {
-                        Standing.Notify(p, "Vote on what the cure is for, at your scientist.");
-                        Standing.Tell(p, $"{winner.Name} made the cure. Talk to {Story.ScientistName(winner)} within a game day and vote: give it out free (Whiteriver's way), "
-                            + "hand it out for loyalty (the Duke's way: checkpoints and tolls), or sell it (the Free Traders' way: markets). With no votes, it's given out free.");
-                    }
-                    else
-                    {
-                        Standing.Notify(p, "The cure is in the air: the dead stop rising.");
-                    }
-                }
-
-                Changed();
-                return;
-            }
-
-            Apply(winner == null ? EndingKind.Free : KindFor(winner));
-        }
-
-        private static EndingKind KindFor(Faction f) => f.Id switch
-        {
-            "duke" => EndingKind.Rule,
-            "traders" => EndingKind.Markets,
-            "bandits" => EndingKind.Lost,
-            _ => EndingKind.Free,
-        };
-
-        private static void Apply(EndingKind kind)
-        {
-            Kind = kind;
-            appliedAt = GameManager.Instance.World.worldTime;
-            Faction ruler = Ruler;
-            Debug.Log($"[ContestedGround] The ending: {kind} ({Title(kind)}), run by {ruler?.Name ?? "nobody"}");
-            if (kind == EndingKind.Lost)
-            {
-                Standing.Announce($"[{ruler?.Color ?? "C04040"}]{ruler?.Name ?? "The Bandits"}[-] made the cure, and burned it. {Changes(kind, ruler)}");
-            }
-            else
-            {
-                Standing.Announce($"The cure is in the air: the dead stop rising, and the cloud thins with every blood moon. {Changes(kind, ruler)}");
-            }
-
-            foreach (EntityPlayer p in GameManager.Instance.World.Players.list)
-            {
-                Tell(p);
-            }
-
-            Changed();
-        }
-
-        // Each player hears what changed once, now or when they're next in the world.
-        private static void Tell(EntityPlayer player)
+        /// <summary>Each player hears what changed once, now or when they're next in the world.</summary>
+        internal static void Tell(EntityPlayer player)
         {
             // Not while they're still loading in: messages are lost then, and Spawned tells them.
             if (Kind == EndingKind.None || Kind == EndingKind.Vote || !player.IsAlive() || !Story.InWorld(player))
@@ -262,7 +144,7 @@ namespace ContestedGround
             }
 
             string id = PlayerStore.Active ? PlayerStore.IdOf(PlayerStore.Of(player)) : null;
-            if (id != null && !told.Add(id))
+            if (id != null && !Race.FirstHeard(id))
             {
                 return;
             }
@@ -309,24 +191,10 @@ namespace ContestedGround
         {
             Faction ruler = Research.Winner;
             EndingKind kind = (EndingKind)choice;
-            if (Kind != EndingKind.Vote || ruler == null)
+            string why = Race.VoteRefused(Standing.MemberOf(player), player.IsAlive(), kind);
+            if (why != null)
             {
-                return "There's no vote on.";
-            }
-
-            if (Standing.MemberOf(player) != ruler)
-            {
-                return $"Only {ruler.Name}'s members vote.";
-            }
-
-            if (!player.IsAlive() || GameManager.Instance.World.worldTime >= voteUntil)
-            {
-                return "The vote is closed.";
-            }
-
-            if (kind != EndingKind.Free && kind != EndingKind.Rule && kind != EndingKind.Markets)
-            {
-                return "That isn't one of the choices.";
+                return why;
             }
 
             EntityCgNpc scientist = GameManager.Instance.World.Entities.list.OfType<EntityCgNpc>()
@@ -337,129 +205,16 @@ namespace ContestedGround
             }
 
             string id = PlayerStore.Active ? PlayerStore.IdOf(PlayerStore.Of(player)) : null;
-            votes[id ?? "entity:" + player.entityId] = kind;
-            Changed();
-            Debug.Log($"[ContestedGround] {player.EntityName} voted for {kind}");
-            if (AllVoted(ruler))
-            {
-                Resolve();
-                return "Your vote is in. Everyone has voted.";
-            }
-
-            return $"Your vote is in: {Title(kind)}. {Tally()}";
+            Debug.Log($"[ContestedGround] {player.EntityName} votes for {kind}");
+            return Race.Vote(id ?? GameRaceWorld.EntityVoter + player.entityId, kind)
+                ? "Your vote is in. Everyone has voted."
+                : $"Your vote is in: {Title(kind)}. {Tally()}";
         }
 
-        private static string Tally()
-        {
-            Faction ruler = Research.Winner;
-            List<EndingKind> ballots = votes.Where(v => ruler != null && StillMember(v.Key, ruler)).Select(v => v.Value).ToList();
-            return "Votes so far: " + string.Join(", ", new[] { EndingKind.Free, EndingKind.Rule, EndingKind.Markets }.Select(k => $"{Title(k)} {ballots.Count(v => v == k)}")) + ".";
-        }
-
-        private static bool AllVoted(Faction ruler)
-        {
-            if (!PlayerStore.Active)
-            {
-                return false;
-            }
-
-            List<string> members = PlayerStore.All.Where(r => r.Member == ruler).Select(PlayerStore.IdOf).Where(id => id != null).ToList();
-            return members.Count > 0 && members.All(votes.ContainsKey);
-        }
-
-        // Whether a ballot's voter is still a member of the winning faction.
-        private static bool StillMember(string voter, Faction ruler)
-        {
-            if (voter.StartsWith("entity:"))
-            {
-                return int.TryParse(voter.Substring(7), out int id) && GameManager.Instance.World.GetEntity(id) is EntityPlayer p && Standing.MemberOf(p) == ruler;
-            }
-
-            return PlayerStore.ById(voter)?.Member == ruler;
-        }
-
-        // The most votes wins; a tie goes to the first of free, Duke's, markets that tied; none,
-        // free. Only members still in the faction count.
-        private static void Resolve()
-        {
-            Faction ruler = Research.Winner;
-            List<EndingKind> ballots = votes.Where(v => ruler != null && StillMember(v.Key, ruler)).Select(v => v.Value).ToList();
-            EndingKind pick = EndingKind.Free;
-            int best = 0;
-            foreach (EndingKind k in new[] { EndingKind.Free, EndingKind.Rule, EndingKind.Markets })
-            {
-                int n = ballots.Count(v => v == k);
-                if (n > best)
-                {
-                    best = n;
-                    pick = k;
-                }
-            }
-
-            Debug.Log($"[ContestedGround] The vote is over ({ballots.Count} votes): {pick}");
-            votes.Clear();
-            Apply(pick);
-        }
-
-        // ---- How big blood moons are ----
-
-        // Vanilla's blood moon day, which it keeps while the night lasts.
-        private static int BloodMoonDay() => GameStats.GetInt(EnumGameStats.BloodMoonDay);
-
-        private static bool RedSky() => GameManager.Instance.World?.aiDirector?.BloodMoonComponent?.BloodMoonActive == true;
-
-        // Blood moons since the cure, tonight's included: vanilla starts its horde in the frame
-        // the sky goes red, before SkyRed counts it.
-        private static int MoonsTonight() => moons + (RedSky() && countedDay != BloodMoonDay() ? 1 : 0);
-
-        /// <summary>Hordes on a blood moon after the race, as a multiple of vanilla's.</summary>
-        internal static float HordeScale()
-        {
-            int n = MoonsTonight();
-            if (Kind == EndingKind.Lost)
-            {
-                return Mathf.Min(Settings.BanditHardMax, 1f + Settings.BanditHardening * n);
-            }
-
-            return CureOut ? Mathf.Max(Settings.ThinnedHordeFloor, 1f - Settings.CloudThinning * n) : 1f;
-        }
-
-        /// <summary>Specials at bases on a blood moon after the race, as a multiple.</summary>
-        internal static float SpecialScale()
-        {
-            int n = MoonsTonight();
-            if (Kind == EndingKind.Lost)
-            {
-                return Mathf.Min(Settings.BanditHardMax, 1f + Settings.BanditHardening * n);
-            }
-
-            return CureOut ? Mathf.Max(Settings.ThinnedSpecialsFloor, 1f - Settings.CloudThinning * n) : 1f;
-        }
+        private static string Tally() => "Votes so far: " + string.Join(", ", CureRace.Choices.Select(k => $"{Title(k)} {Race.VotesFor(k)}")) + ".";
 
         /// <summary>Specials outside blood moons (ground zero's, a wandering horde's): none once the cure is out.</summary>
-        internal static float OffNightSpecials() => CureOut ? 0f : 1f;
-
-        /// <summary>A blood moon's red sky came up. From BloodMoon.Update. Server only.</summary>
-        internal static void SkyRed()
-        {
-            if (Kind == EndingKind.None || countedDay == BloodMoonDay())
-            {
-                return;
-            }
-
-            countedDay = BloodMoonDay();
-            moons++;
-            Changed();
-            Debug.Log($"[ContestedGround] Blood moon {moons} since the cure: horde x{HordeScale():0.##}, specials x{SpecialScale():0.##}");
-            if (Kind == EndingKind.Lost)
-            {
-                Standing.Announce("The cloud is thicker than ever tonight. The Bandits burned the cure, and the air only gets worse.");
-            }
-            else if (moons <= 4)
-            {
-                Standing.Announce("Blood moon. The cloud is thinner than it was: the cure is working.");
-            }
-        }
+        internal static float OffNightSpecials() => Race.CureOut ? 0f : 1f;
 
         // ---- Each turn ----
 
@@ -473,19 +228,7 @@ namespace ContestedGround
 
             nextUpdate = now + UpdateSeconds;
             World world = GameManager.Instance.World;
-            // A world that finished the race before endings existed.
-            if (Kind == EndingKind.None && Research.Over)
-            {
-                Begin(Research.Winner);
-            }
-
-            // Closed when time's up, or as soon as every member still in the faction has voted
-            // (the last who hadn't may have left).
-            if (Kind == EndingKind.Vote && (world.worldTime >= voteUntil || Research.Winner == null || (votes.Count > 0 && AllVoted(Research.Winner))))
-            {
-                Resolve();
-            }
-
+            Race.CheckEnding();
             Faction ruler = Ruler;
             bool usable = ruler != null && ruler.Active && !FactionServer.IsBroken(ruler);
             if (Kind == EndingKind.Free && usable && Settings.RoadPatrols > 0f)
@@ -967,7 +710,7 @@ namespace ContestedGround
                 // Traders only: vending machines and player-owned stock aren't part of the market.
                 TraderInfo info = trader != null && trader.TraderID >= 0 && TraderInfo.traderInfoList != null && trader.TraderID < TraderInfo.traderInfoList.Length ? TraderInfo.traderInfoList[trader.TraderID] : null;
                 // A trader first opened since the ending (no stock date yet) is stamped too.
-                __state = Kind == EndingKind.Markets && info != null && !info.IsVendingMachine && !info.PlayerOwned && trader.lastInventoryUpdate < appliedAt;
+                __state = Kind == EndingKind.Markets && info != null && !info.IsVendingMachine && !info.PlayerOwned && trader.lastInventoryUpdate < Race.EndingSince;
                 if (__state)
                 {
                     trader.lastInventoryUpdate = 0;
@@ -978,9 +721,9 @@ namespace ContestedGround
             // ending: mark it as stocked since the ending, so it isn't forced again.
             private static void Postfix(TraderData trader, bool __state)
             {
-                if (__state && trader.lastInventoryUpdate < appliedAt)
+                if (__state && trader.lastInventoryUpdate < Race.EndingSince)
                 {
-                    trader.lastInventoryUpdate = appliedAt;
+                    trader.lastInventoryUpdate = Race.EndingSince;
                 }
             }
         }
@@ -1024,7 +767,7 @@ namespace ContestedGround
 
                 // Vanilla's sky, not BloodMoon.Active: the horde's first pick comes in the frame the
                 // sky turns, before this mod's update sees it.
-                float keep = RedSky() ? SpecialScale() : OffNightSpecials();
+                float keep = GameManager.Instance.World?.aiDirector?.BloodMoonComponent?.BloodMoonActive == true ? Race.SpecialScale(null) : OffNightSpecials();
                 if (Random.value < keep)
                 {
                     return;
@@ -1056,28 +799,13 @@ namespace ContestedGround
                 EntityClass.list.TryGetValue(classId, out EntityClass ec) && ec.entityClassName.StartsWith("cgZombie");
         }
 
-        // ---- Saving and clients ----
-
-        private static void Changed()
-        {
-            PlayerStore.Dirty = true;
-            FactionServer.SaveSoon();
-            Research.Broadcast();
-        }
+        // ---- Clients and testing ----
 
         /// <summary>What clients are told about the ending.</summary>
-        internal static EndingView View() => new EndingView { Kind = Kind, Moons = (byte)Mathf.Min(moons, 255) };
+        internal static EndingView View() => new EndingView { Kind = Kind, Moons = (byte)Mathf.Min(Race.Moons, 255) };
 
         internal static void Clear()
         {
-            Kind = EndingKind.None;
-            moons = 0;
-            countedDay = 0;
-            day = 0;
-            appliedAt = 0;
-            voteUntil = 0;
-            votes.Clear();
-            told.Clear();
             checkpoints.Clear();
             paidUntil.Clear();
             warned.Clear();
@@ -1091,73 +819,6 @@ namespace ContestedGround
             toldRoads.Clear();
         }
 
-        internal static void Read(XmlElement root)
-        {
-            Clear();
-            if (!(root["Ending"] is XmlElement e))
-            {
-                return;
-            }
-
-            Kind = (EndingKind)Int(e, "kind");
-            moons = Int(e, "moons");
-            countedDay = Int(e, "counted");
-            day = Int(e, "day");
-            appliedAt = ulong.TryParse(e.GetAttribute("applied"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong a) ? a : 0;
-            voteUntil = ulong.TryParse(e.GetAttribute("voteUntil"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong v) ? v : 0;
-            foreach (XmlElement vote in e.SelectNodes("Vote"))
-            {
-                votes[vote.GetAttribute("player")] = (EndingKind)Int(vote, "kind");
-            }
-
-            foreach (XmlElement heard in e.SelectNodes("Told"))
-            {
-                told.Add(heard.GetAttribute("player"));
-            }
-
-            Debug.Log($"[ContestedGround] The ending: {Kind} ({Title(Kind)}), {moons} blood moons since the cure");
-        }
-
-        internal static void Write(XmlDocument doc, XmlElement root)
-        {
-            if (Kind == EndingKind.None)
-            {
-                return;
-            }
-
-            XmlElement e = doc.CreateElement("Ending");
-            e.SetAttribute("kind", ((int)Kind).ToString(CultureInfo.InvariantCulture));
-            e.SetAttribute("name", Kind.ToString());
-            e.SetAttribute("moons", moons.ToString(CultureInfo.InvariantCulture));
-            e.SetAttribute("counted", countedDay.ToString(CultureInfo.InvariantCulture));
-            e.SetAttribute("day", day.ToString(CultureInfo.InvariantCulture));
-            e.SetAttribute("applied", appliedAt.ToString(CultureInfo.InvariantCulture));
-            if (Kind == EndingKind.Vote)
-            {
-                e.SetAttribute("voteUntil", voteUntil.ToString(CultureInfo.InvariantCulture));
-            }
-
-            foreach (KeyValuePair<string, EndingKind> vote in votes)
-            {
-                XmlElement v = doc.CreateElement("Vote");
-                v.SetAttribute("player", vote.Key);
-                v.SetAttribute("kind", ((int)vote.Value).ToString(CultureInfo.InvariantCulture));
-                e.AppendChild(v);
-            }
-
-            foreach (string id in told)
-            {
-                XmlElement t = doc.CreateElement("Told");
-                t.SetAttribute("player", id);
-                e.AppendChild(t);
-            }
-
-            root.AppendChild(e);
-        }
-
-        private static int Int(XmlElement e, string name) =>
-            int.TryParse(e.GetAttribute(name), NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : 0;
-
         internal static string Report()
         {
             if (Kind == EndingKind.None)
@@ -1165,9 +826,9 @@ namespace ContestedGround
                 return "The race is on: no ending yet.";
             }
 
-            string vote = Kind == EndingKind.Vote ? $" Vote ends at {voteUntil}. {Tally()}" : "";
-            return $"Ending: {Kind} ({Title(Kind)}), run by {Ruler?.Name ?? "nobody"}, since day {day}. Turning {(Turning.Enabled ? "on" : "off")}. "
-                + $"{moons} blood moons since: horde x{HordeScale():0.##}, specials x{SpecialScale():0.##}, off-night specials x{OffNightSpecials():0.##}.{vote} "
+            string vote = Kind == EndingKind.Vote ? $" Vote ends at {Race.VoteUntil}. {Tally()}" : "";
+            return $"Ending: {Kind} ({Title(Kind)}), run by {Ruler?.Name ?? "nobody"}, since day {Race.EndingDay}. Turning {(Turning.Enabled ? "on" : "off")}. "
+                + $"{Race.Moons} blood moons since: horde x{Race.HordeScale():0.##}, specials x{Race.SpecialScale(null):0.##}, off-night specials x{OffNightSpecials():0.##}.{vote} "
                 + $"Checkpoints: {string.Join("; ", checkpoints.Select(c => $"base #{c.Base.Id} at {c.Spot} ({c.Guards.Count} guards)"))}. "
                 + $"Players: {string.Join("; ", GameManager.Instance.World.Players.list.Select(p => $"{p.EntityName} {(OnRoad(GameManager.Instance.World, p.position) ? "on a road" : "off road")}, {NearestBaseOf(Ruler, p.position)?.DistanceTo(p.position) ?? -1:0} m from {Ruler?.Name}'s nearest base{(p.Buffs.GetCustomVar(TollDueCVar) > 0f ? ", owes the toll" : "")}"))}.";
         }
@@ -1188,16 +849,12 @@ namespace ContestedGround
                         return "Usage: cgending set <free|rule|markets|lost|vote>";
                     }
 
-                    if (kind == EndingKind.Vote)
+                    if (kind != EndingKind.Vote)
                     {
-                        Kind = EndingKind.Vote;
-                        voteUntil = GameManager.Instance.World.worldTime + VoteTicks;
-                        Changed();
-                        return Report();
+                        Turning.SetEnabled(kind == EndingKind.Lost);
                     }
 
-                    Turning.SetEnabled(kind == EndingKind.Lost);
-                    Apply(kind);
+                    Race.SetEnding(kind);
                     return Report();
                 case "resolve":
                     if (Kind != EndingKind.Vote)
@@ -1205,7 +862,7 @@ namespace ContestedGround
                         return "There's no vote on.";
                     }
 
-                    Resolve();
+                    Race.CloseVote();
                     return Report();
                 case "vote":
                     if (caller == null || !int.TryParse(arg, out int choice))
@@ -1220,8 +877,7 @@ namespace ContestedGround
                         return "Usage: cgending moons <n>";
                     }
 
-                    moons = Mathf.Max(0, n);
-                    Changed();
+                    Race.SetMoons(n);
                     return Report();
                 case "trader":
                 {

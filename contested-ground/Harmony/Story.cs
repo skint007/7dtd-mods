@@ -936,7 +936,7 @@ namespace ContestedGround
 
                     if (sub == "set")
                     {
-                        Research.SetForTest(faction, amount);
+                        Research.Race.Set(faction, amount);
                     }
                     else
                     {
@@ -960,7 +960,7 @@ namespace ContestedGround
                 }
 
                 case "bloodmoon":
-                    Research.BloodMoonEnded();
+                    Research.Race.Jump();
                     CommandUtil.Out(Research.Report());
                     break;
                 case "player":

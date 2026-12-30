@@ -446,7 +446,7 @@ namespace ContestedGround
             {
                 if (e.Captured || e.Fell)
                 {
-                    Cure.BaseLost(e.Base, e.PreviousOwner);
+                    Research.Race.BaseLost(e.Base, e.PreviousOwner);
                 }
 
                 if (e.LiveRaid)
