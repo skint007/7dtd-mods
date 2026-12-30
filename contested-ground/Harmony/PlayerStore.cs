@@ -81,8 +81,7 @@ namespace ContestedGround
     /// <summary>
     /// The server's copy of every player's standing, membership and contract, keyed by their
     /// persistent id and saved in ContestedGround.xml with the bases. It's the source of truth:
-    /// the matching player cvars are only a copy the server pushes for the client's UI, since
-    /// vanilla lets clients change their cvars and saves remote players from what the client sends.
+    /// what clients know of it is a copy the server pushes to them (<see cref="PlayerFacts"/>).
     /// Server (or host) only.
     /// </summary>
     internal static class PlayerStore
@@ -180,38 +179,12 @@ namespace ContestedGround
 
             if (record.Pending)
             {
-                Import(record, player.Buffs.CVars);
+                PlayerFacts.Import(record, player.Buffs.CVars);
+                Dirty = true;
                 Debug.Log($"[ContestedGround] Imported {id}'s faction state from their cvars.");
             }
 
             return record;
-        }
-
-        /// <summary>Fills a pending record from a player's cvars, as the old versions kept them.</summary>
-        internal static void Import(PlayerRecord record, IDictionary<string, float> cvars)
-        {
-            float Read(string name) => cvars.TryGetValue(name, out float value) ? value : 0f;
-            // Not player factions: saves from before them can't hold standing with one.
-            foreach (Faction faction in Factions.All.Where(f => !f.PlayerMade))
-            {
-                if (cvars.ContainsKey(faction.StandingCVar))
-                {
-                    record.Standing[faction.Id] = Mathf.Clamp(Mathf.RoundToInt(Read(faction.StandingCVar)), Factions.MinStanding, Factions.MaxStanding);
-                }
-            }
-
-            // Never a player faction: saves from before them can't hold one, so only an edited cvar
-            // or one that outlived a lost save could, and joining one takes its quartermaster.
-            Faction member = Factions.ByIndex(Mathf.RoundToInt(Read(Factions.MemberCVar)));
-            record.Member = member != null && !member.PlayerMade ? member : null;
-            // Likewise a contract from one.
-            Faction giver = Factions.ByIndex(Mathf.RoundToInt(Read(Contracts.GiverCVar)));
-            bool contract = giver == null || !giver.PlayerMade;
-            record.Contract = contract ? (ContractType)Mathf.RoundToInt(Read(Contracts.TypeCVar)) : ContractType.None;
-            record.ContractBase = contract ? Mathf.RoundToInt(Read(Contracts.BaseCVar)) : 0;
-            record.ContractGiver = contract ? giver : null;
-            record.Pending = false;
-            Dirty = true;
         }
 
         /// <summary>Marks a player's record changed: it saves later, and the cvar copy goes out now.</summary>
@@ -226,51 +199,8 @@ namespace ContestedGround
         /// sends go out even when the server's copy already matches, since vanilla's buff sync
         /// can overwrite the server's copy with the client's, stale or edited.
         /// </summary>
-        internal static void Push(EntityPlayer player)
-        {
-            PlayerRecord record = Of(player);
-            foreach (Faction faction in Factions.All)
-            {
-                // Vanilla leaves cvars that are exactly 0 out of the player save, which would
-                // bring a standing of 0 back as the starting standing. A hair above 0 reads as 0.
-                int value = record.StandingWith(faction);
-                Set(player, faction.StandingCVar, value == 0 ? 0.01f : value);
-            }
-
-            Set(player, Factions.MemberCVar, record.Member?.Index ?? 0);
-            Set(player, Contracts.TypeCVar, (int)record.Contract);
-            Set(player, Contracts.BaseCVar, record.ContractBase);
-            Set(player, Contracts.GiverCVar, record.ContractGiver?.Index ?? 0);
-            HeldContract story = record.Job(ContractSlot.Story);
-            Set(player, Contracts.StoryTypeCVar, (int)story.Type);
-            Set(player, Contracts.StoryBaseCVar, story.Base);
-            Set(player, Contracts.StoryGiverCVar, story.Giver?.Index ?? 0);
-            Set(player, PlayerFactions.CreditCVar, record.FoundCredit);
-            Set(player, ContestedGround.Story.StepCVar, (int)record.Story);
-            Set(player, ContestedGround.Story.FactionCVar, record.StoryFaction?.Index ?? 0);
-            Vector3i target = record.ContractTarget ?? default;
-            Set(player, Contracts.TargetXCVar, target.x);
-            Set(player, Contracts.TargetYCVar, record.ContractTarget.HasValue ? target.y + 1 : 0);
-            Set(player, Contracts.TargetZCVar, target.z);
-        }
-
-        private static void Set(EntityPlayer player, string cvar, float value)
-        {
-            player.Buffs.SetCustomVar(cvar, value, _forceSendToClients: true);
-        }
-
-        /// <summary>Whether a cvar is one only the server may change. Cvar names ignore case.</summary>
-        internal static bool ServerOwned(string cvar)
-        {
-            bool Is(string name) => string.Equals(cvar, name, StringComparison.OrdinalIgnoreCase);
-            return cvar != null && (cvar.StartsWith("cgStanding_", StringComparison.OrdinalIgnoreCase) || Is(Factions.MemberCVar)
-                || Is(Contracts.TypeCVar) || Is(Contracts.BaseCVar) || Is(Contracts.GiverCVar) || Is(NpcSpawner.HuntedCVar)
-                || Is(Contracts.TargetXCVar) || Is(Contracts.TargetYCVar) || Is(Contracts.TargetZCVar) || Is(PlayerFactions.CreditCVar)
-                || Is(Contracts.StoryTypeCVar) || Is(Contracts.StoryBaseCVar) || Is(Contracts.StoryGiverCVar)
-                || Is(ContestedGround.Story.StepCVar) || Is(ContestedGround.Story.FactionCVar)
-                // A host's own first aid kit use while down (Downed.cs): no client may set it for them.
-                || Is(Downed.FirstAidCVar));
-        }
+        internal static void Push(EntityPlayer player) =>
+            PlayerFacts.Write(Of(player), (cvar, value) => player.Buffs.SetCustomVar(cvar, value, _forceSendToClients: true));
 
         /// <summary>Reads the saved players section, replacing what <see cref="Start"/> set up.</summary>
         internal static void Read(XmlElement section)
@@ -539,7 +469,7 @@ namespace ContestedGround
 
             private static bool Prefix(NetPackageModifyCVar __instance)
             {
-                if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer || !ServerOwned(__instance.cvarName))
+                if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer || !PlayerFacts.ServerOwned(__instance.cvarName))
                 {
                     return true;
                 }

@@ -37,8 +37,6 @@ namespace ContestedGround
     /// </summary>
     internal static class Story
     {
-        internal const string StepCVar = "cgStoryStep";
-        internal const string FactionCVar = "cgStoryFaction";
         internal const string NoteItem = "cgLabBroadcast";
 
         private const float UpdateSeconds = 1f;
@@ -73,12 +71,10 @@ namespace ContestedGround
         /// </summary>
         internal static event Action<EntityPlayer, StoryStep, Faction> StepReached;
 
-        internal static StoryStep StepOf(EntityPlayer player) => PlayerStore.Active ? PlayerStore.Of(player).Story : (StoryStep)Mathf.RoundToInt(player.Buffs.GetCustomVar(StepCVar));
+        internal static StoryStep StepOf(EntityPlayer player) => PlayerFacts.StoryStep.Of(player);
 
         /// <summary>The faction whose scientist asked for the player, or null before Act 1 ends.</summary>
-        internal static Faction SummonedBy(EntityPlayer player) => PlayerStore.Active
-            ? PlayerStore.Of(player).StoryFaction
-            : Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(FactionCVar)));
+        internal static Faction SummonedBy(EntityPlayer player) => PlayerFacts.StoryFaction.Of(player);
 
         /// <summary>
         /// Moves a player to a story step, with the faction it's about (null keeps theirs),

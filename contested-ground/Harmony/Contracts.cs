@@ -106,21 +106,12 @@ namespace ContestedGround
     /// from the dead drops at traders and from job notes, at any Bandit rank, against rival
     /// bases near the player (<see cref="BanditJobs"/>).
     ///
-    /// The server keeps the contracts in <see cref="PlayerStore"/> and copies them to player cvars
-    /// for the client: cgContract (type), cgContractBase (target base id) and cgContractGiver
-    /// (giver faction index), and cgStoryContract, cgStoryContractBase and cgStoryContractGiver
-    /// for the story slot. The officer or captive only spawns once the player is near the
+    /// The server keeps the contracts in <see cref="PlayerStore"/>, and clients know of them through
+    /// <see cref="PlayerFacts"/>. The officer or captive only spawns once the player is near the
     /// target, and respawns if the player leaves and comes back.
     /// </summary>
     internal static partial class Contracts
     {
-        internal const string TypeCVar = "cgContract";
-        internal const string BaseCVar = "cgContractBase";
-        internal const string GiverCVar = "cgContractGiver";
-        internal const string StoryTypeCVar = "cgStoryContract";
-        internal const string StoryBaseCVar = "cgStoryContractBase";
-        internal const string StoryGiverCVar = "cgStoryContractGiver";
-
         private const float SpawnRange = 150f;
         private const float RescueRange = 3f;
         private const float RescueClearRange = 15f;
@@ -192,38 +183,19 @@ namespace ContestedGround
             Escorts.Clear();
         }
 
-        internal static ContractType TypeOf(EntityPlayer player, ContractSlot slot = ContractSlot.Regular) => PlayerStore.Active
-            ? PlayerStore.Of(player).Job(slot).Type
-            : (ContractType)Mathf.RoundToInt(player.Buffs.GetCustomVar(slot == ContractSlot.Story ? StoryTypeCVar : TypeCVar));
+        internal static ContractType TypeOf(EntityPlayer player, ContractSlot slot = ContractSlot.Regular) => PlayerFacts.ContractType[(int)slot].Of(player);
 
-        internal static int BaseOf(EntityPlayer player, ContractSlot slot = ContractSlot.Regular) => PlayerStore.Active
-            ? PlayerStore.Of(player).Job(slot).Base
-            : Mathf.RoundToInt(player.Buffs.GetCustomVar(slot == ContractSlot.Story ? StoryBaseCVar : BaseCVar));
+        internal static int BaseOf(EntityPlayer player, ContractSlot slot = ContractSlot.Regular) => PlayerFacts.ContractBase[(int)slot].Of(player);
 
-        internal static Faction GiverOf(EntityPlayer player, ContractSlot slot = ContractSlot.Regular) => PlayerStore.Active
-            ? PlayerStore.Of(player).Job(slot).Giver
-            : Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(slot == ContractSlot.Story ? StoryGiverCVar : GiverCVar)));
+        internal static Faction GiverOf(EntityPlayer player, ContractSlot slot = ContractSlot.Regular) => PlayerFacts.ContractGiver[(int)slot].Of(player);
 
         /// <summary>
         /// The block a job points at (the supply chest to rob, the generator to wreck, the
         /// research data), once the server has found or placed it, for the map marker. Null until
         /// then. Clients only know the regular contract's.
         /// </summary>
-        internal static Vector3i? TargetOf(EntityPlayer player, ContractSlot slot = ContractSlot.Regular)
-        {
-            if (PlayerStore.Active)
-            {
-                return PlayerStore.Of(player).Job(slot).Target;
-            }
-
-            int y = slot == ContractSlot.Regular ? Mathf.RoundToInt(player.Buffs.GetCustomVar(TargetYCVar)) : 0;
-            return y == 0 ? (Vector3i?)null : new Vector3i(Mathf.RoundToInt(player.Buffs.GetCustomVar(TargetXCVar)), y - 1, Mathf.RoundToInt(player.Buffs.GetCustomVar(TargetZCVar)));
-        }
-
-        // The target's position for the client. Y is stored plus 1, so 0 means none.
-        internal const string TargetXCVar = "cgContractTX";
-        internal const string TargetYCVar = "cgContractTY";
-        internal const string TargetZCVar = "cgContractTZ";
+        internal static Vector3i? TargetOf(EntityPlayer player, ContractSlot slot = ContractSlot.Regular) =>
+            slot == ContractSlot.Regular ? PlayerFacts.ContractTarget.Of(player) : PlayerStore.Active ? PlayerStore.Of(player).Job(slot).Target : null;
 
         /// <summary>Points the player's map marker at a job's target block, or back at the base. Server only.</summary>
         internal static void SetTarget(EntityPlayer player, Vector3i? pos, ContractSlot slot = ContractSlot.Regular)

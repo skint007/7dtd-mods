@@ -34,8 +34,6 @@ namespace ContestedGround
         // cg member none, neutral NPCs, fallen bases.
         private static readonly string[] Reserved = { "none", "neutral", "fallen", "nobody" };
 
-        /// <summary>Player cvar: dukes paid toward a founding the server refused. Server-owned.</summary>
-        internal const string CreditCVar = "cgFoundCredit";
 
         /// <summary>A name as it would be kept: trimmed, single spaces.</summary>
         internal static string Clean(string name) => string.Join(" ", (name ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
@@ -517,7 +515,7 @@ namespace ContestedGround
             RefreshBindings();
         }
 
-        private static int Credit(EntityPlayer player) => Mathf.RoundToInt(player.Buffs.GetCustomVar(PlayerFactions.CreditCVar));
+        private static int Credit(EntityPlayer player) => PlayerFacts.FoundCredit.Of(player);
 
         private void Found()
         {
