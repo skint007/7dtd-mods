@@ -122,8 +122,6 @@ namespace ContestedGround
         internal const string StoryGiverCVar = "cgStoryContractGiver";
 
         private const float SpawnRange = 150f;
-        private const float IntelRange = 45f;
-        private const float IntelSeconds = 20f;
         private const float RescueRange = 3f;
         private const float RescueClearRange = 15f;
         private const float UpdateSeconds = 2f;
@@ -131,26 +129,10 @@ namespace ContestedGround
         // How many of the giver's nearest rival bases a quartermaster offers work against.
         private const int OfferBases = 2;
         // Standing a robbery or sabotage pays the Bandits: 4 jobs take a player from Hostile
-        // (-60) to Neutral. And the strength a sabotage costs the base.
+        // (-60) to Neutral.
         internal const int BanditJobStanding = 13;
-        internal const float SabotageStrength = 15f;
 
         internal static readonly ContractSlot[] Slots = { ContractSlot.Regular, ContractSlot.Story };
-
-        /// <summary>The standing a finished contract of a type pays its giver.</summary>
-        internal static int Pay(ContractType type) => type switch
-        {
-            ContractType.Assassinate => 20,
-            ContractType.Rescue => 15,
-            ContractType.Intel => 10,
-            ContractType.RescueScientist => 25,
-            ContractType.Researcher => 25,
-            ContractType.StealResearch => 20,
-            ContractType.SabotageLab => 20,
-            ContractType.RecoverData => 20,
-            ContractType.Strain => 30,
-            _ => BanditJobStanding,
-        };
 
         private static readonly ContractType[] QuartermasterTypes = { ContractType.Assassinate, ContractType.Rescue, ContractType.Intel };
         // The Bandit jobs, offered by dead drops and the Bandit quartermaster, and started by notes.
@@ -173,12 +155,6 @@ namespace ContestedGround
 
         private static (int, ContractSlot) Key(EntityPlayer player, ContractSlot slot) => (player.entityId, slot);
 
-        /// <summary>The slot a contract type is held in.</summary>
-        internal static ContractSlot SlotOf(ContractType type) => IsStory(type) ? ContractSlot.Story : ContractSlot.Regular;
-
-        /// <summary>Whether a contract type is a story contract.</summary>
-        internal static bool IsStory(ContractType type) => type >= ContractType.RescueScientist;
-
         /// <summary>
         /// Whether a player is working an assassination or rescue at this base right now. Its
         /// guards stop refilling meanwhile, so clearing them is possible.
@@ -189,9 +165,7 @@ namespace ContestedGround
             {
                 foreach (ContractSlot slot in Slots)
                 {
-                    ContractType type = TypeOf(player, slot);
-                    bool atBase = type == ContractType.Assassinate || type == ContractType.Rescue || type == ContractType.RescueScientist
-                        || (type == ContractType.Researcher && !PlayerStore.Of(player).Job(slot).Freed);
+                    bool atBase = KindOf(TypeOf(player, slot))?.HoldsReinforcements(PlayerStore.Of(player).Job(slot)) ?? false;
                     if (atBase && BaseOf(player, slot) == b.Id && b.DistanceTo(player.position) <= SpawnRange)
                     {
                         return true;
@@ -295,32 +269,9 @@ namespace ContestedGround
         /// <summary>Describes a player's contract in one slot, or null without one.</summary>
         internal static string Describe(EntityPlayer player, ContractSlot slot)
         {
-            ContractType type = TypeOf(player, slot);
-            if (IsPoiJob(type))
-            {
-                return DescribePoiJob(player, type);
-            }
-
-            FactionBase target = FactionServer.Territory?.Find(BaseOf(player, slot));
-            if (type == ContractType.None || target == null)
-            {
-                return null;
-            }
-
-            if (IsStory(type))
-            {
-                return DescribeStory(player, type, target);
-            }
-
-            string job = type switch
-            {
-                ContractType.Assassinate => $"Kill the officer at {target.Label}",
-                ContractType.Rescue => $"Free the {GiverOf(player)?.Name} prisoner held at {target.Label}",
-                ContractType.Rob => $"Take something from the supply chest at {target.Label}",
-                ContractType.Sabotage => $"Destroy the marked generator at {target.Label}",
-                _ => $"Scout {target.Label} from within {IntelRange:0} meters for {IntelSeconds:0} seconds",
-            };
-            return $"{job}. It's {Mathf.RoundToInt(target.DistanceTo(player.position))} m away and marked on your map.";
+            Job job = Job.Of(player, slot);
+            ContractKind kind = job.Kind;
+            return kind == null || (job.Target == null && !kind.AtStoryPoi) ? null : kind.Describe(job);
         }
 
         /// <summary>
@@ -468,7 +419,7 @@ namespace ContestedGround
             if (IsPoiJob(type))
             {
                 // The same place the offer was for: the one nearest the base they're standing in.
-                poi = PoiFor(type, FactionServer.Territory.At(player.position, 30f)?.Center ?? player.position)?.Position;
+                poi = KindOf(type).PoiFor(FactionServer.Territory.At(player.position, 30f)?.Center ?? player.position)?.Position;
                 if (poi == null)
                 {
                     return "That job isn't on offer any more. Ask the quartermaster again.";
@@ -547,12 +498,13 @@ namespace ContestedGround
             PlayerRecord record = recordOf.TryGetValue(entityId, out PlayerRecord kept) ? kept
                 : PlayerStore.ById(GameManager.Instance.persistentPlayers?.GetPlayerDataFromEntityID(entityId)?.PrimaryId?.CombinedString);
             HeldContract job = record?.Job(slot);
-            if (job == null || !(job.Type == ContractType.Rescue || job.Type == ContractType.RescueScientist || job.Type == ContractType.Researcher))
+            string person = job == null ? null : KindOf(job.Type)?.Person;
+            if (person == null)
             {
                 return;
             }
 
-            EndAway(record, job.Type, ContractOutcome.Failed, $"While you were away: {(job.Type == ContractType.Researcher ? "the researcher" : "the prisoner")} you were after was killed, so your contract failed.");
+            EndAway(record, job.Type, ContractOutcome.Failed, $"While you were away: {person} you were after was killed, so your contract failed.");
             job.Clear();
             PlayerStore.Dirty = true;
         }
@@ -708,51 +660,16 @@ namespace ContestedGround
 
         // A giver that lost every base still pays for the job. The damage can't hand it the target
         // base, though (Territory.AddStrength): at 0 the base goes to its raiders or falls.
-        private static void Complete(EntityPlayer player, ContractSlot slot, FactionBase target, Faction giver)
+        private static void Complete(Job job)
         {
-            ContractType type = TypeOf(player, slot);
-            if (type == ContractType.Rescue || type == ContractType.RescueScientist || type == ContractType.Researcher)
+            ContractKind kind = job.Kind;
+            if (kind.Person != null)
             {
-                Free(player, slot, target);
+                Free(job.Player, job.Slot, job.Target);
             }
 
-            End(player, slot, ContractOutcome.Completed);
-            switch (type)
-            {
-                case ContractType.Assassinate:
-                    Standing.Change(player, giver, Pay(type), "Contract complete: the officer is dead.");
-                    if (target.Owner != null && giver.IsRivalOf(target.Owner))
-                    {
-                        FactionServer.AddStrength(target, -30f, giver);
-                    }
-
-                    break;
-                case ContractType.Rescue:
-                    Standing.Change(player, giver, Pay(type), "Contract complete: the prisoner is free.");
-                    break;
-                case ContractType.Intel:
-                    Standing.Change(player, giver, Pay(type), "Contract complete: the intel is in.");
-                    if (target.Owner != null && giver.IsRivalOf(target.Owner))
-                    {
-                        FactionServer.AddStrength(target, -15f, giver);
-                    }
-
-                    break;
-                case ContractType.Rob:
-                    Standing.Change(player, giver, Pay(type), "Job done: the supply chest is robbed.");
-                    break;
-                case ContractType.Sabotage:
-                    Standing.Change(player, giver, Pay(type), "Job done: the generator is wrecked.");
-                    if (target.Owner != null && giver.IsRivalOf(target.Owner))
-                    {
-                        FactionServer.AddStrength(target, -SabotageStrength, giver);
-                    }
-
-                    break;
-                default:
-                    CompleteStory(player, type, target, giver);
-                    break;
-            }
+            End(job.Player, job.Slot, ContractOutcome.Completed);
+            kind.Paid(job);
         }
 
         private static void Fail(EntityPlayer player, ContractSlot slot, string why)
@@ -886,100 +803,28 @@ namespace ContestedGround
 
         private static void UpdateJob(EntityPlayer player, ContractSlot slot)
         {
-            ContractType type = TypeOf(player, slot);
-            if (type == ContractType.None)
+            Job job = Job.Of(player, slot);
+            ContractKind kind = job.Kind;
+            if (kind == null)
             {
                 return;
             }
 
-            World world = GameManager.Instance.World;
-            FactionBase target = FactionServer.Territory.Find(BaseOf(player, slot));
-            Faction giver = GiverOf(player, slot);
-            if (IsPoiJob(type) && giver != null)
-            {
-                UpdatePoiJob(player, type, giver);
-                return;
-            }
-
-            if (target == null || giver == null)
+            if (job.Giver == null || (job.Target == null && !kind.AtStoryPoi))
             {
                 End(player, slot, ContractOutcome.CalledOff, "Your contract was called off: its target is gone.");
                 return;
             }
 
-            if (slot == ContractSlot.Story)
-            {
-                UpdateStory(player, type, target, giver);
-                return;
-            }
-
-            if (BaseChanged(player, slot, target, giver))
-            {
-                return;
-            }
-
-            float distance = target.DistanceTo(player.position);
-            (int, ContractSlot) key = Key(player, slot);
-            switch (type)
-            {
-                case ContractType.Intel:
-                    UpdateIntel(player, target, giver, distance);
-                    break;
-                case ContractType.Assassinate:
-                    // The base changed hands: the old owner's officer no longer runs it. The
-                    // new owner's officer takes over, and a fallen base has nobody left.
-                    if (targets.TryGetValue(key, out int officerId) && world.GetEntity(officerId) is EntityCgNpc officer && officer.IsAlive() && officer.Faction != target.Owner)
-                    {
-                        targets.Remove(key);
-                        officer.ForceDespawn();
-                    }
-
-                    if (target.Owner == null)
-                    {
-                        End(player, slot, ContractOutcome.CalledOff, "Your contract was called off: the target base fell.");
-                    }
-                    else if (distance <= SpawnRange)
-                    {
-                        EnsureTarget(player, slot, target, target.Owner, NpcRole.Officer, "The officer is somewhere in the base.");
-                    }
-
-                    break;
-                case ContractType.Rescue:
-                    if (distance <= SpawnRange)
-                    {
-                        EntityAlive captive = EnsureTarget(player, slot, target, giver, NpcRole.Captive, "The prisoner is held somewhere in the base. Clear the guards near them.");
-                        if (CanFree(player, giver, captive))
-                        {
-                            Complete(player, slot, target, giver);
-                        }
-                    }
-
-                    break;
-                case ContractType.Rob:
-                case ContractType.Sabotage:
-                    // A fallen base has no supply chest to rob, nor anyone to hurt.
-                    if (target.Owner == null)
-                    {
-                        End(player, slot, ContractOutcome.CalledOff, "Your job was called off: the target base fell.");
-                    }
-                    else if (type == ContractType.Rob)
-                    {
-                        BanditJobs.UpdateRob(player, target, distance <= SpawnRange);
-                    }
-                    else if (BanditJobs.UpdateWreck(player, slot, target, distance <= SpawnRange, BanditJobs.GeneratorBlock, false,
-                        "The generator to destroy is marked on your compass, near the quartermaster."))
-                    {
-                        Complete(player, slot, target, giver);
-                    }
-
-                    break;
-            }
+            kind.Update(job);
         }
 
         // A fallen base can still be worked. Taken by the giver's side, the job's done; taken by
         // anyone else who isn't the giver's rival, it's called off. True when the job ended.
-        private static bool BaseChanged(EntityPlayer player, ContractSlot slot, FactionBase target, Faction giver)
+        private static bool BaseChanged(Job job)
         {
+            FactionBase target = job.Target;
+            Faction giver = job.Giver;
             if (target.Owner == null || giver.IsRivalOf(target.Owner))
             {
                 return false;
@@ -987,43 +832,22 @@ namespace ContestedGround
 
             if (target.Owner == giver || giver.IsAllyOf(target.Owner))
             {
-                Complete(player, slot, target, giver);
+                Complete(job);
             }
             else
             {
-                End(player, slot, ContractOutcome.CalledOff, "Your contract was called off: the target base changed hands.");
+                End(job.Player, job.Slot, ContractOutcome.CalledOff, "Your contract was called off: the target base changed hands.");
             }
 
             return true;
         }
 
-        private static void UpdateIntel(EntityPlayer player, FactionBase target, Faction giver, float distance)
-        {
-            if (distance > IntelRange)
-            {
-                scouting.Remove(player.entityId);
-                return;
-            }
-
-            scouting.TryGetValue(player.entityId, out float held);
-            if (held == 0f)
-            {
-                Standing.Notify(player, $"Scouting {target.Label}. Stay within {IntelRange:0} m.");
-            }
-
-            held += UpdateSeconds;
-            scouting[player.entityId] = held;
-            if (held >= IntelSeconds)
-            {
-                Complete(player, ContractSlot.Regular, target, giver);
-            }
-        }
-
         // Spawns the officer or captive for a player's contract if it isn't there yet.
-        private static EntityAlive EnsureTarget(EntityPlayer player, ContractSlot slot, FactionBase target, Faction faction, NpcRole role, string hint)
+        private static EntityAlive EnsureTarget(Job job, Faction faction, NpcRole role, string hint)
         {
+            FactionBase target = job.Target;
             World world = GameManager.Instance.World;
-            (int, ContractSlot) key = Key(player, slot);
+            (int, ContractSlot) key = Key(job.Player, job.Slot);
             if (targets.TryGetValue(key, out int id) && world.GetEntity(id) is EntityAlive existing && existing.IsAlive())
             {
                 return existing;
@@ -1041,7 +865,7 @@ namespace ContestedGround
             }
 
             targets[key] = npc.entityId;
-            Standing.Notify(player, hint);
+            Standing.Notify(job.Player, hint);
             if (role == NpcRole.Captive)
             {
                 // A couple of jailers stay next to the prisoner, who stays put. A new prisoner
@@ -1070,16 +894,16 @@ namespace ContestedGround
         }
 
         // Whether the player has reached a captive with no guards close enough to stop them.
-        private static bool CanFree(EntityPlayer player, Faction giver, EntityAlive captive)
+        private static bool CanFree(Job job, EntityAlive captive)
         {
-            if (captive == null || (captive.position - player.position).sqrMagnitude > RescueRange * RescueRange)
+            if (captive == null || (captive.position - job.Player.position).sqrMagnitude > RescueRange * RescueRange)
             {
                 return false;
             }
 
-            if (GuardsNear(captive, giver) > 0)
+            if (GuardsNear(captive, job.Giver) > 0)
             {
-                Standing.Notify(player, "Guards are still too close to the prisoner.");
+                Standing.Notify(job.Player, "Guards are still too close to the prisoner.");
                 return false;
             }
 
@@ -1102,7 +926,7 @@ namespace ContestedGround
 
             if (before.Any(kv => (after.TryGetValue(kv.Key, out int left) ? left : 0) < kv.Value) && GiverOf(player) is Faction giver)
             {
-                Complete(player, ContractSlot.Regular, target, giver);
+                Complete(new Job(player, ContractSlot.Regular, target, giver));
             }
         }
 
@@ -1132,27 +956,15 @@ namespace ContestedGround
 
                 ContractSlot slot = entry.Key.Item2;
                 targets.Remove(entry.Key);
-                FactionBase target = FactionServer.Territory.Find(BaseOf(holder, slot));
-                Faction giver = GiverOf(holder, slot);
-                ContractType type = TypeOf(holder, slot);
-                if (type == ContractType.Assassinate && target != null && giver != null)
+                Job job = Job.Of(holder, slot);
+                ContractKind kind = job.Kind;
+                if (kind?.Person != null)
                 {
-                    if (killer == holder)
-                    {
-                        Complete(holder, slot, target, giver);
-                    }
-                    else
-                    {
-                        Standing.Notify(holder, "Someone else got the officer. A replacement has taken over.");
-                    }
+                    Fail(holder, slot, $"{kind.Person} was killed.");
                 }
-                else if (type == ContractType.Rescue || type == ContractType.RescueScientist)
+                else if (kind != null && job.Target != null && job.Giver != null)
                 {
-                    Fail(holder, slot, "the prisoner was killed.");
-                }
-                else if (type == ContractType.Researcher)
-                {
-                    Fail(holder, slot, "the researcher was killed.");
+                    kind.OfficerKilled(job, killer == holder);
                 }
             }
         }
