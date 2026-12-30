@@ -22,6 +22,7 @@ public class EntityCgNpc : EntitySurvivor
     private NpcRole? role;
     private NpcLook? look;
     private NpcSkill skill;
+    private NpcSight sight;
     private NpcGun gun;
     private bool gunResolved;
 
@@ -66,6 +67,9 @@ public class EntityCgNpc : EntitySurvivor
     internal NpcRole Role => role ??= Npcs.RoleFromClassName(EntityClass.list[entityClass].entityClassName);
 
     internal NpcLook Look => look ??= PickLook();
+
+    /// <summary>What it can see and hit. Server only.</summary>
+    internal NpcSight Sight => sight ??= new NpcSight(this);
 
     /// <summary>The look picked from the entity id. A turned body takes the one it had in life.</summary>
     internal virtual NpcLook PickLook() => NpcLooks.For(entityId, Faction, Role);
@@ -703,7 +707,7 @@ public class EAICgFactionTarget : EAITarget
     {
         using Perf.Scope _ = search.Measure();
         CgFaction own = (theEntity as EntityCgNpc)?.Faction;
-        bool lookout = (theEntity as EntityCgNpc)?.Role == NpcRole.Sentry;
+        NpcSight lookout = (theEntity as EntityCgNpc)?.Role == NpcRole.Sentry ? ((EntityCgNpc)theEntity).Sight : null;
         theEntity.world.GetEntitiesInBounds(typeof(EntityAlive), BoundsUtils.ExpandBounds(theEntity.boundingBox, FindRange, 12f, FindRange), nearby);
         nearby.RemoveAll(e => !(e is EntityAlive alive) || alive == theEntity || !alive.IsAlive() || !Npcs.IsEnemyOf(theEntity, alive));
         nearby.Sort((a, b) => theEntity.GetDistanceSq(a).CompareTo(theEntity.GetDistanceSq(b)));
@@ -713,7 +717,7 @@ public class EAICgFactionTarget : EAITarget
         foreach (Entity entity in nearby)
         {
             EntityAlive alive = (EntityAlive)entity;
-            if (check(alive) || (lookout && !alive.IsIgnoredByAI() && theEntity.CanEntityBeSeen(alive, false)))
+            if (check(alive) || (lookout != null && !alive.IsIgnoredByAI() && lookout.EyeToEye(alive)))
             {
                 found = (EntityAlive)entity;
                 break;
@@ -740,7 +744,6 @@ public class EAICgFactionTarget : EAITarget
 public class EAICgShoot : EAIBase
 {
     private static readonly List<Entity> nearby = new List<Entity>();
-    private static readonly Perf.Section shotCheck = new Perf.Section("NPC clear shot, one line");
     private EntityAlive target;
     private bool firing;
     private int shotsLeft;
@@ -770,9 +773,6 @@ public class EAICgShoot : EAIBase
     // Reloading behind cover is fine: keep at it rather than hand over to the approach task.
     public override bool Continue() => target == theEntity.GetAttackTarget() && ((reloadUntil > 0f && !Npcs.Gone(target) && target.IsAlive()) || CanShoot());
 
-    // A fresh look every time along the line the shot takes, to the chest or else the head.
-    // The AI's sight cache keeps a target "seen" after it ducks behind cover, and vanilla's
-    // eye-to-eye check passes over a waist-high wall that stops every chest shot.
     private bool CanShoot()
     {
         float range = Npc.Gun?.Range ?? 40f;
@@ -783,31 +783,9 @@ public class EAICgShoot : EAIBase
             return false;
         }
 
-        Npc.AimAtHead = !Open(target.getChestPosition());
-        return !Npc.AimAtHead || Open(target.getHeadPosition());
-    }
-
-    // Nothing between the NPC's eyes and the spot but the target itself or a friend, whom
-    // FriendInLine steps around.
-    private bool Open(Vector3 spot)
-    {
-        using Perf.Scope _ = shotCheck.Measure();
-        Vector3 from = theEntity.getHeadPosition();
-        Vector3 line = spot - from;
-        Ray ray = new Ray(from - line.normalized * 0.1f, line);
-        int layer = theEntity.GetModelLayer();
-        theEntity.SetModelLayer(2);
-        bool open = false;
-        // The masks bullets use (ItemActionRanged): sight passes some blocks bullets don't.
-        if (Voxel.Raycast(theEntity.world, ray, line.magnitude + 0.5f, -538751005, 8, 0f))
-        {
-            WorldRayHitInfo hit = Voxel.voxelRayHitInfo;
-            Transform root = hit.tag.StartsWith("E_BP_") ? GameUtils.GetHitRootTransform(hit.tag, hit.transform) : hit.transform;
-            open = root != null && (root == target.transform || Npc.IsFriend(root.GetComponent<EntityCgNpc>()));
-        }
-
-        theEntity.SetModelLayer(layer);
-        return open;
+        NpcSight.Shot shot = Npc.Sight.ClearShot(target);
+        Npc.AimAtHead = shot != NpcSight.Shot.Chest;
+        return shot != NpcSight.Shot.None;
     }
 
     public override void Start()
@@ -1220,7 +1198,7 @@ public class EAICgChase : EAIBase
     {
         Vector3 to = target.position - theEntity.position;
         return to.x * to.x + to.z * to.z <= StandOff * StandOff && Mathf.Abs(to.y) < 2f
-            && (theEntity.CanSee(target) || theEntity.CanEntityBeSeen(target, false));
+            && (theEntity.CanSee(target) || ((EntityCgNpc)theEntity).Sight.EyeToEye(target));
     }
 }
 
