@@ -23,8 +23,13 @@
     <Compile Remove="ArcadeGen/**" />
     <Compile Remove="CarGen/**" />
     <Compile Remove="TrainGen/**" />
+    <!-- The tests are a project of their own. -->
+    <Compile Remove="Tests/**" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="ContestedGround.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <Reference Include="Assembly-CSharp" HintPath="$(GameManagedDir)/Assembly-CSharp.dll" Private="false" />

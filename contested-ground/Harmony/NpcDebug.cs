@@ -9,12 +9,12 @@ namespace ContestedGround
     /// NPC diagnostics for playtesting, written to the game log as lines starting with
     /// "[CG-NPC]": what each NPC targets, its attacks and hits, its walks, and every few
     /// seconds a snapshot of each NPC near a player (movement, AI tasks, animator). Runs where
-    /// the AI runs: the host or server. On by default while the NPCs are being tuned;
-    /// "cg debug" turns it off and on.
+    /// the AI runs: the host or server. Off until "cg debug"
+    /// turns it on.
     /// </summary>
     internal static class NpcDebug
     {
-        internal static bool On = true;
+        internal static bool On;
 
         private const float SnapshotSeconds = 5f;
         private const float SnapshotRange = 120f;
@@ -26,6 +26,15 @@ namespace ContestedGround
             if (On)
             {
                 Debug.Log($"[CG-NPC] {Name(npc)} {text}");
+            }
+        }
+
+        /// <summary>The same for an interpolated string, which is only built when it's logged.</summary>
+        internal static void Log(Entity npc, DebugText text)
+        {
+            if (On)
+            {
+                Debug.Log($"[CG-NPC] {Name(npc)} {text.ToString()}");
             }
         }
 
