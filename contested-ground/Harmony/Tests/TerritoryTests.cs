@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 using Xunit;
 
 namespace ContestedGround.Tests
@@ -49,6 +50,27 @@ namespace ContestedGround.Tests
             }
 
             Assert.Equal(Play(), Play());
+        }
+
+        [Fact]
+        public void Every_forts_gate_is_on_its_edge_and_faces_out_however_its_turned()
+        {
+            Vector3[] turns = { Vector3.back, Vector3.right, Vector3.forward, Vector3.left };
+            foreach (BasePrefab prefab in BasePrefab.All)
+            {
+                for (int rotation = 0; rotation < 4; rotation++)
+                {
+                    // Not square, as the relay station isn't: odd turns swap its sides.
+                    Vector3i size = (rotation & 1) != 0 ? new Vector3i(110, 40, 100) : new Vector3i(100, 40, 110);
+                    FactionBase b = new FactionBase { Prefab = prefab.Name, Position = new Vector3i(-500, 40, 300), Size = size, Rotation = rotation, GroundY = 43 };
+                    Assert.True(b.TryGetGate(out Vector3 gate, out Vector3 outward));
+                    Assert.Equal(turns[rotation], outward);
+                    Assert.True(b.InCompound(gate) && !b.InCompound(gate + outward), $"{prefab.Name} turned {rotation}: gate at {gate}");
+                    Assert.True(prefab.Gate.x > 0f, $"{prefab.Name} has no gate");
+                }
+            }
+
+            Assert.False(new FactionBase { Prefab = "house_old_01" }.TryGetGate(out _, out _));
         }
 
         [Fact]

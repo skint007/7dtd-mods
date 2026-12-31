@@ -413,7 +413,7 @@ have all been replaced, one tier at a time, by forts built for the mod with scri
 - **What every fort needs for the code:** a wall walk joining its towers for the sentry round, a gate NPCs
   walk through with no door, stairs rather than ladders wherever guards go, the desk, and the cook's spot and
   pantry cell in its kitchen (`BasePrefab.WithKitchen`; check the pantry cell is empty floor, beside no door and
-  cuts no way through).
+  cuts no way through). The gate is on the south wall, its cells given to `BasePrefab.WithGate`: raids come at it.
 
 | Tier | Fort | Prefab | Replaces | State |
 | --- | --- | --- | --- | --- |
@@ -667,7 +667,9 @@ own (see Decisions).
   (`Settings.CureHorde`, 2x; everywhere, since the cloud is at its worst), the
   scientist's base draws more specials (`CureSpecials`, 3x, and a higher cap), and
   every other active faction that isn't an ally sends raid waves of 5 at it every
-  150 s, up to 8 alive each (`CureRaids` scales all three). The raiders head for the
+  150 s, up to 8 alive each (`CureRaids` scales all three). Raiders, war or cure, spawn
+  35 to 55 m out from the gate (`Npcs.FindBeforeGate`), up to 35 degrees to either side, or
+  on any side if there's nowhere to put them there. They head for the
   scientist's spot, which is on the ground floor (a war raid heads for the
   quartermaster's spot, also on the ground floor: a base's middle may have no floor
   near it, as some forts' middles have none). Raiders, war or cure, run full AI: vanilla
