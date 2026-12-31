@@ -100,7 +100,8 @@ namespace ContestedGround
             "cg npc <faction|neutral> <melee|ranged|officer|captive> [base] - spawn an NPC near you, or guarding a base\n" +
             "cg npcs                            - list NPCs with health, target and AI tasks\n" +
             "cg say <npc id> <pool>             - make an NPC say a line: idle, war_<faction>, friend, search, found, fight, fight_reload, fight_got, special_<kind>\n" +
-            "cg debug                           - turn the NPC diagnostics in the game log off or on\n" +
+            "cg debug                           - turn the NPC diagnostics in the game log on or off\n" +
+            "cg perf [start|stop]               - what the mod's systems cost: start measuring, stop, or show it so far\n" +
             "cg special <tank|jogger|spitter|snatcher> [base] - spawn a special near you, or heading for a base\n" +
             "cg raid [base] [faction]           - send a squad at a base a player is near (default: nearest base, a rival)\n" +
             "cg hunt [faction] [player]         - send a hunt squad after a player (default: you, a faction hostile to you)\n" +
@@ -289,6 +290,21 @@ namespace ContestedGround
                 case "debug":
                     NpcDebug.On = !NpcDebug.On;
                     CommandUtil.Out($"NPC diagnostics in the game log ([CG-NPC] lines): {(NpcDebug.On ? "on" : "off")}.");
+                    break;
+                case "perf":
+                    if (Arg(1) == "start")
+                    {
+                        Perf.Start();
+                        CommandUtil.Out("Measuring. \"cg perf\" shows it so far, \"cg perf stop\" ends it.");
+                        break;
+                    }
+
+                    if (Arg(1) == "stop")
+                    {
+                        Perf.Stop();
+                    }
+
+                    Perf.Report().ForEach(CommandUtil.Out);
                     break;
                 case "hunt":
                 {

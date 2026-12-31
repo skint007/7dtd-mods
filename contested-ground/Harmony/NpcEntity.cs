@@ -19,6 +19,7 @@ public class EntityCgNpc : EntitySurvivor
 {
     private CgFaction faction;
     private bool factionResolved;
+    private NpcRole? role;
     private NpcLook? look;
     private NpcSkill skill;
     private NpcGun gun;
@@ -62,7 +63,7 @@ public class EntityCgNpc : EntitySurvivor
         }
     }
 
-    internal NpcRole Role => Npcs.RoleFromClassName(EntityClass.list[entityClass].entityClassName);
+    internal NpcRole Role => role ??= Npcs.RoleFromClassName(EntityClass.list[entityClass].entityClassName);
 
     internal NpcLook Look => look ??= PickLook();
 
@@ -562,6 +563,7 @@ public class EAICgFactionTarget : EAITarget
     private EntityAlive switchTo;
     private bool switchToRevenge;
     private static readonly List<Entity> nearby = new List<Entity>();
+    private static readonly Perf.Section search = new Perf.Section("NPC target search");
 
     public override void Init(EntityAlive _theEntity)
     {
@@ -709,6 +711,7 @@ public class EAICgFactionTarget : EAITarget
     // catwalks to spot what comes at the walls from any side.
     private EntityAlive FindTarget()
     {
+        using Perf.Scope _ = search.Measure();
         CgFaction own = (theEntity as EntityCgNpc)?.Faction;
         bool lookout = (theEntity as EntityCgNpc)?.Role == NpcRole.Sentry;
         theEntity.world.GetEntitiesInBounds(typeof(EntityAlive), BoundsUtils.ExpandBounds(theEntity.boundingBox, FindRange, 12f, FindRange), nearby);
@@ -747,6 +750,7 @@ public class EAICgFactionTarget : EAITarget
 public class EAICgShoot : EAIBase
 {
     private static readonly List<Entity> nearby = new List<Entity>();
+    private static readonly Perf.Section shotCheck = new Perf.Section("NPC clear shot, one line");
     private EntityAlive target;
     private bool firing;
     private int shotsLeft;
@@ -797,6 +801,7 @@ public class EAICgShoot : EAIBase
     // FriendInLine steps around.
     private bool Open(Vector3 spot)
     {
+        using Perf.Scope _ = shotCheck.Measure();
         Vector3 from = theEntity.getHeadPosition();
         Vector3 line = spot - from;
         Ray ray = new Ray(from - line.normalized * 0.1f, line);

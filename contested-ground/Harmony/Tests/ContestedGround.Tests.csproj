@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Tests of the mod's rules, run without the game: they load the mod's DLL and the game's own
+    assemblies, but nothing here may reach the engine (GameManager.Instance, Debug.Log,
+    Time.time), which only works inside the game.
+
+    SEVEN_DAYS_TO_DIE="/path/to/7 Days To Die" dotnet test Harmony/Tests
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <GameDir Condition="'$(GameDir)' == ''">$(SEVEN_DAYS_TO_DIE)</GameDir>
+    <GameManagedDir Condition="Exists('$(GameDir)/7DaysToDie_Data/Managed')">$(GameDir)/7DaysToDie_Data/Managed</GameManagedDir>
+    <GameManagedDir Condition="'$(GameManagedDir)' == '' And Exists('$(GameDir)/7DaysToDieServer_Data/Managed')">$(GameDir)/7DaysToDieServer_Data/Managed</GameManagedDir>
+    <!-- The mod is built for the game's older runtime. -->
+    <NoWarn>$(NoWarn);NU1702;MSB3277</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <!-- Built first, then referenced as a plain DLL: a project reference would bring in the game's mscorlib. -->
+  <Target Name="BuildMod" BeforeTargets="ResolveAssemblyReferences">
+    <MSBuild Projects="../ContestedGround.csproj" Targets="Restore" Properties="Configuration=Release;GameDir=$(GameDir);MSBuildRestoreSessionId=mod" RemoveProperties="TargetFramework" />
+    <MSBuild Projects="../ContestedGround.csproj" Targets="Build" Properties="Configuration=Release;GameDir=$(GameDir)" RemoveProperties="TargetFramework" />
+  </Target>
+
+  <ItemGroup>
+    <Reference Include="ContestedGround" HintPath="../bin/Release/ContestedGround.dll" />
+    <Reference Include="Assembly-CSharp" HintPath="$(GameManagedDir)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
+  </ItemGroup>
+</Project>

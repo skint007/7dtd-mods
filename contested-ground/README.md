@@ -1139,7 +1139,7 @@ faction contract abandon story   drop your story contract (free)
 
 Admins have `cg` for testing: `cg status`, `cg tick`, `cg bloodmoon`,
 `cg capture`, `cg strength`, `cg standing`, `cg member`, `cg found`, `cg disband`, `cg npc`, `cg npcs`,
-`cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg observe`, `cg posts`, `cg chest`, `cg cook`,
+`cg special`, `cg raid`, `cg hunt`, `cg debug`, `cg perf`, `cg observe`, `cg posts`, `cg chest`, `cg cook`,
 `cg deaddrops`, `cg storypois`, `cg rebuild`, `cg say`, and `cg selftest`.
 Run `help cg` for details. The story has its own admin command, `cgstory`: on its
 own it lists every faction's research and where its scientist is, and
@@ -1181,9 +1181,13 @@ NPCs only attack their enemies: zombies, rival factions' NPCs, and players who a
 Hostile with them or in a rival faction and below Friendly with them. To get shot at, make yourself Hostile, for
 example `cg standing duke -80`.
 
-While NPCs are being tuned, the host or server writes NPC diagnostics to the game log
-(lines starting with `[CG-NPC]`): targets, attacks, hits, walks, and a snapshot of
-each NPC near a player every 5 seconds. `cg debug` turns them off.
+`cg debug` makes the host or server write NPC diagnostics to the game log (lines
+starting with `[CG-NPC]`): targets, attacks, hits, walks, and a snapshot of each NPC
+near a player every 5 seconds. They're off until then, and `cg debug` again turns them
+off.
+
+`cg perf start` measures how long the mod's systems and its costliest checks take, `cg perf`
+shows it so far, and `cg perf stop` ends it.
 
 ## Installation
 

@@ -101,8 +101,9 @@ namespace ContestedGround
         /// <summary>Throws away the bases and builds them again from the base POIs.</summary>
         internal static void Rebuild()
         {
-            // The old guards and observers belong to the old bases.
+            // The old guards, observers and news belong to the old bases.
             NpcSpawner.DespawnAll();
+            NpcNews.StartOver();
             ClearObservers();
             Build();
             CheckBroken(announce: false);
@@ -113,7 +114,16 @@ namespace ContestedGround
         {
             if (Territory != null)
             {
-                Cure.ShuttingDown();
+                // Whatever goes wrong here, the rest still has to be cleared for the next world.
+                try
+                {
+                    Cure.ShuttingDown();
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogException(e);
+                }
+
                 TerritoryStore.Save(Territory);
             }
 
@@ -163,18 +173,18 @@ namespace ContestedGround
                 Broadcast();
             }
 
-            BloodMoon.Update();
-            NpcSpawner.Update();
-            SpecialZombies.Update();
-            Contracts.Update();
-            DeadDrops.Update();
-            StoryPois.Update();
-            NpcDebug.Update();
-            SupplyChest.Update();
-            Kitchen.Update();
-            Research.Update();
-            Story.Update();
-            Samples.Update();
+            Perf.Run("BloodMoon", BloodMoon.Update);
+            Perf.Run("NpcSpawner", NpcSpawner.Update);
+            Perf.Run("SpecialZombies", SpecialZombies.Update);
+            Perf.Run("Contracts", Contracts.Update);
+            Perf.Run("DeadDrops", DeadDrops.Update);
+            Perf.Run("StoryPois", StoryPois.Update);
+            Perf.Run("NpcDebug", NpcDebug.Update);
+            Perf.Run("SupplyChest", SupplyChest.Update);
+            Perf.Run("Kitchen", Kitchen.Update);
+            Perf.Run("Research", Research.Update);
+            Perf.Run("Story", Story.Update);
+            Perf.Run("Samples", Samples.Update);
 
             World world = GameManager.Instance.World;
             if (world.worldTime >= nextWarTick)

@@ -91,11 +91,10 @@ namespace ContestedGround
 
             nextPoll = now + PollSeconds;
             Territory territory = FactionServer.Territory;
-            // A rebuilt map (cg rebuild, a new world) has new bases; start again from it.
+            // A new world has new bases.
             if (territory != watched)
             {
-                Clear();
-                TalkLines.Clear();
+                StartOver();
                 watched = territory;
             }
 
@@ -200,6 +199,13 @@ namespace ContestedGround
             watched = null;
         }
 
+        /// <summary>Forgets the news and the bases it was about: the next look starts from the bases there are then.</summary>
+        internal static void StartOver()
+        {
+            Clear();
+            TalkLines.Clear();
+        }
+
         /// <summary>
         /// Days until the next blood moon: 0 on its day, before it starts; -1 while it's on;
         /// int.MaxValue with blood moons off (the game then sets the day to 0).
@@ -253,8 +259,8 @@ namespace ContestedGround
         {
             private static void Postfix()
             {
-                Update();
-                NpcVoices.Tick();
+                Perf.Run("NpcNews", Update);
+                Perf.Run("NpcVoices queue", NpcVoices.Tick);
             }
         }
 

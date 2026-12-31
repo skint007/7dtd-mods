@@ -35,32 +35,59 @@ namespace ContestedGround
         // they put in and took back.
         private static readonly Dictionary<int, Dictionary<string, int>> heldAtOpen = new Dictionary<int, Dictionary<string, int>>();
         private static float nextPass;
+        // The bases still to do in this pass. One an update: comparing a big fort with its layout
+        // takes a while, and all of them at once would be one long frame.
+        private static readonly Queue<FactionBase> toTend = new Queue<FactionBase>();
+        private static bool passing;
+        private static readonly Perf.Section tending = new Perf.Section("Base repair, one base");
 
         internal static void Clear()
         {
             measured.Clear();
             heldAtOpen.Clear();
+            toTend.Clear();
+            passing = false;
             BaseLayout.Clear();
             Donations.Clear();
         }
 
         internal static void Update()
         {
+            if (toTend.Count > 0)
+            {
+                FactionBase b = toTend.Dequeue();
+                // It can have fallen, gone quiet or been rebuilt away since the pass started.
+                if (b.Owner != null && b.Live && FactionServer.Territory.Bases.Contains(b))
+                {
+                    using (tending.Measure())
+                    {
+                        Tend(b);
+                    }
+                }
+
+                return;
+            }
+
+            if (passing)
+            {
+                passing = false;
+                Donations.PayOwed();
+            }
+
             if (Time.time < nextPass)
             {
                 return;
             }
 
             nextPass = Time.time + PassSeconds;
+            passing = true;
             foreach (FactionBase b in FactionServer.Territory.Bases)
             {
                 if (b.Owner != null && b.Live)
                 {
-                    Tend(b);
+                    toTend.Enqueue(b);
                 }
             }
-
-            Donations.PayOwed();
         }
 
         /// <summary>Why a base isn't being repaired right now, or null when it is.</summary>
@@ -102,7 +129,8 @@ namespace ContestedGround
                 return "Someone has the chest open, or just closed it.";
             }
 
-            int fixedCount = BaseRepair.Run(b, layout, pos, storage, BaseRepair.BlocksPerPass);
+            // With nothing to pay with, there's no need to look for what's broken.
+            int fixedCount = Donations.Count(storage).Count == 0 ? 0 : BaseRepair.Run(b, layout, pos, storage, BaseRepair.BlocksPerPass);
             Donations.Pay(b, pos);
             if (fixedCount > 0)
             {

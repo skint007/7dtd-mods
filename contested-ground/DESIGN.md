@@ -476,7 +476,7 @@ newly generated worlds.
 | The dead rising, turned bodies, the cure's switch | Turning.cs, Config/entityclasses.xml, Config/items.xml, TerritoryStore.cs | Server; every machine builds the body from the look the server sends |
 | Traders open all day | Config/traders.xml, TraderHours.cs, map label in Config/XUi_InGame | Everywhere |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
-| Commands, self test | Commands.cs, SelfTest.cs | Server |
+| Commands, self test, what the systems cost (`cg perf`), NPC diagnostics (`cg debug`) | Commands.cs, SelfTest.cs, Perf.cs, NpcDebug.cs, DebugText.cs | Server |
 | Story POIs: placing ground zero and missing kinds, lookups for contracts, ground zero's specials | StoryPois.cs, Prefabs/POIs/cg_story_*, cg_groundzero, Config/rwgmixer.xml, Config/blocks.xml, Config/loot.xml, Config/buffs.xml | Server |
 | Story notes and audio logs | AudioLogs.cs, Config/items.xml, AudioLogs/ (from Harmony/StoryGen) | The player's client |
 | Story POI prefabs, notes and logs | Harmony/StoryGen (build scripts, lore.py, generate_logs.py) | Dev tools |
