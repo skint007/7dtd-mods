@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Xml;
+using System.Xml.Linq;
 using Xunit;
 
 namespace ContestedGround.Tests
@@ -57,8 +58,11 @@ namespace ContestedGround.Tests
             }
         }
 
+        // Standings are written in the order they were first earned, so the order of attributes means nothing.
+        private static XElement Sorted(XElement e) => new XElement(e.Name, e.Attributes().OrderBy(a => a.Name.LocalName, StringComparer.Ordinal), e.Elements().Select(Sorted));
+
         // The game's runtime writes more digits of the same number.
-        private static string Part(XmlElement root, string name) => Regex.Replace(string.Concat(root.SelectNodes(name).Cast<XmlElement>().Select(e => e.OuterXml)),
+        private static string Part(XmlElement root, string name) => Regex.Replace(string.Concat(root.SelectNodes(name).Cast<XmlElement>().Select(e => Sorted(XElement.Parse(e.OuterXml)).ToString())),
             "value=\"([^\"]*)\"", m => $"value=\"{float.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)}\"");
     }
 }
