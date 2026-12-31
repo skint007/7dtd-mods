@@ -154,10 +154,7 @@ namespace ContestedGround
             slot.Name = name;
             slot.Active = true;
             // Nothing should be left from the slot's last faction, but don't let it carry over.
-            foreach (PlayerRecord record in PlayerStore.All)
-            {
-                Forget(record, slot);
-            }
+            Forget(slot);
 
             Standing.SetMember(player, slot);
             Standing.Set(player, slot, FounderStanding);
@@ -197,9 +194,9 @@ namespace ContestedGround
             }
 
             Contracts.DropGiver(slot);
+            Forget(slot);
             foreach (PlayerRecord record in PlayerStore.All)
             {
-                Forget(record, slot);
                 if (record.Member == slot)
                 {
                     record.Member = null;
@@ -229,14 +226,16 @@ namespace ContestedGround
             }
         }
 
-        // Clears what a record holds for a faction: standing, credit, and which faction its
-        // donations count for, so they pay nobody rather than a new faction in the same slot.
-        private static void Forget(PlayerRecord record, Faction slot)
+        // Clears what players' records hold for a faction: standing, credit, and which faction their
+        // donations count for.
+        private static void Forget(Faction slot)
         {
-            record.Standing.Remove(slot.Id);
-            record.Credit.Remove(slot.Id);
-            record.Donations.Where(d => d.Faction == slot.Id).ToList().ForEach(d => d.Faction = "");
-            record.Taken.Where(d => d.Faction == slot.Id).ToList().ForEach(d => d.Faction = null);
+            foreach (PlayerRecord record in PlayerStore.All)
+            {
+                record.Standing.Remove(slot.Id);
+            }
+
+            PlayerStore.Ledger.FactionGone(slot.Id);
         }
 
         /// <summary>Reads the founded slots from the save. Slots it doesn't name stay free.</summary>

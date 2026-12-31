@@ -48,7 +48,6 @@ namespace ContestedGround
             toTend.Clear();
             passing = false;
             BaseLayout.Clear();
-            Donations.Clear();
         }
 
         internal static void Update()
