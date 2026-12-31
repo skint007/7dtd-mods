@@ -1,0 +1,10 @@
+<configs>
+  <!-- Salvaging cars (Harmony/CarSalvage.cs): a siphon hose from plastic and tape. Tyres come off
+       other cars, by the road or scrapped. -->
+  <append xpath="/recipes">
+    <recipe name="cgSiphonHose" count="1" craft_time="10">
+      <ingredient name="resourceScrapPolymers" count="8"/>
+      <ingredient name="resourceDuctTape" count="1"/>
+    </recipe>
+  </append>
+</configs>

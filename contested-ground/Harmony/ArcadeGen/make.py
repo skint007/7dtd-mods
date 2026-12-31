@@ -35,8 +35,12 @@ modname, _, variant = args.machine.partition(":")
 mod = importlib.import_module(f"machines.{modname}")
 b = mod.build(variant) if variant else mod.build()
 out = os.path.join(args.out, b.name)
+# A builder may ask for more maps than the usual five (channels: "glow" for a part that lights up) and its own
+# preview angles (views); otherwise the module's VIEWS.
 info = bake.process(b, out, args.art, size=args.size, samples=args.samples, wear=b.block.get("wear", 1.0),
-                    gpu=args.gpu, do_preview=not args.no_preview, views=getattr(mod, "VIEWS", None))
+                    gpu=args.gpu, do_preview=not args.no_preview,
+                    views=getattr(b, "views", None) or getattr(mod, "VIEWS", None),
+                    channels=getattr(b, "channels", None) or bake.CHANNELS)
 if args.blend:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, f"{b.name}.blend"))
 print("DONE", info["name"], info["tris"], "tris")

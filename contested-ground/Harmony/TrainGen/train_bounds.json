@@ -1,0 +1,16 @@
+{
+ "cgTrainBoxcarBlock": {"center": [0, 2.568, 0], "size": [3.886, 5.205, 17.5]},
+ "cgTrainBoxcarTippedBlock": {"center": [2.022, 1.76, 0], "size": [7.896, 4.091, 17.5]},
+ "cgTrainCabooseBlock": {"center": [0, 2.638, 0], "size": [3.165, 5.346, 12.8]},
+ "cgTrainCabooseDerailedBlock": {"center": [-0.594, 2.55, 0.127], "size": [4.205, 5.958, 13.118]},
+ "cgTrainFlatcarBlock": {"center": [0, 1.898, 0], "size": [3.248, 3.865, 19.92]},
+ "cgTrainFlatcarDerailedBlock": {"center": [-0.516, 1.796, 0.054], "size": [4.458, 4.45, 20.12]},
+ "cgTrainGondolaBlock": {"center": [0, 1.258, 0], "size": [3.348, 2.585, 17.62]},
+ "cgTrainGondolaDerailedBlock": {"center": [-0.45, 1.165, 0.042], "size": [4.323, 3.187, 17.799]},
+ "cgTrainHopperBlock": {"center": [0, 2.295, 0], "size": [3.548, 4.66, 18.62]},
+ "cgTrainHopperTippedBlock": {"center": [1.75, 1.591, 0], "size": [7.351, 3.754, 18.62]},
+ "cgTrainSwitcherBlock": {"center": [0, 2.325, 0], "size": [3.28, 4.72, 13.66]},
+ "cgTrainSwitcherDerailedBlock": {"center": [-0.555, 2.26, 0.122], "size": [4.304, 5.403, 13.975]},
+ "cgTrainTankBlock": {"center": [0, 2.578, 0], "size": [3.284, 5.226, 19.32]},
+ "cgTrainTankTippedBlock": {"center": [2.033, 1.459, 0], "size": [7.917, 3.489, 19.32]}
+}

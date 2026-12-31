@@ -1,0 +1,67 @@
+Name: Team Ping
+Version: 0.3.0
+Category: Gameplay
+Requirements: EAC disabled. Optional: Gears 8.x (in-game settings menu)
+Summary (350 max):
+Ping whatever you're looking at so your party can see it. Markers show in the world with a distance readout, on the compass, and on the map. Cyan for locations, red for enemies, and enemy pings follow the target. Middle mouse by default.
+
+==================== DESCRIPTION ====================
+
+[size=5][b]Team Ping[/b][/size]
+
+Ping whatever you're looking at so your party can see it. The marker shows in the world with a distance readout, on the compass, and on the map, then disappears after 10 seconds.
+
+[list]
+[*][b][color=#00e5ff]Location ping[/color][/b]: blocks, terrain, loot, doors, and anything else that isn't an enemy.
+[*][b][color=#ff4040]Enemy ping[/color][/b]: zombies and hostile animals. The marker sits above the enemy's head and follows it while it's loaded for the viewer.
+[/list]
+
+Each player has one active ping, and a new ping replaces the old one. Pings reach up to 300 m, which depends on what the game has loaded around you. A short sound plays when a ping appears.
+
+Only members of your party see your pings. If you aren't in a party, only you see them.
+
+[size=4][b]Controls[/b][/size]
+
+Press the [b]middle mouse button[/b] while looking at something.
+
+Vanilla also uses middle mouse to swap shoulders in third person and to cycle 4x/8x scope zoom while aiming. The ping is skipped in those cases, so pinging works in first person when you aren't zooming a variable scope. You can rebind the key if you want it in those cases too.
+
+[size=4][b]Settings[/b][/size]
+
+You can change the ping key and how long pings stay on screen. Settings only affect the player who changes them.
+
+[list]
+[*][b]With [url=https://github.com/s7092910/Gears]Gears[/url] 8.x[/b]: open Team Ping in Gears' mod settings menu. Click the ping key and press a new one, the same way you rebind vanilla controls. Changes apply when you press Apply.
+[*][b]Without Gears[/b]: edit [font=Courier New]settings.xml[/font] in the mod folder. [font=Courier New]PingKey[/font] takes a Unity KeyCode name such as [font=Courier New]Mouse3[/font], [font=Courier New]Mouse4[/font], [font=Courier New]Alpha5[/font], or [font=Courier New]G[/font]. [font=Courier New]DurationSeconds[/font] sets how long pings last.
+[/list]
+
+Gears 7 isn't supported. With it installed, the mod fails to load.
+
+[size=4][b]Installation[/b][/size]
+
+Install on the [b]server and every client[/b]. EAC must be disabled.
+
+[list=1]
+[*]Extract the [font=Courier New]team-ping[/font] folder into [font=Courier New]<game>/Mods/[/font].
+[*]Do the same on the server and on each player's game.
+[/list]
+
+Gears is optional. The mod includes its own copy of [font=Courier New]GearsAPI.dll[/font] so it loads without Gears.
+
+The mod adds a network message, so the game won't let a client without it connect ("unknown net package").
+
+[size=4][b]Compatibility[/b][/size]
+
+[list]
+[*]Built for 7 Days to Die v3.4.
+[*]Doesn't use Harmony and doesn't change items, recipes, loot, or progression, so it should work alongside most other mods.
+[*]Safe to add to an existing save.
+[/list]
+
+[size=4][b]Status[/b][/size]
+
+Tested in-game on v3.x before 3.4. The 3.4 / Gears 8 build and the Gears settings page haven't been tested in-game yet. Please report any problems in the Bugs tab.
+
+[size=4][b]Source[/b][/size]
+
+Source code: [url=https://github.com/skint007/7dtd-mods]github.com/skint007/7dtd-mods[/url]

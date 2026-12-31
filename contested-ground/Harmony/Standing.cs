@@ -11,24 +11,12 @@ namespace ContestedGround
     /// </summary>
     internal static class Standing
     {
-        internal static int Get(EntityPlayer player, Faction faction)
-        {
-            if (PlayerStore.Active)
-            {
-                return PlayerStore.Of(player).StandingWith(faction);
-            }
-
-            return player.Buffs.HasCustomVar(faction.StandingCVar)
-                ? Mathf.RoundToInt(player.Buffs.GetCustomVar(faction.StandingCVar))
-                : faction.StartingStanding;
-        }
+        internal static int Get(EntityPlayer player, Faction faction) => PlayerFacts.Standing(faction).Of(player);
 
         internal static Rank RankWith(EntityPlayer player, Faction faction) => Factions.RankOf(Get(player, faction));
 
         /// <summary>The faction the player joined, or null.</summary>
-        internal static Faction MemberOf(EntityPlayer player) => PlayerStore.Active
-            ? PlayerStore.Of(player).Member
-            : Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(Factions.MemberCVar)));
+        internal static Faction MemberOf(EntityPlayer player) => PlayerFacts.Member.Of(player);
 
         /// <summary>
         /// Whether the faction's NPCs shoot the player on sight: when Hostile, or when a member of

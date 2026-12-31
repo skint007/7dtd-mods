@@ -8,7 +8,7 @@ install and survives EAC.
 
 ## How it works
 
-117 vanilla POIs have a `questGeneratorSmall` or `questGeneratorLarge` baked into them for
+121 vanilla POIs have a `questGeneratorSmall` or `questGeneratorLarge` baked into them for
 the Restore Power quest. Outside of an active quest those blocks are completely inert
 (`BlockQuestActivate` gates every interaction on `meta2 == 1`), so they just sit there
 looking like scenery.
@@ -44,9 +44,9 @@ containers must first select a loot group containing the schematic.
 
 ## Deliberate design choices
 
-- **Not portable.** No `TakeDelay`, and `BlockPowerSource` additionally gates pickup on
-  `TileEntityPowerSource.IsPlayerPlaced`, which is false for a block created by an upgrade.
-  The generator stays where the POI put it.
+- **Not portable.** `BlockPowerSource` only offers pickup when
+  `TileEntityPowerSource.IsPlayerPlaced` is true, and a block created by an upgrade isn't
+  player-placed. The generator stays where the POI put it.
 - **Damaged generators must be repaired first.** `ItemActionRepair` always takes the repair
   branch while `Block.CanRepair` (damage > 0) is true, so you can't shortcut a wrecked one.
 - **Taking a Restore Power quest at that POI will reset it back to a dead generator.** That's
@@ -56,4 +56,8 @@ containers must first select a loot group containing the schematic.
 
 Copy this folder into `<game>/Mods/`.
 
-Built against V2.x, build b828.
+## Status
+
+Built for V2.x (b828) and checked against v3.4 (b10). Every patch target and referenced item,
+block, loot group, and trader group exists in v3.4, and the upgrade, repair, and pickup code
+the mod relies on works the same way. Tested in-game on v3.x.

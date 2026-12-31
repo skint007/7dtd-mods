@@ -4,21 +4,6 @@ using UnityEngine;
 
 namespace ContestedGround
 {
-    /// <summary>NPC roles. Each faction has one entity class per role (Config/entityclasses.xml).</summary>
-    internal enum NpcRole
-    {
-        Melee,
-        Ranged,
-        // A tougher target for assassination contracts.
-        Officer,
-        // A prisoner for rescue contracts. Doesn't fight.
-        Captive,
-        // A rifleman on a base's watch tower. Shoots from there and never walks off.
-        Sentry,
-        // Stands near the middle of a base and talks to players (Quartermaster.cs).
-        Quartermaster,
-    }
-
     /// <summary>Who's who among the NPCs, and spawning them. Server only unless noted.</summary>
     internal static class Npcs
     {
@@ -52,6 +37,13 @@ namespace ContestedGround
         internal static bool IsCaptive(Entity entity) => entity is EntityCgNpc npc && npc.Role == NpcRole.Captive;
 
         /// <summary>
+        /// Whether an entity has left the world: despawned (a sleeper volume puts its sleepers
+        /// away and brings them back later), unloaded, or already destroyed. It didn't die, so
+        /// IsAlive() still says true, and once destroyed, reading its transform throws.
+        /// </summary>
+        internal static bool Gone(Entity entity) => entity == null || entity.IsDespawned || entity.markedForUnload || entity.world?.GetEntity(entity.entityId) != entity;
+
+        /// <summary>
         /// Whether an NPC of faction <paramref name="own"/> (null for neutral) should attack
         /// <paramref name="other"/>. Runs where the AI runs: the server.
         /// </summary>
@@ -61,14 +53,30 @@ namespace ContestedGround
             {
                 case EntityZombie _:
                 case EntityEnemyAnimal _:
+                case EntityCgTurned _:
                     return true;
                 case EntityCgNpc npc:
-                    return own != null && !IsCaptive(npc) && own.IsRivalOf(npc.Faction);
+                    return own != null && !IsCaptive(npc) && (own.IsRivalOf(npc.Faction) || Cure.AtWar(own, npc.Faction));
                 case EntityPlayer player:
-                    return own != null && !player.IsIgnoredByAI() && !SpawnGrace.Has(player) && Standing.ShotOnSight(player, own);
+                    return own != null && !player.IsIgnoredByAI() && !SpawnGrace.Has(player)
+                        && (Standing.ShotOnSight(player, own) || Cure.AtWar(own, Standing.MemberOf(player)) || Ending.Dodging(player, own));
                 default:
                     return false;
             }
+        }
+
+        /// <summary>
+        /// Whether <paramref name="self"/> should attack <paramref name="other"/>: by faction
+        /// (<see cref="IsEnemy"/>), or for the turned, every living player and NPC but their own.
+        /// </summary>
+        internal static bool IsEnemyOf(EntityAlive self, EntityAlive other)
+        {
+            if (self is EntityCgTurned)
+            {
+                return other is EntityPlayer player ? !player.IsIgnoredByAI() : other is EntityCgNpc && !(other is EntityCgTurned) && !other.IsIgnoredByAI();
+            }
+
+            return IsEnemy((self as EntityCgNpc)?.Faction, other);
         }
 
         /// <summary>Spawns an NPC at a position. Returns null if the class doesn't exist.</summary>
@@ -124,6 +132,18 @@ namespace ContestedGround
             Vector3i pos = new Vector3i(x, y, z);
             BlockValue block = world.GetBlock(pos);
             return block.Block.IsMovementBlocked(world, pos, block, BlockFace.None);
+        }
+
+        /// <summary>
+        /// Whether a cell is empty to walk into: air, or a block nobody bumps into (grass, a rug, a
+        /// trash pile). Counters, cabinets and stoves don't block movement by the game's face test,
+        /// since they aren't whole cubes, so <see cref="StandingHeight"/> passes their cells; an NPC
+        /// sent into one climbs on top.
+        /// </summary>
+        internal static bool Clear(World world, Vector3i pos)
+        {
+            BlockValue block = world.GetBlock(pos);
+            return block.isair || !block.Block.IsCollideMovement;
         }
 
         /// <summary>Whether there's room to stand with feet at this position.</summary>
@@ -268,6 +288,12 @@ namespace ContestedGround
                         return false;
                     case "CgWatch, ContestedGround":
                         __result = typeof(EAICgWatch);
+                        return false;
+                    case "CgFollow, ContestedGround":
+                        __result = typeof(EAICgFollow);
+                        return false;
+                    case "CgBandage, ContestedGround":
+                        __result = typeof(EAICgBandage);
                         return false;
                     default:
                         return true;

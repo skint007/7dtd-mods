@@ -245,6 +245,78 @@
       <AudioClip ClipName="ContestedGround/Voices/idle_insurance_f3"/>
       <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
     </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_generator_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_generator_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_generator_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_generator_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_generator_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_generator_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_generator_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_generator_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_generator_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_generator_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_generator_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_generator_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_rain_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_rain_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_rain_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_rain_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_rain_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_rain_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_rain_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_rain_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_rain_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_rain_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_rain_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_rain_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_cards_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_cards_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_cards_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_cards_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_cards_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_cards_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_cards_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_cards_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_cards_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_cards_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_idle_cards_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/idle_cards_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
     <SoundDataNode name="cgvoice_war_whiteriver_1_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
       <AudioClip ClipName="ContestedGround/Voices/war_whiteriver_1_m1"/>
       <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
@@ -533,6 +605,270 @@
       <AudioClip ClipName="ContestedGround/Voices/war_bandits_3_f3"/>
       <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
     </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_whiteriver_4_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_whiteriver_4_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_whiteriver_4_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_whiteriver_4_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_whiteriver_4_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_whiteriver_4_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_whiteriver_4_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_whiteriver_4_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_whiteriver_4_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_whiteriver_4_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_whiteriver_4_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_whiteriver_4_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_duke_4_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_duke_4_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_duke_4_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_duke_4_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_duke_4_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_duke_4_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_duke_4_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_duke_4_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_duke_4_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_duke_4_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_duke_4_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_duke_4_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_traders_4_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_traders_4_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_traders_4_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_traders_4_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_traders_4_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_traders_4_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_traders_4_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_traders_4_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_traders_4_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_traders_4_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_traders_4_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_traders_4_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_bandits_4_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_bandits_4_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_bandits_4_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_bandits_4_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_bandits_4_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_bandits_4_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_bandits_4_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_bandits_4_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_bandits_4_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_bandits_4_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_bandits_4_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_bandits_4_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_player_1_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_player_1_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_player_1_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_player_1_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_player_1_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_player_1_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_player_1_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_player_1_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_player_1_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_player_1_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_player_1_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_player_1_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_player_2_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_player_2_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_player_2_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_player_2_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_player_2_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_player_2_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_player_2_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_player_2_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_player_2_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_player_2_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_war_player_2_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/war_player_2_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_whiteriver_own_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_whiteriver_own_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_whiteriver_own_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_whiteriver_own_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_whiteriver_own_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_whiteriver_own_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_whiteriver_own_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_whiteriver_own_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_whiteriver_own_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_whiteriver_own_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_whiteriver_own_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_whiteriver_own_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_duke_manners_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_duke_manners_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_duke_manners_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_duke_manners_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_duke_manners_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_duke_manners_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_duke_manners_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_duke_manners_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_duke_manners_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_duke_manners_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_duke_manners_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_duke_manners_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_traders_trade_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_traders_trade_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_traders_trade_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_traders_trade_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_traders_trade_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_traders_trade_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_traders_trade_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_traders_trade_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_traders_trade_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_traders_trade_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_traders_trade_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_traders_trade_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_bandits_outsider_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_bandits_outsider_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_bandits_outsider_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_bandits_outsider_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_bandits_outsider_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_bandits_outsider_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_bandits_outsider_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_bandits_outsider_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_bandits_outsider_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_bandits_outsider_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_bandits_outsider_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_bandits_outsider_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_player_flag_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_player_flag_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_player_flag_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_player_flag_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_player_flag_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_player_flag_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_player_flag_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_player_flag_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_player_flag_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_player_flag_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_greet_player_flag_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/greet_player_flag_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
     <SoundDataNode name="cgvoice_friend_good_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
       <AudioClip ClipName="ContestedGround/Voices/friend_good_m1"/>
       <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
@@ -699,6 +1035,78 @@
     </SoundDataNode>
     <SoundDataNode name="cgvoice_friend_sharp_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
       <AudioClip ClipName="ContestedGround/Voices/friend_sharp_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_luck_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_luck_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_luck_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_luck_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_luck_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_luck_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_luck_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_luck_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_luck_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_luck_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_luck_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_luck_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_live_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_live_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_live_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_live_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_live_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_live_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_live_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_live_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_live_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_live_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_live_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_live_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_canteen_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_canteen_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_canteen_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_canteen_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_canteen_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_canteen_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_canteen_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_canteen_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_canteen_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_canteen_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_friend_canteen_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/friend_canteen_f3"/>
       <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
     </SoundDataNode>
     <SoundDataNode name="cgvoice_search_see_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
@@ -869,6 +1277,30 @@
       <AudioClip ClipName="ContestedGround/Voices/search_know_f3"/>
       <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
     </SoundDataNode>
+    <SoundDataNode name="cgvoice_search_smell_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/search_smell_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_search_smell_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/search_smell_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_search_smell_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/search_smell_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_search_smell_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/search_smell_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_search_smell_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/search_smell_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_search_smell_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/search_smell_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
     <SoundDataNode name="cgvoice_found_there_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
       <AudioClip ClipName="ContestedGround/Voices/found_there_m1"/>
       <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
@@ -987,6 +1419,30 @@
     </SoundDataNode>
     <SoundDataNode name="cgvoice_found_boss_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
       <AudioClip ClipName="ContestedGround/Voices/found_boss_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_found_end_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/found_end_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_found_end_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/found_end_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_found_end_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/found_end_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_found_end_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/found_end_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_found_end_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/found_end_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_found_end_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/found_end_f3"/>
       <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
     </SoundDataNode>
     <SoundDataNode name="cgvoice_fight_home_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
@@ -1181,6 +1637,54 @@
       <AudioClip ClipName="ContestedGround/Voices/fight_got_f3"/>
       <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
     </SoundDataNode>
+    <SoundDataNode name="cgvoice_fight_flank_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/fight_flank_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_fight_flank_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/fight_flank_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_fight_flank_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/fight_flank_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_fight_flank_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/fight_flank_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_fight_flank_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/fight_flank_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_fight_flank_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/fight_flank_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_fight_firing_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/fight_firing_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_fight_firing_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/fight_firing_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_fight_firing_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/fight_firing_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_fight_firing_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/fight_firing_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_fight_firing_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/fight_firing_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_fight_firing_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/fight_firing_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
     <SoundDataNode name="cgvoice_special_tank_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
       <AudioClip ClipName="ContestedGround/Voices/special_tank_m1"/>
       <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
@@ -1275,6 +1779,1254 @@
     </SoundDataNode>
     <SoundDataNode name="cgvoice_special_jogger_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
       <AudioClip ClipName="ContestedGround/Voices/special_jogger_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_veteran_idle_corners_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/veteran_idle_corners_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_veteran_idle_corners_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/veteran_idle_corners_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_veteran_idle_winter_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/veteran_idle_winter_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_veteran_idle_winter_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/veteran_idle_winter_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_veteran_idle_kids_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/veteran_idle_kids_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_veteran_idle_kids_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/veteran_idle_kids_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_veteran_idle_boots_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/veteran_idle_boots_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_veteran_idle_boots_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/veteran_idle_boots_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_veteran_idle_count_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/veteran_idle_count_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_veteran_idle_count_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/veteran_idle_count_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_veteran_friend_swivel_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/veteran_friend_swivel_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_veteran_friend_swivel_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/veteran_friend_swivel_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_tired_idle_sleep_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/tired_idle_sleep_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_tired_idle_sleep_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/tired_idle_sleep_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_tired_idle_watch_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/tired_idle_watch_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_tired_idle_watch_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/tired_idle_watch_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_tired_idle_feet_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/tired_idle_feet_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_tired_idle_feet_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/tired_idle_feet_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_tired_idle_same_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/tired_idle_same_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_tired_idle_same_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/tired_idle_same_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_tired_idle_sit_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/tired_idle_sit_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_tired_idle_sit_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/tired_idle_sit_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_tired_friend_long_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/tired_friend_long_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_tired_friend_long_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/tired_friend_long_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_bitter_idle_pay_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/bitter_idle_pay_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_bitter_idle_pay_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/bitter_idle_pay_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_bitter_idle_lab_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/bitter_idle_lab_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_bitter_idle_lab_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/bitter_idle_lab_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_bitter_idle_brass_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/bitter_idle_brass_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_bitter_idle_brass_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/bitter_idle_brass_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_bitter_idle_hope_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/bitter_idle_hope_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_bitter_idle_hope_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/bitter_idle_hope_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_bitter_idle_cure_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/bitter_idle_cure_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_bitter_idle_cure_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/bitter_idle_cure_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_bitter_friend_want_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/bitter_friend_want_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_bitter_friend_want_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/bitter_friend_want_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_joker_idle_bar_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/joker_idle_bar_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_joker_idle_bar_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/joker_idle_bar_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_joker_idle_diet_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/joker_idle_diet_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_joker_idle_diet_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/joker_idle_diet_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_joker_idle_mower_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/joker_idle_mower_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_joker_idle_mower_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/joker_idle_mower_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_joker_idle_tip_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/joker_idle_tip_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_joker_idle_tip_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/joker_idle_tip_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_joker_idle_review_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/joker_idle_review_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_joker_idle_review_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/joker_idle_review_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_joker_friend_dead_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/joker_friend_dead_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_joker_friend_dead_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/joker_friend_dead_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_jumpy_idle_hear_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/jumpy_idle_hear_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_jumpy_idle_hear_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/jumpy_idle_hear_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_jumpy_idle_trees_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/jumpy_idle_trees_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_jumpy_idle_trees_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/jumpy_idle_trees_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_jumpy_idle_air_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/jumpy_idle_air_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_jumpy_idle_air_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/jumpy_idle_air_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_jumpy_idle_dark_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/jumpy_idle_dark_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_jumpy_idle_dark_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/jumpy_idle_dark_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_jumpy_idle_shadow_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/jumpy_idle_shadow_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_jumpy_idle_shadow_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/jumpy_idle_shadow_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_jumpy_friend_sneak_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/jumpy_friend_sneak_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_jumpy_friend_sneak_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/jumpy_friend_sneak_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_cheerful_idle_sun_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/cheerful_idle_sun_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_cheerful_idle_sun_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/cheerful_idle_sun_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_cheerful_idle_garden_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/cheerful_idle_garden_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_cheerful_idle_garden_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/cheerful_idle_garden_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_cheerful_idle_close_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/cheerful_idle_close_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_cheerful_idle_close_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/cheerful_idle_close_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_cheerful_idle_song_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/cheerful_idle_song_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_cheerful_idle_song_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/cheerful_idle_song_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_cheerful_idle_win_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/cheerful_idle_win_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_cheerful_idle_win_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/cheerful_idle_win_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_cheerful_friend_made_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/cheerful_friend_made_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_cheerful_friend_made_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/cheerful_friend_made_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_guard_walls_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_guard_walls_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_guard_walls_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_guard_walls_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_guard_walls_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_guard_walls_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_guard_walls_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_guard_walls_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_guard_walls_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_guard_walls_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_guard_walls_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_guard_walls_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_guard_gate_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_guard_gate_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_guard_gate_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_guard_gate_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_guard_gate_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_guard_gate_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_guard_gate_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_guard_gate_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_guard_gate_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_guard_gate_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_guard_gate_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_guard_gate_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_patrol_moving_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_patrol_moving_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_patrol_moving_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_patrol_moving_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_patrol_moving_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_patrol_moving_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_patrol_moving_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_patrol_moving_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_patrol_moving_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_patrol_moving_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_patrol_moving_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_patrol_moving_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_patrol_loop_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_patrol_loop_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_patrol_loop_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_patrol_loop_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_patrol_loop_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_patrol_loop_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_patrol_loop_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_patrol_loop_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_patrol_loop_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_patrol_loop_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_patrol_loop_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_patrol_loop_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_sentry_valley_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_sentry_valley_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_sentry_valley_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_sentry_valley_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_sentry_valley_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_sentry_valley_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_sentry_valley_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_sentry_valley_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_sentry_valley_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_sentry_valley_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_sentry_valley_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_sentry_valley_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_sentry_wind_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_sentry_wind_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_sentry_wind_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_sentry_wind_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_sentry_wind_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_sentry_wind_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_sentry_wind_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_sentry_wind_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_sentry_wind_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_sentry_wind_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_sentry_wind_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_sentry_wind_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_officer_rounds_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_officer_rounds_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_officer_rounds_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_officer_rounds_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_officer_rounds_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_officer_rounds_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_officer_rounds_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_officer_rounds_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_officer_rounds_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_officer_rounds_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_officer_rounds_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_officer_rounds_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_officer_reports_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_officer_reports_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_officer_reports_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_officer_reports_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_officer_reports_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_officer_reports_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_officer_reports_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_officer_reports_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_officer_reports_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_officer_reports_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_officer_reports_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_officer_reports_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_wanderer_sides_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_wanderer_sides_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_wanderer_sides_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_wanderer_sides_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_wanderer_sides_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_wanderer_sides_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_wanderer_sides_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_wanderer_sides_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_wanderer_sides_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_wanderer_sides_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_wanderer_sides_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_wanderer_sides_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_wanderer_counties_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_wanderer_counties_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_wanderer_counties_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_wanderer_counties_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_wanderer_counties_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_wanderer_counties_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_wanderer_counties_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_wanderer_counties_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_wanderer_counties_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_wanderer_counties_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_wanderer_counties_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_wanderer_counties_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_prisoner_help_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_prisoner_help_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_prisoner_help_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_prisoner_help_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_prisoner_help_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_prisoner_help_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_prisoner_help_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_prisoner_help_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_prisoner_help_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_prisoner_help_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_prisoner_help_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_prisoner_help_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_prisoner_please_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_prisoner_please_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_prisoner_please_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_prisoner_please_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_prisoner_please_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_prisoner_please_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_prisoner_please_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_prisoner_please_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_prisoner_please_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_prisoner_please_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_prisoner_please_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_prisoner_please_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_freed_thanks_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_freed_thanks_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_freed_thanks_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_freed_thanks_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_freed_thanks_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_freed_thanks_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_freed_thanks_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_freed_thanks_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_freed_thanks_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_freed_thanks_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_freed_thanks_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_freed_thanks_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_freed_owe_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_freed_owe_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_freed_owe_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_freed_owe_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_freed_owe_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_freed_owe_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_freed_owe_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_freed_owe_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_freed_owe_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_freed_owe_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_role_freed_owe_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/role_freed_owe_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_home_1_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_home_1_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_home_1_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_home_1_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_home_1_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_home_1_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_home_1_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_home_1_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_home_1_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_home_1_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_home_1_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_home_1_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_home_2_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_home_2_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_home_2_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_home_2_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_home_2_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_home_2_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_home_2_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_home_2_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_home_2_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_home_2_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_home_2_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_home_2_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_home_every_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_home_every_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_home_every_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_home_every_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_home_every_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_home_every_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_home_every_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_home_every_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_home_every_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_home_every_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_home_every_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_home_every_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_home_try_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_home_try_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_home_try_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_home_try_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_home_try_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_home_try_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_home_try_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_home_try_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_home_try_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_home_try_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_home_try_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_home_try_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_war_1_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_war_1_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_war_1_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_war_1_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_war_1_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_war_1_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_war_1_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_war_1_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_war_1_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_war_1_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_war_1_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_war_1_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_war_2_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_war_2_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_war_2_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_war_2_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_war_2_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_war_2_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_war_2_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_war_2_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_war_2_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_war_2_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_war_2_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_war_2_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_war_always_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_war_always_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_war_always_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_war_always_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_war_always_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_war_always_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_war_always_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_war_always_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_war_always_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_war_always_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_war_always_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_war_always_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_war_try_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_war_try_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_war_try_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_war_try_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_war_try_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_war_try_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_war_try_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_war_try_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_war_try_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_war_try_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_war_try_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_war_try_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_cure_1_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_cure_1_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_cure_1_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_cure_1_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_cure_1_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_cure_1_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_cure_1_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_cure_1_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_cure_1_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_cure_1_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_cure_1_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_cure_1_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_cure_2_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_cure_2_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_cure_2_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_cure_2_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_cure_2_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_cure_2_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_cure_2_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_cure_2_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_cure_2_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_cure_2_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_ask_cure_2_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/ask_cure_2_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_cure_see_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_cure_see_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_cure_see_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_cure_see_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_cure_see_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_cure_see_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_cure_see_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_cure_see_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_cure_see_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_cure_see_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_cure_see_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_cure_see_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_cure_rumors_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_cure_rumors_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_cure_rumors_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_cure_rumors_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_cure_rumors_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_cure_rumors_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_cure_rumors_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_cure_rumors_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_cure_rumors_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_cure_rumors_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_cure_rumors_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_cure_rumors_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_heard_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_heard_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_heard_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_heard_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_heard_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_heard_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_heard_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_heard_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_heard_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_heard_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_heard_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_heard_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_remind_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_remind_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_remind_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_remind_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_remind_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_remind_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_remind_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_remind_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_remind_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_remind_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_remind_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_remind_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_tell_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_tell_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_tell_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_tell_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_tell_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_tell_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_tell_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_tell_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_tell_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_tell_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_answer_any_tell_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/answer_any_tell_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_bloodmoon_red_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_bloodmoon_red_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_bloodmoon_red_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_bloodmoon_red_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_bloodmoon_red_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_bloodmoon_red_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_bloodmoon_red_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_bloodmoon_red_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_bloodmoon_red_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_bloodmoon_red_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_bloodmoon_red_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_bloodmoon_red_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_bloodmoon_thick_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_bloodmoon_thick_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_bloodmoon_thick_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_bloodmoon_thick_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_bloodmoon_thick_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_bloodmoon_thick_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_bloodmoon_thick_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_bloodmoon_thick_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_bloodmoon_thick_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_bloodmoon_thick_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_bloodmoon_thick_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_bloodmoon_thick_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_attacked_back_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_attacked_back_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_attacked_back_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_attacked_back_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_attacked_back_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_attacked_back_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_attacked_back_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_attacked_back_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_attacked_back_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_attacked_back_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_attacked_back_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_attacked_back_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_lost_base_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_lost_base_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_lost_base_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_lost_base_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_lost_base_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_lost_base_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_lost_base_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_lost_base_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_lost_base_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_lost_base_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_lost_base_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_lost_base_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_took_base_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_took_base_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_took_base_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_took_base_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_took_base_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_took_base_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_took_base_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_took_base_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_took_base_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_took_base_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_took_base_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_took_base_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_mate_head_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_mate_head_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_mate_head_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_mate_head_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_mate_head_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_mate_head_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_mate_head_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_mate_head_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_mate_head_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_mate_head_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_mate_head_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_mate_head_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_mate_good_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_mate_good_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_mate_good_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_mate_good_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_mate_good_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_mate_good_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_mate_good_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_mate_good_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_mate_good_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_mate_good_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_news_mate_good_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/news_mate_good_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_air_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_air_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_air_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_air_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_air_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_air_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_air_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_air_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_air_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_air_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_air_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_air_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_lab_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_lab_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_lab_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_lab_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_lab_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_lab_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_lab_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_lab_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_lab_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_lab_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_lab_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_lab_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_head_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_head_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_head_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_head_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_head_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_head_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_head_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_head_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_head_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_head_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_head_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_head_f3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_scientists_m1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_scientists_m1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_scientists_m2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_scientists_m2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_scientists_m3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_scientists_m3"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_scientists_f1"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_scientists_f1"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_scientists_f2"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_scientists_f2"/>
+      <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
+    </SoundDataNode>
+    <SoundDataNode name="cgvoice_story_scientists_f3"> <AudioSource name="@:Sounds/Prefabs/AudioSource_PlayerCombat.prefab"/>
+      <AudioClip ClipName="ContestedGround/Voices/story_scientists_f3"/>
       <maxVoicesPerEntity value="1"/> <LocalCrouchVolumeScale value="1.0"/> <CrouchNoiseScale value="1"/> <NoiseScale value="1"/> <MaxVoices value="10"/> <MaxRepeatRate value="0"/>
     </SoundDataNode>
   </append>

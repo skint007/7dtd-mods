@@ -11,19 +11,9 @@ namespace ContestedGround
     /// it on their own machine, so they get a message; the server checks again.
     /// </summary>
     [Preserve]
-    public class BlockCgSupplyChest : BlockCompositeTileEntity
+    public class BlockCgSupplyChest : BlockCgBaseChest
     {
-        public override bool OnBlockActivated(string _commandName, WorldBase _world, Vector3i _blockPos, BlockValue _blockValue, EntityPlayerLocal _player)
-        {
-            string refusal = SupplyChest.Refusal(_player, _blockPos);
-            if (refusal != null)
-            {
-                GameManager.ShowTooltip(_player, refusal, string.Empty, "ui_denied");
-                return false;
-            }
-
-            return base.OnBlockActivated(_commandName, _world, _blockPos, _blockValue, _player);
-        }
+        internal override string Refusal(EntityPlayer player, Vector3i pos) => SupplyChest.Refusal(player, pos);
     }
 
     /// <summary>
@@ -37,50 +27,66 @@ namespace ContestedGround
     {
         internal const string BlockName = "cgSupplyChest";
         private const float PassSeconds = 30f;
-        // How far from the quartermaster's spot to look for the chest.
-        private const int Reach = 3;
-
-        // Player entity id -> the supply chest they have open, when they let go of it (infinity
-        // while they hold it), and what it held after their last change. Their changes still
-        // count for a short while after: vanilla lets go of a lock whose player's connection
-        // stalled, and their last changes may still arrive.
-        private static readonly Dictionary<int, (TEFeatureStorage chest, float closed, Dictionary<string, int> held)> opened = new Dictionary<int, (TEFeatureStorage, float, Dictionary<string, int>)>();
-        private const float LateSeconds = 30f;
-        // Chest position -> when someone last opened it. By position, since the game makes a new
-        // storage object each time the chunk loads.
-        private static readonly Dictionary<Vector3i, float> lastOpened = new Dictionary<Vector3i, float>();
+        // Player entity id -> the supply chest they have open, or let go of last, and what it held
+        // after their last change.
+        private static readonly Dictionary<int, (TEFeatureStorage chest, Dictionary<string, int> held)> measured = new Dictionary<int, (TEFeatureStorage, Dictionary<string, int>)>();
         // Player entity id -> what the chest they have open held when they opened it or, later,
         // when their robbery of it began, so a robbery counts what they took out, not something
         // they put in and took back.
         private static readonly Dictionary<int, Dictionary<string, int>> heldAtOpen = new Dictionary<int, Dictionary<string, int>>();
         private static float nextPass;
+        // The bases still to do in this pass. One an update: comparing a big fort with its layout
+        // takes a while, and all of them at once would be one long frame.
+        private static readonly Queue<FactionBase> toTend = new Queue<FactionBase>();
+        private static bool passing;
+        private static readonly Perf.Section tending = new Perf.Section("Base repair, one base");
 
         internal static void Clear()
         {
-            opened.Clear();
-            lastOpened.Clear();
+            measured.Clear();
             heldAtOpen.Clear();
+            toTend.Clear();
+            passing = false;
             BaseLayout.Clear();
-            Donations.Clear();
         }
 
         internal static void Update()
         {
+            if (toTend.Count > 0)
+            {
+                FactionBase b = toTend.Dequeue();
+                // It can have fallen, gone quiet or been rebuilt away since the pass started.
+                if (b.Owner != null && b.Live && FactionServer.Territory.Bases.Contains(b))
+                {
+                    using (tending.Measure())
+                    {
+                        Tend(b);
+                    }
+                }
+
+                return;
+            }
+
+            if (passing)
+            {
+                passing = false;
+                Donations.PayOwed();
+            }
+
             if (Time.time < nextPass)
             {
                 return;
             }
 
             nextPass = Time.time + PassSeconds;
+            passing = true;
             foreach (FactionBase b in FactionServer.Territory.Bases)
             {
                 if (b.Owner != null && b.Live)
                 {
-                    Tend(b);
+                    toTend.Enqueue(b);
                 }
             }
-
-            Donations.PayOwed();
         }
 
         /// <summary>Why a base isn't being repaired right now, or null when it is.</summary>
@@ -122,7 +128,8 @@ namespace ContestedGround
                 return "Someone has the chest open, or just closed it.";
             }
 
-            int fixedCount = BaseRepair.Run(b, layout, pos, storage, BaseRepair.BlocksPerPass);
+            // With nothing to pay with, there's no need to look for what's broken.
+            int fixedCount = Donations.Count(storage).Count == 0 ? 0 : BaseRepair.Run(b, layout, pos, storage, BaseRepair.BlocksPerPass);
             Donations.Pay(b, pos);
             if (fixedCount > 0)
             {
@@ -132,133 +139,32 @@ namespace ContestedGround
             return $"Fixed {fixedCount} blocks.";
         }
 
+        // Beside the quartermaster. Destroyed, what was in it spilled, so nobody is owed for it any
+        // more, nor can they give it again for double.
+        private static readonly BaseChestKind Kind = new BaseChestKind
+        {
+            BlockName = BlockName,
+            Label = "supply chest",
+            Get = b => b.Chest,
+            Set = (b, pos) => b.Chest = pos,
+            Anchor = NpcSpawner.QuartermasterSpot,
+            Lost = Donations.Forget,
+        };
+
         /// <summary>
         /// The base's chest, where it was saved, else looked for beside the quartermaster's spot.
         /// With <paramref name="place"/>, one is put on the nearest free floor there if there isn't
         /// one. False until the chest's or the middle of the base's chunks are loaded.
         /// </summary>
-        internal static bool Find(FactionBase b, bool place, out Vector3i pos, out TEFeatureStorage storage)
-        {
-            World world = GameManager.Instance.World;
-            storage = null;
-            pos = b.Chest ?? default;
-            if (b.Chest.HasValue)
-            {
-                if (!BaseRepair.Loaded(world, pos))
-                {
-                    return false;
-                }
-
-                if (IsChest(world, pos, out storage))
-                {
-                    return true;
-                }
-
-                // Destroyed: a new one goes beside the quartermaster. What was in it spilled, so
-                // nobody is owed for it any more, nor can they give it again for double.
-                Donations.Forget(pos);
-                b.Chest = null;
-                FactionServer.Changed();
-            }
-
-            if (!NpcSpawner.QuartermasterSpot(b, out Vector3 desk))
-            {
-                return false;
-            }
-
-            Vector3i deskPos = new Vector3i(Mathf.FloorToInt(desk.x), Mathf.FloorToInt(desk.y), Mathf.FloorToInt(desk.z));
-            List<Vector3i> spots = new List<Vector3i>();
-            for (int dx = -Reach; dx <= Reach; dx++)
-            {
-                for (int dz = -Reach; dz <= Reach; dz++)
-                {
-                    spots.Add(deskPos + new Vector3i(dx, 0, dz));
-                }
-            }
-
-            // Nearest first, so the chest sits right beside the quartermaster when it can.
-            spots.Sort((p, q) => (p - deskPos).ToVector3().sqrMagnitude.CompareTo((q - deskPos).ToVector3().sqrMagnitude));
-            foreach (Vector3i spot in spots)
-            {
-                for (int dy = -2; dy <= 2; dy++)
-                {
-                    // One left from before the bases were rebuilt.
-                    if (IsChest(world, spot + new Vector3i(0, dy, 0), out storage))
-                    {
-                        pos = spot + new Vector3i(0, dy, 0);
-                        b.Chest = pos;
-                        FactionServer.Changed();
-                        return true;
-                    }
-                }
-            }
-
-            BaseLayout layout = BaseLayout.For(b);
-            if (!place || layout == null)
-            {
-                return false;
-            }
-
-            foreach (Vector3i spot in spots)
-            {
-                // Not the quartermaster's own spot.
-                if (spot == deskPos || !FreeFloor(world, b, layout, spot))
-                {
-                    continue;
-                }
-
-                GameManager.Instance.SetBlocksRPC(new List<BlockChangeInfo> { new BlockChangeInfo(spot, Block.GetBlockValue(BlockName), MarchingCubes.DensityAir) });
-                if (!IsChest(world, spot, out storage))
-                {
-                    return false;
-                }
-
-                // Player storage: the game never fills it with loot or empties it on a respawn timer.
-                storage.ItemGrid.PlayerOwned = true;
-                storage.ItemGrid.Touch();
-                storage.SetModified();
-                pos = spot;
-                b.Chest = pos;
-                FactionServer.Changed();
-                Debug.Log($"[ContestedGround] Placed the supply chest for base #{b.Id} at {spot}.");
-                return true;
-            }
-
-            return false;
-        }
+        internal static bool Find(FactionBase b, bool place, out Vector3i pos, out TEFeatureStorage storage) => BaseChests.Find(Kind, b, place, out pos, out storage);
 
         /// <summary>
-        /// Whether something can go on a cell of a base: empty with room above, on solid floor,
-        /// nobody standing there, and only where the prefab has nothing, so repairs never want the
-        /// cell back.
+        /// Whether something can go on a cell of a base (<see cref="BaseChests.FreeFloor(World, FactionBase, BaseLayout, Vector3i)"/>).
         /// </summary>
-        internal static bool FreeFloor(World world, FactionBase b, BaseLayout layout, Vector3i spot)
-        {
-            BlockValue floor = world.GetBlock(spot + Vector3i.down);
-            if (!world.GetBlock(spot).isair || !world.GetBlock(spot + Vector3i.up).isair
-                || !floor.Block.IsMovementBlocked(world, spot + Vector3i.down, floor, BlockFace.Top)
-                || !layout.At(spot - b.Position).isair)
-            {
-                return false;
-            }
+        internal static bool FreeFloor(World world, FactionBase b, BaseLayout layout, Vector3i spot) => BaseChests.FreeFloor(world, b, layout, spot);
 
-            List<Entity> entities = new List<Entity>();
-            world.GetEntitiesInBounds(typeof(Entity), new Bounds(spot.ToVector3() + Vector3.one * 0.5f, Vector3.one), entities);
-            return entities.Count == 0;
-        }
-
-        private static bool IsChest(World world, Vector3i pos, out TEFeatureStorage storage)
-        {
-            storage = world.GetBlock(pos).Block is BlockCgSupplyChest && world.GetTileEntity(pos) is TileEntityComposite te ? te.GetFeature<TEFeatureStorage>() : null;
-            return storage != null;
-        }
-
-        /// <summary>
-        /// Whether a player has the chest open, or let go of it so recently that their last changes
-        /// may still arrive. Either would write their copy back over anything taken from it meanwhile.
-        /// </summary>
-        internal static bool Busy(TEFeatureStorage chest) =>
-            LockManager.Instance.IsLockedServer(chest) || opened.Values.Any(o => o.chest == chest && Time.time - o.closed < LateSeconds);
+        /// <summary>Whether a player has the chest open, or let go of it too recently for the server to touch it.</summary>
+        internal static bool Busy(TEFeatureStorage chest) => BaseChests.Busy(chest);
 
         /// <summary>
         /// Counts a player's open chest from what it holds now: their contract just changed, so
@@ -268,9 +174,9 @@ namespace ContestedGround
         /// </summary>
         internal static void Rebase(int playerId)
         {
-            if (opened.TryGetValue(playerId, out var open) && float.IsPositiveInfinity(open.closed))
+            if (BaseChests.OpenBy(playerId, out TEFeatureStorage chest, out float closed) && float.IsPositiveInfinity(closed) && chest.Parent?.TeData?.Block is BlockCgSupplyChest)
             {
-                heldAtOpen[playerId] = Donations.Count(open.chest);
+                heldAtOpen[playerId] = Donations.Count(chest);
             }
             else
             {
@@ -294,42 +200,13 @@ namespace ContestedGround
                 : $"Only {owner.Name} members and players Friendly with them can use this supply chest.";
         }
 
-        // The server side of opening the chest, whoever asked: refuses players who may not use it.
-        [HarmonyPatch(typeof(TEFeatureStorage), nameof(TEFeatureStorage.OnLockRequestServer))]
-        private static class OpenRequest
-        {
-            private static bool Prefix(TEFeatureStorage __instance, int _lockingPlayerID, ushort _channel, ref bool __result)
-            {
-                if (!FactionServer.Running || !(__instance.Parent?.TeData?.Block is BlockCgSupplyChest))
-                {
-                    return true;
-                }
-
-                // The chest window uses channel 0. Another would let a second lock overlap it.
-                EntityPlayer player = GameManager.Instance.World.GetEntity(_lockingPlayerID) as EntityPlayer;
-                string refusal = _channel != 0 ? "" : Refusal(player, __instance.ToWorldPos());
-                if (refusal == null)
-                {
-                    return true;
-                }
-
-                if (player != null && refusal.Length > 0)
-                {
-                    Standing.Notify(player, refusal);
-                }
-
-                __result = false;
-                return false;
-            }
-        }
-
         /// <summary>
         /// Notes what the player who has a chest open put in or took out since the last look,
         /// for donation standing (<see cref="Donations"/>). Only they can change it meanwhile.
         /// </summary>
-        private static void Measure(int playerId)
+        internal static void Measure(int playerId)
         {
-            if (!opened.TryGetValue(playerId, out var open) || !(GameManager.Instance.World.GetEntity(playerId) is EntityPlayer player))
+            if (!measured.TryGetValue(playerId, out var open) || !(GameManager.Instance.World.GetEntity(playerId) is EntityPlayer player))
             {
                 return;
             }
@@ -337,7 +214,7 @@ namespace ContestedGround
             Dictionary<string, int> held = Donations.Count(open.chest);
             Vector3i pos = open.chest.ToWorldPos();
             Donations.Moved(player, pos, FactionServer.Territory.Bases.FirstOrDefault(b => b.Chest == pos)?.Owner, open.held, held);
-            opened[playerId] = (open.chest, open.closed, held);
+            measured[playerId] = (open.chest, held);
             if (heldAtOpen.TryGetValue(playerId, out Dictionary<string, int> atOpen))
             {
                 Contracts.OnChestChanged(player, pos, atOpen, held);
@@ -351,70 +228,11 @@ namespace ContestedGround
             }
         }
 
-        // The chest opened: remember who has it, and what it held.
-        [HarmonyPatch(typeof(TEFeatureStorage), nameof(TEFeatureStorage.OnLockResponseServer))]
-        private static class Opened
+        /// <summary>A player opened a supply chest: remember what it held (<see cref="BaseChests"/> saw it open).</summary>
+        internal static void OnOpened(int playerId, TEFeatureStorage chest)
         {
-            private static void Postfix(TEFeatureStorage __instance, int _lockingPlayerID)
-            {
-                if (FactionServer.Running && __instance.Parent?.TeData?.Block is BlockCgSupplyChest)
-                {
-                    opened[_lockingPlayerID] = (__instance, float.PositiveInfinity, Donations.Count(__instance));
-                    heldAtOpen[_lockingPlayerID] = opened[_lockingPlayerID].held;
-                    lastOpened[__instance.ToWorldPos()] = Time.time;
-                }
-            }
-        }
-
-        // Vanilla takes any client's word for a chest's contents. Only the player who has this very
-        // chest open may change it, so a refused client can't empty it, nor a stale lock on a
-        // broken one fill its replacement. Their last change arrives before they let go of it.
-        // Access is checked when they open it; one who loses it meanwhile (the base fell or
-        // changed hands) finishes, since the items they move live in their own game and cutting
-        // them off midway would lose or double some.
-        [HarmonyPatch(typeof(NetPackageTileEntity), nameof(NetPackageTileEntity.ProcessPackage))]
-        private static class FromClient
-        {
-            // __state: whether this was a change to a supply chest the server took.
-            private static bool Prefix(NetPackageTileEntity __instance, World _world, out bool __state)
-            {
-                __state = false;
-                ClientInfo sender = __instance.Sender;
-                if (sender == null || _world == null || !FactionServer.Running || !(_world.GetBlock(__instance.teWorldPos).Block is BlockCgSupplyChest))
-                {
-                    return true;
-                }
-
-                // Late changes only while nobody else has opened it since; repairs leave it alone meanwhile.
-                __state = opened.TryGetValue(sender.entityId, out var open) && _world.GetTileEntity(__instance.teWorldPos) is TileEntityComposite te
-                    && te.GetFeature<TEFeatureStorage>() == open.chest
-                    && (float.IsPositiveInfinity(open.closed)
-                        || (Time.time - open.closed < LateSeconds && !(lastOpened.TryGetValue(__instance.teWorldPos, out float since) && since >= open.closed)));
-                return __state;
-            }
-
-            private static void Postfix(NetPackageTileEntity __instance, bool __state)
-            {
-                if (__state)
-                {
-                    Measure(__instance.Sender.entityId);
-                }
-            }
-        }
-
-        // The chest closed.
-        [HarmonyPatch(typeof(TEFeatureStorage), nameof(TEFeatureStorage.OnUnlockedServer))]
-        private static class Closed
-        {
-            private static void Postfix(TEFeatureStorage __instance, int _unlockingPlayerId)
-            {
-                if (opened.TryGetValue(_unlockingPlayerId, out var open) && open.chest == __instance)
-                {
-                    // A host's own changes don't come as packages.
-                    Measure(_unlockingPlayerId);
-                    opened[_unlockingPlayerId] = (__instance, Time.time, opened[_unlockingPlayerId].held);
-                }
-            }
+            measured[playerId] = (chest, Donations.Count(chest));
+            heldAtOpen[playerId] = measured[playerId].held;
         }
 
         /// <summary>
@@ -444,20 +262,7 @@ namespace ContestedGround
                         return;
                     }
 
-                    int added = 0;
-                    while (added < count)
-                    {
-                        ItemStack stack = new ItemStack(new ItemValue(item.Id), Mathf.Min(count - added, item.MaxCount));
-                        int size = stack.count;
-                        if (!storage.TryStackItem(0, stack).allMoved && !storage.AddItem(stack))
-                        {
-                            added += size - stack.count;
-                            break;
-                        }
-
-                        added += size;
-                    }
-
+                    int added = BaseChests.Add(storage, item, count);
                     CommandUtil.Out($"Added {added} {item.Name} to the chest of base #{b.Id}.");
                     return;
                 }

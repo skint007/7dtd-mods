@@ -1,13 +1,14 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Xml;
 using UnityEngine;
 
 namespace ContestedGround
 {
     /// <summary>
     /// Runs the territory on the server (or host): builds the bases from the base POIs world
-    /// generation placed, on a new save, runs the distant war on game time, marks bases near players as live,
-    /// saves, and sends the bases to clients.
+    /// generation placed, on a new save, runs the distant war on game time, marks bases near players
+    /// as live, and sends the bases to clients.
     /// </summary>
     internal static class FactionServer
     {
@@ -18,16 +19,12 @@ namespace ContestedGround
         // Game time between rounds of the distant war: 4 in-game hours.
         private const ulong WarInterval = 4000;
         private const float LiveCheckSeconds = 2f;
-        private const float SaveSeconds = 300f;
-        private const float SoonSaveSeconds = 5f;
         private const float BaseRaidChance = 0.25f;
 
         internal static Territory Territory { get; private set; }
 
         private static ulong nextWarTick;
         private static float nextLiveCheck;
-        private static float nextSave;
-        private static bool dirty;
         private static bool broadcastPending;
         private static float nextBroadcast;
         // Factions that had no base at the last check, so losing the last one or getting one
@@ -36,25 +33,25 @@ namespace ContestedGround
 
         internal static bool Running => Territory != null;
 
-        internal static void Start()
+        internal static void Starting()
         {
-            World world = GameManager.Instance.World;
             Territory = new Territory(GamePrefs.GetString(EnumGamePrefs.GameName).GetHashCode());
-            Factions.ResetSlots();
-            PlayerStore.Start();
-            // Saves from before the base POIs held trader compounds, which have no prefab.
-            if (!TerritoryStore.Load(Territory) || Territory.Bases.Count == 0 || Territory.Bases.Any(b => BasePrefab.Find(b.Prefab) == null))
+        }
+
+        internal static void Read(XmlElement root) => BaseSave.Read(root, Territory);
+
+        internal static void Write(XmlElement root) => BaseSave.Write(root, Territory);
+
+        internal static void Started()
+        {
+            // No save yet, or one that couldn't be read. Saves from before the base POIs held trader
+            // compounds, which have no prefab.
+            if (Territory.Bases.Count == 0 || Territory.Bases.Any(b => BasePrefab.Find(b.Prefab) == null))
             {
                 Build();
             }
 
-            // A host or solo player can spawn before this runs, so their spawn missed the refresh.
-            foreach (EntityPlayer player in world.Players.list)
-            {
-                PlayerStore.Push(player);
-            }
-
-            nextWarTick = world.worldTime + WarInterval;
+            nextWarTick = GameManager.Instance.World.worldTime + WarInterval;
             CheckBroken(announce: false);
             Debug.Log($"[ContestedGround] {Territory.Bases.Count} faction bases: " +
                 string.Join(", ", Factions.Active.Select(f => $"{f.Name} {Territory.Bases.Count(b => b.Owner == f)}")));
@@ -66,8 +63,8 @@ namespace ContestedGround
             // New ids follow the old ones, so contracts still naming an old base find none and
             // end, rather than pointing at a different base.
             int id = Mathf.Max(Territory.NextId, Territory.Bases.Count > 0 ? Territory.Bases.Max(b => b.Id) + 1 : 1);
-            // The same fort keeps its supply chest.
-            Dictionary<Vector3i, Vector3i?> chests = Territory.Bases.GroupBy(b => b.Position).ToDictionary(g => g.Key, g => g.First().Chest);
+            // The same fort keeps its supply chest and its pantry.
+            Dictionary<Vector3i, FactionBase> before = Territory.Bases.GroupBy(b => b.Position).ToDictionary(g => g.Key, g => g.First());
             Territory.Bases.Clear();
             foreach (PrefabInstance poi in GameManager.Instance.GetDynamicPrefabDecorator()?.allPrefabs ?? new List<PrefabInstance>())
             {
@@ -76,8 +73,9 @@ namespace ContestedGround
                 {
                     // YOffset is how many of the prefab's layers sit below the terrain.
                     int ground = poi.boundingBoxPosition.y - (poi.prefab?.yOffset ?? 0);
+                    FactionBase old = before.TryGetValue(poi.boundingBoxPosition, out FactionBase found) ? found : null;
                     Territory.Bases.Add(new FactionBase { Id = id++, Position = poi.boundingBoxPosition, Size = poi.boundingBoxSize, Prefab = name, Rotation = poi.rotation & 3, GroundY = ground,
-                        Chest = chests.TryGetValue(poi.boundingBoxPosition, out Vector3i? chest) ? chest : null });
+                        Chest = old?.Chest, Pantry = old?.Pantry });
                 }
             }
 
@@ -89,14 +87,15 @@ namespace ContestedGround
 
             // Player factions start with no base.
             Territory.Assign(Factions.All.Where(f => !f.PlayerMade).ToList());
-            dirty = !TerritoryStore.Save(Territory);
+            WorldSave.Now();
         }
 
         /// <summary>Throws away the bases and builds them again from the base POIs.</summary>
         internal static void Rebuild()
         {
-            // The old guards and observers belong to the old bases.
+            // The old guards, observers and news belong to the old bases.
             NpcSpawner.DespawnAll();
+            NpcNews.StartOver();
             ClearObservers();
             Build();
             CheckBroken(announce: false);
@@ -105,34 +104,15 @@ namespace ContestedGround
 
         internal static void Stop()
         {
-            if (Territory != null)
-            {
-                TerritoryStore.Save(Territory);
-            }
-
             ClearObservers();
-            PlayerStore.Stop();
             Territory = null;
             broken.Clear();
-            dirty = false;
             broadcastPending = false;
-            NpcSpawner.Clear();
-            SpawnGrace.Clear();
-            SpecialZombies.Clear();
-            BloodMoon.Reset();
-            Contracts.Clear();
-            Claims.Clear();
-            KillRewards.Clear();
-            SupplyChest.Clear();
         }
 
-        internal static void Update()
+        /// <summary>Which bases are live, who's claiming one, and what clients know of them.</summary>
+        internal static void UpdateBases()
         {
-            if (Territory == null)
-            {
-                return;
-            }
-
             float now = Time.time;
             if (now >= nextLiveCheck)
             {
@@ -147,37 +127,25 @@ namespace ContestedGround
                 nextBroadcast = now + 1f;
                 Broadcast();
             }
+        }
 
-            BloodMoon.Update();
-            NpcSpawner.Update();
-            SpecialZombies.Update();
-            Contracts.Update();
-            DeadDrops.Update();
-            NpcDebug.Update();
-            SupplyChest.Update();
-
+        /// <summary>The distant war, on game time.</summary>
+        internal static void UpdateWar()
+        {
             World world = GameManager.Instance.World;
-            if (world.worldTime >= nextWarTick)
+            if (world.worldTime < nextWarTick)
             {
-                nextWarTick = world.worldTime + WarInterval;
-                if (Settings.WarPace > 0f)
-                {
-                    Territory.RaidChance = BaseRaidChance * Settings.WarPace;
-                    Report(Territory.Tick(Factions.Active.ToList()));
-                    CheckBroken(announce: true);
-                    dirty = true;
-                    Broadcast();
-                }
+                return;
             }
 
-            if (now >= nextSave)
+            nextWarTick = world.worldTime + WarInterval;
+            if (Settings.WarPace > 0f)
             {
-                nextSave = now + SaveSeconds;
-                // A failed save stays dirty and is tried again next time.
-                if (dirty || PlayerStore.Dirty)
-                {
-                    dirty = !TerritoryStore.Save(Territory);
-                }
+                Territory.RaidChance = BaseRaidChance * Settings.WarPace;
+                Report(Territory.Tick(Factions.Active.ToList()));
+                CheckBroken(announce: true);
+                WorldSave.Later();
+                Broadcast();
             }
         }
 
@@ -293,7 +261,7 @@ namespace ContestedGround
         /// </summary>
         internal static void Changed()
         {
-            dirty = true;
+            WorldSave.Later();
             broadcastPending = true;
             CheckBroken(announce: true);
         }
@@ -307,28 +275,19 @@ namespace ContestedGround
                 broken.Add(faction);
             }
 
+            Research.Forget(faction);
             Changed();
-            SaveSoon();
+            WorldSave.Soon();
         }
 
         /// <summary>A player faction disbanded: its bases fell and its slot is free.</summary>
         internal static void Disbanded(Faction faction)
         {
             broken.Remove(faction);
+            Research.Forget(faction);
+            Story.Forget(faction);
             Changed();
-            SaveSoon();
-        }
-
-        /// <summary>
-        /// Saves within a few seconds rather than at the next save time, for changes a crash
-        /// mustn't lose: the player's game already took their dukes for a founding. Several in a
-        /// row make one save, so a client sending request after request can't make the server
-        /// write the file each time.
-        /// </summary>
-        internal static void SaveSoon()
-        {
-            dirty = true;
-            nextSave = Mathf.Min(nextSave, Time.time + SoonSaveSeconds);
+            WorldSave.Soon();
         }
 
         /// <summary>Whether a faction holds no base right now. See <see cref="Territory.IsBroken"/>.</summary>
@@ -396,6 +355,11 @@ namespace ContestedGround
         {
             foreach (BaseEvent e in events)
             {
+                if (e.Captured || e.Fell)
+                {
+                    Research.Race.BaseLost(e.Base, e.PreviousOwner);
+                }
+
                 if (e.LiveRaid)
                 {
                     NpcSpawner.StartRaid(e.Base, e.Attacker);

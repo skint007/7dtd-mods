@@ -1,6 +1,7 @@
 <configs>
-  <!-- Quartermasters (entity classes cgNpc_[faction]_quartermaster) need NPC info for the game's
-       dialog window, which reads dialog_id from here. No trader id: they don't trade. -->
+  <!-- NPC info for the game's dialog window, which reads dialog_id from here. Quartermasters
+       (entity classes cgNpc_[faction]_quartermaster) have their own; cgTalk is for everyone else.
+       No trader id: they don't trade. -->
   <append xpath="/npc">
     <npc_info id="cgQuartermaster_whiteriver" name="Quartermaster" faction="whiteriver" portrait="" stance="Neutral" voice_set="" dialog_id="cgQuartermaster" quest_faction="0" />
     <npc_info id="cgQuartermaster_duke" name="Quartermaster" faction="duke" portrait="" stance="Neutral" voice_set="" dialog_id="cgQuartermaster" quest_faction="0" />
@@ -9,5 +10,18 @@
     <npc_info id="cgQuartermaster_player1" name="Quartermaster" faction="none" portrait="" stance="Neutral" voice_set="" dialog_id="cgQuartermaster" quest_faction="0" />
     <npc_info id="cgQuartermaster_player2" name="Quartermaster" faction="none" portrait="" stance="Neutral" voice_set="" dialog_id="cgQuartermaster" quest_faction="0" />
     <npc_info id="cgQuartermaster_player3" name="Quartermaster" faction="none" portrait="" stance="Neutral" voice_set="" dialog_id="cgQuartermaster" quest_faction="0" />
+    <!-- Everyone else (Harmony/NpcTalk.cs lends this id to the NPC while the talk dialog opens). -->
+    <npc_info id="cgTalk" name="Survivor" faction="none" portrait="" stance="Neutral" voice_set="" dialog_id="cgTalk" quest_faction="0" />
+  </append>
+  <!-- Scientists (entity classes cgNpc_[faction]_scientist): NPC info for their dialogs
+       (Config/dialogs.xml). Player factions' scientists share one. -->
+  <append xpath="/npc">
+    <npc_info id="cgScientist_whiteriver" name="Scientist" faction="whiteriver" portrait="" stance="Neutral" voice_set="" dialog_id="cgScientist_whiteriver" quest_faction="0" />
+    <npc_info id="cgScientist_duke" name="Scientist" faction="duke" portrait="" stance="Neutral" voice_set="" dialog_id="cgScientist_duke" quest_faction="0" />
+    <npc_info id="cgScientist_traders" name="Scientist" faction="trader" portrait="" stance="Neutral" voice_set="" dialog_id="cgScientist_traders" quest_faction="0" />
+    <npc_info id="cgScientist_bandits" name="Scientist" faction="bandits" portrait="" stance="Neutral" voice_set="" dialog_id="cgScientist_bandits" quest_faction="0" />
+    <npc_info id="cgScientist_player1" name="Scientist" faction="none" portrait="" stance="Neutral" voice_set="" dialog_id="cgScientist_player" quest_faction="0" />
+    <npc_info id="cgScientist_player2" name="Scientist" faction="none" portrait="" stance="Neutral" voice_set="" dialog_id="cgScientist_player" quest_faction="0" />
+    <npc_info id="cgScientist_player3" name="Scientist" faction="none" portrait="" stance="Neutral" voice_set="" dialog_id="cgScientist_player" quest_faction="0" />
   </append>
 </configs>

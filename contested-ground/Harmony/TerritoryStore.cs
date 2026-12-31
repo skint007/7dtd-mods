@@ -7,8 +7,9 @@ using UnityEngine;
 namespace ContestedGround
 {
     /// <summary>
-    /// Saves and loads the bases, and the players' faction state (<see cref="PlayerStore"/>), to
-    /// ContestedGround.xml in the save folder. Only the server (or host) reads and writes it.
+    /// The world's ContestedGround.xml in the save folder: finds it, swaps in a new one safely, and
+    /// keeps one that can't be read. What's in it is up to the systems that wrote it
+    /// (<see cref="WorldParts"/>). Only the server (or host) reads and writes it.
     /// </summary>
     internal static class TerritoryStore
     {
@@ -20,100 +21,40 @@ namespace ContestedGround
         // over it, so nothing that might still be recovered is lost.
         private static bool unreadable;
 
-        /// <summary>Loads saved bases into the territory. Returns false when there's no save yet.</summary>
-        internal static bool Load(Territory territory)
+        /// <summary>Reads the save into the mod's systems (<see cref="WorldParts"/>), if the world has one.</summary>
+        internal static void Load()
         {
+            unreadable = false;
             string path = Path;
             if (!File.Exists(path))
             {
-                return false;
+                return;
             }
 
             try
             {
                 XmlDocument doc = new XmlDocument();
                 doc.Load(path);
-                // The founded player factions first: players' memberships only count for those.
-                PlayerFactions.Read(doc.DocumentElement);
-                // Saves from before the server kept player state have no players section, so
-                // everyone keeps the import PlayerStore.Start set up.
-                if (doc.DocumentElement["Players"] is XmlElement players)
-                {
-                    PlayerStore.Read(players);
-                }
-
-                territory.Bases.Clear();
-                territory.NextId = doc.DocumentElement.HasAttribute("nextId") ? Int(doc.DocumentElement, "nextId") : 1;
-                foreach (XmlElement e in doc.DocumentElement.SelectNodes("Base"))
-                {
-                    territory.Bases.Add(new FactionBase
-                    {
-                        Id = Int(e, "id"),
-                        Position = new Vector3i(Int(e, "x"), Int(e, "y"), Int(e, "z")),
-                        Size = new Vector3i(Int(e, "sx"), Int(e, "sy"), Int(e, "sz")),
-                        Owner = Factions.ById(e.GetAttribute("owner")),
-                        Strength = float.Parse(e.GetAttribute("strength"), CultureInfo.InvariantCulture),
-                        Prefab = e.GetAttribute("prefab"),
-                        Rotation = e.HasAttribute("rotation") ? Int(e, "rotation") : 0,
-                        GroundY = e.HasAttribute("ground") ? Int(e, "ground") : Int(e, "y"),
-                        DefendedTonight = e.GetAttribute("defended") == "true",
-                        Chest = e.HasAttribute("chest") ? Vector3i.Parse(e.GetAttribute("chest")) : (Vector3i?)null,
-                    });
-                }
-
-                return true;
+                WorldParts.Session.Read(doc.DocumentElement);
             }
             catch (Exception ex)
             {
                 Debug.LogError($"[ContestedGround] Couldn't read {path}, rebuilding the bases: {ex.Message}");
-                territory.Bases.Clear();
+                FactionServer.Territory.Bases.Clear();
                 unreadable = true;
-                return false;
             }
         }
 
-        /// <summary>Writes the bases. Returns false if the save failed.</summary>
-        internal static bool Save(Territory territory)
+        /// <summary>Writes the save. Returns false if that failed. Ask <see cref="WorldSave"/> for one instead.</summary>
+        internal static bool Save()
         {
             string path = Path;
             try
             {
                 XmlDocument doc = new XmlDocument();
                 XmlElement root = doc.CreateElement("ContestedGround");
-                root.SetAttribute("nextId", territory.NextId.ToString(CultureInfo.InvariantCulture));
                 doc.AppendChild(root);
-                foreach (FactionBase b in territory.Bases)
-                {
-                    XmlElement e = doc.CreateElement("Base");
-                    e.SetAttribute("id", b.Id.ToString(CultureInfo.InvariantCulture));
-                    e.SetAttribute("x", b.Position.x.ToString(CultureInfo.InvariantCulture));
-                    e.SetAttribute("y", b.Position.y.ToString(CultureInfo.InvariantCulture));
-                    e.SetAttribute("z", b.Position.z.ToString(CultureInfo.InvariantCulture));
-                    e.SetAttribute("sx", b.Size.x.ToString(CultureInfo.InvariantCulture));
-                    e.SetAttribute("sy", b.Size.y.ToString(CultureInfo.InvariantCulture));
-                    e.SetAttribute("sz", b.Size.z.ToString(CultureInfo.InvariantCulture));
-                    e.SetAttribute("owner", b.Owner?.Id ?? "");
-                    e.SetAttribute("strength", b.Strength.ToString("0.###", CultureInfo.InvariantCulture));
-                    e.SetAttribute("prefab", b.Prefab ?? "");
-                    e.SetAttribute("rotation", b.Rotation.ToString(CultureInfo.InvariantCulture));
-                    e.SetAttribute("ground", b.GroundY.ToString(CultureInfo.InvariantCulture));
-
-                    if (b.Chest is Vector3i chest)
-                    {
-                        e.SetAttribute("chest", $"{chest.x},{chest.y},{chest.z}");
-                    }
-
-                    // A restart mid blood moon shouldn't forget who held a base tonight.
-                    if (b.DefendedTonight)
-                    {
-                        e.SetAttribute("defended", "true");
-                    }
-
-                    root.AppendChild(e);
-                }
-
-                PlayerFactions.Write(doc, root);
-                PlayerStore.Write(doc, root);
+                WorldParts.Session.Write(root);
 
                 // Write next to the old file, then swap it in one step, so a crash at any point
                 // leaves a whole save behind.
@@ -136,7 +77,6 @@ namespace ContestedGround
                     File.Move(temp, path);
                 }
 
-                PlayerStore.Dirty = false;
                 return true;
             }
             catch (Exception ex)
@@ -146,6 +86,5 @@ namespace ContestedGround
             }
         }
 
-        private static int Int(XmlElement e, string name) => int.Parse(e.GetAttribute(name), CultureInfo.InvariantCulture);
     }
 }

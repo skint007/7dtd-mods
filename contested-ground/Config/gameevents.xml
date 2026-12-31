@@ -1,0 +1,30 @@
+<configs>
+  <!-- No Duke opening on a new character: Contested Ground has its own (the lab's broadcast,
+       Harmony/Story.cs) and starts the Duke at Neutral. Drops the toolbelt prompt to read his
+       note (the note itself is gone from the starting items, entityclasses.xml) and the White
+       River starter quest. The rest of challenge_group_reward_basics stays, so finishing the intro
+       challenges, or turning them off, still gives the starter skill points. -->
+  <remove xpath="/gameevents/action_sequence[@name='game_first_spawn']/action[@class='AddBuff'][property[@name='buff_name'][@value='buffDukeNote']]"/>
+  <remove xpath="/gameevents/action_sequence[@name='challenge_group_reward_basics']/action[@class='AddQuest'][property[@name='quest'][@value='quest_whiteRiverCitizen1']]"/>
+
+  <!-- A hotwire that goes wrong sets the car's alarm off (Harmony/CarSalvage.cs: CarAlarm): a few of
+       the dead come to see. Fewer than a police car's alarm calls. -->
+  <append xpath="/gameevents">
+    <action_sequence name="cg_car_alarm">
+      <property name="action_type" value="Game"/>
+      <property name="target_type" value="Block"/>
+      <property name="allow_while_dead" value="false"/>
+      <action class="SpawnEntity">
+        <property name="entity_group" value="ZombiePoliceCarHorde"/>
+        <property name="spawn_count" value="3"/>
+        <property name="air_spawn" value="false"/>
+        <property name="add_to_group" value="zombies"/>
+        <property name="safe_spawn" value="true"/>
+        <property name="min_distance" value="12"/>
+        <property name="max_distance" value="24"/>
+        <property name="spawn_type" value="WanderingHorde"/>
+        <property name="is_aggressive" value="false"/>
+      </action>
+    </action_sequence>
+  </append>
+</configs>

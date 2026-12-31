@@ -1,0 +1,132 @@
+Assassinate for whiteriver, pays 20, Regular
+  Assassination
+  Kill the officer at [C04040]Bandits[-] base #7, 500 m NE.
+  20 standing with [3F8FD8]Whiteriver[-], and the base loses 30 strength.
+Assassinate for bandits, pays 20, Regular
+  Assassination
+  Kill the officer at [C8A040]The Duke[-] base #7, 500 m NE.
+  20 standing with [C04040]Bandits[-], and the base loses 30 strength. Everyone else drops 10.
+Assassinate for player1, pays 20, Regular
+  Assassination
+  Kill the officer at [C04040]Bandits[-] base #7, 500 m NE.
+  20 standing with [D0569C]Rust Saints[-], and the base loses 30 strength.
+Rescue for whiteriver, pays 15, Regular
+  Rescue
+  Free the [3F8FD8]Whiteriver[-] prisoner held at [C04040]Bandits[-] base #7, 500 m NE. Clear the guards near them first.
+  15 standing with [3F8FD8]Whiteriver[-].
+Rescue for bandits, pays 15, Regular
+  Rescue
+  Free the [C04040]Bandits[-] prisoner held at [C8A040]The Duke[-] base #7, 500 m NE. Clear the guards near them first.
+  15 standing with [C04040]Bandits[-]. Everyone else drops 8.
+Rescue for player1, pays 15, Regular
+  Rescue
+  Free the [D0569C]Rust Saints[-] prisoner held at [C04040]Bandits[-] base #7, 500 m NE. Clear the guards near them first.
+  15 standing with [D0569C]Rust Saints[-].
+Intel for whiteriver, pays 10, Regular
+  Intel
+  Scout [C04040]Bandits[-] base #7, 500 m NE from within 45 m for 20 seconds.
+  10 standing with [3F8FD8]Whiteriver[-], and the base loses 15 strength.
+Intel for bandits, pays 10, Regular
+  Intel
+  Scout [C8A040]The Duke[-] base #7, 500 m NE from within 45 m for 20 seconds.
+  10 standing with [C04040]Bandits[-], and the base loses 15 strength. Everyone else drops 5.
+Intel for player1, pays 10, Regular
+  Intel
+  Scout [C04040]Bandits[-] base #7, 500 m NE from within 45 m for 20 seconds.
+  10 standing with [D0569C]Rust Saints[-], and the base loses 15 strength.
+Rob for whiteriver, pays 13, Regular
+  Robbery
+  Take anything from the supply chest at [C04040]Bandits[-] base #7, 500 m NE. If it's empty, there's a strongbox in it.
+  13 standing with [3F8FD8]Whiteriver[-].
+Rob for bandits, pays 13, Regular
+  Robbery
+  Take anything from the supply chest at [C8A040]The Duke[-] base #7, 500 m NE. If it's empty, there's a strongbox in it.
+  13 standing with [C04040]Bandits[-]. Everyone else drops 6.
+Rob for player1, pays 13, Regular
+  Robbery
+  Take anything from the supply chest at [C04040]Bandits[-] base #7, 500 m NE. If it's empty, there's a strongbox in it.
+  13 standing with [D0569C]Rust Saints[-].
+Sabotage for whiteriver, pays 13, Regular
+  Sabotage
+  Destroy the marked generator at [C04040]Bandits[-] base #7, 500 m NE.
+  13 standing with [3F8FD8]Whiteriver[-], and the base loses 15 strength.
+Sabotage for bandits, pays 13, Regular
+  Sabotage
+  Destroy the marked generator at [C8A040]The Duke[-] base #7, 500 m NE.
+  13 standing with [C04040]Bandits[-], and the base loses 15 strength. Everyone else drops 6.
+Sabotage for player1, pays 13, Regular
+  Sabotage
+  Destroy the marked generator at [C04040]Bandits[-] base #7, 500 m NE.
+  13 standing with [D0569C]Rust Saints[-], and the base loses 15 strength.
+RescueScientist for whiteriver, pays 25, Story
+  Rescue a scientist
+  Free the scientist held at [C04040]Bandits[-] base #7, 500 m NE. Clear the guards near them first.
+  25 standing with [3F8FD8]Whiteriver[-], and 5 research.
+RescueScientist for bandits, pays 25, Story
+  Rescue a scientist
+  Free the scientist held at [C8A040]The Duke[-] base #7, 500 m NE. Clear the guards near them first.
+  25 standing with [C04040]Bandits[-], and 5 research. Everyone else drops 12.
+RescueScientist for player1, pays 25, Story
+  Rescue a scientist
+  Free the scientist held at [C04040]Bandits[-] base #7, 500 m NE. Clear the guards near them first.
+  25 standing with [D0569C]Rust Saints[-], and they work for [D0569C]Rust Saints[-]: its cure research starts.
+Researcher for whiteriver, pays 25, Story
+  Bring back a researcher
+  Free the researcher held at [C04040]Bandits[-] base #7, 500 m NE and bring them to [3F8FD8]Whiteriver's[-] scientist alive.
+  25 standing with [3F8FD8]Whiteriver[-], and 8 research.
+Researcher for bandits, pays 25, Story
+  Bring back a researcher
+  Free the researcher held at [C8A040]The Duke[-] base #7, 500 m NE and bring them to [C04040]Bandits'[-] scientist alive.
+  25 standing with [C04040]Bandits[-], and 8 research. Everyone else drops 12.
+Researcher for player1, pays 25, Story
+  Bring back a researcher
+  Free the researcher held at [C04040]Bandits[-] base #7, 500 m NE and bring them to [D0569C]Rust Saints'[-] scientist alive.
+  25 standing with [D0569C]Rust Saints[-], and 8 research.
+StealResearch for whiteriver, pays 20, Story
+  Steal research
+  Take the research data from beside [C04040]Bandits'[-] scientist at [C04040]Bandits[-] base #7, 500 m NE.
+  20 standing with [3F8FD8]Whiteriver[-], and up to 5 of [C04040]Bandits'[-] research.
+StealResearch for bandits, pays 20, Story
+  Steal research
+  Take the research data from beside [C8A040]The Duke's[-] scientist at [C8A040]The Duke[-] base #7, 500 m NE.
+  20 standing with [C04040]Bandits[-]. [C8A040]The Duke[-] loses up to 5 research. Everyone else drops 10.
+StealResearch for player1, pays 20, Story
+  Steal research
+  Take the research data from beside [C04040]Bandits'[-] scientist at [C04040]Bandits[-] base #7, 500 m NE.
+  20 standing with [D0569C]Rust Saints[-], and up to 5 of [C04040]Bandits'[-] research.
+SabotageLab for whiteriver, pays 20, Story
+  Sabotage a lab
+  Wreck the lab equipment beside [C04040]Bandits'[-] scientist at [C04040]Bandits[-] base #7, 500 m NE.
+  20 standing with [3F8FD8]Whiteriver[-], and [C04040]Bandits[-] loses 5 research.
+SabotageLab for bandits, pays 20, Story
+  Sabotage a lab
+  Wreck the lab equipment beside [C8A040]The Duke's[-] scientist at [C8A040]The Duke[-] base #7, 500 m NE.
+  20 standing with [C04040]Bandits[-], and [C8A040]The Duke[-] loses 5 research. Everyone else drops 10.
+SabotageLab for player1, pays 20, Story
+  Sabotage a lab
+  Wreck the lab equipment beside [C04040]Bandits'[-] scientist at [C04040]Bandits[-] base #7, 500 m NE.
+  20 standing with [D0569C]Rust Saints[-], and [C04040]Bandits[-] loses 5 research.
+RecoverData for whiteriver, pays 20, Story
+  Recover research
+  Get the research data or equipment from the nearest story site and bring it to [3F8FD8]Whiteriver's[-] scientist. It's marked on your map.
+  20 standing with [3F8FD8]Whiteriver[-], and 6 research.
+RecoverData for bandits, pays 20, Story
+  Recover research
+  Get the research data or equipment from the nearest story site and bring it to [C04040]Bandits'[-] scientist. It's marked on your map.
+  20 standing with [C04040]Bandits[-], and 6 research.
+RecoverData for player1, pays 20, Story
+  Recover research
+  Get the research data or equipment from the nearest story site and bring it to [D0569C]Rust Saints'[-] scientist. It's marked on your map.
+  20 standing with [D0569C]Rust Saints[-], and 6 research.
+Strain for whiteriver, pays 30, Story
+  The original strain
+  Get the original strain from the freezer at the core of ground zero and bring it to [3F8FD8]Whiteriver's[-] scientist. It's marked on your map.
+  30 standing with [3F8FD8]Whiteriver[-], and its scientist has what the cure needs.
+Strain for bandits, pays 30, Story
+  The original strain
+  Get the original strain from the freezer at the core of ground zero and bring it to [C04040]Bandits'[-] scientist. It's marked on your map.
+  30 standing with [C04040]Bandits[-], and its scientist has what the cure needs.
+Strain for player1, pays 30, Story
+  The original strain
+  Get the original strain from the freezer at the core of ground zero and bring it to [D0569C]Rust Saints'[-] scientist. It's marked on your map.
+  30 standing with [D0569C]Rust Saints[-], and its scientist has what the cure needs.

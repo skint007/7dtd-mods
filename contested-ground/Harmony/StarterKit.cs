@@ -4,7 +4,8 @@ namespace ContestedGround
 {
     /// <summary>
     /// A new character starts with primitive armor on, a pipe pistol and ammo, on top of
-    /// vanilla's starting items, so a first run-in with faction gunners is survivable.
+    /// vanilla's starting items, so a first run-in with faction gunners is survivable. The rest
+    /// of the starting items (water, food, bandages, a torch) are set in Config/entityclasses.xml.
     ///
     /// Vanilla gives starting items in EntityPlayerLocal.SetupStartingItems, only when a
     /// character first enters a world, never on respawn or rejoin. The one exception is a
@@ -24,7 +25,7 @@ namespace ContestedGround
 
         internal const string Gun = "gunHandgunT0PipePistol";
         internal const string Ammo = "ammo9mmBulletBall";
-        internal const int AmmoCount = 40;
+        internal const int AmmoCount = 80;
 
         [HarmonyPatch(typeof(EntityPlayerLocal), nameof(EntityPlayerLocal.SetupStartingItems))]
         private static class SetupStartingItemsPatch

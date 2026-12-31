@@ -9,7 +9,8 @@ namespace ContestedGround
     ///
     /// - Guards walk around each live base, more of them the higher its tier and the stronger it
     ///   is, sentries walk its catwalk from watch tower to watch tower, and its quartermaster
-    ///   waits near the middle.
+    ///   waits near the middle. The faction's scientist works beside the quartermaster at the
+    ///   base Research picks for them.
     /// - Patrols of the local faction, or neutral wanderers, turn up near players in
     ///   faction territory.
     /// - Raid squads attack a live base when the war picks it as a target.
@@ -43,6 +44,12 @@ namespace ContestedGround
             internal float NextReinforcement;
             // Guards: the garrison has been full once, so a contract here may stop the top-ups.
             internal bool Manned;
+            // Raids: sent at the base where the cure is being made (Cure.cs). It lasts the night,
+            // and several factions' may be at it at once.
+            internal bool Cure;
+            // War raids: started before the quartermaster's spot loaded, so posted on the middle
+            // for now (StartRaid). UpdateRaids moves them once it can.
+            internal bool DeskPending;
         }
 
         private const float UpdateSeconds = 3f;
@@ -113,12 +120,24 @@ namespace ContestedGround
             groups.Clear();
         }
 
-        /// <summary>The base the NPC guards (sentries included), or null.</summary>
-        internal static FactionBase GuardedBy(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Guard && g.Members.Contains(entityId))?.Base;
+        /// <summary>The base the NPC belongs to, guards and staff alike, or null.</summary>
+        internal static FactionBase BaseOf(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Guard && g.Members.Contains(entityId))?.Base;
 
         /// <summary>Whether a base's guards fought a player or rival NPC in the last little while.</summary>
         internal static bool Fighting(FactionBase b) =>
             groups.Any(g => g.Kind == Kind.Guard && g.Base == b && Time.time - g.LastFight < FightMemorySeconds);
+
+        /// <summary>
+        /// A player spawned: a hunt ends on death and doesn't survive a restart, so neither should its
+        /// HUD warning. Teleports also count as spawning, so it stays while a hunt is on.
+        /// </summary>
+        internal static void EndStaleHunt(EntityPlayer player)
+        {
+            if (!IsHunted(player.entityId))
+            {
+                player.Buffs.SetCustomVar(HuntedCVar, 0f);
+            }
+        }
 
         /// <summary>The player a hunter's squad is after, or -1 if it isn't hunting.</summary>
         internal static int HuntOf(int entityId) => groups.FirstOrDefault(g => g.Kind == Kind.Hunt && g.Members.Contains(entityId))?.Target ?? -1;
@@ -126,6 +145,9 @@ namespace ContestedGround
         internal static bool IsRaiding(int entityId) => groups.Any(g => g.Kind == Kind.Raid && g.Members.Contains(entityId));
 
         internal static bool IsHunted(int playerId) => groups.Any(g => g.Kind == Kind.Hunt && g.Target == playerId);
+
+        /// <summary>Whether the NPC is walking out of a base its faction lost or moved them from.</summary>
+        internal static bool IsLeaving(int entityId) => leaving.ContainsKey(entityId);
 
         /// <summary>Number of NPCs this spawner has alive, for the status command.</summary>
         internal static string Summary()
@@ -200,7 +222,7 @@ namespace ContestedGround
                     // the new owner. The old quartermaster walks out of the base, freeing the desk
                     // for the new one, and goes once out of the fight and out of sight
                     // (SendOffLeaving), never in front of a player.
-                    foreach (EntityCgNpc keeper in group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n?.Role == NpcRole.Quartermaster))
+                    foreach (EntityCgNpc keeper in group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n != null && n.Role.IsStaff()))
                     {
                         leaving[keeper.entityId] = (b, Time.time);
                         SendAway(keeper, b);
@@ -224,7 +246,9 @@ namespace ContestedGround
                 List<EntityCgNpc> members = group.Members.Select(id => world.GetEntity(id) as EntityCgNpc).Where(n => n != null).ToList();
                 List<EntityCgNpc> sentries = members.Where(n => n.Role == NpcRole.Sentry).ToList();
                 bool quartermaster = members.Any(n => n.Role == NpcRole.Quartermaster);
-                int guards = group.Members.Count - sentries.Count - (quartermaster ? 1 : 0);
+                List<EntityCgNpc> scientists = members.Where(n => n.Role == NpcRole.Scientist).ToList();
+                bool cook = members.Any(n => n.Role == NpcRole.Cook);
+                int guards = group.Members.Count - sentries.Count - (quartermaster ? 1 : 0) - scientists.Count - (cook ? 1 : 0);
                 if (guards >= GuardsFor(b))
                 {
                     group.Manned = true;
@@ -274,6 +298,16 @@ namespace ContestedGround
                     Add(group, keeper);
                 }
 
+                UpdateScientist(b, group, scientists, now);
+
+                // The cook, in the fort's kitchen, the same way (Kitchen.cs).
+                if (!cook && now - group.LastFight >= FightMemorySeconds && Kitchen.CookSpot(b, out Vector3 stove) && !LeavingNear(stove))
+                {
+                    EntityCgNpc chef = Npcs.Spawn(b.Owner, NpcRole.Cook, stove);
+                    chef?.SetPost(stove, 1f, false);
+                    Add(group, chef);
+                }
+
                 if (!contracted && sentries.Count < SentriesFor(b) && now - group.LastFight >= FightMemorySeconds)
                 {
                     foreach (Vector3 spot in b.Posts)
@@ -293,12 +327,20 @@ namespace ContestedGround
         }
 
         /// <summary>
-        /// Where a base's quartermaster stands: the ground-floor spot nearest the middle, the same
-        /// one every time, so players find them where they left them.
+        /// Where a base's quartermaster stands: the fort's desk when its prefab has one, else the
+        /// ground-floor spot nearest the middle; the same one every time, so players find them where
+        /// they left them.
         /// </summary>
         internal static bool QuartermasterSpot(FactionBase b, out Vector3 spot)
         {
             World world = GameManager.Instance.World;
+            // A fort with a desk says where (behind a counter, say), turned like the placement.
+            if (BasePrefab.Find(b.Prefab)?.Desk is Vector3 desk)
+            {
+                spot = BasePrefab.ToWorld(desk, b.Position, b.Size, b.Rotation);
+                return world.IsChunkAreaLoaded(Mathf.FloorToInt(spot.x), 0, Mathf.FloorToInt(spot.z));
+            }
+
             Vector3 c = b.Center;
             int cx = Mathf.FloorToInt(c.x), cz = Mathf.FloorToInt(c.z);
             int reach = Mathf.Max(4, Mathf.FloorToInt(b.Radius * 0.5f));
@@ -332,6 +374,116 @@ namespace ContestedGround
             }
 
             spot = default;
+            return false;
+        }
+
+        // The faction's scientist stands beside the quartermaster at the base Research picks for
+        // them. One whose faction moved them to another base walks out like an old quartermaster.
+        // A dead one comes back once the fighting is over.
+        private static void UpdateScientist(FactionBase b, Group group, List<EntityCgNpc> scientists, float now)
+        {
+            bool home = Research.ScientistBase(b.Owner) == b;
+            foreach (EntityCgNpc scientist in scientists.Where(s => !home && !leaving.ContainsKey(s.entityId)))
+            {
+                leaving[scientist.entityId] = (b, now);
+                SendAway(scientist, b);
+            }
+
+            // This base is home again before they got away: back to work, once their spot can be
+            // found (its chunks may not be loaded yet).
+            foreach (EntityCgNpc scientist in scientists.Where(s => home && leaving.ContainsKey(s.entityId)))
+            {
+                if (ScientistSpot(b, out Vector3 post))
+                {
+                    leaving.Remove(scientist.entityId);
+                    scientist.SetPost(post, 1f, false);
+                }
+            }
+
+            // The new one waits while the old one is still about (at their old base, which sends
+            // them off on its own turn here, or on their way out), so there aren't two at once.
+            // One that can't get away holds them up for a minute at most.
+            World world = GameManager.Instance.World;
+            bool oldOneOut = world.Entities.list.OfType<EntityCgNpc>().Any(old => old.Role == NpcRole.Scientist && old.Faction == b.Owner && old.IsAlive()
+                && !group.Members.Contains(old.entityId) && (!leaving.TryGetValue(old.entityId, out (FactionBase from, float since) left) || now - left.since < LeavingDeskSeconds));
+            if (home && scientists.Count == 0 && !oldOneOut && now - group.LastFight >= FightMemorySeconds && ScientistSpot(b, out Vector3 spot) && !LeavingNear(spot))
+            {
+                EntityCgNpc scientist = Npcs.Spawn(b.Owner, NpcRole.Scientist, spot);
+                scientist?.SetPost(spot, 1f, false);
+                Add(group, scientist);
+            }
+        }
+
+        /// <summary>A base's own quartermaster, scientist or cook, alive and not on the way out, or null.</summary>
+        internal static EntityCgNpc StaffOf(FactionBase b, NpcRole role)
+        {
+            World world = GameManager.Instance.World;
+            Group group = groups.Find(g => g.Kind == Kind.Guard && g.Base == b);
+            return group?.Members.Select(id => world.GetEntity(id) as EntityCgNpc)
+                .FirstOrDefault(n => n != null && n.Role == role && n.IsAlive() && !leaving.ContainsKey(n.entityId));
+        }
+
+        /// <summary>
+        /// Where the scientist at a base stands now: the post of the one there, or where one
+        /// would be put. False when neither is known yet.
+        /// </summary>
+        internal static bool ScientistAt(FactionBase b, out Vector3 spot)
+        {
+            World world = GameManager.Instance.World;
+            Group group = groups.Find(g => g.Kind == Kind.Guard && g.Base == b);
+            EntityCgNpc here = group?.Members.Select(id => world.GetEntity(id) as EntityCgNpc)
+                .FirstOrDefault(n => n != null && n.Role == NpcRole.Scientist && n.IsAlive() && !leaving.ContainsKey(n.entityId));
+            if (here != null)
+            {
+                spot = here.Post;
+                return true;
+            }
+
+            return ScientistSpot(b, out spot);
+        }
+
+        /// <summary>
+        /// Where a base's scientist stands: the ground-floor spot nearest the middle that's at
+        /// least 3 m from the quartermaster's, the same one every time.
+        /// </summary>
+        internal static bool ScientistSpot(FactionBase b, out Vector3 spot)
+        {
+            spot = default;
+            if (!QuartermasterSpot(b, out Vector3 desk))
+            {
+                return false;
+            }
+
+            World world = GameManager.Instance.World;
+            int cx = Mathf.FloorToInt(desk.x), cz = Mathf.FloorToInt(desk.z);
+            int reach = Mathf.Max(6, Mathf.FloorToInt(b.Radius * 0.5f));
+            for (int r = 3; r <= reach; r++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    for (int dz = -r; dz <= r; dz++)
+                    {
+                        if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) != r)
+                        {
+                            continue;
+                        }
+
+                        if (!world.IsChunkAreaLoaded(cx + dx, 0, cz + dz))
+                        {
+                            return false;
+                        }
+
+                        // On the ground floor, as the desk is.
+                        int y = Npcs.StandingHeight(world, cx + dx, cz + dz, b.GroundY - 2, b.GroundY + 2);
+                        if (y > 0 && b.InCompound(new Vector3(cx + dx + 0.5f, 0f, cz + dz + 0.5f)))
+                        {
+                            spot = new Vector3(cx + dx + 0.5f, y, cz + dz + 0.5f);
+                            return true;
+                        }
+                    }
+                }
+            }
+
             return false;
         }
 
@@ -408,6 +560,32 @@ namespace ContestedGround
         }
 
         /// <summary>
+        /// A patrol of <paramref name="faction"/> at <paramref name="pos"/> that walks over to
+        /// <paramref name="post"/> and looks around there, like the ones that turn up near
+        /// players: the road patrols of Whiteriver's ending (Ending.cs). Returns how many came.
+        /// </summary>
+        internal static int SpawnPatrol(Faction faction, Vector3 pos, Vector3 post, int size)
+        {
+            Group group = new Group { Kind = Kind.Patrol, Faction = faction, Started = Time.time };
+            for (int i = 0; i < size; i++)
+            {
+                EntityCgNpc npc = Npcs.Spawn(faction, i == 0 ? NpcRole.Ranged : (Random.value < 0.5f ? NpcRole.Ranged : NpcRole.Melee), pos + new Vector3(i, 0f, i % 2));
+                npc?.SetPost(post, 20f, false);
+                Add(group, npc);
+            }
+
+            if (group.Members.Count > 0)
+            {
+                groups.Add(group);
+            }
+
+            return group.Members.Count;
+        }
+
+        /// <summary>Patrol NPCs a faction has out.</summary>
+        internal static int PatrolNpcsOf(Faction faction) => groups.Where(g => g.Kind == Kind.Patrol && g.Faction == faction).Sum(g => g.Members.Count);
+
+        /// <summary>
         /// Sends a squad of <paramref name="attacker"/> at a live base. Their kills of its guards
         /// cost it strength, and if it drops to 0 while they're attacking, they take it. Returns
         /// why it couldn't, or null once the raid is on.
@@ -439,17 +617,75 @@ namespace ContestedGround
                 return $"{attacker.Name} has no bases left, so nobody to send.";
             }
 
+            // Posted on the quartermaster's spot, the ground floor nearest the middle: a raider
+            // away from its post heads for a spot near it with floor to stand on, and a base's
+            // middle may have none (a fort whose middle is a courtyard or a roof), which left raiders
+            // standing at its walls.
+            // The spot needs the base loaded; until it is, the middle, and UpdateRaids moves them.
+            bool desk = QuartermasterSpot(target, out Vector3 spot);
+            string why = SpawnRaid(target, attacker, 3 + Mathf.FloorToInt(Random.value * 3), false, desk ? spot : target.Center, Mathf.Max(5f, target.Radius * 0.6f), !desk);
+            if (why == null)
+            {
+                Standing.Announce($"{attacker.Name} fighters are attacking {target.Label}!");
+            }
+
+            return why;
+        }
+
+        /// <summary>
+        /// Sends a wave of <paramref name="attacker"/> at the base where the cure is being made
+        /// (Cure.cs). Unlike a war raid, several factions can be at it at once and it lasts the
+        /// night. Returns why it couldn't, or null.
+        /// </summary>
+        internal static string StartCureRaid(FactionBase target, Faction attacker, int size)
+        {
+            if (!target.Live)
+            {
+                return $"Base #{target.Id} isn't live.";
+            }
+
+            if (target.Owner == null || target.Owner == attacker || attacker.IsAllyOf(target.Owner))
+            {
+                return $"{attacker.Name} has no reason to attack base #{target.Id}.";
+            }
+
+            if (FactionServer.IsBroken(attacker))
+            {
+                return $"{attacker.Name} has no bases left, so nobody to send.";
+            }
+
+            // They go for the scientist: the cure is what they're after, and the spot is on the
+            // ground floor, which a base's middle may not have.
+            return ScientistAt(target, out Vector3 scientist)
+                ? SpawnRaid(target, attacker, size, true, scientist, 10f)
+                : SpawnRaid(target, attacker, size, true, target.Center, Mathf.Max(5f, target.Radius * 0.6f));
+        }
+
+        /// <summary>Raiders a faction has alive at the cure's base.</summary>
+        internal static int CureRaiders(Faction attacker) => groups.Where(g => g.Kind == Kind.Raid && g.Cure && g.Faction == attacker).Sum(g => g.Members.Count);
+
+        /// <summary>The cure's night is over: its raiders are a raid no longer (UpdateRaids).</summary>
+        internal static void EndCureRaids()
+        {
+            foreach (Group group in groups.Where(g => g.Kind == Kind.Raid && g.Cure))
+            {
+                EndRaid(group, quietly: true);
+            }
+        }
+
+        /// <summary>Spawns a raid squad outside <paramref name="target"/>, posted on <paramref name="post"/>.</summary>
+        private static string SpawnRaid(FactionBase target, Faction attacker, int size, bool cure, Vector3 post, float radius, bool deskPending = false)
+        {
             if (!Npcs.FindGround(target.Center, target.Radius + 35f, target.Radius + 55f, out Vector3 pos))
             {
                 return "No loaded ground near the base to spawn the raiders on.";
             }
 
-            Group group = new Group { Kind = Kind.Raid, Faction = attacker, Base = target, Started = Time.time };
-            int size = 3 + Mathf.FloorToInt(Random.value * 3);
+            Group group = new Group { Kind = Kind.Raid, Faction = attacker, Base = target, Started = Time.time, Cure = cure, DeskPending = deskPending };
             for (int i = 0; i < size; i++)
             {
                 EntityCgNpc raider = Npcs.Spawn(attacker, i % 3 == 2 ? NpcRole.Melee : NpcRole.Ranged, pos + new Vector3(i % 3, 0f, i / 3));
-                raider?.SetPost(target.Center, Mathf.Max(5f, target.Radius * 0.6f), true);
+                raider?.SetPost(post, radius, true);
                 Add(group, raider);
             }
 
@@ -459,10 +695,15 @@ namespace ContestedGround
             }
 
             groups.Add(group);
-            target.RaidingFaction = attacker;
+            // Who takes the base if it drops to 0 with nobody else credited. On the cure's night,
+            // the first wave's faction until its raids are over.
+            if (target.RaidingFaction == null || !cure)
+            {
+                target.RaidingFaction = attacker;
+            }
+
             FactionServer.Changed();
-            Debug.Log($"[ContestedGround] {attacker.Name} raid on base #{target.Id}: {group.Members.Count} fighters at {pos}");
-            Standing.Announce($"{attacker.Name} fighters are attacking {target.Label}!");
+            Debug.Log($"[ContestedGround] {attacker.Name} {(cure ? "cure " : "")}raid on base #{target.Id}: {group.Members.Count} fighters at {pos}");
             return null;
         }
 
@@ -473,26 +714,90 @@ namespace ContestedGround
                 // Over once nobody the raiders could take it from holds it, or their own side has
                 // no base left to take it for.
                 Faction owner = group.Base.Owner;
-                bool over = group.Members.Count == 0 || now - group.Started > RaidSeconds || owner == null || owner == group.Faction || group.Faction.IsAllyOf(owner) || !group.Base.Live
+                bool timeUp = group.Cure ? !(Research.Race.Night && Research.Race.MakerBaseId == group.Base.Id) : now - group.Started > RaidSeconds;
+                // A cure raid whose base stops being live is despawned with it (DespawnFarAway),
+                // not left out as a patrol the cap doesn't count.
+                bool over = group.Members.Count == 0 || timeUp || owner == null || owner == group.Faction || group.Faction.IsAllyOf(owner) || (!group.Base.Live && !group.Cure)
                     || FactionServer.IsBroken(group.Faction);
-                if (!over)
+                if (over)
                 {
-                    continue;
+                    EndRaid(group, quietly: group.Cure);
                 }
-
-                if (group.Base.RaidingFaction == group.Faction)
+                else if (group.DeskPending && QuartermasterSpot(group.Base, out Vector3 desk))
                 {
-                    group.Base.RaidingFaction = null;
-                    FactionServer.Changed();
-                    if (group.Members.Count == 0 && group.Base.Owner != group.Faction)
+                    group.DeskPending = false;
+                    float radius = Mathf.Max(5f, group.Base.Radius * 0.6f);
+                    foreach (int id in group.Members)
                     {
-                        Standing.Announce($"The attack by {group.Faction.Name} on {group.Base.Label} was beaten back.");
+                        (GameManager.Instance.World.GetEntity(id) as EntityCgNpc)?.SetPost(desk, radius, true);
                     }
                 }
-
-                // Survivors stay around as a patrol until players leave.
-                group.Kind = Kind.Patrol;
             }
+        }
+
+        private static void EndRaid(Group group, bool quietly)
+        {
+            // The cure's waves come and go all night: the base stays raided while another is on.
+            if (group.Base.RaidingFaction == group.Faction && !groups.Any(g => g != group && g.Kind == Kind.Raid && g.Base == group.Base && g.Faction == group.Faction && g.Members.Count > 0))
+            {
+                Group other = groups.FirstOrDefault(g => g != group && g.Kind == Kind.Raid && g.Base == group.Base && g.Members.Count > 0);
+                group.Base.RaidingFaction = other?.Faction;
+                FactionServer.Changed();
+                if (!quietly && group.Members.Count == 0 && group.Base.Owner != group.Faction)
+                {
+                    Standing.Announce($"The attack by {group.Faction.Name} on {group.Base.Label} was beaten back.");
+                }
+            }
+
+            // The cure's raiders were posted on the scientist: once its night is over they walk out
+            // of the base, then stay around as a patrol until players leave.
+            if (group.Cure)
+            {
+                World world = GameManager.Instance.World;
+                foreach (int id in group.Members)
+                {
+                    if (world.GetEntity(id) is EntityCgNpc raider)
+                    {
+                        raider.HuntTarget = null;
+                        SendAway(raider, group.Base);
+                    }
+                }
+            }
+
+            // Survivors stay around as a patrol until players leave.
+            group.Kind = Kind.Patrol;
+            group.Cure = false;
+        }
+
+        /// <summary>Below this level, hunt squads leave a player alone unless they hurt a faction NPC first.</summary>
+        internal const int MinHuntLevel = 5;
+
+        /// <summary>Whether hunt squads may go after the player: from level 5, or once they've hurt a faction NPC.</summary>
+        internal static bool Huntable(EntityPlayer player) =>
+            player.Progression == null || player.Progression.Level >= MinHuntLevel || PlayerStore.Of(player).Instigated;
+
+        /// <summary>
+        /// The player hurt a faction NPC. That ends their protection from hunt squads below level 5
+        /// for good, with every faction: it's saved, so relogging or a restart doesn't reset it.
+        /// Recorded at any level, since a Permadeath death puts a player back to level 1 while
+        /// their faction record stays.
+        /// </summary>
+        internal static void Instigated(EntityPlayer player)
+        {
+            if (!PlayerStore.Active)
+            {
+                return;
+            }
+
+            PlayerRecord record = PlayerStore.Of(player);
+            if (record.Instigated)
+            {
+                return;
+            }
+
+            record.Instigated = true;
+            WorldSave.Later();
+            Debug.Log($"[ContestedGround] {player.EntityName} attacked a faction NPC: hunt squads may come for them before level {MinHuntLevel}");
         }
 
         private static void SpawnHunts(float now)
@@ -505,7 +810,7 @@ namespace ContestedGround
             foreach (EntityPlayer player in GameManager.Instance.World.Players.list.ToList())
             {
                 // Not while a hunt is on, nor while survivors of the last one are still around.
-                if (!player.IsAlive() || player.IsIgnoredByAI() || SpawnGrace.Has(player) || groups.Any(g => g.Target == player.entityId && g.Members.Count > 0))
+                if (!player.IsAlive() || player.IsIgnoredByAI() || SpawnGrace.Has(player) || !Huntable(player) || groups.Any(g => g.Target == player.entityId && g.Members.Count > 0))
                 {
                     continue;
                 }
@@ -677,7 +982,9 @@ namespace ContestedGround
                 float range = stale ? StalePatrolRange : DespawnRange;
                 foreach (int id in group.Members.ToList())
                 {
-                    if (!leaving.ContainsKey(id) && world.GetEntity(id) is EntityAlive npc && !players.Any(p => (p.position - npc.position).sqrMagnitude < range * range))
+                    // Not while down: that one bleeds out (and costs whoever downed it) or gets up.
+                    if (!leaving.ContainsKey(id) && world.GetEntity(id) is EntityAlive npc && !Downed.IsDowned(npc)
+                        && !players.Any(p => (p.position - npc.position).sqrMagnitude < range * range))
                     {
                         npc.ForceDespawn();
                         group.Members.Remove(id);
@@ -813,6 +1120,34 @@ namespace ContestedGround
             }
 
             group.Members.Clear();
+        }
+
+        /// <summary>
+        /// Vanilla runs full AI only for the 20 entities nearest each player and the rest at a
+        /// tenth, so with a garrison and a horde about, raiders out at the walls barely move.
+        /// Raiders always run full AI, so the attack comes. Raid squads are a handful of NPCs.
+        /// </summary>
+        [HarmonyLib.HarmonyPatch(typeof(World), nameof(World.EntityActivityUpdate))]
+        private static class RaidersAwake
+        {
+            private static void Postfix(World __instance)
+            {
+                foreach (Group group in groups)
+                {
+                    if (group.Kind != Kind.Raid)
+                    {
+                        continue;
+                    }
+
+                    foreach (int id in group.Members)
+                    {
+                        if (__instance.GetEntity(id) is EntityAlive raider)
+                        {
+                            raider.aiActiveScale = 1f;
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -1,0 +1,5 @@
+<configs>
+  <!-- The Basics challenge group's reward is only the starter skill points: Contested Ground drops
+       the White River starter quest it also gave (gameevents.xml). -->
+  <set xpath="/challenges/challenge_group[@name='Basics']/@reward_text_key">cgChallengeRewardSkillPoints</set>
+</configs>

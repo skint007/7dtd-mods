@@ -5,23 +5,28 @@ using UnityEngine;
 namespace ContestedGround
 {
     /// <summary>
-    /// Entry point. Applies the Harmony patches and hooks the game events that drive the
-    /// faction server. Settings start at their defaults, and when Gears is installed
+    /// Entry point. Applies the Harmony patches and passes the game's events on to the mod's systems
+    /// (<see cref="WorldParts"/>). Settings start at their defaults, and when Gears is installed
     /// <see cref="ContestedGroundGears"/> replaces them with the world's.
     /// </summary>
     public sealed class ContestedGroundMod : IModApi
     {
         public void InitMod(Mod mod)
         {
-            Debug.Log("[ContestedGround] Loading 0.13.0");
+            Debug.Log($"[ContestedGround] Loading {mod.VersionString}");
             new Harmony("com.skint007.contestedground").PatchAll(Assembly.GetExecutingAssembly());
             NpcVoices.Load(mod.Path);
+            AudioLogs.Load(mod.Path);
             ModEvents.GameStartDone.RegisterHandler(OnGameStartDone);
             ModEvents.GameUpdate.RegisterHandler(OnGameUpdate);
             ModEvents.WorldShuttingDown.RegisterHandler(OnWorldShuttingDown);
             ModEvents.PlayerSpawnedInWorld.RegisterHandler(OnPlayerSpawnedInWorld);
+            ModEvents.PlayerSpawning.RegisterHandler(OnPlayerSpawning);
+            ModEvents.PlayerJoinedGame.RegisterHandler(OnPlayerJoinedGame);
             ModEvents.EntityKilled.RegisterHandler(OnEntityKilled);
         }
+
+        private static WorldSession Session => WorldParts.Session;
 
         private static bool IsServer => SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true;
 
@@ -29,7 +34,7 @@ namespace ContestedGround
         {
             if (IsServer)
             {
-                FactionServer.Start();
+                Session.Start(TerritoryStore.Load);
             }
         }
 
@@ -37,29 +42,19 @@ namespace ContestedGround
         {
             if (IsServer)
             {
-                FactionServer.Update();
+                Session.Update();
             }
 
             if (!GameManager.IsDedicatedServer)
             {
-                SnatchDrag.Update();
-                BaseMarkers.UpdateContract();
-                FactionInfo.Update();
-                ContractPicker.Update();
-                FoundWindow.Update();
+                Session.ClientUpdate();
             }
         }
 
-        private static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _)
-        {
-            FactionServer.Stop();
-            ClientTerritory.Clear();
-            // The next game's server says which player factions it has.
-            Factions.ResetSlots();
-        }
+        private static void OnWorldShuttingDown(ref ModEvents.SWorldShuttingDownData _) => Session.Stop(WorldSave.Now);
 
         // Fires on the server for each client's player, and on clients too. Only the server
-        // has the bases to send.
+        // has anything to do.
         private static void OnPlayerSpawnedInWorld(ref ModEvents.SPlayerSpawnedInWorldData data)
         {
             if (!IsServer)
@@ -69,28 +64,31 @@ namespace ContestedGround
 
             if (data.ClientInfo != null)
             {
-                FactionServer.SendTo(data.ClientInfo);
+                Session.Joined(data.ClientInfo);
             }
 
-            if (!(GameManager.Instance.World.GetEntity(data.EntityId) is EntityPlayer player))
+            if (GameManager.Instance.World.GetEntity(data.EntityId) is EntityPlayer player)
             {
-                return;
+                Session.Spawned(player, data.RespawnType);
             }
+        }
 
-            SpawnGrace.OnSpawned(player, data.RespawnType);
-
-            // The client's copy of its faction state comes from its own save, which may be stale
-            // or edited, so the server's goes out again.
-            if (PlayerStore.Active)
+        // Fires on the server as a player starts entering the game, before their world and any
+        // entity in it reach them: turned bodies are built from looks they need first.
+        private static void OnPlayerJoinedGame(ref ModEvents.SPlayerJoinedGameData data)
+        {
+            if (IsServer)
             {
-                PlayerStore.Push(player);
+                Session.Loading(data.ClientInfo);
             }
+        }
 
-            // A hunt ends on death and doesn't survive a restart, so neither should its HUD
-            // warning. Teleports also count as spawning, so leave it while a hunt is on.
-            if (!NpcSpawner.IsHunted(player.entityId))
+        // Again as their player is added, for bodies that rose while they were loading.
+        private static void OnPlayerSpawning(ref ModEvents.SPlayerSpawningData data)
+        {
+            if (IsServer)
             {
-                player.Buffs.SetCustomVar(NpcSpawner.HuntedCVar, 0f);
+                Session.Loading(data.ClientInfo);
             }
         }
 
@@ -99,8 +97,7 @@ namespace ContestedGround
         {
             if (IsServer)
             {
-                KillRewards.OnKilled(data.KilledEntitiy as EntityAlive, data.KillingEntity as EntityAlive);
-                SpecialZombies.OnKilled(data.KilledEntitiy as EntityAlive);
+                Session.Killed(data.KilledEntitiy as EntityAlive, data.KillingEntity as EntityAlive);
             }
         }
     }

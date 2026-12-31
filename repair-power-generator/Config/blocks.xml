@@ -9,9 +9,10 @@
 		fuel, output scaling with engine quality.
 
 		Deliberately NOT pickup-able:
-		  - no TakeDelay, and BlockPowerSource additionally gates pickup on
-		    TileEntityPowerSource.IsPlayerPlaced, which is false for a block created by
-		    an upgrade. So these stay where the POI put them.
+		  - BlockPowerSource gates pickup on TileEntityPowerSource.IsPlayerPlaced, which
+		    is false for a block created by an upgrade. (TakeDelay defaults to 2 when
+		    unset, so leaving it out doesn't block pickup on its own.) So these stay
+		    where the POI put them.
 		CreativeMode is Dev because there is no placeable item for them - the only way to
 		get one is to repair a POI generator.
 	-->

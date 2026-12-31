@@ -1,0 +1,156 @@
+# Packages changed mods on every PR and push to main, and on push to main releases any mod
+# whose ModInfo.xml version hasn't been released yet.
+#
+#   - Pull request -> validate and package each changed mod. No release.
+#   - Push to main -> the same, then for each mod whose ModInfo.xml Version changed and has
+#                     no <mod>-v<version> release yet: upload to Nexus Mods (when the mod has
+#                     a file ID in nexus/nexus.json) and create a GitHub release.
+#
+# Runs on GitHub-hosted runners. Nothing is compiled here: build.sh builds each DLL against a
+# local game install and copies it into the mod folder, and the committed DLL is what ships.
+# Releasing a version whose C# source changed without a rebuilt DLL fails the run.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+# Cancel superseded PR runs, but never a run on main, where cancelling between the Nexus
+# upload and the GitHub release would leave a version half-released.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      mods: ${{ steps.diff.outputs.mods }}
+      base: ${{ steps.diff.outputs.base }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A mod is any top-level folder with a ModInfo.xml.
+      - name: Find changed mods
+        id: diff
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ -n "$PR_BASE" ]]; then
+            base="$(git merge-base "$PR_BASE" HEAD)"
+          elif [[ "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            base="HEAD~1"
+          else
+            base="$BEFORE"
+          fi
+          base="$(git rev-parse "$base")"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          mods="$(git diff --name-only "$base" HEAD | cut -d/ -f1 | sort -u \
+            | while read -r dir; do if [[ -f "$dir/ModInfo.xml" ]]; then echo "$dir"; fi; done \
+            | jq -Rnc '[inputs]')"
+          echo "Changed mods: $mods"
+          echo "mods=$mods" >> "$GITHUB_OUTPUT"
+
+  mod:
+    needs: changes
+    if: ${{ needs.changes.outputs.mods != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mod: ${{ fromJSON(needs.changes.outputs.mods) }}
+    env:
+      MOD: ${{ matrix.mod }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A version is new when this change bumps ModInfo.xml's Version and no release has
+      # that version's tag. Other edits to a mod don't release it, so a version uploaded to
+      # Nexus by hand isn't uploaded again on the next README fix.
+      - name: Check for a new version
+        id: check
+        env:
+          BASE: ${{ needs.changes.outputs.base }}
+        run: |
+          read_version() {
+            python3 -c 'import sys, xml.etree.ElementTree as ET; print(ET.parse(sys.stdin).getroot().find("Version").get("value"))'
+          }
+          version="$(read_version < "$MOD/ModInfo.xml")"
+          old_version="$(git show "$BASE:$MOD/ModInfo.xml" 2>/dev/null | read_version 2>/dev/null || true)"
+          tag="$MOD-v$version"
+          # Check the DLL against the mod's last release, or against the base of this change
+          # when the mod has never been released by CI.
+          previous="$(git tag -l "$MOD-v*" --sort=-v:refname | grep -vxF "$tag" | head -n1 || true)"
+          echo "since=${previous:-$BASE}" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == "$old_version" ]]; then
+            echo "new_version=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$MOD stays at $version."
+          elif gh release view "$tag" >/dev/null 2>&1; then
+            echo "new_version=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$tag is already released."
+          else
+            echo "new_version=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$MOD goes from ${old_version:-nothing} to $version."
+          fi
+
+      # Validates the mod's XML and zips it. For a new version, also fails if the C# source
+      # changed but the DLL wasn't rebuilt.
+      - name: Package
+        id: pkg
+        env:
+          SINCE: ${{ steps.check.outputs.new_version == 'true' && steps.check.outputs.since || '' }}
+        run: python3 .github/scripts/package_mod.py "$MOD" dist ${SINCE:+--since "$SINCE"} >> "$GITHUB_OUTPUT"
+
+      - name: Read Nexus file ID
+        id: nexus
+        if: ${{ github.event_name == 'push' && steps.check.outputs.new_version == 'true' }}
+        run: echo "file_id=$(jq -r --arg mod "$MOD" '.[$mod].file_id // empty' nexus/nexus.json)" >> "$GITHUB_OUTPUT"
+
+      # Before the upload, so a failure here can't leave a version half-released.
+      - name: Write release notes
+        if: ${{ github.event_name == 'push' && steps.check.outputs.new_version == 'true' }}
+        env:
+          TAG: ${{ steps.pkg.outputs.tag }}
+          PREVIOUS: ${{ steps.check.outputs.previous }}
+        run: |
+          python3 .github/scripts/release_notes.py "$MOD" "$TAG" "$GITHUB_SHA" \
+            ${PREVIOUS:+--previous "$PREVIOUS"} > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
+      # Upload before creating the GitHub release. The release's tag is what marks a version
+      # as done, so if this upload fails, re-running the job retries it.
+      # update_mod_version also bumps the mod page's headline version to match.
+      - name: Publish to Nexus Mods
+        if: ${{ steps.nexus.outputs.file_id != '' }}
+        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUS_API_KEY }}
+          file_id: ${{ steps.nexus.outputs.file_id }}
+          filename: ${{ steps.pkg.outputs.zip }}
+          version: ${{ steps.pkg.outputs.version }}
+          display_name: ${{ steps.pkg.outputs.display_name }} ${{ steps.pkg.outputs.version }}
+          category: main
+          archive_existing_version: true
+          update_mod_version: true
+
+      - name: Create GitHub release
+        if: ${{ github.event_name == 'push' && steps.check.outputs.new_version == 'true' }}
+        env:
+          TAG: ${{ steps.pkg.outputs.tag }}
+          TITLE: ${{ steps.pkg.outputs.display_name }} v${{ steps.pkg.outputs.version }}
+          ZIP: ${{ steps.pkg.outputs.zip }}
+        run: |
+          gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --title "$TITLE" \
+            --notes-file "$RUNNER_TEMP/notes.md"

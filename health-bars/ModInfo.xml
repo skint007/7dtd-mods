@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="HealthBars" />
+  <DisplayName value="Health Bars" />
+  <Description value="A health bar over the head of hurt zombies, NPCs, animals and other players within 15 m that you can see." />
+  <Author value="skint007" />
+  <Version value="0.1.0" />
+  <Website value="https://github.com/skint007/7dtd-mods" />
+  <SkipWithAntiCheat value="true" />
+</xml>

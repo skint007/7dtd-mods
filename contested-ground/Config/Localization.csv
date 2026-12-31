@@ -4,6 +4,14 @@ cgHeadshotDamage,UI,Menu,x,,,Headshot damage
 cgHeadshotDamageTooltip,UI,Menu,x,,,"Damage of a player's headshot compared with a normal hit. Vanilla is 2x. Headshot perks add on top. Default: 3x."
 cgBodyDamage,UI,Menu,x,,,Body damage
 cgBodyDamageTooltip,UI,Menu,x,,,"Damage of a player's chest, arm, and leg hits. Vanilla is 100%. Damage perks add on top. Default: 75%."
+cgPlayerBleedOut,UI,Menu,x,,,Player bleed-out time
+cgPlayerBleedOutTooltip,UI,Menu,x,,,"How long a downed player has before they bleed out and die. Any killing blow but a headshot downs instead of killing. Default: 60 s."
+cgNpcBleedOut,UI,Menu,x,,,NPC bleed-out time
+cgNpcBleedOutTooltip,UI,Menu,x,,,"How long a downed faction NPC has before they bleed out and die. Default: 30 s."
+cgPickUpTime,UI,Menu,x,,,Pick-up time
+cgPickUpTimeTooltip,UI,Menu,x,,,"How long a player or NPC takes to pick up someone who is down. Players hold the activate key on them. Default: 5 s."
+cgSelfReviveTime,UI,Menu,x,,,First aid kit time while down
+cgSelfReviveTimeTooltip,UI,Menu,x,,,"How long a downed player takes to get back up after using a first aid kit on themselves. The kit stops the bleeding meanwhile. Default: 10 s."
 cgDialogFactionStatement,Dialogs,Dialog,,,,"What do you need from us?"
 cgDialogStanding,Dialogs,Dialog,,,,"Where do I stand with everyone? (opens the faction screen)"
 cgDialogContract,Dialogs,Dialog,,,,"Got any work against your rivals?"
@@ -12,10 +20,24 @@ cgDialogJoin,Dialogs,Dialog,,,,"I want to join you."
 cgDialogLeave,Dialogs,Dialog,,,,"I'm leaving my faction."
 cgDialogAbandon,Dialogs,Dialog,,,,"I'm dropping my contract."
 cgDialogFound,Dialogs,Dialog,,,,"I want to start a faction of my own."
+cgDialogChat,Dialogs,Dialog,,,,"Heard anything lately?"
+cgTalkPending,Dialogs,Dialog,,,,"..."
+cgTalkMore,Dialogs,Dialog,,,,"Anything else?"
+cgTalkNews,Dialogs,Dialog,,,,"Heard anything lately?"
+cgTalkBases,Dialogs,Dialog,,,,"What's around here?"
+cgTalkWar,Dialogs,Dialog,,,,"How's the war going?"
+cgTalkSelf,Dialogs,Dialog,,,,"Tell me about yourself."
+cgTalkLore,Dialogs,Dialog,,,,"What do you know about the outbreak?"
+cgTalkSomethingElse,Dialogs,Dialog,,,,"Something else."
+cgTalkBye,Dialogs,Dialog,,,,"Take care."
 cgMutantSample,items,Item,,,,Mutant Sample
-cgMutantSampleDesc,items,Item,,,,"Tissue from a special zombie. Every faction wants these. Traders pay well, and handing them to a quartermaster earns standing."
+cgMutantSampleDesc,items,Item,,,,"Tissue from a special zombie. Every faction wants these for its cure research. Blood moon specials always drop them, others only now and then. Hand them to a quartermaster for standing and research, or sell them to a trader."
 cgBuffSnatchedName,buffs,Buff,,,,Snatched
 cgBuffSnatchedDesc,buffs,Buff,,,,"A snatcher has you. Kill it or get your friends to."
+cgBuffDownedName,buffs,Buff,,,,Downed
+cgBuffDownedDesc,buffs,Buff,,,,"You're bleeding out. You can crawl but not fight. Another player or a friendly NPC can pick you up, or use a first aid kit on yourself. Bandages aren't enough."
+cgTurned,entityclasses,Entity,,,,Turned
+cgTurnedNamed,entityclasses,Entity,,,,{0} (turned)
 cgZombieTank,entityclasses,Entity,,,,Tank
 cgZombieJogger,entityclasses,Entity,,,,Jogger
 cgZombieSpitter,entityclasses,Entity,,,,Spitter
@@ -72,12 +94,16 @@ cgUiContract,UI,XUI,,,,Contract
 cgUiNoContract,UI,XUI,,,,"No contract. Ask for work at the quartermaster of a base you're Neutral or better with, or check the Bandit dead drop at a trader."
 cgUiAbandon,UI,XUI,,,,Abandon
 cgUiBases,UI,XUI,,,,Bases
-cg_base_prison,POI,POIName,,x,,Prison Fort
-cg_base_school,POI,POIName,,x,,School Fort
-cg_base_pillbox,POI,POIName,,x,,Pillbox
-cg_base_outpost,POI,POIName,,x,,Whiskey Outpost
-cg_base_crackabook,POI,POIName,,x,,Crack-a-Book HQ
+cg_base_railyard,POI,POIName,,x,,Rail Yard
+cg_base_farmstead,POI,POIName,,x,,Fortified Farmstead
+cg_base_watchpost,POI,POIName,,x,,Roadside Watch Post
+cg_base_truckstop,POI,POIName,,x,,Truck Stop
+cg_base_relay,POI,POIName,,x,,Radio Relay Station
 cg_library_01,POI,POIName,,x,,Public Library
+cg_base_casino,POI,POIName,,x,,The Duke's Casino
+cg_base_relief,POI,POIName,,x,,Relief Station
+cg_base_mill,POI,POIName,,x,,Mill Market
+cg_base_scrapyard,POI,POIName,,x,,Salvage Yard
 cgUiContracts,UI,XUI,,,,Contracts
 cgUiTake,UI,XUI,,,,Take
 cgUiNoOffers,UI,XUI,,,,"No work on offer right now. Ask again later."
@@ -128,3 +154,356 @@ cgCasinoTablePoker,blocks,Block,,,,Casino Poker Table
 cgCasinoTableBlackjack,blocks,Block,,,,Casino Blackjack Table
 cgCasinoTableCraps,blocks,Block,,,,Casino Craps Table
 cgCasinoMoneyWheel,blocks,Block,,,,Casino Money Wheel
+cgLabDesc,blocks,Block,,,,"Lab equipment from Calder Ridge, dead since the grid went down. A wrench still gets parts out of it."
+cgLabFreezerDesc,blocks,Block,,,,"An ultra-low sample freezer. Without power it's just an insulated steel box, but people kept things in it."
+cgLabFreezer,blocks,Block,,,,Lab Freezer
+cgLabFreezerAjar,blocks,Block,,,,Lab Freezer (ajar)
+cgLabAutoclave,blocks,Block,,,,Lab Autoclave
+cgLabBioCabinet,blocks,Block,,,,Lab Biosafety Cabinet
+cgLabFilterBank,blocks,Block,,,,Lab HEPA Filter Housing
+cgLabFilterBankOpen,blocks,Block,,,,Lab HEPA Filter Housing (open)
+cgLabDeconShower,blocks,Block,,,,Lab Decon Shower
+cgLabChamberPort,blocks,Block,,,,Lab Chamber Porthole
+cgLabChamberHatch,blocks,Block,,,,Lab Chamber Hatch (blown out)
+cgRailDesc,blocks,Block,,,,"Railway iron from the freight yard, rusting where it stands. A wrench gets the scrap out of it."
+cgRailSemaphore,blocks,Block,,,,Semaphore Signal
+cgRailWaterColumn,blocks,Block,,,,Water Column
+cgRailSignalHead,blocks,Block,,,,Rail Signal Head
+cgRailLeverFrame,blocks,Block,,,,Lever Frame
+cgRailWheelset,blocks,Block,,,,Wheelset
+cgMillDesc,blocks,Block,,,,"Mill gear from before the outbreak, dry and idle. It's mostly old timber now."
+cgYardDesc,blocks,Block,,,,"Salvage yard machinery, seized up with rust. A wrench gets the scrap out of it."
+cgMillWaterwheel,blocks,Block,,,,Waterwheel
+cgMillStones,blocks,Block,,,,Millstones
+cgYardCrusher,blocks,Block,,,,Car Crusher
+cgYardCrane,blocks,Block,,,,Yard Crane
+cgAirDesc,blocks,Block,,,,"Air monitoring gear from one of the stations round the lab. It stopped logging when the power went."
+cgAirMetHead,blocks,Block,,,,Met Instruments
+cgAirInlet,blocks,Block,,,,Air Sampler Inlet
+cgAirHiVol,blocks,Block,,,,High-Volume Sampler
+cgCarSalvageDesc,blocks,Block,,,,"A car someone left by the road. It might still run: look it over, siphon the gas, hotwire it with a wire tool, fix the engine with repair kits, swap in a battery or tyres, and drive it away."
+cgSiphonHose,items,Item,,,,Siphon Hose
+cgSiphonHoseDesc,items,Item,,,,"A length of hose for getting the gas out of a car's tank. Look at a car and siphon it: the gas comes out into gas cans."
+cgCarTyre,items,Item,,,,Car Tyre
+cgCarTyreDesc,items,Item,,,,"A wheel with a tyre that still holds air. Fit it to a car with a flat, with a wrench in your pack."
+blockcommand_TEFeatureCgCar:cgInspect,UI,Tooltip,,,,Look it over
+blockcommand_TEFeatureCgCar:cgDrive,UI,Tooltip,,,,Drive it away
+blockcommand_TEFeatureCgCar:cgHotwire,UI,Tooltip,,,,Hotwire
+blockcommand_TEFeatureCgCar:cgEngine,UI,Tooltip,,,,Repair the engine
+blockcommand_TEFeatureCgCar:cgBattery,UI,Tooltip,,,,Fit a battery
+blockcommand_TEFeatureCgCar:cgTyre,UI,Tooltip,,,,Fit a tyre
+blockcommand_TEFeatureCgCar:cgTank,UI,Tooltip,,,,Patch the tank
+blockcommand_TEFeatureCgCar:cgTakeBattery,UI,Tooltip,,,,Take the battery
+blockcommand_TEFeatureCgCar:cgTakeTyre,UI,Tooltip,,,,Take a wheel
+blockcommand_TEFeatureCgFuel:cgSiphon,UI,Tooltip,,,,Siphon the gas
+cgCarHatch,blocks,Block,,,,Salvage Hatchback
+cgCarHatchWhite,blocks,Block,,,,Salvage Hatchback (White)
+cgCarHatchSilver,blocks,Block,,,,Salvage Hatchback (Silver)
+cgCarHatchGrey,blocks,Block,,,,Salvage Hatchback (Grey)
+cgCarHatchBlack,blocks,Block,,,,Salvage Hatchback (Black)
+cgCarHatchRed,blocks,Block,,,,Salvage Hatchback (Red)
+cgCarHatchBlue,blocks,Block,,,,Salvage Hatchback (Blue)
+cgCarHatchGreen,blocks,Block,,,,Salvage Hatchback (Green)
+cgCarHatchBeige,blocks,Block,,,,Salvage Hatchback (Beige)
+cgCarHatchMaroon,blocks,Block,,,,Salvage Hatchback (Maroon)
+vehicleCgCarHatch,entityclasses,Entity,,,,Hatchback
+vehicleCgCarHatchPlaceable,items,Item,,,,Hatchback
+cgCarSedan,blocks,Block,,,,Salvage Sedan
+cgCarSedanWhite,blocks,Block,,,,Salvage Sedan (White)
+cgCarSedanSilver,blocks,Block,,,,Salvage Sedan (Silver)
+cgCarSedanGrey,blocks,Block,,,,Salvage Sedan (Grey)
+cgCarSedanBlack,blocks,Block,,,,Salvage Sedan (Black)
+cgCarSedanRed,blocks,Block,,,,Salvage Sedan (Red)
+cgCarSedanBlue,blocks,Block,,,,Salvage Sedan (Blue)
+cgCarSedanGreen,blocks,Block,,,,Salvage Sedan (Green)
+cgCarSedanBeige,blocks,Block,,,,Salvage Sedan (Beige)
+cgCarSedanMaroon,blocks,Block,,,,Salvage Sedan (Maroon)
+vehicleCgCarSedan,entityclasses,Entity,,,,Sedan
+vehicleCgCarSedanPlaceable,items,Item,,,,Sedan
+cgCarWagon,blocks,Block,,,,Salvage Station Wagon
+cgCarWagonWhite,blocks,Block,,,,Salvage Station Wagon (White)
+cgCarWagonSilver,blocks,Block,,,,Salvage Station Wagon (Silver)
+cgCarWagonGrey,blocks,Block,,,,Salvage Station Wagon (Grey)
+cgCarWagonBlack,blocks,Block,,,,Salvage Station Wagon (Black)
+cgCarWagonRed,blocks,Block,,,,Salvage Station Wagon (Red)
+cgCarWagonBlue,blocks,Block,,,,Salvage Station Wagon (Blue)
+cgCarWagonGreen,blocks,Block,,,,Salvage Station Wagon (Green)
+cgCarWagonBeige,blocks,Block,,,,Salvage Station Wagon (Beige)
+cgCarWagonMaroon,blocks,Block,,,,Salvage Station Wagon (Maroon)
+vehicleCgCarWagon,entityclasses,Entity,,,,Station Wagon
+vehicleCgCarWagonPlaceable,items,Item,,,,Station Wagon
+cgCarPickup,blocks,Block,,,,Salvage Pickup Truck
+cgCarPickupWhite,blocks,Block,,,,Salvage Pickup Truck (White)
+cgCarPickupSilver,blocks,Block,,,,Salvage Pickup Truck (Silver)
+cgCarPickupGrey,blocks,Block,,,,Salvage Pickup Truck (Grey)
+cgCarPickupBlack,blocks,Block,,,,Salvage Pickup Truck (Black)
+cgCarPickupRed,blocks,Block,,,,Salvage Pickup Truck (Red)
+cgCarPickupBlue,blocks,Block,,,,Salvage Pickup Truck (Blue)
+cgCarPickupGreen,blocks,Block,,,,Salvage Pickup Truck (Green)
+cgCarPickupBeige,blocks,Block,,,,Salvage Pickup Truck (Beige)
+cgCarPickupMaroon,blocks,Block,,,,Salvage Pickup Truck (Maroon)
+vehicleCgCarPickup,entityclasses,Entity,,,,Pickup Truck
+vehicleCgCarPickupPlaceable,items,Item,,,,Pickup Truck
+cgCarVan,blocks,Block,,,,Salvage Cargo Van
+cgCarVanWhite,blocks,Block,,,,Salvage Cargo Van (White)
+cgCarVanSilver,blocks,Block,,,,Salvage Cargo Van (Silver)
+cgCarVanGrey,blocks,Block,,,,Salvage Cargo Van (Grey)
+cgCarVanBlack,blocks,Block,,,,Salvage Cargo Van (Black)
+cgCarVanRed,blocks,Block,,,,Salvage Cargo Van (Red)
+cgCarVanBlue,blocks,Block,,,,Salvage Cargo Van (Blue)
+cgCarVanGreen,blocks,Block,,,,Salvage Cargo Van (Green)
+cgCarVanBeige,blocks,Block,,,,Salvage Cargo Van (Beige)
+cgCarVanMaroon,blocks,Block,,,,Salvage Cargo Van (Maroon)
+vehicleCgCarVan,entityclasses,Entity,,,,Cargo Van
+vehicleCgCarVanPlaceable,items,Item,,,,Cargo Van
+cgCarBoxTruck,blocks,Block,,,,Salvage Box Truck
+cgCarBoxTruckWhite,blocks,Block,,,,Salvage Box Truck (White)
+cgCarBoxTruckSilver,blocks,Block,,,,Salvage Box Truck (Silver)
+cgCarBoxTruckGrey,blocks,Block,,,,Salvage Box Truck (Grey)
+cgCarBoxTruckBlack,blocks,Block,,,,Salvage Box Truck (Black)
+cgCarBoxTruckRed,blocks,Block,,,,Salvage Box Truck (Red)
+cgCarBoxTruckBlue,blocks,Block,,,,Salvage Box Truck (Blue)
+cgCarBoxTruckGreen,blocks,Block,,,,Salvage Box Truck (Green)
+cgCarBoxTruckBeige,blocks,Block,,,,Salvage Box Truck (Beige)
+cgCarBoxTruckMaroon,blocks,Block,,,,Salvage Box Truck (Maroon)
+vehicleCgCarBoxTruck,entityclasses,Entity,,,,Box Truck
+vehicleCgCarBoxTruckPlaceable,items,Item,,,,Box Truck
+cgStoryCategory,UI,Menu,x,,,Story
+cgRivalResearchDays,UI,Menu,x,,,Rival research (game days)
+cgRivalResearchDaysTooltip,UI,Menu,x,,,"Game days an NPC faction takes to finish its cure research with no help from players, blood moon jumps included. Default: 60."
+cgBloodMoonResearch,UI,Menu,x,,,Blood moon research
+cgBloodMoonResearchTooltip,UI,Menu,x,,,"Research every NPC faction gets when a blood moon ends, out of 100. When blood moons come so often that this would cover more than 60% of the race, it's cut down so the race still takes about Rival research days. Default: 6."
+cgBloodMoonPlayerBonus,UI,Menu,x,,,Blood moon bonus for players' work
+cgBloodMoonPlayerBonusTooltip,UI,Menu,x,,,"When a blood moon ends, each faction gets this share again of the research players brought it since the last one. Default: 50%."
+cgSampleResearch,UI,Menu,x,,,Research per sample
+cgSampleResearchTooltip,UI,Menu,x,,,"Research each mutant sample handed to a quartermaster adds to its faction, out of 100. Default: 1."
+cgOffNightSampleChance,UI,Menu,x,,,Samples on other nights
+cgOffNightSampleChanceTooltip,UI,Menu,x,,,Chance a special killed outside a blood moon drops its sample. Blood moon specials always do. Default: 10%.
+cgBroadcastMinutes,UI,Menu,x,,,Lab broadcast delay (minutes)
+cgBroadcastMinutesTooltip,UI,Menu,x,,,Real minutes after a player first spawns before the lab's broadcast reaches them. Default: 3.
+cgNpc_whiteriver_scientist,entityclasses,Entity,,,,Dr. Amara Okafor
+cgNpc_duke_scientist,entityclasses,Entity,,,,Dr. Victor Lang
+cgNpc_traders_scientist,entityclasses,Entity,,,,Dr. Priya Raman
+cgNpc_bandits_scientist,entityclasses,Entity,,,,"""Doc"" Silas Grey"
+cgNpc_player1_scientist,entityclasses,Entity,,,,Scientist
+cgNpc_player2_scientist,entityclasses,Entity,,,,Scientist
+cgNpc_player3_scientist,entityclasses,Entity,,,,Scientist
+cgLabBroadcast,items,Item,,,,Lab Broadcast
+cgLabBroadcastDesc,items,Item,,,,"A transcript of a radio broadcast from the lab, caught on a hand radio:\n\n""...if anyone can hear this, this is the lab. What's in the air is ours. We made it, and we can unmake it: a cure can be made. The research team got out, and every faction out there took one of us in, or our data. Whoever puts the pieces together first decides what the cure is for. Help them. Bring them samples from the changed ones, the big ones that come with the red sky. And hurry. Nobody else is waiting.""\n\nGet on with a faction, Friendly or as a member, and its scientist will ask for you. Every base's quartermaster has contracts against its rivals that earn standing, and takes the specials' mutant samples for standing too. The Factions tab shows where you stand."
+cgScientistAskWho,Dialogs,Dialog,,,,Who are you?
+cgScientistAskWhy,Dialogs,Dialog,,,,Why does your faction want the cure?
+cgScientistAskNeed,Dialogs,Dialog,,,,What do you need?
+cgScientistAskResearch,Dialogs,Dialog,,,,How far along is the research?
+cgScientistStart_whiteriver,Dialogs,Dialog,,,,"Dr. Amara Okafor. Whiteriver keeps me alive, and I keep the cure moving. What can I do for you?"
+cgScientistWho_whiteriver,Dialogs,Dialog,,,,"I ran the lab's public health team: we tracked where the agent went once it got out. When the wind turned, Whiteriver's people pulled me out of a quarantine tent. I owe them, and I owe everyone who breathed it in."
+cgScientistWhy_whiteriver,Dialogs,Dialog,,,,"So we can give it away. Every dose, free, to anyone who'll take it. Settlements come back when people stop turning, and the roads get safer. That's the only ending I can live with."
+cgScientistNeed_whiteriver,Dialogs,Dialog,,,,"Samples from the specials, the Tanks and Spitters and the rest, blood moon ones most of all. The agent changes when the cloud is heavy, and that's when it shows me how it works. Hand them to any Whiteriver quartermaster. The others are racing us, and the Duke would sell it back to you."
+cgScientistStart_duke,Dialogs,Dialog,,,,"Lang. Deputy director, once. The Duke pays well for my time, so be quick."
+cgScientistWho_duke,Dialogs,Dialog,,,,I signed off on the aerosol program. When it got out I took the data to the only man with enough guns to keep it safe. Don't look at me like that. Somebody had to save the work.
+cgScientistWhy_duke,Dialogs,Dialog,,,,"The Duke will hand it out to people who earn it. Loyalty for life is a fair trade for not turning. Order comes back, the roads get checkpoints, and everyone knows who to thank."
+cgScientistNeed_duke,Dialogs,Dialog,,,,"Samples. The specials carry the agent at its strongest, especially on a red night. Bring them to a Duke quartermaster. Whiteriver would give the cure away and waste it, so don't let them get there first."
+cgScientistStart_traders,Dialogs,Dialog,,,,"Priya Raman. I make things for the Free Traders, medicine mostly. What do you need?"
+cgScientistWho_traders,Dialogs,Dialog,,,,"I was the lab's process chemist: I scaled things up. One vial is science, a million doses is a supply chain. The Traders understood that before anyone else did."
+cgScientistWhy_traders,Dialogs,Dialog,,,,"We'll sell it. Fairly, but we'll sell it. A cure made in bulk needs fuel, glass and people, and trade pays for all of it. Markets come back, and every trader stocks the cure."
+cgScientistNeed_traders,Dialogs,Dialog,,,,"Mutant samples, the more the better, and the ones from blood moon specials are worth the most to me. Any Free Trader quartermaster will take them. The Duke would put the cure behind a checkpoint. Let's beat him to it."
+cgScientistStart_bandits,Dialogs,Dialog,,,,Doc. Just Doc. You're either here to help or here to get shot.
+cgScientistWho_bandits,Dialogs,Dialog,,,,"Lab tech, night shift. I cleaned the tanks that leaked, if you want the joke. The Bandits found me before anyone else did, and they don't ask questions I don't want to answer."
+cgScientistWhy_bandits,Dialogs,Dialog,,,,"Whoever holds the cure holds everyone. The boss wants it to name a price, and if nobody pays, it burns. Either way, the Bandits decide."
+cgScientistNeed_bandits,Dialogs,Dialog,,,,"Samples from the specials. Blood moon ones, if you've got the nerve. Bring them to one of our quartermasters. And if you find another faction's research lying about, nobody here will stop you taking it."
+cgScientistStart_player,Dialogs,Dialog,,,,You got me out. I haven't forgotten. What do you need?
+cgScientistWho_player,Dialogs,Dialog,,,,I was on the lab's research team. After the leak another faction took me in and kept me. You brought me here instead.
+cgScientistWhy_player,Dialogs,Dialog,,,,"That's for all of you to decide, not me. Give it away, sell it, keep it: you'll choose when it's done. I just want it made."
+cgScientistNeed_player,Dialogs,Dialog,,,,"Samples from the specials, blood moon ones most of all. Hand them to our quartermaster. We started late, so every one counts."
+cgNpcBandages,UI,Menu,x,,,NPC bandages
+cgNpcBandagesTooltip,UI,Menu,x,,,"How many bandages each faction NPC carries. A hurt NPC uses one once it's out of a fight, and never gets more. Prisoners and quartermasters don't bandage. 0 turns it off. Default: 3."
+cgNpcBandageBelow,UI,Menu,x,,,NPCs bandage below
+cgNpcBandageBelowTooltip,UI,Menu,x,,,"An NPC bandages itself once its health is below this share of its full health. Default: 70%."
+cgNpcBandageQuiet,UI,Menu,x,,,NPC bandage wait
+cgNpcBandageQuietTooltip,UI,Menu,x,,,"How long an NPC must go without a target and without being hurt before it bandages itself. Default: 20 s."
+cgNpcBandageHeal,UI,Menu,x,,,NPC bandage heal
+cgNpcBandageHealTooltip,UI,Menu,x,,,"How much of its full health an NPC gets back from each bandage. Default: 30%."
+cgUiCarEngine,UI,XUI,,,,Engine
+cgUiCarBattery,UI,XUI,,,,Battery
+cgUiCarTyres,UI,XUI,,,,Tyres
+cgUiCarTank,UI,XUI,,,,Gas tank
+cgUiCarGas,UI,XUI,,,,Gas
+cgUiCarIgnition,UI,XUI,,,,Ignition
+cgUiCarRepair,UI,XUI,,,,Repair
+cgUiCarFit,UI,XUI,,,,Fit one
+cgUiCarPatch,UI,XUI,,,,Patch
+cgUiCarTakeOut,UI,XUI,,,,Take it out
+cgUiCarTakeOne,UI,XUI,,,,Take one
+cgUiCarSiphon,UI,XUI,,,,Siphon
+cgUiCarHotwire,UI,XUI,,,,Hotwire
+cgUiCarDrive,UI,XUI,,,,Drive it away
+cgQuestCategory,Quest,Quest Info,,,,Contract
+cgQuestContract,Quest,Quest Info,,,,Contract
+cgQuestAssassinate,Quest,Quest Info,,,,Assassination
+cgQuestRescue,Quest,Quest Info,,,,Rescue
+cgQuestIntel,Quest,Quest Info,,,,Intel
+cgQuestRob,Quest,Quest Info,,,,Robbery
+cgQuestSabotage,Quest,Quest Info,,,,Sabotage
+cgQuestDescription,Quest,Quest Info,,,,A faction contract. The server keeps track of it.
+cgUiDrop,UI,XUI,,,,Drop
+cgQuestStoryCategory,Quest,Quest Info,,,,Story contract
+cgQuestStoryDescription,Quest,Quest Info,,,,A story contract for the race to the cure. The server keeps track of it.
+cgQuestRescueScientist,Quest,Quest Info,,,,Rescue a scientist
+cgQuestResearcher,Quest,Quest Info,,,,Bring back a researcher
+cgQuestStealResearch,Quest,Quest Info,,,,Steal research
+cgQuestSabotageLab,Quest,Quest Info,,,,Sabotage a lab
+cgResearchData,blocks,Block,,,,Research Data
+cgResearchDataDesc,blocks,Block,,,,"A scientist's laptop, full of their cure research. Someone wants it taken."
+cgLabEquipment,blocks,Block,,,,Lab Equipment
+cgLabEquipmentDesc,blocks,Block,,,,"A scientist's work bench for the cure research. Wrecking it sets their research back."
+cgScientistRescueResearch,UI,Menu,x,,,Research per rescued scientist
+cgScientistRescueResearchTooltip,UI,Menu,x,,,"Research a rescued scientist adds to an NPC faction (or a player faction that has its scientist already), out of 100. A player faction's first rescue brings it its scientist instead. Default: 5."
+cgResearcherResearch,UI,Menu,x,,,Research per researcher brought home
+cgResearcherResearchTooltip,UI,Menu,x,,,"Research a researcher brought to their faction's scientist adds, out of 100. Default: 8."
+cgStealResearch,UI,Menu,x,,,Research stolen per theft
+cgStealResearchTooltip,UI,Menu,x,,,"Research a story contract to steal takes from the rival and gives the faction that asked (the Bandits keep none), out of 100. Default: 5."
+cgLabSabotageResearch,UI,Menu,x,,,Research lost per wrecked lab
+cgLabSabotageResearchTooltip,UI,Menu,x,,,"Research a rival loses when its lab equipment is wrecked, out of 100. Default: 5."
+cg_story_clinic,POI,POIName,,x,,Calder Ridge Field Clinic
+cg_story_airstation,POI,POIName,,x,,Air Monitoring Station 14
+cg_story_evac,POI,POIName,,x,,Evacuation Point C
+cg_groundzero,POI,POIName,,x,,Calder Ridge Laboratory
+cgStoryGroundZeroSpecials,UI,Menu,,,,Ground zero specials
+cgStoryGroundZeroSpecialsTooltip,UI,Menu,,,,"How often specials breed at ground zero, the Calder Ridge lab, while players are inside. 0% stops them. Default: 100%."
+cgStoryThickAirName,UI,Buff,,,,Thick Air
+cgStoryThickAirDesc,UI,Buff,,,,The agent hangs thick in the air here. The dead that breathe it come back wrong.
+cgStoryContextPlay,UI,UI,,,,Play
+cgStoryPatientFiles,items,Item,,,,Field Clinic Case Files
+cgStoryPatientFilesDesc,items,Item,,,,"The clinic's files on the first patients: temperatures, blood work and the times the dead got up. A faction scientist needs these for the cure."
+cgStoryAirFilters,items,Item,,,,Sampler Filter Cartridges
+cgStoryAirFiltersDesc,items,Item,,,,"Filter cartridges from the monitoring station's air sampler, grey with what the wind carried on the day of the leak. A faction scientist needs these for the cure."
+cgStoryLabDrives,items,Item,,,,Calder Ridge Hard Drives
+cgStoryLabDrivesDesc,items,Item,,,,"Hard drives the lab team carried out when they were evacuated: the research, or part of it. A faction scientist needs these for the cure."
+cgStoryOriginalStrain,items,Item,,,,Original Strain (NB-0)
+cgStoryOriginalStrainDesc,items,Item,,,,A sealed cold case from the core of the Calder Ridge lab: the agent as it was before the program office changed it. Every cure starts from this.
+cgStoryClinicRecords,blocks,Block,,,,Clinic Records Cabinet
+cgStoryClinicRecordsDesc,blocks,Block,,,,Where the field clinic kept its case files.
+cgStoryAirSampler,blocks,Block,,,,Sampler Analysis Bench
+cgStoryAirSamplerDesc,blocks,Block,,,,Where the monitoring station's filter cartridges were analysed.
+cgStoryEvacCase,blocks,Block,,,,Lab Equipment Case
+cgStoryEvacCaseDesc,blocks,Block,,,,A hard case the Calder Ridge team left at the evacuation point.
+cgStoryStrainFreezer,blocks,Block,,,,Freezer 4
+cgStoryStrainFreezerDesc,blocks,Block,,,,The core's sample freezer. It still runs.
+cgStoryCase,blocks,Block,,,,Team Member's Case
+cgStoryCaseDesc,blocks,Block,,,,Someone from the Calder Ridge lab left this behind.
+cgStoryCaseClinic,blocks,Block,,,,Dr. Okafor's Case
+cgStoryCaseClinicDesc,blocks,Block,,,,Someone from the Calder Ridge lab left this behind.
+cgStoryCaseAir,blocks,Block,,,,Technician's Case
+cgStoryCaseAirDesc,blocks,Block,,,,Someone from the Calder Ridge lab left this behind.
+cgStoryCaseEvac,blocks,Block,,,,Dr. Brandt's Case
+cgStoryCaseEvacDesc,blocks,Block,,,,Someone from the Calder Ridge lab left this behind.
+cgStoryCaseLab,blocks,Block,,,,Lab Team Member's Case
+cgStoryCaseLabDesc,blocks,Block,,,,Someone from the Calder Ridge lab left this behind.
+cgStoryCaseCore,blocks,Block,,,,Dr. Quill's Case
+cgStoryCaseCoreDesc,blocks,Block,,,,Someone from the Calder Ridge lab left this behind.
+cgStoryNoteClinic01,items,Item,,,,Triage Board
+cgStoryNoteClinic01Desc,items,Item,,,,"Day 2. 41 in. Fevers, all from out past the ridge road.\nDay 3. 112 in. Fevers break on their own after a day. Nobody knows why.\nDay 4. Mrs. Alvarez died at 3:10 am. At 3:40 she sat up. Orderly Kim bitten.\nDay 5. We carry the dead out back and lock the shed. DO NOT OPEN THE SHED."
+cgStoryNoteClinic02,items,Item,,,,Letter from Calder Ridge
+cgStoryNoteClinic02Desc,items,Item,,,,"To the clinic staff,\n\nYou were told this is a fever. It isn't. Everyone who breathed the air after Tuesday carries it, you and me included. It stays quiet in the living and it wakes in the dead. If a patient dies, destroy the brain. That is the only thing that stops it.\n\nI'm sorry I can't put more on paper.\nDr. Amara Okafor, public health team, Calder Ridge"
+cgStoryNoteClinic03,items,Item,,,,Supply Request
+cgStoryNoteClinic03Desc,items,Item,,,,"We need body bags, restraints and a bone saw, not more saline.\n\nThe lab sent a courier for our blood samples today. He wore a mask the whole time. None of us had one."
+cgStoryNoteAir01,items,Item,,,,Sensor Printout
+cgStoryNoteAir01Desc,items,Item,,,,"AQ-14, particulate channel 3, Tuesday.\n06:00  0.2\n06:20  0.3\n06:40  41.7  SENSOR FAULT?\n07:00  188.0\n07:20  190.4\nWind WSW 22 kph.\n\nIn pen: Not a fault. Same reading at AQ-11 and AQ-9, downwind, each about an hour later."
+cgStoryNoteAir02,items,Item,,,,Order from the Program Office
+cgStoryNoteAir02Desc,items,Item,,,,To all monitoring stations: a routine calibration event is under way at Calder Ridge. Stations are to be powered down and their data purged. Do not contact the county.\n\nIn pen underneath: I kept the filters.
+cgStoryNoteAir03,items,Item,,,,Technician's Notebook
+cgStoryNoteAir03Desc,items,Item,,,,"The filters from Tuesday are grey with it. Under the scope it looks like pollen with a hook on it. It's built to ride the wind.\n\nFourteen stations, and it crossed every one of them in four days. Nobody builds something like that by accident."
+cgStoryNoteEvac01,items,Item,,,,Evacuation Manifest
+cgStoryNoteEvac01Desc,items,Item,,,,"Calder Ridge staff, Evacuation Point C.\nBus 1: admin and families.\nBus 2: Dr. E. Brandt, aerosol group, 6 staff, cold boxes 1-3.\nCar: Dr. V. Lang, deputy director, drive copies.\nTruck 4: Dr. P. Raman, process chemistry; S. Petrakis, facilities; S. Grey, night shift.\nDr. A. Okafor, public health: at field clinic three.\nDr. M. Quill: stayed on site.\nDr. L. Hart: not accounted for."
+cgStoryNoteEvac02,items,Item,,,,Command Post Order
+cgStoryNoteEvac02Desc,items,Item,,,,No one from the lab leaves this site without the program office's say-so. Hard drives and samples are to be handed to the military liaison.\n\nIn pen: The liaison never came. The drives are in the case upstairs.
+cgStoryNoteEvac03,items,Item,,,,Letter from Dr. Brandt
+cgStoryNoteEvac03Desc,items,Item,,,,"Lena,\n\nIf you find this, we're splitting up. Victor took his copies of the drives to the man with the most guns, which is Victor all over. Priya went with the traders' convoy. Whiteriver's people got Amara out of the clinic. Silas from the night shift just walked off with some rough-looking types and didn't look back. I'm staying with what's left here until someone comes for it.\n\nEach of us took a piece of the work. None of us can finish it alone. That was Mara's idea. She said nobody should own the cure.\nElias"
+cgStoryNoteLab01,items,Item,,,,Project NIMBUS Summary
+cgStoryNoteLab01Desc,items,Item,,,,NIMBUS is an inhaled treatment for brain injury. Its carrier agent settles in nerve tissue and keeps damaged neurons firing while they repair.\n\nPhase two result: subjects who had been brain-dead for hours showed motor activity. We are calling this restoration.
+cgStoryNoteLab02,items,Item,,,,Program Office Addendum (Sealed)
+cgStoryNoteLab02Desc,items,Item,,,,"Phase two motor activity in deceased subjects is of strategic interest.\n\nDevelop a variant that passes person to person through the air and survives outdoors for weeks. Designate it NB-7. Treatment work continues as cover.\n\nCountersigned: V. Lang, deputy director"
+cgStoryNoteLab03,items,Item,,,,Incident Report
+cgStoryNoteLab03Desc,items,Item,,,,"Tuesday, 02:14. The storm took the grid. Generator 2 did not start. Chamber B lost negative pressure for 41 minutes. Exhaust filter bank 3 was out for service. NB-7 vented through the main stack. Wind WSW. Night shift (S. Grey) reported Chamber B's seals weeping at 01:50 and was told to mop it up.\n\nI asked for that filter bank back in service three times.\nS. Petrakis, facilities"
+cgStoryNoteLab04,items,Item,,,,Note on Freezer 4
+cgStoryNoteLab04Desc,items,Item,,,,"Freezer 4 holds NB-0, the original strain, from before the program office touched it. Every cure starts from here.\n\nI sent the team out with the pieces, and I'll keep the radio going as long as the generator holds. If you came this far, take it to whoever will give it away.\nMara Quill"
+cgStoryLogClinic,items,Item,,,,Audio Log: Dr. Okafor
+cgStoryLogClinicDesc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""This is Dr. Amara Okafor, field clinic three. The fevers are the agent settling in, and they pass. Nobody here is sick anymore, not the way we thought. We're carrying it, every one of us. I've packed the case files. Get them to someone still doing research. Someone who wants a cure, not a weapon."""
+cgStoryLogAir,items,Item,,,,Audio Log: Station 14
+cgStoryLogAirDesc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""Station fourteen, nine days on. The readings never went back to zero. They rise and fall with the weather. Last night the sky went red over the ridge and the count tripled, and the dead were screaming at it. I think the cloud comes back. I think that's what the red nights are."""
+cgStoryLogEvac,items,Item,,,,Audio Log: Dr. Brandt
+cgStoryLogEvacDesc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""Brandt, evacuation point C. We left the original strain behind. Mara wouldn't let it leave the core. Without it, every batch we make is a copy of a copy. Whoever finishes this will have to go back to Calder Ridge, into the worst of the air. I'm sorry."""
+cgStoryLogLab01,items,Item,,,,"Audio Log: Dr. Quill, Day Six"
+cgStoryLogLab01Desc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""Mara Quill, day six. Something in the chamber is changing them. The air in here is the thickest anywhere, and the dead that breathe it come back wrong. Bigger. Faster. I can hear them in the vents. I've sealed the core."""
+cgStoryLogLab02,items,Item,,,,"Audio Log: Dr. Quill, Last"
+cgStoryLogLab02Desc,items,Item,,,,"A pocket recorder. Play it to listen; play it again to stop.\n\n""If you're hearing this, you got past them. Freezer four. Take the original strain. Make the cure, and put it back into the air the way this went out. And whoever you work for, don't let them keep it."""
+cgQuestRecoverData,Quest,Quest Info,,,,Recover research
+cgQuestStrain,Quest,Quest Info,,,,The original strain
+cgRecoverDataResearch,UI,Menu,x,,,Research per story site recovery
+cgRecoverDataResearchTooltip,UI,Menu,x,,,"Research the data or equipment from a field clinic, air monitoring station or evacuation site adds when it's brought to a faction's scientist, out of 100. Default: 6."
+cgScientistAskCure,Dialogs,Dialog,,,,"We have the research and the strain. Make the cure."
+cgCureHorde,UI,Menu,,,,Cure night horde
+cgCureHordeTooltip,UI,Menu,,,,"How big the blood moon horde is on the night a faction makes the cure, as a multiple of a normal blood moon's. Default: 2x."
+cgCureSpecials,UI,Menu,,,,Cure night specials
+cgCureSpecialsTooltip,UI,Menu,,,,"How many specials go for the base where the cure is being made, as a multiple of a normal blood moon's. Default: 3x."
+cgCureRaids,UI,Menu,,,,Cure night raids
+cgCureRaidsTooltip,UI,Menu,,,,"How many fighters rival factions send at the base where the cure is being made, all night. 0% sends none. Default: 100%."
+cgCloudThinning,UI,Menu,,,,Cloud thinning per blood moon
+cgCloudThinningTooltip,UI,Menu,,,,"Once the cure is out, how much smaller each blood moon's horde and specials get, per blood moon since. Default: 20%."
+cgThinnedHordeFloor,UI,Menu,,,,Smallest horde after the cure
+cgThinnedHordeFloorTooltip,UI,Menu,,,,"How small blood moon hordes get once the cure is out, as a share of a normal one. Default: 40%."
+cgThinnedSpecialsFloor,UI,Menu,,,,Fewest specials after the cure
+cgThinnedSpecialsFloorTooltip,UI,Menu,,,,"How few specials blood moons bring once the cure is out, as a share of normal. 0% means none in the end. Default: 0%."
+cgBanditHardening,UI,Menu,,,,Bandit ending: blood moons harder by
+cgBanditHardeningTooltip,UI,Menu,,,,"If the Bandits win and burn the cure, how much bigger each blood moon's horde and specials get, per blood moon since. Default: 15%."
+cgBanditHardMax,UI,Menu,,,,Bandit ending: hardest blood moon
+cgBanditHardMaxTooltip,UI,Menu,,,,"How big blood moons get at most after the Bandits burn the cure, as a multiple of normal. Default: 2x."
+cgFewerHordes,UI,Menu,,,,Whiteriver ending: hordes that don't come
+cgFewerHordesTooltip,UI,Menu,,,,"If Whiteriver's ending applies, the share of wandering hordes that never turn up. Default: 50%."
+cgRoadPatrols,UI,Menu,,,,Whiteriver ending: road patrols
+cgRoadPatrolsTooltip,UI,Menu,,,,"If Whiteriver's ending applies, how often its patrols turn up on roads near its bases. 0% stops them. Default: 100%."
+cgToll,UI,Menu,,,,Duke ending: toll in dukes
+cgTollTooltip,UI,Menu,,,,"If the Duke's ending applies, what its checkpoints on the roads ask other players to pay. Default: 50."
+cgCureDose,Items,Item,,,,Dose of the Cure
+cgCureDoseDesc,Items,Item,,,,"A dose of the cure, from the Free Traders' markets. The cure is already in the air; a dose heals like a first aid kit, stops bleeding and treats infection like a strong dose of antibiotics."
+cgScientistVoteFree,Dialogs,Dialog,,,,"Give the cure out free, to everyone. (Whiteriver's way: settlements and safe roads.)"
+cgScientistVoteRule,Dialogs,Dialog,,,,"The cure goes to those loyal to us. (The Duke's way: checkpoints and tolls.)"
+cgScientistVoteMarkets,Dialogs,Dialog,,,,"Sell the cure. (The Free Traders' way: markets come back.)"
+cgTalkPayToll,Dialogs,Dialog,,,,Pay the toll.
+cgTalkRefuseToll,Dialogs,Dialog,,,,I'm not paying.
+cgCheckpointGuards,UI,Menu,,,,Duke ending: guards per checkpoint
+cgCheckpointGuardsTooltip,UI,Menu,,,,"If the Duke's ending applies, how many guards stand at each of its road checkpoints. Default: 3."
+cgChallengeRewardSkillPoints,Challenges,Challenge Group Reward,,,,Skill Points
+cgTrainDesc,blocks,Block,,,,"A railroad car left where the trains stopped. Steel to the last rivet, if you have the tools and the time to take it apart."
+cgTrainBoxcar,blocks,Block,,,,Boxcar
+cgTrainBoxcarTipped,blocks,Block,,,,Boxcar (on its side)
+cgTrainHopper,blocks,Block,,,,Covered Hopper
+cgTrainHopperTipped,blocks,Block,,,,Covered Hopper (on its side)
+cgTrainTank,blocks,Block,,,,Tank Car
+cgTrainTankTipped,blocks,Block,,,,Tank Car (on its side)
+cgTrainFlatcar,blocks,Block,,,,Flatcar
+cgTrainFlatcarDerailed,blocks,Block,,,,Flatcar (derailed)
+cgTrainGondola,blocks,Block,,,,Gondola
+cgTrainGondolaDerailed,blocks,Block,,,,Gondola (derailed)
+cgTrainCaboose,blocks,Block,,,,Caboose
+cgTrainCabooseDerailed,blocks,Block,,,,Caboose (derailed)
+cgTrainSwitcher,blocks,Block,,,,Switcher Locomotive
+cgTrainSwitcherDerailed,blocks,Block,,,,Switcher Locomotive (derailed)
+cgNpc_whiteriver_cook,entityclasses,Entity,,,,Whiteriver Cook
+cgNpc_duke_cook,entityclasses,Entity,,,,Duke Cook
+cgNpc_traders_cook,entityclasses,Entity,,,,Free Trader Cook
+cgNpc_bandits_cook,entityclasses,Entity,,,,Bandit Cook
+cgNpc_player1_cook,entityclasses,Entity,,,,Militia Cook
+cgNpc_player2_cook,entityclasses,Entity,,,,Militia Cook
+cgNpc_player3_cook,entityclasses,Entity,,,,Militia Cook
+cgPantry,blocks,Block,,,,Pantry
+cgPantryDesc,blocks,Block,,,,"The base cook's pantry. Members of the base's faction put the makings in it, meat, eggs, crops, water, cans, and the cook makes food and drink from them, one dish a minute, and puts it back here for any member to take."
+cgTalkKitchen,Dialogs,Dialog,,,,"What's cooking?"
+cgCookKeep,Dialogs,Dialog,,,,"Keep more or fewer of each dish."
+cgCookKeepAsk,Dialogs,Dialog,,,,"How many of each dish should I keep in the pantry before I move on to another?"
+cgCookKeep5,Dialogs,Dialog,,,,"Five of each."
+cgCookKeep10,Dialogs,Dialog,,,,"Ten of each."
+cgCookKeep20,Dialogs,Dialog,,,,"Twenty of each."
+cgCookKeep40,Dialogs,Dialog,,,,"Forty of each."
+cgCookLike,Dialogs,Dialog,,,,"Make this first. (the dish in your hand)"
+cgCookNever,Dialogs,Dialog,,,,"Never make this. (the dish in your hand)"
+cgCookForget,Dialogs,Dialog,,,,"Forget what we asked for."

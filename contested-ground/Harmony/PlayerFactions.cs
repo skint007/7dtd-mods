@@ -34,8 +34,6 @@ namespace ContestedGround
         // cg member none, neutral NPCs, fallen bases.
         private static readonly string[] Reserved = { "none", "neutral", "fallen", "nobody" };
 
-        /// <summary>Player cvar: dukes paid toward a founding the server refused. Server-owned.</summary>
-        internal const string CreditCVar = "cgFoundCredit";
 
         /// <summary>A name as it would be kept: trimmed, single spaces.</summary>
         internal static string Clean(string name) => string.Join(" ", (name ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
@@ -132,7 +130,7 @@ namespace ContestedGround
                 {
                     record.FoundCredit = credit;
                     PlayerStore.Changed(player);
-                    FactionServer.SaveSoon();
+                    WorldSave.Soon();
                 }
 
                 return credit > 0 ? $"{why} The {credit:N0} dukes you paid count toward your next try." : why;
@@ -156,10 +154,7 @@ namespace ContestedGround
             slot.Name = name;
             slot.Active = true;
             // Nothing should be left from the slot's last faction, but don't let it carry over.
-            foreach (PlayerRecord record in PlayerStore.All)
-            {
-                Forget(record, slot);
-            }
+            Forget(slot);
 
             Standing.SetMember(player, slot);
             Standing.Set(player, slot, FounderStanding);
@@ -199,9 +194,9 @@ namespace ContestedGround
             }
 
             Contracts.DropGiver(slot);
+            Forget(slot);
             foreach (PlayerRecord record in PlayerStore.All)
             {
-                Forget(record, slot);
                 if (record.Member == slot)
                 {
                     record.Member = null;
@@ -211,7 +206,7 @@ namespace ContestedGround
             // It keeps its name until the slot is founded again, so hunters, quartermasters and
             // windows still about name it rather than the free banner.
             slot.Active = false;
-            PlayerStore.Dirty = true;
+            WorldSave.Later();
             foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
             {
                 PlayerStore.Push(player);
@@ -231,14 +226,16 @@ namespace ContestedGround
             }
         }
 
-        // Clears what a record holds for a faction: standing, credit, and which faction its
-        // donations count for, so they pay nobody rather than a new faction in the same slot.
-        private static void Forget(PlayerRecord record, Faction slot)
+        // Clears what players' records hold for a faction: standing, credit, and which faction their
+        // donations count for.
+        private static void Forget(Faction slot)
         {
-            record.Standing.Remove(slot.Id);
-            record.Credit.Remove(slot.Id);
-            record.Donations.Where(d => d.Faction == slot.Id).ToList().ForEach(d => d.Faction = "");
-            record.Taken.Where(d => d.Faction == slot.Id).ToList().ForEach(d => d.Faction = null);
+            foreach (PlayerRecord record in PlayerStore.All)
+            {
+                record.Standing.Remove(slot.Id);
+            }
+
+            PlayerStore.Ledger.FactionGone(slot.Id);
         }
 
         /// <summary>Reads the founded slots from the save. Slots it doesn't name stay free.</summary>
@@ -255,8 +252,9 @@ namespace ContestedGround
             }
         }
 
-        internal static void Write(XmlDocument doc, XmlElement root)
+        internal static void Write(XmlElement root)
         {
+            XmlDocument doc = root.OwnerDocument;
             foreach (Faction slot in Factions.Slots.Where(f => f.Active))
             {
                 XmlElement e = doc.CreateElement("Faction");
@@ -517,7 +515,7 @@ namespace ContestedGround
             RefreshBindings();
         }
 
-        private static int Credit(EntityPlayer player) => Mathf.RoundToInt(player.Buffs.GetCustomVar(PlayerFactions.CreditCVar));
+        private static int Credit(EntityPlayer player) => PlayerFacts.FoundCredit.Of(player);
 
         private void Found()
         {

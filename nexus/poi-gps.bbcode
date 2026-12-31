@@ -1,0 +1,72 @@
+Name: POI GPS
+Version: 1.0.0
+Category: Gameplay
+Requirements: EAC disabled. Optional: Gears 8.x (in-game settings menu)
+Summary (350 max):
+Stuck in a building? Press a key and a glowing path with floating arrows shows the way to the loot room, then fades. Works in most vanilla POIs, marks what you have to break, and follows you as you walk. Client-side only: works on servers that don't have it.
+
+==================== DESCRIPTION ====================
+
+[size=5][b]POI GPS[/b][/size]
+
+Stuck in a building? Press a key and a glowing path shows the way to the loot room. It runs along the floor from your feet, with arrows floating over it, and fades after 12 seconds. Until you press the key, nothing shows.
+
+[list]
+[*]Press the [b]period key[/b] in a building or right next to one. Press it again for a fresh path from where you stand.
+[*]You see the next 28 blocks or so of the way. The path moves along with you while it shows, and finds a new way if you leave it.
+[*]It goes round corners, up stairs and ladders, through doors and down drops. Arrows point up or down where you have to climb or jump down.
+[*][b][color=#ff7f0d]Orange[/color][/b] means break it: a block or locked door with an orange frame is in the way.
+[*]A [b][color=#3cd2ff]frame in the path's color[/color][/b] is a key rack, switch or button. Use it, because it opens a locked door further on.
+[*]In the loot room it tells you you've arrived. If it doesn't know where the loot room is, or finds no clear way, it says that instead of guessing.
+[/list]
+
+The mod only runs on your own game. It changes nothing in the world and sends nothing, so it works on servers that don't have it.
+
+[size=4][b]Which buildings[/b][/size]
+
+The mod finds the loot room by itself and looks for the easiest way there through the blocks as they are now. It takes stairs, open doors, keys and drops, and breaks only what is flimsy or already cracked. Only when there is no such way does it go through a locked door or a wall. If it's a locked door, it tells you.
+
+On the 475 vanilla buildings of tier 1 to 5 with a clear quest it finds a way in about 9 of 10 tier 1 and 2 ones, 8 of 10 tier 3 and 4 ones, and 2 of 3 tier 5 ones. It isn't always the way the builder had in mind. Buildings without a loot room, such as most tier 0 houses, get a short message.
+
+Buildings from other mods work too, and their makers can add a route of their own.
+
+[size=4][b]Settings[/b][/size]
+
+You can change the key, the color, how long the path shows, how much of it shows, and turn the line or the arrows off.
+
+[list]
+[*][b]With [url=https://github.com/s7092910/Gears]Gears[/url] 8.x[/b]: open POI GPS in Gears' mod settings menu. Changes apply when you press Apply.
+[*][b]Without Gears[/b]: edit [font=Courier New]settings.xml[/font] in the mod folder. [font=Courier New]ShowKey[/font] takes a Unity KeyCode name such as [font=Courier New]Period[/font], [font=Courier New]Mouse3[/font], [font=Courier New]Alpha5[/font], or [font=Courier New]G[/font].
+[/list]
+
+Gears 7 isn't supported. With it installed, the mod fails to load.
+
+[size=4][b]For makers of buildings[/b][/size]
+
+Put a text file in your mod folder: [font=Courier New]PoiRoutes/<prefab name>.txt[/font], with one [font=Courier New]x,y,z[/font] per line. Each is the block a player's feet are in, counted from the prefab's corner before rotation, in order from the entrance to the loot room. Lines that start with # are comments. Players with POI GPS then get your route. The README on GitHub has the details.
+
+[size=4][b]Installation[/b][/size]
+
+Install on [b]your own game only[/b]. The server and other players don't need it. EAC must be disabled, so you can't join a server that requires EAC.
+
+[list=1]
+[*]Extract the [font=Courier New]poi-gps[/font] folder into [font=Courier New]<game>/Mods/[/font].
+[/list]
+
+Gears is optional. The mod includes its own copy of [font=Courier New]GearsAPI.dll[/font] so it loads without Gears.
+
+[size=4][b]Compatibility[/b][/size]
+
+[list]
+[*]Built for 7 Days to Die v3.5.
+[*]Doesn't use Harmony and doesn't change blocks, items, loot, or progression, so it should work alongside most other mods.
+[*]Safe to add to or remove from an existing save.
+[/list]
+
+[size=4][b]Status[/b][/size]
+
+Tested in single player, and on a dedicated server without the mod. Please report any problems in the Bugs tab, with the name of the building.
+
+[size=4][b]Source[/b][/size]
+
+Source code: [url=https://github.com/skint007/7dtd-mods]github.com/skint007/7dtd-mods[/url]

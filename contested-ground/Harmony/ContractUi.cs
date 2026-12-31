@@ -14,7 +14,11 @@ namespace ContestedGround
     internal static class ContractPicker
     {
         internal const string WindowGroup = "cgContracts";
-        internal const int MaxOffers = 10;
+        // The most offers the server sends: the Bandit quartermaster's five kinds against two
+        // bases, and its four story contracts.
+        internal const int MaxOffers = 16;
+        // Rows the window shows at a time.
+        internal const int Rows = 10;
 
         /// <summary>The offers the server last sent, in its order.</summary>
         internal static readonly List<ContractOffer> Offers = new List<ContractOffer>();
@@ -63,62 +67,91 @@ namespace ContestedGround
             }
         }
 
-        /// <summary>Asks the server for the offer in a row of the window.</summary>
-        internal static void Take(int index)
+        /// <summary>Asks the server for an offer.</summary>
+        internal static void Take(ContractOffer offer)
         {
-            if (index < Offers.Count)
-            {
-                ContractOffer offer = Offers[index];
-                Requests.Send(RequestType.TakeContract, (int)offer.Type | (offer.Giver?.Index ?? 0) << 8, offer.BaseId);
-            }
+            Requests.Send(RequestType.TakeContract, (int)offer.Type | (offer.Giver?.Index ?? 0) << 8, offer.BaseId);
         }
     }
 
     /// <summary>
-    /// The contract window (Config/XUi_InGame/windows.xml, window cgContractsWindow): the work a
-    /// quartermaster offers, one row each with a Take button, or the player's contract with an
-    /// Abandon button. Row bindings are named o0title, o1job and so on.
+    /// The contract window (Config/XUi_InGame/windows.xml, window cgContractsWindow): the
+    /// player's contracts, each with a Drop button, then the work a quartermaster offers for the
+    /// slots they have free, each with a Take button, <see cref="ContractPicker.Rows"/> rows a
+    /// page. Row bindings are named o0title, o1job and so on.
     /// </summary>
     [Preserve]
     public class XUiC_CgContractsWindow : XUiController
     {
-        private static readonly string[] OwnBindings = { "giver", "hascontract", "nooffers", "contracttitle", "contractjob", "contractreward" };
+        private static readonly string[] OwnBindings = { "giver", "nooffers", "paging", "page" };
         private float nextRefresh;
         private int shownVersion;
+        private int page;
+
+        // One row: a contract the player holds (its slot), or an offer (its index).
+        private struct Row
+        {
+            internal ContractSlot? Held;
+            internal int Offer;
+        }
+
+        private readonly List<Row> rows = new List<Row>();
+
+        private int Pages => Mathf.Max(1, (rows.Count + ContractPicker.Rows - 1) / ContractPicker.Rows);
 
         public override void Init()
         {
             base.Init();
-            for (int i = 0; i < ContractPicker.MaxOffers; i++)
+            for (int i = 0; i < ContractPicker.Rows; i++)
             {
-                int row = i;
+                int line = i;
                 if (GetChildById("btnTake" + i) is XUiC_SimpleButton take)
                 {
                     take.OnPressed += (_sender, _button) =>
                     {
-                        ContractPicker.Take(row);
-                        xui.playerUI.windowManager.Close(WindowGroup);
+                        if (RowAt(line) is Row row && row.Held == null && row.Offer < ContractPicker.Offers.Count)
+                        {
+                            ContractPicker.Take(ContractPicker.Offers[row.Offer]);
+                            xui.playerUI.windowManager.Close(ContractPicker.WindowGroup);
+                        }
+                    };
+                }
+
+                if (GetChildById("btnDrop" + i) is XUiC_SimpleButton drop)
+                {
+                    drop.OnPressed += (_sender, _button) =>
+                    {
+                        if (RowAt(line) is Row row && row.Held is ContractSlot slot)
+                        {
+                            Requests.Send(RequestType.AbandonContract, (int)slot);
+                            xui.playerUI.windowManager.Close(ContractPicker.WindowGroup);
+                        }
                     };
                 }
             }
 
-            if (GetChildById("btnAbandon") is XUiC_SimpleButton abandon)
+            if (GetChildById("btnPrev") is XUiC_SimpleButton prev)
             {
-                abandon.OnPressed += (_sender, _button) =>
-                {
-                    Requests.Send(RequestType.AbandonContract);
-                    xui.playerUI.windowManager.Close(WindowGroup);
-                };
+                prev.OnPressed += (_sender, _button) => Turn(-1);
+            }
+
+            if (GetChildById("btnNext") is XUiC_SimpleButton next)
+            {
+                next.OnPressed += (_sender, _button) => Turn(1);
             }
 
             if (GetChildById("btnClose") is XUiC_SimpleButton close)
             {
-                close.OnPressed += (_sender, _button) => xui.playerUI.windowManager.Close(WindowGroup);
+                close.OnPressed += (_sender, _button) => xui.playerUI.windowManager.Close(ContractPicker.WindowGroup);
             }
         }
 
         public override void OnOpen()
         {
+            // Before the base, which refreshes the bindings: the rows from the last time the
+            // window was open belong to other offers.
+            page = 0;
+            BuildRows();
             base.OnOpen();
             RefreshBindings();
         }
@@ -128,6 +161,7 @@ namespace ContestedGround
             base.OnClose();
             // Offers are only good where they were made; the next ask brings new ones.
             ContractPicker.Offers.Clear();
+            rows.Clear();
         }
 
         public override void Update(float _dt)
@@ -144,8 +178,52 @@ namespace ContestedGround
             {
                 nextRefresh = Time.time + 0.5f;
                 shownVersion = ContractPicker.Version;
+                BuildRows();
                 RefreshBindings();
             }
+        }
+
+        private void Turn(int by)
+        {
+            page = Mathf.Clamp(page + by, 0, Pages - 1);
+            RefreshBindings();
+        }
+
+        // The player's contracts first, then the offers for a slot they have free whose base
+        // this game knows.
+        private void BuildRows()
+        {
+            rows.Clear();
+            EntityPlayer player = xui?.playerUI?.entityPlayer;
+            if (player == null)
+            {
+                return;
+            }
+
+            foreach (ContractSlot slot in Contracts.Slots)
+            {
+                if (FactionInfo.Contract(player, out _, out _, out _, slot))
+                {
+                    rows.Add(new Row { Held = slot });
+                }
+            }
+
+            for (int i = 0; i < ContractPicker.Offers.Count; i++)
+            {
+                ContractOffer offer = ContractPicker.Offers[i];
+                if (Contracts.TypeOf(player, Contracts.SlotOf(offer.Type)) == ContractType.None && (Contracts.IsPoiJob(offer.Type) || FactionInfo.FindBase(offer.BaseId).HasValue))
+                {
+                    rows.Add(new Row { Offer = i });
+                }
+            }
+
+            page = Mathf.Clamp(page, 0, Pages - 1);
+        }
+
+        private Row? RowAt(int line)
+        {
+            int index = page * ContractPicker.Rows + line;
+            return index < rows.Count ? rows[index] : (Row?)null;
         }
 
         public override bool GetBindingValueInternal(ref string value, string bindingName)
@@ -161,16 +239,15 @@ namespace ContestedGround
                     return base.GetBindingValueInternal(ref value, bindingName);
                 }
 
-                value = bindingName.EndsWith("visible") || bindingName == "hascontract" || bindingName == "nooffers" ? "false"
+                value = bindingName.EndsWith("visible") || bindingName.EndsWith("take") || bindingName.EndsWith("drop") || bindingName == "nooffers" || bindingName == "paging" ? "false"
                     : bindingName.EndsWith("color") ? "255,255,255,255"
                     : "";
                 return true;
             }
 
-            bool hasContract = FactionInfo.Contract(player, out string title, out string job, out string reward);
             if (row)
             {
-                value = OfferField(player, bindingName[1] - '0', bindingName.Substring(2), hasContract);
+                value = RowField(player, RowAt(bindingName[1] - '0'), bindingName.Substring(2));
                 return true;
             }
 
@@ -180,41 +257,75 @@ namespace ContestedGround
                     Faction giver = ContractPicker.Offers.Count > 0 ? ContractPicker.Offers[0].Giver : null;
                     value = giver != null ? $"Work for {FactionInfo.Name(giver)}" : "";
                     return true;
-                case "hascontract":
-                    value = hasContract.ToString();
-                    return true;
                 case "nooffers":
-                    value = (!hasContract && !ContractPicker.Offers.Exists(o => FactionInfo.FindBase(o.BaseId).HasValue)).ToString();
+                    value = (rows.Count == 0).ToString();
                     return true;
-                case "contracttitle":
-                    value = title;
+                case "paging":
+                    value = (Pages > 1).ToString();
                     return true;
-                case "contractjob":
-                    value = job;
-                    return true;
-                case "contractreward":
-                    value = reward.Length > 0 ? "Reward: " + reward : "";
+                case "page":
+                    value = $"{page + 1} / {Pages}";
                     return true;
                 default:
                     return base.GetBindingValueInternal(ref value, bindingName);
             }
         }
 
-        private static string OfferField(EntityPlayer player, int index, string field, bool hasContract)
+        private static string RowField(EntityPlayer player, Row? at, string field)
         {
-            BaseView? target = !hasContract && index < ContractPicker.Offers.Count ? FactionInfo.FindBase(ContractPicker.Offers[index].BaseId) : null;
             if (field == "visible")
             {
-                return target.HasValue.ToString();
+                return at.HasValue.ToString();
             }
 
-            if (!target.HasValue)
+            if (!at.HasValue)
             {
-                return "";
+                return field == "take" || field == "drop" ? "false" : "";
             }
 
-            ContractOffer offer = ContractPicker.Offers[index];
-            FactionInfo.ContractText(offer.Type, offer.Giver, target.Value, player.position, out string title, out string job, out string reward);
+            Row row = at.Value;
+            // An offer from a list that has since been replaced or cleared.
+            if (row.Held == null && row.Offer >= ContractPicker.Offers.Count)
+            {
+                return field == "take" || field == "drop" ? "false" : "";
+            }
+
+            if (field == "take")
+            {
+                return (row.Held == null).ToString();
+            }
+
+            if (field == "drop")
+            {
+                return (row.Held != null).ToString();
+            }
+
+            string title, job, reward;
+            BaseView? target;
+            bool story;
+            if (row.Held is ContractSlot slot)
+            {
+                FactionInfo.Contract(player, out title, out job, out reward, slot);
+                target = FactionInfo.FindBase(Contracts.BaseOf(player, slot));
+                story = slot == ContractSlot.Story;
+                title = (story ? "Your story contract: " : "Your contract: ") + title;
+            }
+            else
+            {
+                ContractOffer offer = ContractPicker.Offers[row.Offer];
+                target = FactionInfo.FindBase(offer.BaseId);
+                if (!Contracts.OfferText(offer.Type, offer.Giver, target, player.position, out title, out job, out reward))
+                {
+                    return "";
+                }
+
+                story = Contracts.SlotOf(offer.Type) == ContractSlot.Story;
+                if (story)
+                {
+                    title = "Story: " + title;
+                }
+            }
+
             switch (field)
             {
                 case "title":
@@ -222,9 +333,10 @@ namespace ContestedGround
                 case "job":
                     return job;
                 case "reward":
-                    return "Reward: " + reward;
+                    return reward.Length > 0 ? "Reward: " + reward : "";
                 case "color":
-                    return FactionInfo.XuiColor(target.Value.Owner?.Color ?? "A0A0A0");
+                    // Story work stands out in gold; the rest in the target's colors.
+                    return story ? "255,208,64,255" : FactionInfo.XuiColor(target?.Owner?.Color ?? "A0A0A0");
                 default:
                     return "";
             }

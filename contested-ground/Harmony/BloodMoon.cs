@@ -4,27 +4,46 @@ namespace ContestedGround
 {
     /// <summary>
     /// Watches the vanilla blood moon on the server and runs the faction side of it: special
-    /// zombies head for live bases while it lasts, and bases nobody defended lose strength
-    /// when it ends.
+    /// zombies head for live bases while it lasts, and when it ends bases nobody defended lose
+    /// strength and every faction's cure research jumps (Research.cs).
     /// </summary>
     internal static class BloodMoon
     {
         internal static bool Active { get; private set; }
 
+        // The red sky itself, enemy spawning or not: the cure research jumps when it clears.
+        private static bool sky;
+
         internal static void Update()
         {
+            bool red = GameManager.Instance.World.aiDirector?.BloodMoonComponent?.BloodMoonActive == true;
             // With enemy spawning off, vanilla still runs blood moon nights but sends nothing, so
             // neither does the faction side: no specials, no losses for undefended bases.
-            bool now = GameManager.Instance.World.aiDirector?.BloodMoonComponent?.BloodMoonActive == true && GameStats.GetBool(EnumGameStats.IsSpawnEnemies);
-            if (now == Active)
+            bool now = red && GameStats.GetBool(EnumGameStats.IsSpawnEnemies);
+            if (now != Active)
             {
-                return;
+                Night(now);
             }
 
+            // After the night's losses (CureRace.SkyChanged).
+            if (red != sky)
+            {
+                sky = red;
+                Research.Race.SkyChanged(red);
+            }
+        }
+
+        private static void Night(bool now)
+        {
             Active = now;
             if (now)
             {
-                Standing.Announce("Blood moon. Every faction base needs defenders tonight.");
+                // The cure's night, and the cloud after the race, have their own announcements.
+                if (Research.Race.Maker == null && Ending.Kind == EndingKind.None)
+                {
+                    Standing.Announce("Blood moon. Every faction base needs defenders tonight.");
+                }
+
                 SpecialZombies.NightStarted();
             }
             else
@@ -38,6 +57,7 @@ namespace ContestedGround
         internal static void Reset()
         {
             Active = false;
+            sky = false;
         }
     }
 }

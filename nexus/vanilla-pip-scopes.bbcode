@@ -1,0 +1,62 @@
+Name: Vanilla PiP Scopes
+Version: 0.1.3
+Category: Visuals and Graphics
+Requirements: EAC disabled
+Summary (350 max):
+Picture-in-picture lenses for the vanilla 2x, 4x, and 8x scopes. Only the glass is magnified, so you still see the scope and the world around it instead of a black screen. Client-side, and no third-party assets.
+
+==================== DESCRIPTION ====================
+
+[size=5][b]Vanilla PiP Scopes[/b][/size]
+
+Picture-in-picture lenses for the vanilla 2x, 4x, and 8x scopes.
+
+Instead of vanilla's full-screen black overlay, you keep seeing the scope and the world around it at your normal field of view. Only the round glass area is magnified. The lens has its own vignette, glass highlight, and reticle.
+
+[size=4][b]Features[/b][/size]
+
+[list]
+[*]Works with the vanilla 2x, 4x, and 8x scopes.
+[*]The lens is centered on the vanilla aim point.
+[*]Scroll-wheel and controller zoom still adjust the 4x and 8x lenses.
+[*]The second camera only renders while you're aiming through a supported scope.
+[*]Everything is generated in code, with no third-party models, textures, or shaders.
+[/list]
+
+[size=4][b]Tuning[/b][/size]
+
+Each scope's settings are in [font=Courier New]Config/item_modifiers.xml[/font]:
+
+[list]
+[*][font=Courier New]PipMagnification[/font]: lens magnification.
+[*][font=Courier New]PipLensScale[/font]: lens size as a fraction of screen height.
+[*][font=Courier New]PipResolution[/font]: lens render size. Use [font=Courier New]512[/font] for better performance or [font=Courier New]1024[/font] for a sharper image.
+[/list]
+
+On a server that doesn't have the mod, you get the default values because the server controls item config. To use custom values in multiplayer, install your tuned copy on the server too.
+
+[size=4][b]Installation[/b][/size]
+
+[list=1]
+[*]Extract the [font=Courier New]vanilla-pip-scopes[/font] folder into [font=Courier New]<game>/Mods/[/font].
+[*]Launch the game with EAC disabled.
+[/list]
+
+Each player who wants the PiP effect installs it. A server install is optional. Players without the mod keep the normal vanilla scopes.
+
+[size=4][b]Compatibility[/b][/size]
+
+[list]
+[*]Built for 7 Days to Die v3.x.
+[*]Uses Harmony through the game's bundled [font=Courier New]0_TFP_Harmony[/font].
+[*]Other scope or zoom overhaul mods will likely conflict.
+[*]Doesn't change weapon damage, recipes, loot, or progression.
+[/list]
+
+[size=4][b]Status[/b][/size]
+
+Early release. The code builds and the XML validates against v3.x, but the visuals haven't been tested in-game yet. Screenshots and bug reports are very welcome.
+
+[size=4][b]Source[/b][/size]
+
+Source code: [url=https://github.com/skint007/7dtd-mods]github.com/skint007/7dtd-mods[/url]

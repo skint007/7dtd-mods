@@ -106,7 +106,7 @@ def _route(made, channel):
         nt.links.new(em.outputs[0], out.inputs["Surface"])
 
 
-def bake(obj, made, out_dir, size=2048, samples=24):
+def bake(obj, made, out_dir, size=2048, samples=24, channels=CHANNELS):
     scene = bpy.context.scene
     scene.render.bake.margin = max(4, size // 256)
     scene.render.bake.use_selected_to_active = False
@@ -117,13 +117,15 @@ def bake(obj, made, out_dir, size=2048, samples=24):
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     paths = {}
-    for ch in CHANNELS:
+    for ch in channels:
         px = size if ch == "color" else max(512, size // 2)
         scene.render.bake.margin = max(4, px // 256)
         img = bpy.data.images.new(f"{obj.name}_{ch}", px, px, alpha=False)
         img.colorspace_settings.name = "sRGB" if ch == "color" else "Non-Color"
+        if ch != "color":
+            img.alpha_mode = "NONE"
         _bake_nodes(made, img)
-        if ch in ("color", "rough", "metal"):
+        if ch not in ("normal", "ao"):  # a value of the material, baked as emission
             _route(made, ch)
             scene.cycles.samples = samples if ch == "color" else max(8, samples // 2)
             bpy.ops.object.bake(type="EMIT")
@@ -279,7 +281,9 @@ def preview(obj, paths, out_png, views=((-38, 9), (142, 14)), res=900, samples=6
     return shots
 
 
-def process(builder, out_dir, art_dir, size=2048, samples=24, wear=1.0, gpu=False, do_preview=True, views=None):
+def process(builder, out_dir, art_dir, size=2048, samples=24, wear=1.0, gpu=False, do_preview=True, views=None,
+            channels=CHANNELS):
+    """channels: the maps to bake; the cars add "paint", the mask the car shader tints."""
     os.makedirs(out_dir, exist_ok=True)
     # The mesh is written last and marks a finished bake (bundle.sh looks for it), so a bake that
     # stops half way never leaves an old mesh beside new maps.
@@ -290,7 +294,7 @@ def process(builder, out_dir, art_dir, size=2048, samples=24, wear=1.0, gpu=Fals
     obj = builder.finish()
     made = assign_materials(obj, builder, wear, art_dir)
     unwrap(obj)
-    paths = bake(obj, made, out_dir, size=size, samples=samples)
+    paths = bake(obj, made, out_dir, size=size, samples=samples, channels=channels)
     nv, nt = export_mesh(obj, builder, mesh_path)
     lo = [min(c[i] for c in obj.bound_box) for i in range(3)]
     hi = [max(c[i] for c in obj.bound_box) for i in range(3)]

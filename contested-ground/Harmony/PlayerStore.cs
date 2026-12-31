@@ -15,15 +15,15 @@ namespace ContestedGround
         // Faction id -> standing. A faction missing here is at its starting standing.
         internal readonly Dictionary<string, int> Standing = new Dictionary<string, int>();
         internal Faction Member;
-        internal ContractType Contract;
-        internal int ContractBase;
-        internal Faction ContractGiver;
-        // The block a Bandit job points at, for the map marker. Not saved: the job finds it again.
-        internal Vector3i? ContractTarget;
+        // The contracts held, one per ContractSlot: the regular one and the story one.
+        internal readonly HeldContract[] Jobs = { new HeldContract(), new HeldContract() };
+        // Contracts that ended while the player was away or loading in, to tell them once they're back.
+        internal readonly List<EndedAway> EndedAway = new List<EndedAway>();
         // A player from before the server kept this state: their cvars are imported once, the
         // first time the server sees them.
         internal bool Pending;
-        // What they put in supply chests that repairs haven't used yet (Donations.cs).
+        // The donation ledger's (DonationLedger.cs): what they put in supply chests that repairs
+        // haven't used yet.
         internal readonly List<Donation> Donations = new List<Donation>();
         // What they took out of supply chests that others had given, or nobody had. Putting the
         // item back repays these first, giving each donation back to its donor.
@@ -32,40 +32,32 @@ namespace ContestedGround
         internal readonly Dictionary<string, DonationCredit> Credit = new Dictionary<string, DonationCredit>();
         // Dukes paid toward founding a faction that the server refused, kept for the next try.
         internal int FoundCredit;
+        // How far they've got in the story (Story.cs), and the faction it's about: the one whose
+        // scientist asked for them once Act 1 is over.
+        internal StoryStep Story;
+        internal Faction StoryFaction;
+        // Has hurt a faction NPC: hunt squads may come before NpcSpawner.MinHuntLevel.
+        internal bool Instigated;
 
         internal int StandingWith(Faction faction) => Standing.TryGetValue(faction.Id, out int value) ? value : faction.StartingStanding;
-    }
 
-    /// <summary>Some of one item a player put in a supply chest, not used by repairs yet.</summary>
-    internal sealed class Donation
-    {
-        internal Vector3i Chest;
-        // The faction that owned the base when it was given: only that faction pays for it.
-        internal string Faction;
-        internal string Item;
-        internal int Count;
-        // When it was given, across all players: repairs use the oldest first.
-        internal long Seq;
-        // In a list of what a player took out (PlayerRecord.Taken): the id of whose donation it
-        // was, or null for items nobody gave.
-        internal string Owner;
-    }
+        internal HeldContract Job(ContractSlot slot) => Jobs[(int)slot];
 
-    /// <summary>A player's credit with one faction for donations its repairs used.</summary>
-    internal sealed class DonationCredit
-    {
-        // Value of what was used and not yet paid as standing, kept to the fraction.
-        internal double Dukes;
-        // The game day Earned counts for.
-        internal int Day;
-        internal int Earned;
+        // The regular contract, as the code before story contracts knew it.
+        internal ContractType Contract { get => Jobs[0].Type; set => Jobs[0].Type = value; }
+
+        internal int ContractBase { get => Jobs[0].Base; set => Jobs[0].Base = value; }
+
+        internal Faction ContractGiver { get => Jobs[0].Giver; set => Jobs[0].Giver = value; }
+
+        // The block a Bandit job points at, for the map marker. Not saved: the job finds it again.
+        internal Vector3i? ContractTarget { get => Jobs[0].Target; set => Jobs[0].Target = value; }
     }
 
     /// <summary>
     /// The server's copy of every player's standing, membership and contract, keyed by their
     /// persistent id and saved in ContestedGround.xml with the bases. It's the source of truth:
-    /// the matching player cvars are only a copy the server pushes for the client's UI, since
-    /// vanilla lets clients change their cvars and saves remote players from what the client sends.
+    /// what clients know of it is a copy the server pushes to them (<see cref="PlayerFacts"/>).
     /// Server (or host) only.
     /// </summary>
     internal static class PlayerStore
@@ -77,11 +69,8 @@ namespace ContestedGround
         /// <summary>Whether the store is up, so server code reads it instead of the cvars.</summary>
         internal static bool Active { get; private set; }
 
-        /// <summary>Changed since the last save.</summary>
-        internal static bool Dirty;
-
-        /// <summary>The order number of the newest donation (<see cref="Donation.Seq"/>).</summary>
-        internal static long LastDonation;
+        /// <summary>The books of what players gave the supply chests.</summary>
+        internal static readonly DonationLedger Ledger = new DonationLedger(() => All, ById, IdOf, WorldSave.Later);
 
         /// <summary>The id a record is saved under, or null for one that isn't.</summary>
         internal static string IdOf(PlayerRecord record) => records.FirstOrDefault(entry => entry.Value == record).Key;
@@ -100,7 +89,7 @@ namespace ContestedGround
         {
             records.Clear();
             unnamed.Clear();
-            LastDonation = 0;
+            Ledger.Open(All);
             foreach (PlatformUserIdentifierAbs id in GameManager.Instance.persistentPlayers?.Players.Keys ?? (IEnumerable<PlatformUserIdentifierAbs>)new PlatformUserIdentifierAbs[0])
             {
                 records[id.CombinedString] = new PlayerRecord { Pending = true };
@@ -128,14 +117,17 @@ namespace ContestedGround
                 Debug.LogWarning($"[ContestedGround] Couldn't list the player saves: {ex.Message}");
             }
 
-            Dirty = records.Count > 0;
+            if (records.Count > 0)
+            {
+                WorldSave.Later();
+            }
+
             Active = true;
         }
 
         internal static void Stop()
         {
             Active = false;
-            Dirty = false;
             records.Clear();
             unnamed.Clear();
         }
@@ -158,49 +150,23 @@ namespace ContestedGround
             if (!records.TryGetValue(id, out PlayerRecord record))
             {
                 records[id] = record = new PlayerRecord();
-                Dirty = true;
+                WorldSave.Later();
             }
 
             if (record.Pending)
             {
-                Import(record, player.Buffs.CVars);
+                PlayerFacts.Import(record, player.Buffs.CVars);
+                WorldSave.Later();
                 Debug.Log($"[ContestedGround] Imported {id}'s faction state from their cvars.");
             }
 
             return record;
         }
 
-        /// <summary>Fills a pending record from a player's cvars, as the old versions kept them.</summary>
-        internal static void Import(PlayerRecord record, IDictionary<string, float> cvars)
-        {
-            float Read(string name) => cvars.TryGetValue(name, out float value) ? value : 0f;
-            // Not player factions: saves from before them can't hold standing with one.
-            foreach (Faction faction in Factions.All.Where(f => !f.PlayerMade))
-            {
-                if (cvars.ContainsKey(faction.StandingCVar))
-                {
-                    record.Standing[faction.Id] = Mathf.Clamp(Mathf.RoundToInt(Read(faction.StandingCVar)), Factions.MinStanding, Factions.MaxStanding);
-                }
-            }
-
-            // Never a player faction: saves from before them can't hold one, so only an edited cvar
-            // or one that outlived a lost save could, and joining one takes its quartermaster.
-            Faction member = Factions.ByIndex(Mathf.RoundToInt(Read(Factions.MemberCVar)));
-            record.Member = member != null && !member.PlayerMade ? member : null;
-            // Likewise a contract from one.
-            Faction giver = Factions.ByIndex(Mathf.RoundToInt(Read(Contracts.GiverCVar)));
-            bool contract = giver == null || !giver.PlayerMade;
-            record.Contract = contract ? (ContractType)Mathf.RoundToInt(Read(Contracts.TypeCVar)) : ContractType.None;
-            record.ContractBase = contract ? Mathf.RoundToInt(Read(Contracts.BaseCVar)) : 0;
-            record.ContractGiver = contract ? giver : null;
-            record.Pending = false;
-            Dirty = true;
-        }
-
         /// <summary>Marks a player's record changed: it saves later, and the cvar copy goes out now.</summary>
         internal static void Changed(EntityPlayer player)
         {
-            Dirty = true;
+            WorldSave.Later();
             Push(player);
         }
 
@@ -209,45 +175,28 @@ namespace ContestedGround
         /// sends go out even when the server's copy already matches, since vanilla's buff sync
         /// can overwrite the server's copy with the client's, stale or edited.
         /// </summary>
-        internal static void Push(EntityPlayer player)
+        internal static void Push(EntityPlayer player) =>
+            PlayerFacts.Write(Of(player), (cvar, value) => player.Buffs.SetCustomVar(cvar, value, _forceSendToClients: true));
+
+        /// <summary>Pushes everyone's in the world: a host or solo player can spawn before the server's world has started.</summary>
+        internal static void PushAll()
         {
-            PlayerRecord record = Of(player);
-            foreach (Faction faction in Factions.All)
+            foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
             {
-                // Vanilla leaves cvars that are exactly 0 out of the player save, which would
-                // bring a standing of 0 back as the starting standing. A hair above 0 reads as 0.
-                int value = record.StandingWith(faction);
-                Set(player, faction.StandingCVar, value == 0 ? 0.01f : value);
+                Push(player);
             }
-
-            Set(player, Factions.MemberCVar, record.Member?.Index ?? 0);
-            Set(player, Contracts.TypeCVar, (int)record.Contract);
-            Set(player, Contracts.BaseCVar, record.ContractBase);
-            Set(player, Contracts.GiverCVar, record.ContractGiver?.Index ?? 0);
-            Set(player, PlayerFactions.CreditCVar, record.FoundCredit);
-            Vector3i target = record.ContractTarget ?? default;
-            Set(player, Contracts.TargetXCVar, target.x);
-            Set(player, Contracts.TargetYCVar, record.ContractTarget.HasValue ? target.y + 1 : 0);
-            Set(player, Contracts.TargetZCVar, target.z);
-        }
-
-        private static void Set(EntityPlayer player, string cvar, float value)
-        {
-            player.Buffs.SetCustomVar(cvar, value, _forceSendToClients: true);
-        }
-
-        /// <summary>Whether a cvar is one only the server may change. Cvar names ignore case.</summary>
-        internal static bool ServerOwned(string cvar)
-        {
-            bool Is(string name) => string.Equals(cvar, name, StringComparison.OrdinalIgnoreCase);
-            return cvar != null && (cvar.StartsWith("cgStanding_", StringComparison.OrdinalIgnoreCase) || Is(Factions.MemberCVar)
-                || Is(Contracts.TypeCVar) || Is(Contracts.BaseCVar) || Is(Contracts.GiverCVar) || Is(NpcSpawner.HuntedCVar)
-                || Is(Contracts.TargetXCVar) || Is(Contracts.TargetYCVar) || Is(Contracts.TargetZCVar) || Is(PlayerFactions.CreditCVar));
         }
 
         /// <summary>Reads the saved players section, replacing what <see cref="Start"/> set up.</summary>
-        internal static void Read(XmlElement section)
+        internal static void Read(XmlElement root)
         {
+            // Saves from before the server kept player state have no players section, so everyone
+            // keeps the import Start set up.
+            if (!(root["Players"] is XmlElement section))
+            {
+                return;
+            }
+
             // Read everything first, so a bad entry leaves the import-everyone start in place.
             Dictionary<string, PlayerRecord> read = new Dictionary<string, PlayerRecord>();
             foreach (XmlElement e in section.SelectNodes("Player"))
@@ -269,47 +218,64 @@ namespace ContestedGround
                 Faction giver = Factions.ById(e.GetAttribute("contractGiver"));
                 if (giver != null && !giver.Active)
                 {
+                    Contracts.EndAway(record, record.Contract, ContractOutcome.CalledOff, "While you were away: the faction that gave you your contract is gone, so the contract is over.");
                     record.Contract = ContractType.None;
                     record.ContractBase = 0;
                     giver = null;
                 }
 
                 record.ContractGiver = giver;
+                // The story contract likewise.
+                HeldContract storyJob = record.Job(ContractSlot.Story);
+                storyJob.Type = e.HasAttribute("storyContract") ? (ContractType)Int(e, "storyContract") : ContractType.None;
+                storyJob.Base = e.HasAttribute("storyContractBase") ? Int(e, "storyContractBase") : 0;
+                storyJob.Freed = e.GetAttribute("storyFreed") == "true";
+                storyJob.Down = e.GetAttribute("storyDown") == "true";
+                storyJob.LastSeen = TryVector(e.GetAttribute("storyLastSeen"));
+                storyJob.Poi = TryVector(e.GetAttribute("storyPoi")) is Vector3 poi ? new Vector3i(Mathf.RoundToInt(poi.x), Mathf.RoundToInt(poi.y), Mathf.RoundToInt(poi.z)) : (Vector3i?)null;
+                Faction storyGiver = Factions.ById(e.GetAttribute("storyContractGiver"));
+                if (storyJob.Type != ContractType.None && (storyGiver == null || !storyGiver.Active))
+                {
+                    Contracts.EndAway(record, storyJob.Type, ContractOutcome.CalledOff, "While you were away: the faction that gave you your story contract is gone, so the contract is over.");
+                    storyJob.Clear();
+                }
+                else
+                {
+                    storyJob.Giver = storyGiver;
+                }
+
+                foreach (XmlElement away in e.SelectNodes("EndedAway"))
+                {
+                    record.EndedAway.Add(new EndedAway { Type = (ContractType)Int(away, "type"), Outcome = (ContractOutcome)Int(away, "outcome"), Why = away.GetAttribute("why") });
+                }
                 record.FoundCredit = e.HasAttribute("foundCredit") ? Int(e, "foundCredit") : 0;
-                foreach (XmlElement d in e.SelectNodes("Donation"))
+                record.Instigated = e.GetAttribute("instigated") == "true";
+                // An unreadable step starts the story over rather than failing the whole save.
+                record.Story = int.TryParse(e.GetAttribute("story"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int story) ? (StoryStep)story : StoryStep.None;
+                // A story about a player faction the save doesn't have founded goes back to
+                // Act 1, so the player's next faction asks for them.
+                Faction storyFaction = Factions.ById(e.GetAttribute("storyFaction"));
+                record.StoryFaction = storyFaction != null && storyFaction.Active ? storyFaction : null;
+                if (record.Story >= StoryStep.Summoned && record.StoryFaction == null)
                 {
-                    record.Donations.Add(new Donation { Chest = Vector3i.Parse(d.GetAttribute("chest")), Faction = d.GetAttribute("faction"),
-                        Item = d.GetAttribute("item"), Count = Int(d, "count"), Seq = long.Parse(d.GetAttribute("seq"), CultureInfo.InvariantCulture) });
+                    record.Story = StoryStep.Broadcast;
                 }
 
-                foreach (XmlElement t in e.SelectNodes("Taken"))
-                {
-                    record.Taken.Add(new Donation { Chest = Vector3i.Parse(t.GetAttribute("chest")), Faction = NullIfEmpty(t.GetAttribute("faction")), Item = t.GetAttribute("item"),
-                        Count = Int(t, "count"), Seq = long.Parse(t.GetAttribute("seq"), CultureInfo.InvariantCulture), Owner = NullIfEmpty(t.GetAttribute("owner")) });
-                }
-
-                foreach (XmlElement c in e.SelectNodes("Credit"))
-                {
-                    record.Credit[c.GetAttribute("faction")] = new DonationCredit { Dukes = double.Parse(c.GetAttribute("dukes"), CultureInfo.InvariantCulture),
-                        Day = Int(c, "day"), Earned = Int(c, "earned") };
-                }
-
+                DonationLedger.Read(e, record);
                 read[e.GetAttribute("id")] = record;
             }
 
-            // Taken out ones too, so a donation given back keeps a place no new one shares.
-            LastDonation = read.Values.SelectMany(r => r.Donations.Concat(r.Taken)).Select(d => d.Seq).Where(seq => seq != long.MaxValue).DefaultIfEmpty(0).Max();
+            Ledger.Open(read.Values);
             records.Clear();
             foreach (KeyValuePair<string, PlayerRecord> entry in read)
             {
                 records[entry.Key] = entry.Value;
             }
-
-            Dirty = false;
         }
 
-        internal static void Write(XmlDocument doc, XmlElement root)
+        internal static void Write(XmlElement root)
         {
+            XmlDocument doc = root.OwnerDocument;
             XmlElement section = doc.CreateElement("Players");
             root.AppendChild(section);
             foreach (KeyValuePair<string, PlayerRecord> entry in records)
@@ -340,50 +306,77 @@ namespace ContestedGround
                         e.SetAttribute("contractGiver", record.ContractGiver?.Id ?? "");
                     }
 
+                    HeldContract story = record.Job(ContractSlot.Story);
+                    if (story.Type != ContractType.None)
+                    {
+                        e.SetAttribute("storyContract", ((int)story.Type).ToString(CultureInfo.InvariantCulture));
+                        e.SetAttribute("storyContractBase", story.Base.ToString(CultureInfo.InvariantCulture));
+                        e.SetAttribute("storyContractGiver", story.Giver?.Id ?? "");
+                        if (story.Freed)
+                        {
+                            e.SetAttribute("storyFreed", "true");
+                        }
+
+                        if (story.Down)
+                        {
+                            e.SetAttribute("storyDown", "true");
+                        }
+
+                        if (story.Poi is Vector3i poi)
+                        {
+                            e.SetAttribute("storyPoi", string.Format(CultureInfo.InvariantCulture, "{0},{1},{2}", poi.x, poi.y, poi.z));
+                        }
+
+                        if (story.LastSeen is Vector3 seen)
+                        {
+                            e.SetAttribute("storyLastSeen", string.Format(CultureInfo.InvariantCulture, "{0:0.##},{1:0.##},{2:0.##}", seen.x, seen.y, seen.z));
+                        }
+                    }
+
+                    foreach (EndedAway away in record.EndedAway)
+                    {
+                        XmlElement a = doc.CreateElement("EndedAway");
+                        a.SetAttribute("type", ((int)away.Type).ToString(CultureInfo.InvariantCulture));
+                        a.SetAttribute("outcome", ((int)away.Outcome).ToString(CultureInfo.InvariantCulture));
+                        a.SetAttribute("why", away.Why ?? "");
+                        e.AppendChild(a);
+                    }
+
                     if (record.FoundCredit > 0)
                     {
                         e.SetAttribute("foundCredit", record.FoundCredit.ToString(CultureInfo.InvariantCulture));
                     }
 
-                    foreach (Donation donation in record.Donations)
+                    if (record.Instigated)
                     {
-                        XmlElement d = doc.CreateElement("Donation");
-                        d.SetAttribute("chest", $"{donation.Chest.x},{donation.Chest.y},{donation.Chest.z}");
-                        d.SetAttribute("faction", donation.Faction);
-                        d.SetAttribute("item", donation.Item);
-                        d.SetAttribute("count", donation.Count.ToString(CultureInfo.InvariantCulture));
-                        d.SetAttribute("seq", donation.Seq.ToString(CultureInfo.InvariantCulture));
-                        e.AppendChild(d);
+                        e.SetAttribute("instigated", "true");
                     }
 
-                    foreach (Donation taken in record.Taken)
+                    if (record.Story != StoryStep.None)
                     {
-                        XmlElement t = doc.CreateElement("Taken");
-                        t.SetAttribute("chest", $"{taken.Chest.x},{taken.Chest.y},{taken.Chest.z}");
-                        t.SetAttribute("item", taken.Item);
-                        t.SetAttribute("count", taken.Count.ToString(CultureInfo.InvariantCulture));
-                        t.SetAttribute("seq", taken.Seq.ToString(CultureInfo.InvariantCulture));
-                        t.SetAttribute("faction", taken.Faction ?? "");
-                        t.SetAttribute("owner", taken.Owner ?? "");
-                        e.AppendChild(t);
+                        e.SetAttribute("story", ((int)record.Story).ToString(CultureInfo.InvariantCulture));
                     }
 
-                    foreach (KeyValuePair<string, DonationCredit> credit in record.Credit)
+                    if (record.StoryFaction != null)
                     {
-                        XmlElement c = doc.CreateElement("Credit");
-                        c.SetAttribute("faction", credit.Key);
-                        c.SetAttribute("dukes", credit.Value.Dukes.ToString("R", CultureInfo.InvariantCulture));
-                        c.SetAttribute("day", credit.Value.Day.ToString(CultureInfo.InvariantCulture));
-                        c.SetAttribute("earned", credit.Value.Earned.ToString(CultureInfo.InvariantCulture));
-                        e.AppendChild(c);
+                        e.SetAttribute("storyFaction", record.StoryFaction.Id);
                     }
+
+                    DonationLedger.Write(e, record);
                 }
 
                 section.AppendChild(e);
             }
         }
 
-        private static string NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
+        // "x,y,z" as written above, or null.
+        private static Vector3? TryVector(string text)
+        {
+            string[] parts = (text ?? "").Split(',');
+            return parts.Length == 3 && float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
+                && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
+                && float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float z) ? new Vector3(x, y, z) : (Vector3?)null;
+        }
 
         private static int Int(XmlElement e, string name) => int.Parse(e.GetAttribute(name), CultureInfo.InvariantCulture);
 
@@ -417,7 +410,7 @@ namespace ContestedGround
 
             private static bool Prefix(NetPackageModifyCVar __instance)
             {
-                if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer || !ServerOwned(__instance.cvarName))
+                if (!SingletonMonoBehaviour<ConnectionManager>.Instance.IsServer || !PlayerFacts.ServerOwned(__instance.cvarName))
                 {
                     return true;
                 }

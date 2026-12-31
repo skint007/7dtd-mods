@@ -51,7 +51,8 @@ namespace ContestedGround
             "faction join            - join the faction whose base you're at (needs Friendly)\n" +
             "faction leave           - leave your faction (costs standing, unless it has no bases left)\n" +
             "faction contract        - show your contract, or open the list of contracts at the base or Bandit dead drop you're at\n" +
-            "faction contract abandon - drop your contract (costs a little standing)";
+            "faction contract list   - open the list of contracts here even with a contract\n" +
+            "faction contract abandon [story] - drop your contract (costs a little standing), or your story contract (free)";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
         {
@@ -67,8 +68,11 @@ namespace ContestedGround
             {
                 "join" => Requests.Handle(player, RequestType.Join, 0, default),
                 "leave" => Requests.Handle(player, RequestType.Leave, 0, default),
-                "contract" when args.Count > 1 && args[1].ToLowerInvariant() == "abandon" => Requests.Handle(player, RequestType.AbandonContract, 0, default),
-                "contract" => Contracts.TypeOf(player) != ContractType.None ? Contracts.Describe(player) : Requests.Handle(player, RequestType.Contract, 0, default),
+                "contract" when args.Count > 1 && args[1].ToLowerInvariant() == "abandon" =>
+                    Requests.Handle(player, RequestType.AbandonContract, args.Count > 2 && args[2].ToLowerInvariant() == "story" ? (int)ContractSlot.Story : 0, default),
+                "contract" when args.Count > 1 && args[1].ToLowerInvariant() == "list" => Requests.Handle(player, RequestType.Contract, 0, default),
+                "contract" => Contracts.TypeOf(player) != ContractType.None || Contracts.TypeOf(player, ContractSlot.Story) != ContractType.None
+                    ? Contracts.Describe(player) : Requests.Handle(player, RequestType.Contract, 0, default),
                 _ => Requests.StandingReport(player),
             };
             CommandUtil.Out(reply ?? (sub == "contract" ? "Pick a contract in the window." : "Done."));
@@ -91,12 +95,13 @@ namespace ContestedGround
             "cg strength <base> <0-100>         - set a base's strength\n" +
             "cg standing <faction> <value> [player] - set standing\n" +
             "cg member <faction|none> [player]  - set membership\n" +
-            "cg found <player1|player2|player3> <name> - found a player faction for yourself, free and anywhere (testing)\n" +
+            "cg found <player1|player2|player3> <name> [player=<id>] - found a player faction for yourself (or a player), free and anywhere (testing)\n" +
             "cg disband <id or whole name>      - disband a player faction: its bases fall and its slot is free\n" +
             "cg npc <faction|neutral> <melee|ranged|officer|captive> [base] - spawn an NPC near you, or guarding a base\n" +
             "cg npcs                            - list NPCs with health, target and AI tasks\n" +
             "cg say <npc id> <pool>             - make an NPC say a line: idle, war_<faction>, friend, search, found, fight, fight_reload, fight_got, special_<kind>\n" +
-            "cg debug                           - turn the NPC diagnostics in the game log off or on\n" +
+            "cg debug                           - turn the NPC diagnostics in the game log on or off\n" +
+            "cg perf [start|stop]               - what the mod's systems cost: start measuring, stop, or show it so far\n" +
             "cg special <tank|jogger|spitter|snatcher> [base] - spawn a special near you, or heading for a base\n" +
             "cg raid [base] [faction]           - send a squad at a base a player is near (default: nearest base, a rival)\n" +
             "cg hunt [faction] [player]         - send a hunt squad after a player (default: you, a faction hostile to you)\n" +
@@ -104,7 +109,9 @@ namespace ContestedGround
             "cg observe <base>                  - keep a base loaded and live without a player (testing); again to stop\n" +
             "cg posts <base>                    - check the base's sentry posts, sentry round, and quartermaster spot (needs it loaded)\n" +
             "cg chest <base> [add <item> <count>|wreck [count]|repair] - the supply chest and what the base needs; testing: stock it, break blocks, repair now\n" +
+            "cg cook <base> [add <item> <count>|empty|now [n]|keep <n>|like <dish>|never <dish>|forget|dishes] - the cook, the pantry and what's next; testing: stock or empty it, cook now, set what members asked\n" +
             "cg deaddrops                       - every trader compound and its Bandit dead drop; places missing ones in loaded compounds\n" +
+            "cg storypois [restock]             - the story POIs (clinics, air stations, evacuation sites, ground zero), their objectives, and ground zero's specials; restock puts each loaded objective's item back\n" +
             "cg selftest                        - check the mod's XML loaded";
 
         public override void Execute(List<string> args, CommandSenderInfo sender)
@@ -206,8 +213,10 @@ namespace ContestedGround
                 case "found":
                 {
                     Faction slot = Factions.ById(Arg(1));
-                    string name = PlayerFactions.Clean(string.Join(" ", args.Skip(2)));
-                    EntityPlayer player = CommandUtil.Caller(sender);
+                    // A trailing player=<id or name> founds it for someone else, such as a stand-in (testing).
+                    string other = args.Count > 3 && args[args.Count - 1].StartsWith("player=") ? args[args.Count - 1].Substring(7) : null;
+                    string name = PlayerFactions.Clean(string.Join(" ", args.Skip(2).Take(args.Count - 2 - (other != null ? 1 : 0))));
+                    EntityPlayer player = other != null ? CommandUtil.Player(other, sender) : CommandUtil.Caller(sender);
                     string why = player == null ? "Run this as a player." : slot == null || !slot.PlayerMade ? "Usage: cg found <player1|player2|player3> <name>"
                         : slot.Active ? $"{slot.Name} has that slot." : Standing.MemberOf(player) != null ? $"Leave {Standing.MemberOf(player).Name} first."
                         : PlayerFactions.StillOut(slot) ? "That slot's last faction still has NPCs out." : PlayerFactions.NameProblem(name);
@@ -281,6 +290,21 @@ namespace ContestedGround
                 case "debug":
                     NpcDebug.On = !NpcDebug.On;
                     CommandUtil.Out($"NPC diagnostics in the game log ([CG-NPC] lines): {(NpcDebug.On ? "on" : "off")}.");
+                    break;
+                case "perf":
+                    if (Arg(1) == "start")
+                    {
+                        Perf.Start();
+                        CommandUtil.Out("Measuring. \"cg perf\" shows it so far, \"cg perf stop\" ends it.");
+                        break;
+                    }
+
+                    if (Arg(1) == "stop")
+                    {
+                        Perf.Stop();
+                    }
+
+                    Perf.Report().ForEach(CommandUtil.Out);
                     break;
                 case "hunt":
                 {
@@ -387,8 +411,23 @@ namespace ContestedGround
                     SupplyChest.Command(b, Arg(2)?.ToLowerInvariant(), Arg(3), Arg(4));
                     break;
                 }
+                case "cook":
+                {
+                    FactionBase b = Base(1);
+                    if (b == null)
+                    {
+                        CommandUtil.Out("Usage: cg cook <base> [add <item> <count>|empty|now [n]|keep <n>|like <dish>|never <dish>|forget|dishes]");
+                        break;
+                    }
+
+                    Kitchen.Command(b, Arg(2)?.ToLowerInvariant(), Arg(3), Arg(4));
+                    break;
+                }
                 case "deaddrops":
                     DeadDrops.Command(CommandUtil.Caller(sender));
+                    break;
+                case "storypois":
+                    StoryPois.Command(CommandUtil.Caller(sender), Arg(1)?.ToLowerInvariant());
                     break;
                 case "rebuild":
                     FactionServer.Rebuild();

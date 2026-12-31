@@ -58,6 +58,9 @@ namespace ContestedGround
 
         internal static string Name(Faction faction) => faction != null ? Colored(faction.Name, faction.Color) : "nobody";
 
+        /// <summary>"Whiteriver's", "Free Traders'", in the faction's color.</summary>
+        internal static string Possessive(Faction faction) => faction != null ? Colored(Story.Possessive(faction.Name), faction.Color) : "nobody's";
+
         internal static string BaseName(BaseView b) => b.Owner != null ? $"{Colored(b.Owner.Name, b.Owner.Color)} base #{b.Id}" : $"Fallen base #{b.Id}";
 
         internal static string Distance(float meters) => meters < 1000f ? $"{meters:0} m" : $"{meters / 1000f:0.0} km";
@@ -102,65 +105,18 @@ namespace ContestedGround
             return best;
         }
 
-        /// <summary>The player's contract: what to do, and where. False if there's none.</summary>
-        internal static bool Contract(EntityPlayer player, out string title, out string job, out string reward)
+        /// <summary>The player's contract in a slot: what to do, and where. False if there's none.</summary>
+        internal static bool Contract(EntityPlayer player, out string title, out string job, out string reward, ContractSlot slot = ContractSlot.Regular)
         {
-            ContractType type = Contracts.TypeOf(player);
-            Faction giver = Contracts.GiverOf(player);
-            BaseView? target = FindBase(Contracts.BaseOf(player));
-            title = job = reward = "";
-            if (type == ContractType.None || giver == null || !target.HasValue)
+            ContractType type = Contracts.TypeOf(player, slot);
+            Faction giver = Contracts.GiverOf(player, slot);
+            if (!Contracts.OfferText(type, giver, FindBase(Contracts.BaseOf(player, slot)), player.position, out title, out job, out reward))
             {
                 return false;
             }
 
-            ContractText(type, giver, target.Value, player.position, out title, out job, out reward);
             title = $"{title} for {Name(giver)}";
             return true;
-        }
-
-        /// <summary>
-        /// Describes a contract, held or on offer: its type as the title, the job with where the
-        /// target base is from <paramref name="from"/>, and the reward.
-        /// </summary>
-        internal static void ContractText(ContractType type, Faction giver, BaseView b, Vector3 from, out string title, out string job, out string reward)
-        {
-            string where = $"{BaseName(b)}, {Where(from, b.Center)}";
-            int pay = Contracts.Pay(type);
-            switch (type)
-            {
-                case ContractType.Assassinate:
-                    title = "Assassination";
-                    job = $"Kill the officer at {where}.";
-                    reward = $"{pay} standing with {Name(giver)}, and the base loses 30 strength.";
-                    break;
-                case ContractType.Rescue:
-                    title = "Rescue";
-                    job = $"Free the {Name(giver)} prisoner held at {where}. Clear the guards near them first.";
-                    reward = $"{pay} standing with {Name(giver)}.";
-                    break;
-                case ContractType.Rob:
-                    title = "Robbery";
-                    job = $"Take anything from the supply chest at {where}. If it's empty, there's a strongbox in it.";
-                    reward = $"{pay} standing with {Name(giver)}.";
-                    break;
-                case ContractType.Sabotage:
-                    title = "Sabotage";
-                    job = $"Destroy the marked generator at {where}.";
-                    reward = $"{pay} standing with {Name(giver)}, and the base loses {Contracts.SabotageStrength:0} strength.";
-                    break;
-                default:
-                    title = "Intel";
-                    job = $"Scout {where} from within 45 m for 20 seconds.";
-                    reward = $"{pay} standing with {Name(giver)}, and the base loses 15 strength.";
-                    break;
-            }
-
-            // Work for the Bandits costs standing with everyone they fight, so say so.
-            if (giver == BanditJobs.Bandits)
-            {
-                reward += $" Everyone else drops {Mathf.RoundToInt(pay * Factions.RivalShare)}.";
-            }
         }
 
         /// <summary>
@@ -217,6 +173,47 @@ namespace ContestedGround
         /// </summary>
         internal static bool Broken(Faction faction) => ClientTerritory.Bases.Count > 0 && !ClientTerritory.Bases.Any(b => b.Owner == faction);
 
+        /// <summary>
+        /// A faction's cure research for the faction screen, from the copy the server sent:
+        /// "Cure 42%", on hold while it has no base, or no scientist yet.
+        /// </summary>
+        internal static string ResearchText(Faction faction)
+        {
+            ResearchView? view = ClientResearch.Of(faction);
+            if (!view.HasValue)
+            {
+                return "";
+            }
+
+            if (ClientResearch.Winner == faction)
+            {
+                // What it did with the cure (Ending.cs).
+                EndingKind ending = ClientResearch.Ending.Kind;
+                return ending == EndingKind.Lost ? Colored("Cure burned", "E04040")
+                    : ending == EndingKind.Vote ? Colored("Cure made: voting", "FFD040")
+                    : ending != EndingKind.None ? Colored("Cure made: " + Ending.Title(ending), "FFD040")
+                    : Colored("Cure finished", "FFD040");
+            }
+
+            if (ClientResearch.Cure.Faction == faction)
+            {
+                return Colored(ClientResearch.Cure.Night ? "Making the cure tonight!" : "Making the cure tonight", "FF6060");
+            }
+
+            if (ClientResearch.WinnerName == null && view.Value.Value >= Research.Goal)
+            {
+                return Colored(view.Value.Strain ? "Research done: make the cure" : "Research done: needs the strain", "FFD040");
+            }
+
+            if (!view.Value.Scientist)
+            {
+                return Colored("No scientist", "A0A0A0");
+            }
+
+            string value = $"Cure {Mathf.FloorToInt(view.Value.Value)}%";
+            return Broken(faction) ? Colored(value + " (on hold)", "E09040") : Colored(value, "80D0FF");
+        }
+
         internal static string RankText(EntityPlayer player, Faction faction)
         {
             int standing = Standing.Get(player, faction);
@@ -236,7 +233,7 @@ namespace ContestedGround
     {
         private const int BaseRows = 15;
         private const int FactionRows = 4;
-        private static readonly string[] OwnBindings = { "membership", "hascontract", "nocontract", "contracttitle", "contractjob", "contractreward", "here", "hunted", "banditpath", "basepaging", "basepage", "factionpaging", "factionpage" };
+        private static readonly string[] OwnBindings = { "membership", "hascontract", "nocontract", "contracttitle", "contractjob", "contractreward", "hasstory", "storytitle", "storyjob", "storyreward", "here", "hunted", "banditpath", "basepaging", "basepage", "factionpaging", "factionpage" };
         private float nextRefresh;
         private readonly List<BaseView> sortedBases = new List<BaseView>();
         private int basePage;
@@ -260,6 +257,15 @@ namespace ContestedGround
                 abandon.OnPressed += (_sender, _button) =>
                 {
                     Requests.Send(RequestType.AbandonContract);
+                    nextRefresh = Time.time + 0.5f;
+                };
+            }
+
+            if (GetChildById("btnAbandonStory") is XUiC_SimpleButton abandonStory)
+            {
+                abandonStory.OnPressed += (_sender, _button) =>
+                {
+                    Requests.Send(RequestType.AbandonContract, (int)ContractSlot.Story);
                     nextRefresh = Time.time + 0.5f;
                 };
             }
@@ -371,7 +377,7 @@ namespace ContestedGround
                     return base.GetBindingValueInternal(ref value, bindingName);
                 }
 
-                value = bindingName.EndsWith("visible") || bindingName == "hascontract" || bindingName == "nocontract" || bindingName.EndsWith("paging") ? "false"
+                value = bindingName.EndsWith("visible") || bindingName == "hascontract" || bindingName == "hasstory" || bindingName == "nocontract" || bindingName.EndsWith("paging") ? "false"
                     : bindingName.EndsWith("color") ? "255,255,255,255"
                     : bindingName.EndsWith("fill") ? "0"
                     : "";
@@ -397,7 +403,21 @@ namespace ContestedGround
                     value = FactionInfo.Contract(player, out _, out _, out _).ToString();
                     return true;
                 case "nocontract":
-                    value = (!FactionInfo.Contract(player, out _, out _, out _)).ToString();
+                    value = (!FactionInfo.Contract(player, out _, out _, out _) && !FactionInfo.Contract(player, out _, out _, out _, ContractSlot.Story)).ToString();
+                    return true;
+                case "hasstory":
+                    value = FactionInfo.Contract(player, out _, out _, out _, ContractSlot.Story).ToString();
+                    return true;
+                case "storytitle":
+                    FactionInfo.Contract(player, out value, out _, out _, ContractSlot.Story);
+                    value = value.Length > 0 ? "Story: " + value : "";
+                    return true;
+                case "storyjob":
+                    FactionInfo.Contract(player, out _, out value, out _, ContractSlot.Story);
+                    return true;
+                case "storyreward":
+                    FactionInfo.Contract(player, out _, out _, out string storyReward, ContractSlot.Story);
+                    value = storyReward.Length > 0 ? "Reward: " + storyReward : "";
                     return true;
                 case "contracttitle":
                     FactionInfo.Contract(player, out value, out _, out _);
@@ -475,6 +495,8 @@ namespace ContestedGround
                     }
 
                     return $"Allies: {Names(faction.Allies)}.  Rivals: {Names(faction.Rivals)}.";
+                case "research":
+                    return FactionInfo.ResearchText(faction);
                 case "info":
                     if (FactionInfo.Broken(faction))
                     {
@@ -582,7 +604,9 @@ namespace ContestedGround
             }
 
             string newTerritory = FactionInfo.Territory(player);
-            string newContract = FactionInfo.Contract(player, out string title, out string job, out _) ? $"{title}: {job}" : "";
+            // The quest journal and tracker show the contract once the server has sent it.
+            string newContract = !ContractJournal.Shown(ContractSlot.Regular) && FactionInfo.Contract(player, out string title, out string job, out _) ? $"{title}: {job}"
+                : !ContractJournal.Shown(ContractSlot.Story) && FactionInfo.Contract(player, out title, out job, out _, ContractSlot.Story) ? $"{title}: {job}" : "";
             Faction hunter = Factions.ByIndex(Mathf.RoundToInt(player.Buffs.GetCustomVar(NpcSpawner.HuntedCVar)));
             string newHunted = hunter != null ? FactionInfo.Colored($"{hunter.Name} hunters are tracking you!{NearestOf(player, hunter)}", "E04040") : "";
             if (newTerritory != territory || newContract != contract || newHunted != hunted)
