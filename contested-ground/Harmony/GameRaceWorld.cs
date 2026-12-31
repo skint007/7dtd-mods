@@ -77,12 +77,12 @@ namespace ContestedGround
         public void Changed()
         {
             Research.SendLater();
-            PlayerStore.Dirty = true;
+            WorldSave.Later();
         }
 
-        public void SaveSoon() => FactionServer.SaveSoon();
+        public void SaveSoon() => WorldSave.Soon();
 
-        public void SaveNow() => FactionServer.SaveNow();
+        public void SaveNow() => WorldSave.Now();
 
         // ---- The meters ----
 

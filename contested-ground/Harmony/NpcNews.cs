@@ -40,8 +40,8 @@ namespace ContestedGround
     /// What NPCs have heard (server only): bases that changed hands, fell or were attacked,
     /// specials seen near bases, squad mates who died, and when the next blood moon is. It
     /// watches the territory itself, by comparing each base with how it was a few seconds ago, so
-    /// the war code doesn't have to report to it: it looks after every FactionServer update and
-    /// round of the distant war (Harmony postfixes on both). In the distant war only changes of
+    /// the war code doesn't have to report to it: it looks every few seconds and around
+    /// each round of the distant war (a Harmony patch on that). In the distant war only changes of
     /// owner are news; its raids cost the attacking base strength too, which would read as an
     /// attack. Nothing is saved: after a restart, the news starts again.
     /// </summary>
@@ -252,16 +252,6 @@ namespace ContestedGround
             }
 
             return $"{days} days ago";
-        }
-
-        [HarmonyPatch(typeof(FactionServer), nameof(FactionServer.Update))]
-        private static class AfterServerUpdate
-        {
-            private static void Postfix()
-            {
-                Perf.Run("NpcNews", Update);
-                Perf.Run("NpcVoices queue", NpcVoices.Tick);
-            }
         }
 
         // A round of the distant war: what came before it is news as usual, and what it changed

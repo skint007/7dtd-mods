@@ -31,9 +31,6 @@ namespace ContestedGround
                 sky = red;
                 Research.Race.SkyChanged(red);
             }
-
-            Cure.Update();
-            Ending.Update();
         }
 
         private static void Night(bool now)

@@ -120,7 +120,7 @@ namespace ContestedGround
                     record.Story = StoryStep.Broadcast;
                 }
 
-                PlayerStore.Dirty = true;
+                WorldSave.Later();
             }
 
             foreach (EntityPlayer player in GameManager.Instance.World.Players.list)
