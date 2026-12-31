@@ -17,6 +17,7 @@ Mods for 7 Days to Die.
 | [`first-person-body`](first-person-body) | tested in single player | Look down in first person and see your own body, legs and feet in the armor you're wearing. |
 | [`lean`](lean) | tested in single player | Lean left and right to peek and shoot around corners. Other players see your body lean. |
 | [`contested-ground`](contested-ground) | untested in-game | Factions take over the trader compounds and fight over the map. Standing, contracts, NPC guards and raids, random blood moons with special zombies, and harder-hitting headshots. |
+| [`ranch-house`](ranch-house) | tested on a dedicated server | A tier 1 residential POI: a small ranch house with an attached garage and a car parked inside. |
 | [`dead-mans-putt`](dead-mans-putt) | tested in single player | A tier 2 pirate mini golf course POI: the clubhouse, three holes past a shipwreck and a lighthouse, and a skull that leads down to the crew's stash. Clear, Fetch and Infested quests. |
 | [`last-stops`](last-stops) | tested in single player | Five quest locations, one per tier, from a roadside egg stand to a hospital campus. |
 | [`strange-detours`](strange-detours) | partly played in single player | Sixteen quest locations, tiers 1 to 5: a giant boot, a treehouse village, a full-size ark, an indoor ski slope, an amusement park, a spaceport and more. |
