@@ -571,8 +571,8 @@ them fires again within 0.3 seconds.
 Officers are always veterans. Zombies go after NPCs the way they go after bandits.
 
 A hurt NPC patches itself up once the fight is over. Below 70% health, with nobody
-to fight and no damage taken for 20 seconds, it stops, takes out a bandage, and gets
-30% of its health back. Each NPC carries 3 bandages and never gets more, so hit and
+to fight and no damage taken for 20 seconds, it kneels, wraps a bandage for a few
+seconds, and gets 30% of its health back. Each NPC carries 3 bandages and never gets more, so hit and
 run still wears guards down. Hit it or turn up while it's bandaging and it drops
 everything to fight, keeping the bandage. Prisoners and quartermasters don't bandage.
 The numbers are world settings (see [Settings](#settings)).
@@ -1019,13 +1019,16 @@ what vanilla does and doesn't down it.)
 - **Players** who are down crawl slowly, can't use weapons, tools, ladders or
   vehicles, and see the world blur and grey. The Downed buff counts down the 60
   seconds until they bleed out and die (see [The dead rise](#the-dead-rise)).
+  Others see them propped up on their back, a hand on the wound.
   Another player can pick them up by holding the interact key on them for 5
-  seconds. Faction NPCs pick up players in their faction, an allied one, or
+  seconds, which gets a bandage out: it isn't one of yours and isn't used up, and
+  what you held is back in your hands afterwards. Faction NPCs pick up players in their faction, an allied one, or
   Friendly with them. A first aid kit used on
   yourself while down stops the bleeding and gets you up 10 seconds later;
   bandages don't. You get up with a quarter of your health.
-- **NPCs** who are down fall to the ground and bleed out in 30 seconds. Their own
-  side and allies pick them up once no enemy of theirs is within about 15 m.
+- **NPCs** who are down fall onto their back, propped up on one arm with a hand on
+  the wound, and bleed out in 30 seconds. Their own side and allies kneel by them
+  with a bandage and pick them up, once no enemy of theirs is within about 15 m.
   Players can pick up any NPC whose faction doesn't shoot them on sight, and
   neutral wanderers.
 - Zombies and NPCs leave someone who is down alone. Players and faction NPCs can
@@ -1049,7 +1052,8 @@ contract, so pick them up.
 A player or faction NPC who dies of anything but a headshot gets back up 5 to 10
 seconds later as one of the turned. A turned body looks as it did in life, face,
 uniform and all, so a guard can rise inside its own base and you can tell whose
-it was. It moves slower than the living, claws with its bare hands, and goes after
+it was. It walks, swings and falls like a zombie, though: each one gets one of six
+zombie walks at random. It moves slower than the living, claws with its bare hands, and goes after
 every player and NPC it sees, whatever their side. Its armor is only for show.
 Zombies, turrets and motion sensors treat it as a zombie. Killing it costs no
 standing, and it drops what the NPC would have.

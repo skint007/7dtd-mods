@@ -76,6 +76,10 @@ namespace ContestedGround
             internal float DoneAt;
         }
 
+        // Server: NPCs picked up just now, with when they're on their feet (DownedPose).
+        private static readonly Dictionary<int, float> gettingUp = new Dictionary<int, float>();
+        // Every machine: the helpers clients were last told of.
+        private static readonly HashSet<int> helpers = new HashSet<int>();
         // Server: who is down, who is picking up whom (keyed by helper), who downed whom (kept
         // until the death it pays for), and players who logged off while down.
         private static readonly Dictionary<int, State> down = new Dictionary<int, State>();
@@ -126,6 +130,23 @@ namespace ContestedGround
             return heard.ContainsKey(entityId) || (localDown && entityId == GameManager.Instance.World?.GetPrimaryPlayerId());
         }
 
+        /// <summary>Server: an NPC picked up a moment ago is still getting to its feet, so it does nothing else.</summary>
+        internal static bool IsGettingUp(int entityId)
+        {
+            if (!gettingUp.TryGetValue(entityId, out float until))
+            {
+                return false;
+            }
+
+            if (Time.time < until)
+            {
+                return true;
+            }
+
+            gettingUp.Remove(entityId);
+            return false;
+        }
+
         internal static bool IsDowned(Entity entity) => entity != null && IsDowned(entity.entityId);
 
         /// <summary>Seconds until an entity bleeds out, as far as this machine knows.</summary>
@@ -147,6 +168,9 @@ namespace ContestedGround
             owedDeath.Clear();
             heard.Clear();
             heardSince.Clear();
+            gettingUp.Clear();
+            helpers.Clear();
+            PlayerHands.Clear();
             EAICgRevive.OnTheWay.Clear();
             localDown = false;
             helpingId = -1;
@@ -376,7 +400,7 @@ namespace ContestedGround
                 LocalEnter(local);
             }
 
-            Visuals(entity, true);
+            DownedPose.Set(entity, true);
             // The NPC that put them down calls it, the way it would a kill.
             if (entity.world.GetEntity(downer) is EntityCgNpc caller && caller.Talks && caller.IsAlive() && !IsDowned(caller.entityId))
             {
@@ -483,6 +507,14 @@ namespace ContestedGround
                 }
             }
 
+            // Clients play the bandaging of their own player from this list, so it goes out at once.
+            if (!helpers.SetEquals(helping.Keys))
+            {
+                helpers.Clear();
+                helpers.UnionWith(helping.Keys);
+                SendSnapshot();
+            }
+
             if (now >= nextSnapshot)
             {
                 nextSnapshot = now + SnapshotEvery;
@@ -511,7 +543,7 @@ namespace ContestedGround
             {
                 if (entity.IsAlive())
                 {
-                    Visuals(entity, false);
+                    DownedPose.Set(entity, false);
                 }
 
                 if (entity is EntityPlayerLocal local)
@@ -582,6 +614,7 @@ namespace ContestedGround
             else
             {
                 entity.Health = Mathf.Max(entity.Health, Mathf.RoundToInt(entity.GetMaxHealth() * RevivedHealth));
+                gettingUp[entity.entityId] = Time.time + DownedPose.GetUpTime;
             }
 
             if (helper is EntityPlayer helperPlayer && helper != entity)
@@ -943,7 +976,7 @@ namespace ContestedGround
 
             float now = Time.time;
             List<DownedEntry> list = down.Select(d => new DownedEntry { Id = d.Key, Left = Mathf.Max(0f, d.Value.Until - now), DownFor = now - d.Value.Since }).ToList();
-            NetPackageCgDowned package = NetPackageManager.GetPackage<NetPackageCgDowned>().Setup(list, Enabled);
+            NetPackageCgDowned package = NetPackageManager.GetPackage<NetPackageCgDowned>().Setup(list, helping.Keys, Enabled);
             if (client != null)
             {
                 client.SendPackage(package);
@@ -970,7 +1003,7 @@ namespace ContestedGround
         }
 
         /// <summary>Client: the server's list of who is down.</summary>
-        internal static void Heard(List<DownedEntry> list, bool enabled)
+        internal static void Heard(List<DownedEntry> list, List<int> helperIds, bool enabled)
         {
             World world = GameManager.Instance.World;
             if (world == null || IsServer)
@@ -979,6 +1012,8 @@ namespace ContestedGround
             }
 
             Turning.Heard(enabled);
+            helpers.Clear();
+            helpers.UnionWith(helperIds);
 
             HashSet<int> before = new HashSet<int>(heard.Keys);
             heard.Clear();
@@ -1007,7 +1042,7 @@ namespace ContestedGround
                 else if (entity != null)
                 {
                     // Again each time: someone who comes into view later gets put down too.
-                    Visuals(entity, true);
+                    DownedPose.Set(entity, true);
                 }
             }
 
@@ -1015,7 +1050,7 @@ namespace ContestedGround
             {
                 if (world.GetEntity(id) is EntityAlive entity && !(entity is EntityPlayerLocal))
                 {
-                    Visuals(entity, false);
+                    DownedPose.Set(entity, false);
                 }
             }
         }
@@ -1050,6 +1085,7 @@ namespace ContestedGround
 
             localDown = true;
             helpingId = -1;
+            PlayerHands.PutAway(player);
             // No climbing ladders while down (vanilla climbs at its own speed, past the buff's).
             canClimbBefore = player.bCanClimbLadders;
             player.bCanClimbLadders = false;
@@ -1229,6 +1265,8 @@ namespace ContestedGround
             }
 
             UpdateHelping(player);
+            // Once the server has them at it: it may say no (too far, or not theirs to help).
+            PlayerHands.Update(player, helpingId != -1 && (IsServer ? helping.ContainsKey(player.entityId) : helpers.Contains(player.entityId)));
         }
 
         // Holding Activate while looking at someone down nearby picks them up.
@@ -1295,34 +1333,6 @@ namespace ContestedGround
             }
 
             return best;
-        }
-
-        // A downed NPC lies on the ground: a ragdoll that lasts until they're up again. Players
-        // crawl instead (kept crouched on their own game). Not on a dedicated server, which draws
-        // nothing.
-        private static void Visuals(EntityAlive entity, bool isDown)
-        {
-            if (GameManager.IsDedicatedServer || !(entity is EntityCgNpc) || entity.emodel == null || !entity.IsAlive())
-            {
-                return;
-            }
-
-            if (isDown)
-            {
-                // Also over a ragdoll already running (a knockdown): vanilla stretches its time
-                // rather than letting it get up when that runs out.
-                entity.emodel.DoRagdoll(EModelBase.RagdollMode.Default, 99999f, EnumBodyPartHit.None, Vector3.zero, Vector3.zero, true);
-            }
-            else
-            {
-                entity.emodel.DisableRagdoll(true);
-                // The ragdoll turned the animator off; only a get-up or a respawn turns it on.
-                Animator animator = entity.emodel.avatarController?.GetAnimator();
-                if (animator != null)
-                {
-                    animator.enabled = true;
-                }
-            }
         }
 
         internal static string NameOf(EntityAlive entity)
@@ -1425,15 +1435,23 @@ namespace ContestedGround
             }
         }
 
-        /// <summary>A downed player can't fight. Using a first aid kit on themselves is all they can do.</summary>
+        /// <summary>
+        /// A downed player can't fight. Using a first aid kit on themselves is all they can do. Nor does
+        /// one picking someone up use the bandage in their hands on themselves.
+        /// </summary>
         [HarmonyPatch(typeof(Inventory), nameof(Inventory.Execute))]
         private static class NoWeaponsWhileDown
         {
             private static bool Prefix(Inventory __instance, int _actionIdx)
             {
-                if (!localDown || !(__instance.entity is EntityPlayerLocal))
+                if (!(__instance.entity is EntityPlayerLocal))
                 {
                     return true;
+                }
+
+                if (!localDown)
+                {
+                    return !PlayerHands.Busy;
                 }
 
                 return _actionIdx == 0 && __instance.holdingItem?.Name == FirstAidKit;
@@ -1443,8 +1461,8 @@ namespace ContestedGround
 
     /// <summary>
     /// NPCs pick up their own people, allies, and friendly players who are down nearby, once no
-    /// enemy of theirs is within <see cref="Downed.SafeRange"/> of them: walk over, kneel, and
-    /// spend <see cref="Downed.PickUpSeconds"/> on them. A fight breaking out, or an enemy coming
+    /// enemy of theirs is within <see cref="Downed.SafeRange"/> of them: walk over, kneel, get out a
+    /// bandage, and spend <see cref="Downed.PickUpSeconds"/> on them. A fight breaking out, or an enemy coming
     /// close, calls it off. Fighters, gunners and officers do it; sentries stay on their towers,
     /// quartermasters at their post, and prisoners can't. Added to each NPC by
     /// <see cref="EntityCgNpc"/> rather than in entityclasses.xml, so every class gets it.
@@ -1465,6 +1483,7 @@ namespace ContestedGround
         private float startedAt;
         private float pathAt;
         private float closeSince = -1f;
+        private NpcHands hands;
         private readonly Dictionary<int, float> couldNotReach = new Dictionary<int, float>();
 
         internal static void AddTo(EntityCgNpc npc)
@@ -1485,6 +1504,7 @@ namespace ContestedGround
             base.Init(_theEntity);
             MutexBits = 1;
             executeDelay = 1f;
+            hands = new NpcHands(_theEntity);
         }
 
         public override bool CanExecute()
@@ -1538,6 +1558,7 @@ namespace ContestedGround
 
             if (Downed.IsHelping(theEntity.entityId))
             {
+                hands.Update();
                 return;
             }
 
@@ -1548,6 +1569,7 @@ namespace ContestedGround
                 theEntity.moveHelper.Stop();
                 theEntity.Crouching = true;
                 theEntity.RotateTo(patient, 360f, 360f);
+                hands.Take();
                 return;
             }
 
@@ -1584,6 +1606,7 @@ namespace ContestedGround
             Downed.StopHelp(theEntity.entityId);
             PathFinderThread.Instance.RemovePathsFor(theEntity.entityId);
             theEntity.moveHelper.Stop();
+            hands.PutAway();
             theEntity.Crouching = false;
             patient = null;
         }
@@ -1622,18 +1645,21 @@ namespace ContestedGround
         BledOut,
     }
 
-    /// <summary>Server to clients: everyone who is down, with seconds until they bleed out.</summary>
+    /// <summary>Server to clients: everyone who is down, with seconds until they bleed out, and who is picking someone up.</summary>
     [Preserve]
     public class NetPackageCgDowned : NetPackage
     {
         private readonly List<DownedEntry> list = new List<DownedEntry>();
+        private readonly List<int> helpers = new List<int>();
         private bool enabled;
 
         public override NetPackageDirection PackageDirection => NetPackageDirection.ToClient;
 
-        internal NetPackageCgDowned Setup(List<DownedEntry> _list, bool _enabled)
+        internal NetPackageCgDowned Setup(List<DownedEntry> _list, IEnumerable<int> _helpers, bool _enabled)
         {
             enabled = _enabled;
+            helpers.Clear();
+            helpers.AddRange(_helpers);
             list.Clear();
             list.AddRange(_list);
             return this;
@@ -1647,6 +1673,13 @@ namespace ContestedGround
             for (int i = 0; i < count; i++)
             {
                 list.Add(new DownedEntry { Id = _reader.ReadInt32(), Left = _reader.ReadSingle(), DownFor = _reader.ReadSingle() });
+            }
+
+            helpers.Clear();
+            count = _reader.ReadInt32();
+            for (int i = 0; i < count; i++)
+            {
+                helpers.Add(_reader.ReadInt32());
             }
         }
 
@@ -1662,13 +1695,19 @@ namespace ContestedGround
                 writer.Write(entry.Left);
                 writer.Write(entry.DownFor);
             }
+
+            writer.Write(helpers.Count);
+            foreach (int id in helpers)
+            {
+                writer.Write(id);
+            }
         }
 
         public override void ProcessPackage(World _world, GameManager _callbacks)
         {
             if (_world != null)
             {
-                Downed.Heard(list, enabled);
+                Downed.Heard(list, helpers, enabled);
             }
         }
     }

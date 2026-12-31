@@ -95,6 +95,8 @@
          hits on each other). Counts as a zombie kill. -->
     <entity_class name="cgTurned" extends="cgNpcTemplate">
       <property name="Class" value="EntityCgTurned, ContestedGround"/>
+      <!-- Walks and swings like a zombie, one of their walks each (Harmony/TurnedBody.cs). -->
+      <property name="AvatarController" value="AvatarCgTurnedController, ContestedGround"/>
       <property name="Tags" value="entity,zombie,walker,cgturned"/>
       <property name="EntityFlags" value="zombie"/>
       <property name="HandItem" value="cgTurnedHands"/>

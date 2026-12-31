@@ -80,6 +80,15 @@ public class EModelCgNpc : EModelSDCS
         Utils.SetLayerRecursively(baseRig, 0);
         ClothSimInit();
         FixEyes();
+        if (entity is EntityCgTurned)
+        {
+            TurnedBody.Convert(baseRig);
+            // The game turns a head to look at things in one of two ways, and takes a zombie animator on
+            // an NPC for the kind of model whose head bone lies on its side. With a gaze controller it
+            // leaves the head to the animation.
+            gazeController = baseRig.GetComponentInChildren<CharacterGazeController>(true);
+        }
+
         playerModelTransform = baseRig.transform;
         playerModelTransform.name = modelName = "player_" + archetype.Sex + "Ragdoll";
         playerModelTransform.tag = "E_BP_Body";
