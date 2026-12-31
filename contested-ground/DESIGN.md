@@ -437,6 +437,7 @@ newly generated worlds.
 | --- | --- | --- |
 | Territory model, war tick, blood moon losses | Territory.cs, TerritoryStore.cs, FactionServer.cs | Server |
 | Standing, membership, saved player state | Standing.cs, Factions.cs, PlayerStore.cs | Server (a cvar copy for clients) |
+| What clients are told of a player's record: which cvars, how it's written in them, and who may change them | PlayerFacts.cs | Server writes, clients read |
 | NPCs and their AI | NpcEntity.cs, Npcs.cs | Server |
 | What each NPC role is and does, in one table | NpcRoles.cs | Everywhere |
 | NPC bodies and outfits | NpcModel.cs, NpcLooks.cs | Everywhere, same result |

@@ -54,9 +54,6 @@ namespace ContestedGround
             Active = slotName == null;
         }
 
-        /// <summary>Player cvar holding standing with this faction, from -100 to 100.</summary>
-        internal string StandingCVar => "cgStanding_" + Id;
-
         internal bool IsRivalOf(Faction other) => other != null && other != this && Active && other.Active && Rivals.Contains(other.Id);
 
         internal bool IsAllyOf(Faction other) => other != null && other != this && Active && other.Active && Allies.Contains(other.Id);
@@ -71,9 +68,6 @@ namespace ContestedGround
     {
         internal const int MinStanding = -100;
         internal const int MaxStanding = 100;
-
-        // Player cvar holding the 1-based index of the faction the player joined, or 0.
-        internal const string MemberCVar = "cgFaction";
 
         /// <summary>Every faction, player faction slots included, whether founded or not.</summary>
         internal static readonly List<Faction> All = new List<Faction>();
@@ -167,7 +161,7 @@ namespace ContestedGround
                 ?? Active.FirstOrDefault(f => f.Id.StartsWith(lower) || f.Name.ToLowerInvariant().StartsWith(lower));
         }
 
-        /// <summary>Faction by 1-based index, as stored in <see cref="MemberCVar"/>. Null for 0.</summary>
+        /// <summary>Faction by 1-based index, as cvars and packages have it. Null for 0.</summary>
         internal static Faction ByIndex(int index) => index >= 1 && index <= All.Count ? All[index - 1] : null;
 
         internal static Rank RankOf(int standing)
