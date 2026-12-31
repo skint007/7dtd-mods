@@ -673,10 +673,15 @@ namespace ContestedGround
             }
         }
 
-        /// <summary>Spawns a raid squad outside <paramref name="target"/>, posted on <paramref name="post"/>.</summary>
+        /// <summary>
+        /// Spawns a raid squad outside <paramref name="target"/>, posted on <paramref name="post"/>: in
+        /// front of the gate, the way in, or on any side if there's nowhere to put them there (the
+        /// ground isn't loaded, or players are all over it).
+        /// </summary>
         private static string SpawnRaid(FactionBase target, Faction attacker, int size, bool cure, Vector3 post, float radius, bool deskPending = false)
         {
-            if (!Npcs.FindGround(target.Center, target.Radius + 35f, target.Radius + 55f, out Vector3 pos))
+            if (!Npcs.FindBeforeGate(target, 35f, 55f, 35f, 20, out Vector3 pos) &&
+                !Npcs.FindGround(target.Center, target.Radius + 35f, target.Radius + 55f, out pos))
             {
                 return "No loaded ground near the base to spawn the raiders on.";
             }

@@ -43,6 +43,7 @@ namespace ContestedGround
                 T(87, 12, 12), W(88, 12, 16), W(88, 9, 20), W(88, 9, 40), W(88, 9, 60), W(88, 9, 79), W(88, 12, 83),
                 T(87, 12, 87), W(83, 12, 89), W(79, 9, 89), W(16, 9, 89), W(12, 12, 89),
                 T(9, 12, 86), W(6, 12, 83), W(6, 9, 79), W(6, 9, 16), W(6, 9, 14))
+                .WithGate(41, 52)
                 .WithKitchen(D(35, 3, 38), D(36, 3, 35)),
             // The fortified farmstead (Harmony/FortGen/farmstead.py, which checks this round): a plank fighting step
             // (feet y 7) inside the palisade on all four sides, crossing the gate on a bridge, so the round is a
@@ -54,6 +55,7 @@ namespace ContestedGround
                 T(47, 10, 4), W(47, 10, 7), W(47, 7, 10), W(47, 7, 41), W(47, 10, 44),
                 T(47, 10, 47), W(44, 10, 47), W(41, 7, 47), W(10, 7, 47), W(7, 10, 47),
                 T(4, 10, 47), W(4, 10, 44), W(4, 7, 41), W(4, 7, 10), W(4, 10, 7))
+                .WithGate(35, 38)
                 .WithKitchen(D(20, 3, 40), D(22, 3, 40)),
             // The roadside watch post (Harmony/FortGen/watchpost.py, which checks this round): its rampart walk
             // (feet y 5) runs round three sides, each corner tower's deck (feet y 8) three steps up from it; the
@@ -65,6 +67,7 @@ namespace ContestedGround
                 T(29, 8, 29), W(27, 8, 30), W(24, 5, 30), W(10, 5, 30), W(7, 8, 30),
                 T(4, 8, 29), W(4, 8, 27), W(4, 5, 24), W(4, 5, 10), W(4, 8, 7),
                 T(4, 8, 4))
+                .WithGate(16, 18)
                 .WithKitchen(D(15, 3, 25), D(17, 3, 25)),
             // The truck stop (Harmony/FortGen/truckstop.py, which checks this round): its wall walk is a tread-plate
             // deck on the containers (feet y 6) along the west, north and east sides; each corner lookout (feet y 9)
@@ -77,6 +80,7 @@ namespace ContestedGround
                 T(53, 9, 55), W(50, 9, 55), W(45, 6, 55), W(14, 6, 55), W(9, 9, 55),
                 T(6, 9, 55), W(5, 9, 53), W(5, 6, 48), W(5, 6, 11), W(5, 9, 6),
                 T(6, 9, 4))
+                .WithGate(25, 34)
                 .WithKitchen(D(27, 3, 49), D(29, 3, 48)),
             // The radio relay station (Harmony/FortGen/relay.py, which checks this round): a concrete wall-top walk
             // (feet y 7) behind the T-walls all the way round, through a guard tower in the middle of each side;
@@ -89,6 +93,7 @@ namespace ContestedGround
                 T(57, 11, 37), W(59, 11, 40), W(59, 7, 35), W(57, 7, 42), W(57, 7, 61), W(36, 7, 61), W(29, 7, 64), W(34, 11, 64),
                 T(31, 11, 62), W(34, 11, 64), W(29, 7, 64), W(27, 7, 61), W(7, 7, 61), W(7, 7, 42), W(4, 7, 35), W(4, 11, 40),
                 T(6, 11, 37), W(4, 11, 40), W(4, 7, 35), W(6, 7, 33), W(6, 7, 14), W(27, 7, 13), W(29, 7, 11), W(34, 11, 11))
+                .WithGate(29, 34)
                 .WithKitchen(D(13, 3, 47), D(13, 3, 51)),
             // Whiteriver's relief station (Harmony/FortGen/relief.py, which checks this round): built for Whiteriver, who
             // start from it when a world has one. The walk runs on top of the HESCO baskets (feet y 5) round the camp,
@@ -102,6 +107,7 @@ namespace ContestedGround
                 T(6, 8, 89), W(8, 8, 90), W(12, 5, 90), W(83, 5, 90), W(87, 8, 90),
                 T(89, 8, 89), W(90, 8, 87), W(90, 5, 83), W(90, 5, 11), W(60, 5, 11), W(56, 8, 11),
                 T(54, 8, 11))
+                .WithGate(44, 51)
                 .WithKitchen(D(12, 3, 75), D(14, 3, 75)),
             // The Free Traders' mill market (Harmony/FortGen/mill.py, which checks this round): built for the Free
             // Traders, who start from it when a world has one. The walk runs on top of the lumber packs (feet y 7)
@@ -117,6 +123,7 @@ namespace ContestedGround
                 T(7, 10, 88), W(10, 10, 90), W(14, 7, 90), W(49, 7, 90), W(81, 7, 90), W(83, 7, 90), W(87, 10, 90),
                 T(89, 10, 89), W(90, 10, 87), W(90, 7, 83), W(90, 7, 9), W(61, 7, 9), W(60, 7, 9),
                 T(56, 7, 11))
+                .WithGate(44, 51)
                 .WithKitchen(D(72, 3, 38), D(71, 3, 39)),
             // The Bandits' salvage yard (Harmony/FortGen/scrapyard.py, which checks this round): built for the Bandits,
             // who start from it when a world has one. The walk runs on the scrap-steel bales (feet y 7) behind the
@@ -131,6 +138,7 @@ namespace ContestedGround
                 T(7, 10, 88), W(10, 10, 88), W(14, 7, 88), W(81, 7, 88), W(85, 10, 88),
                 T(87, 10, 87), W(88, 10, 85), W(88, 7, 81), W(88, 7, 18), W(88, 10, 14),
                 T(88, 10, 12), W(85, 10, 11), W(81, 7, 11), W(52, 7, 11), W(43, 7, 11), W(14, 7, 11), W(10, 10, 11))
+                .WithGate(45, 50)
                 .WithKitchen(D(47, 3, 77), D(48, 3, 78)),
             // The Duke's casino: built for the Duke, who starts from it when a world has one. Its wall walk runs round
             // the lot on a deck (feet y 8), each corner tower's deck (feet y 11) up three steps from both walks.
@@ -140,6 +148,7 @@ namespace ContestedGround
                 T(94, 11, 5), W(96, 11, 8), W(96, 8, 12), W(96, 8, 87), W(96, 11, 91),
                 T(94, 11, 94), W(91, 11, 96), W(87, 8, 96), W(12, 8, 96), W(8, 11, 96),
                 T(5, 11, 94), W(3, 11, 91), W(3, 8, 87), W(3, 8, 12), W(3, 11, 8))
+                .WithGate(46, 53)
                 .WithKitchen(D(43, 3, 73), D(46, 3, 74)),
         };
 
@@ -160,6 +169,8 @@ namespace ContestedGround
         // nearest free floor out of the way.
         internal Vector3? Cook { get; private set; }
         internal Vector3? Pantry { get; private set; }
+        // The middle of the gate's opening, on the prefab's front edge. Raids come at it (Npcs.FindBeforeGate).
+        internal Vector3 Gate { get; private set; }
         // Where sentries start, one per tower, in the order they're manned.
         internal readonly Vector3[] Posts;
         // The full round, ending where it starts.
@@ -214,6 +225,14 @@ namespace ContestedGround
         {
             Cook = cook;
             Pantry = pantry;
+            return this;
+        }
+
+        // The cells the gate's opening spans on the south wall, where every fort has its front (its prefab's
+        // RotationToFaceNorth is 2), so world generation turns that side to the road.
+        private BasePrefab WithGate(int fromX, int toX)
+        {
+            Gate = new Vector3((fromX + toX + 1) / 2f, 3f, 0f);
             return this;
         }
 

@@ -59,6 +59,24 @@ namespace ContestedGround
         internal RoundPoint[] Route => route ??= System.Array.ConvertAll(BasePrefab.Find(Prefab)?.Route ?? new RoundPoint[0],
             w => new RoundPoint(BasePrefab.ToWorld(w.At, Position, Size, Rotation), w.Tower));
 
+        /// <summary>
+        /// Where the gate opens on the fort's front edge, in the world, and which way is out of it (level, 1 long).
+        /// False if it isn't one of our forts.
+        /// </summary>
+        internal bool TryGetGate(out Vector3 gate, out Vector3 outward)
+        {
+            BasePrefab prefab = BasePrefab.Find(Prefab);
+            if (prefab == null)
+            {
+                gate = outward = Vector3.zero;
+                return false;
+            }
+
+            gate = BasePrefab.ToWorld(prefab.Gate, Position, Size, Rotation);
+            outward = BasePrefab.ToWorld(prefab.Gate + Vector3.back, Position, Size, Rotation) - gate;
+            return true;
+        }
+
         internal string Label => Owner != null ? $"{Owner.Name} base #{Id}" : $"Fallen base #{Id}";
 
         internal float DistanceTo(Vector3 pos)
