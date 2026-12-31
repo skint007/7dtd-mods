@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+  <Name value="RanchHouse" />
+  <DisplayName value="Ranch House POI" />
+  <Description value="A tier 1 residential POI: a small ranch house with an attached garage and a car parked inside." />
+  <Author value="skint007" />
+  <Version value="1.0.0" />
+  <Website value="https://github.com/skint007/7dtd-mods" />
+</xml>
