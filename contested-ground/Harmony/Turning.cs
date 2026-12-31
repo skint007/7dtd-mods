@@ -995,6 +995,7 @@ public class EntityCgTurned : EntityCgNpc
     public override void CopyPropertiesFromEntityClass()
     {
         base.CopyPropertiesFromEntityClass();
+        walkType = TurnedBody.GaitFor(entityId).Type;
         // The dead don't call out in pain like the living.
         soundHurt = IsMale ? "zombiemalepain" : "zombiefemalepain";
         soundHurtSmall = soundHurt;

@@ -88,6 +88,9 @@ namespace ContestedGround
                 Check(gunClass?.Actions[0] is ItemActionRanged, $"NPC gun {gun.Item} is a ranged item");
             }
 
+            Check(TurnedBody.Works(), "the player body takes the zombies' animations (TurnedBody)");
+            Check(DownedPose.Works(), "the player animator has the clip the downed pose is made from (DownedPose)");
+
             foreach (BasePrefab prefab in BasePrefab.All)
             {
                 Check(PathAbstractions.PrefabsSearchPaths.GetLocation(prefab.Name).Type != PathAbstractions.EAbstractedLocationType.None, $"base prefab {prefab.Name}");

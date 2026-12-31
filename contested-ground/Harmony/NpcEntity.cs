@@ -186,10 +186,11 @@ public class EntityCgNpc : EntitySurvivor
         }
     }
 
-    // Down (Downed.cs): no AI at all, so no moving, aiming or shooting, until they're up again.
+    // Down (Downed.cs): no AI at all, so no moving, aiming or shooting, until they're up again and
+    // on their feet.
     public override void updateTasks()
     {
-        if (Downed.IsDowned(entityId))
+        if (Downed.IsDowned(entityId) || Downed.IsGettingUp(entityId))
         {
             SetMoveForwardWithModifiers(0f, 0f, 0f, false);
             return;

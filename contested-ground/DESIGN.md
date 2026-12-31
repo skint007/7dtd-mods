@@ -18,9 +18,9 @@ The plan for the whole mod and how it's built. README.md describes what players 
   check divides by. Left at 0 (as it was until #130), every player failed the check,
   so NPCs never spotted a player and only fought back once hit. Turned bodies inherit it.
 - **NPCs bandage themselves, a few times.** An NPC below 70% health that has had no
-  target and taken no damage for 20 seconds stops, takes a bandage in hand, plays the
-  player body's use animation and the bandage sound, and gets 30% of its health back
-  (`EAICgBandage`). Each carries 3 and never gets more, so hit and run still wears a
+  target and taken no damage for 20 seconds kneels, takes a bandage in hand, plays the
+  player body's use animation and the bandage sound twice, and gets 30% of its health back
+  (`EAICgBandage`, `NpcHands`). Each carries 3 and never gets more, so hit and run still wears a
   base's guards down, but one skirmish doesn't leave a guard hurt for good. A hit or a
   target stops it, and the bandage isn't used up. Prisoners and quartermasters don't
   bandage. The numbers are Gears world settings. It runs on the server, and clients
@@ -294,8 +294,16 @@ The plan for the whole mod and how it's built. README.md describes what players 
   the server sent before it knew they were down would otherwise kill them on their
   game and not on the server. The server keeps who is down,
   the bleed-out timers, and pick-ups, and sends clients the list every 2 seconds and
-  on each change; clients lay a downed NPC down as a ragdoll and the downed player's
-  own game keeps them crouched and stops their weapons. A player's health belongs
+  on each change, with who is picking someone up. The downed player's
+  own game keeps them crouched and stops their weapons. Everyone else sees a downed
+  body, NPC or player, in `DownedPose`: the player animator's clip of getting up off
+  your back, held near its start, with the free hand put on the belly and the body
+  tilted to the ground afterwards. It was a ragdoll before, which looked dead.
+  Getting up lets the clip run on, and the server gives an NPC no AI until it's on
+  its feet. Picking someone up shows as bandaging: an NPC through `NpcHands`, as when it
+  bandages itself; a player through `PlayerHands`, which holds a bandage in the
+  hand's transient mode (vanilla's for items used from the backpack), so the toolbelt
+  is never touched. Their game only does so once the server's list has them helping. A player's health belongs
   to their game, so the server tells it when they're picked up or bled out, and it
   says when it took a downing blow the server didn't see (falls, bleeding, or lower
   health than the server's copy had). NPCs pick people up with their own AI task
@@ -310,8 +318,13 @@ The plan for the whole mod and how it's built. README.md describes what players 
   an NPC's face and uniform, or a player's own profile and the armor they died in.
   The server picks the look and sends it to every client before the body spawns
   (with a reserved entity id), since the body is built when it arrives; a client
-  joining later gets every live body's look. It moves with the player animations,
-  slower, and claws with bare hands. It targets every living player and NPC, NPCs
+  joining later gets every live body's look. It moves like a zombie, with one of
+  their six walks picked by entity id (`TurnedBody`): zombie clips are humanoid and
+  the player's skeleton is generic, so a human avatar is built for it once from the
+  game's own rig prefab, and the body gets the zombies' animator and their controller
+  (`AvatarCgTurnedController`). It still moves by code and not by root motion, as a
+  dedicated server animates nothing, so the walk is matched to the measured speed. It
+  is slower than the living, and claws with bare hands. It targets every living player and NPC, NPCs
   of every faction fight it, and zombies ignore it (`EAITarget.check` postfix, and
   the zombie entity flag stops their stray hits); turrets and motion sensors treat
   it as a zombie. Its armor is only its look (no damage reduction or other
@@ -449,7 +462,7 @@ Anything with something to do as a world starts, runs, saves or ends is a row in
 | What an NPC can see and hit, and how long it goes by an answer (0.2 s) | NpcSight.cs | Server |
 | NPC bodies and outfits | NpcModel.cs, NpcLooks.cs | Everywhere, same result |
 | Guards, patrols, raids, hunts | NpcSpawner.cs | Server |
-| NPCs bandaging themselves | NpcBandage.cs, Config/entityclasses.xml | Server; clients see the hand, animation, sound and health through vanilla sync |
+| NPCs bandaging themselves | NpcBandage.cs, HealingHands.cs, Config/entityclasses.xml | Server; clients see the hand, animation, sound and health through vanilla sync |
 | NPC voices, personalities, news they talk about | NpcVoices.cs, NpcNews.cs, Config/sounds.xml and Voices/ (both from Harmony/VoiceGen) | Server picks the line, clients play it |
 | Kills to standing and strength | KillRewards.cs | Server |
 | Claiming fallen bases | Claims.cs | Server |
@@ -485,8 +498,8 @@ Anything with something to do as a world starts, runs, saves or ends is a row in
 | Story progress, the broadcast, scientists | Story.cs, PlayerStore.cs, NpcSpawner.cs, Config/npc.xml, Config/dialogs.xml, Config/items.xml | Server; the scientist's dialog and marker on the client |
 | Snatcher drag | SnatchDrag.cs | The snatched player's client |
 | Headshot damage | CombatDamage.cs | Wherever the attack runs |
-| Downed and bleeding out, picking people up | Downed.cs, KillRewards.cs, Config/buffs.xml, Config/items.xml | Server decides; every machine applies the downing rule; the player's game crawls and stops weapons |
-| The dead rising, turned bodies, the cure's switch | Turning.cs, Config/entityclasses.xml, Config/items.xml, TerritoryStore.cs | Server; every machine builds the body from the look the server sends |
+| Downed and bleeding out, picking people up, how both look | Downed.cs, DownedPose.cs, HealingHands.cs, KillRewards.cs, Config/buffs.xml, Config/items.xml | Server decides; every machine applies the downing rule; the player's game crawls and stops weapons |
+| The dead rising, turned bodies and their zombie walks, the cure's switch | Turning.cs, TurnedBody.cs, Config/entityclasses.xml, Config/items.xml, TerritoryStore.cs | Server; every machine builds the body from the look the server sends |
 | Traders open all day | Config/traders.xml, TraderHours.cs, map label in Config/XUi_InGame | Everywhere |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
 | Commands, self test, what the systems cost (`cg perf`), NPC diagnostics (`cg debug`) | Commands.cs, SelfTest.cs, Perf.cs, NpcDebug.cs, DebugText.cs | Server |

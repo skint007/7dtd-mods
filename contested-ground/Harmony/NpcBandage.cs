@@ -5,14 +5,12 @@ using UnityEngine.Scripting;
 /// <summary>
 /// A hurt NPC bandages itself once it's out of a fight: below <see cref="Settings.NpcBandageBelow"/>
 /// of its health, with no target and nothing hurting it for <see cref="Settings.NpcBandageQuiet"/>
-/// seconds, it stops, takes a bandage in hand, and gets <see cref="Settings.NpcBandageHeal"/> of its
+/// seconds, it kneels, takes a bandage in hand, and gets <see cref="Settings.NpcBandageHeal"/> of its
 /// health back when it's done. Each NPC carries <see cref="Settings.NpcBandages"/> and gets no more,
 /// so hit and run still wears guards down. Prisoners and quartermasters don't bandage.
 ///
 /// Runs on the server. Remote clients see it through vanilla's own sync, the same way they see a
-/// player use one: the bandage goes in the hand slot (NetPackageHoldingItem), the use animation is
-/// the player body's UseItem trigger (the avatar sends its parameters), the sound is broadcast, and health
-/// goes out as a stat change. A hit, a target or a revenge target stops it before the end, and the
+/// player use one (<see cref="NpcHands"/>), and health goes out as a stat change. A hit, a target or a revenge target stops it before the end, and the
 /// bandage isn't used up.
 ///
 /// Each NPC has its own copy of this task, so the bandage count lives here. NPCs are never saved
@@ -26,22 +24,16 @@ using UnityEngine.Scripting;
 [Preserve]
 public class EAICgBandage : EAIBase
 {
-    private const string Item = "medicalBandage";
-    private const string Sound = "player_bandage";
-    // The bandage's Delay is 2.5 s. The use animation starts after a moment in hand, so clients get
-    // the hand change before the animation, and the heal lands as it ends.
-    private const float UseAt = 0.5f;
-    private const float Seconds = 3.2f;
+    // Two goes with the bandage, and the heal lands as the second ends.
+    private const float Seconds = NpcHands.UseAt + 2f * HealingHands.UseSeconds;
 
     private int left = -1;
     private int lastHealth = -1;
     private float quietSince;
     private float startedAt;
-    private bool used;
     private bool healed;
     private int startHealth;
-    // The hand slot the bandage went into, or -1 if the NPC is bandaging without one in hand.
-    private int slot = -1;
+    private NpcHands hands;
 
     /// <summary>
     /// CgFactionTarget sets the attack target again on every tick it keeps one, so the fight is
@@ -69,6 +61,7 @@ public class EAICgBandage : EAIBase
         base.Init(_theEntity);
         MutexBits = 1;
         executeDelay = 0.5f;
+        hands = new NpcHands(_theEntity);
         quietSince = Time.time;
     }
 
@@ -115,35 +108,26 @@ public class EAICgBandage : EAIBase
     public override void Start()
     {
         startedAt = Time.time;
-        used = false;
         healed = false;
         startHealth = theEntity.Health;
         Halt();
-        TakeBandage();
-        NpcDebug.Log(theEntity, $"starts to bandage itself at {startHealth}/{theEntity.GetMaxHealth()} health, {Left()}{(slot < 0 ? " (none in hand)" : "")}");
+        theEntity.Crouching = true;
+        hands.Take();
+        NpcDebug.Log(theEntity, $"starts to bandage itself at {startHealth}/{theEntity.GetMaxHealth()} health, {Left()}{(hands.HasBandage ? "" : " (none in hand)")}");
     }
 
     public override void Update()
     {
         float time = Time.time - startedAt;
-        if (!used && time >= UseAt)
+        if (time < Seconds)
         {
-            used = true;
-            // What a player's body does for a held item's primary action. The NPC controller's own
-            // StartAnimationUse sets an ItemUse bool the player animator doesn't have; the clients'
-            // animators pick the bandage's use animation from the hold type of what's in hand.
-            AvatarController avatar = theEntity.emodel?.avatarController;
-            if (avatar != null)
+            // No third go for the last moment.
+            if (time < Seconds - 0.5f)
             {
-                avatar.SetMeleeAttackSpeed(1f);
-                avatar.UpdateInt(AvatarController.itemActionIndexHash, 0);
-                avatar.TriggerEvent(AvatarController.useItemHash);
+                hands.Update();
             }
-
-            theEntity.PlayOneShot(Sound);
         }
-
-        if (time >= Seconds)
+        else
         {
             int max = theEntity.GetMaxHealth();
             int heal = Mathf.Max(1, Mathf.RoundToInt(max * Settings.NpcBandageHeal));
@@ -162,7 +146,8 @@ public class EAICgBandage : EAIBase
             NpcDebug.Log(theEntity, $"stops bandaging after {Time.time - startedAt:0.0}s: {(InFight() ? "back in a fight" : !theEntity.IsAlive() ? "dead" : theEntity.Health < lastHealth ? "hurt" : "interrupted")}, bandage kept");
         }
 
-        PutBandageAway();
+        hands.PutAway();
+        theEntity.Crouching = false;
     }
 
     // Hold still: a path still being worked out would otherwise walk it off mid-bandage.
@@ -172,41 +157,6 @@ public class EAICgBandage : EAIBase
     {
         GamePath.PathFinderThread.Instance.RemovePathsFor(theEntity.entityId);
         theEntity.moveHelper?.Stop();
-    }
-
-    // The bandage goes in the selected hand slot, which NPCs leave empty (their weapon is the bare
-    // hand item), and the server sends the change to every client, as it would for a player.
-    private void TakeBandage()
-    {
-        slot = -1;
-        ItemValue bandage = ItemClass.GetItem(Item);
-        int idx = theEntity.inventory.holdingItemIdx;
-        if (bandage == null || bandage.IsEmpty() || !theEntity.inventory.GetItem(idx).IsEmpty())
-        {
-            return;
-        }
-
-        theEntity.inventory.SetItem(idx, new ItemStack(bandage, 1));
-        theEntity.ForceHoldingWeaponUpdate();
-        slot = idx;
-    }
-
-    // Back to the weapon: emptying the slot leaves the bare hand item in hand again.
-    private void PutBandageAway()
-    {
-        if (slot < 0)
-        {
-            return;
-        }
-
-        ItemStack held = theEntity.inventory.GetItem(slot);
-        if (!held.IsEmpty() && held.itemValue.ItemClass?.Name == Item)
-        {
-            theEntity.inventory.SetItem(slot, ItemStack.Empty);
-            theEntity.ForceHoldingWeaponUpdate();
-        }
-
-        slot = -1;
     }
 
     private string Left() => left == 1 ? "1 bandage left" : $"{left} bandages left";

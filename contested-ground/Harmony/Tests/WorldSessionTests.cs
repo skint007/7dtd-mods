@@ -98,6 +98,7 @@ namespace ContestedGround.Tests
                 ["BaseMarkers.Clear"] = "ClientTerritory", ["ContractJournal.Update"] = "its views", ["ContractJournal.Reset"] = "ClientTerritory",
                 ["ClientResearch.Clear"] = "ClientStory",
                 ["GroundZeroSpawner.Clear"] = "StoryPois", ["GroundZeroSpawner.Update"] = "StoryPois",
+                ["PlayerHands.Clear"] = "Downed",
                 ["TalkLines.Clear"] = "NpcNews", ["NpcNews.Clear"] = "NpcNews",
             };
             HashSet<string> listed = new HashSet<string>(WorldParts.All
