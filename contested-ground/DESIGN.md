@@ -438,6 +438,7 @@ newly generated worlds.
 | Territory model, war tick, blood moon losses | Territory.cs, TerritoryStore.cs, FactionServer.cs | Server |
 | Standing, membership, saved player state | Standing.cs, Factions.cs, PlayerStore.cs | Server (a cvar copy for clients) |
 | NPCs and their AI | NpcEntity.cs, Npcs.cs | Server |
+| What each NPC role is and does, in one table | NpcRoles.cs | Everywhere |
 | NPC bodies and outfits | NpcModel.cs, NpcLooks.cs | Everywhere, same result |
 | Guards, patrols, raids, hunts | NpcSpawner.cs | Server |
 | NPCs bandaging themselves | NpcBandage.cs, Config/entityclasses.xml | Server; clients see the hand, animation, sound and health through vanilla sync |

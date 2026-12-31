@@ -229,6 +229,11 @@ namespace ContestedGround
         /// <summary>The NPC's role pool (role_guard...), or null for quartermasters, scientists and cooks.</summary>
         internal static string RolePool(EntityCgNpc npc)
         {
+            if (npc.Role.IsStaff())
+            {
+                return null;
+            }
+
             switch (npc.Role)
             {
                 case NpcRole.Sentry:
@@ -237,14 +242,10 @@ namespace ContestedGround
                     return "role_officer";
                 case NpcRole.Captive:
                     return "role_prisoner";
-                case NpcRole.Quartermaster:
-                case NpcRole.Scientist:
-                case NpcRole.Cook:
-                    return null;
                 default:
                     // Inside a base counts as guarding it (a contract's jailers aren't in the garrison).
                     return npc.Faction == null ? "role_wanderer"
-                        : NpcSpawner.GuardedBy(npc.entityId) != null || FactionServer.Territory?.At(npc.position) != null ? "role_guard"
+                        : NpcSpawner.BaseOf(npc.entityId) != null || FactionServer.Territory?.At(npc.position) != null ? "role_guard"
                         : "role_patrol";
             }
         }
@@ -444,7 +445,7 @@ namespace ContestedGround
             }
 
             // Quartermasters, scientists and cooks greet people but don't chat; they have their dialog or kitchen.
-            if (npc.Role == NpcRole.Quartermaster || npc.Role == NpcRole.Scientist || npc.Role == NpcRole.Cook)
+            if (npc.Role.IsStaff())
             {
                 return;
             }
@@ -533,7 +534,7 @@ namespace ContestedGround
             foreach (Entity entity in npc.world.Entities.list)
             {
                 if (entity is EntityCgNpc other && other != npc && other.IsAlive() && !Downed.IsDowned(other) && !Npcs.Gone(other) && npc.IsFriend(other)
-                    && other.Role != NpcRole.Captive && other.Role != NpcRole.Quartermaster && other.Role != NpcRole.Scientist && other.Role != NpcRole.Cook
+                    && other.Role != NpcRole.Captive && !other.Role.IsStaff()
                     && npc.GetDistanceSq(other) <= ChatRange * ChatRange && other.GetAttackTarget() == null
                     && !NpcSpawner.IsRaiding(other.entityId) && NpcSpawner.HuntOf(other.entityId) < 0)
                 {

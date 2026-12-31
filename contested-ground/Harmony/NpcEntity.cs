@@ -336,19 +336,9 @@ public class EntityCgNpc : EntitySurvivor
                 return base.LocalizedEntityName;
             }
 
-            string role = Role switch
-            {
-                NpcRole.Melee => "Fighter",
-                NpcRole.Ranged => "Gunner",
-                NpcRole.Captive => "Prisoner",
-                _ => Role.ToString(),
-            };
-            return $"{faction.Name} {role}";
+            return $"{faction.Name} {Role.Title()}";
         }
     }
-
-    /// <summary>Quartermasters, scientists and cooks: they keep to one spot on one floor.</summary>
-    internal bool KeepsToFloor => Role == NpcRole.Quartermaster || Role == NpcRole.Scientist || Role == NpcRole.Cook;
 
     // At their desk, bench or stove they never jump. The game's stuck check makes a walker that
     // stops getting anywhere jump (or swing at the air), and a cook brushing the cabinet beside his
@@ -359,7 +349,7 @@ public class EntityCgNpc : EntitySurvivor
     {
         get
         {
-            if (!KeepsToFloor || PostRadius <= 0f || PostRadius > 2f)
+            if (!Role.IsStaff() || PostRadius <= 0f || PostRadius > 2f)
             {
                 return false;
             }
@@ -972,8 +962,7 @@ public class EAICgShoot : EAIBase
     // relative to where the NPC faces, which the player animator shows as a strafe.
     private void Step()
     {
-        NpcRole role = ((EntityCgNpc)theEntity).Role;
-        if (role == NpcRole.Sentry || role == NpcRole.Quartermaster || role == NpcRole.Scientist || role == NpcRole.Cook)
+        if (Npc.Role.StandsStill())
         {
             return;
         }
