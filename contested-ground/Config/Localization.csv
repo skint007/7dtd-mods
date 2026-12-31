@@ -62,6 +62,7 @@ cg_base_pillbox,POI,POIName,,x,,Pillbox
 cg_base_outpost,POI,POIName,,x,,Whiskey Outpost
 cg_base_crackabook,POI,POIName,,x,,Crack-a-Book HQ
 cg_library_01,POI,POIName,,x,,Public Library
+trader_bob_casino,POI,POIName,,x,,Trader Bob's Casino
 cgUiContracts,UI,XUI,,,,Contracts
 cgUiTake,UI,XUI,,,,Take
 cgUiNoOffers,UI,XUI,,,,"No work on offer right now. Ask again later."

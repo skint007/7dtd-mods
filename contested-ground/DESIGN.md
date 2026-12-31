@@ -189,6 +189,7 @@ server with `cg posts`, which prints what's under, at and above every point.
 | Snatcher drag | SnatchDrag.cs | The snatched player's client |
 | Headshot damage | CombatDamage.cs | Wherever the attack runs |
 | Traders open all day | Config/traders.xml, TraderHours.cs, map label in Config/XUi_InGame | Everywhere |
+| Trader Bob's Casino (a second Bob compound) | Prefabs/POIs/trader_bob_casino.*, Config/Localization.csv; placed by vanilla's trader_bob rwgmixer rule | World generation |
 | Settings | ContestedGroundGears.cs, ModSettings.xml | Everywhere |
 | Commands, self test | Commands.cs, SelfTest.cs | Server |
 | New character's starter kit | StarterKit.cs | The joining player's client |

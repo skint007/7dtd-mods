@@ -384,6 +384,13 @@ mod, not the preset, so it applies to every world and server.
   notes (see [Getting on with the Bandits](#getting-on-with-the-bandits)). The server
   puts the dead drop there the first time a player comes near the compound, on any
   world: generated, pregenerated, or Navezgane, new or already played.
+- **Trader Bob's Casino** (`trader_bob_casino`) is a second compound for Trader
+  Bob: a walled casino lot with a marquee tower, card and pool tables, a bar, a
+  piano lounge, and Bob working the cashier's cage. It works like any vanilla
+  trader compound (protection, quests, vending machines, the busted stations, the
+  helipad). World generation treats it as one of Bob's compounds and follows
+  vanilla's Bob rule (desert only, 2 to 4 per world), so the casino and Bob's
+  vanilla compound take turns. Only newly generated worlds get it.
 
 ## Blood moons
 
