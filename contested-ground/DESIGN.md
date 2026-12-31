@@ -446,6 +446,7 @@ Anything with something to do as a world starts, runs, saves or ends is a row in
 | What clients are told of a player's record: which cvars, how it's written in them, and who may change them | PlayerFacts.cs | Server writes, clients read |
 | NPCs and their AI | NpcEntity.cs, Npcs.cs | Server |
 | What each NPC role is and does, in one table | NpcRoles.cs | Everywhere |
+| What an NPC can see and hit, and how long it goes by an answer (0.2 s) | NpcSight.cs | Server |
 | NPC bodies and outfits | NpcModel.cs, NpcLooks.cs | Everywhere, same result |
 | Guards, patrols, raids, hunts | NpcSpawner.cs | Server |
 | NPCs bandaging themselves | NpcBandage.cs, Config/entityclasses.xml | Server; clients see the hand, animation, sound and health through vanilla sync |

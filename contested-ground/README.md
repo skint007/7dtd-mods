@@ -418,11 +418,11 @@ Each base has a strength from 0 to 100.
 - Near a player (within 200 m, and for 30 seconds after they leave), a base is
   live. Guards stand there, as many as its tier plus 1 per 25 strength, and enemy
   squads attack it for real. Each guard that dies costs the base strength; its
-  quartermaster, scientist and cook don't count. While a base is fighting players or rival NPCs, 1 or 2 more defenders arrive every 30
-  seconds where no player can see them appear (inside the base if they can,
-  outside if not), up to 4 more than its usual guards, until
-  its strength drops below 10. Guards don't get reinforcements while a player is
-  working an assassination or rescue there.
+  quartermaster, scientist and cook don't count. While a base is fighting players or
+  rival NPCs, 1 or 2 more defenders arrive every 30 seconds where no player can see
+  them appear (inside the base if they can, outside if not), up to 4 more than its
+  usual guards, until its strength drops below 10. Guards don't get reinforcements
+  while a player is working an assassination or rescue there.
 - A base that drops to 0 goes to whoever brought it down: the raiding faction,
   or the faction of the player who killed its last guards. With neither, it
   falls and is open to anyone. A faction member who holds a fallen base for 30
