@@ -14,6 +14,7 @@ Mods for 7 Days to Die.
 | [`poi-gps`](poi-gps) | tested in-game | Stuck in a building? Press a key and a glowing path shows the way to the loot room for a few seconds. Client-side. |
 | [`health-bars`](health-bars) | tested in single player | A health bar over hurt zombies, NPCs, animals and other players within 15 m that you can see. |
 | [`ammo-crates`](ammo-crates) | untested in-game | Pack 1000 loose rounds into a crate and open it to get them back. |
+| [`more-paints`](more-paints) | tested in single player | Twenty new paint textures: light and dark woods, copper, brass, aluminum and other metals, tiles, marble and slate. |
 | [`first-person-body`](first-person-body) | tested in single player | Look down in first person and see your own body, legs and feet in the armor you're wearing. |
 | [`lean`](lean) | tested in single player | Lean left and right to peek and shoot around corners. Other players see your body lean. |
 | [`contested-ground`](contested-ground) | untested in-game | Factions take over the trader compounds and fight over the map. Standing, contracts, NPC guards and raids, random blood moons with special zombies, and harder-hitting headshots. |

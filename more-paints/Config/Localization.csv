@@ -1,0 +1,21 @@
+Key,File,Type,UsedInMainMenu,NoTranslate,KeepLoaded,english
+txName_mp_maple,painting,Texture,,,,Maple Planks
+txName_mp_walnut,painting,Texture,,,,Walnut Planks
+txName_mp_espresso,painting,Texture,,,,Espresso Stained Planks
+txName_mp_mahogany,painting,Texture,,,,Mahogany Paneling
+txName_mp_whitepine,painting,Texture,,,,Whitewashed Shiplap
+txName_mp_knottypine,painting,Texture,,,,Knotty Pine Paneling
+txName_mp_parquet,painting,Texture,,,,Oak Parquet
+txName_mp_cedar,painting,Texture,,,,Weathered Cedar Boards
+txName_mp_aluminum,painting,Texture,,,,Brushed Aluminum
+txName_mp_copper,painting,Texture,,,,Copper Sheet
+txName_mp_verdigris,painting,Texture,,,,Verdigris Copper
+txName_mp_brass,painting,Texture,,,,Brushed Brass
+txName_mp_galvanized,painting,Texture,,,,Galvanized Steel
+txName_mp_gunmetal,painting,Texture,,,,Gunmetal Steel
+txName_mp_corten,painting,Texture,,,,Weathering Steel
+txName_mp_yellowsteel,painting,Texture,,,,Safety Yellow Steel
+txName_mp_subway,painting,Texture,,,,White Subway Tile
+txName_mp_checker,painting,Texture,,,,Checkerboard Tile
+txName_mp_marble,painting,Texture,,,,White Marble
+txName_mp_slate,painting,Texture,,,,Slate Tile
