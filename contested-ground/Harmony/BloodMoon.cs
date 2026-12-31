@@ -25,22 +25,11 @@ namespace ContestedGround
                 Night(now);
             }
 
-            // After the night's losses, so a faction whose last base fell at dawn is frozen
-            // before its jump.
+            // After the night's losses (CureRace.SkyChanged).
             if (red != sky)
             {
                 sky = red;
-                if (red)
-                {
-                    Ending.SkyRed();
-                    Cure.SkyRed();
-                }
-                else
-                {
-                    // The cure first: holding out tonight wins the race before any meter jumps.
-                    Cure.Dawn();
-                    Research.BloodMoonEnded();
-                }
+                Research.Race.SkyChanged(red);
             }
 
             Cure.Update();
@@ -53,7 +42,7 @@ namespace ContestedGround
             if (now)
             {
                 // The cure's night, and the cloud after the race, have their own announcements.
-                if (Cure.Faction == null && Ending.Kind == EndingKind.None)
+                if (Research.Race.Maker == null && Ending.Kind == EndingKind.None)
                 {
                     Standing.Announce("Blood moon. Every faction base needs defenders tonight.");
                 }

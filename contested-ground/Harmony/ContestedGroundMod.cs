@@ -24,7 +24,6 @@ namespace ContestedGround
             ModEvents.PlayerSpawning.RegisterHandler(OnPlayerSpawning);
             ModEvents.PlayerJoinedGame.RegisterHandler(OnPlayerJoinedGame);
             ModEvents.EntityKilled.RegisterHandler(OnEntityKilled);
-            Research.RaceWon += Ending.RaceWon;
         }
 
         private static bool IsServer => SingletonMonoBehaviour<ConnectionManager>.Instance?.IsServer == true;

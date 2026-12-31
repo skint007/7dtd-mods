@@ -584,9 +584,9 @@ namespace ContestedGround
             }
 
             // The last night of the race (Cure.cs).
-            if (Cure.Faction is Faction maker)
+            if (Research.Race.Maker is Faction maker)
             {
-                FactionBase at = Cure.Base;
+                FactionBase at = Research.Race.MakerBase;
                 string where = at != null ? $" at {Fort(at)}" : "";
                 return maker == t.Own ? Pick(t, "race:cure:ours", new[] { $"Tonight's the night. We're making the cure{where}. Every rival out there will come for it.", $"Our scientist is making the cure{where}. We hold until morning or it's all for nothing." })
                     : t.Own != null && maker.IsAllyOf(t.Own) ? $"{maker.Name} {Verb(maker, "is", "are")} making the cure{where} tonight. Good luck to them."
