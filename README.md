@@ -35,8 +35,9 @@ CI releases a mod when its `Version` in `ModInfo.xml` changes on `main`.
 2. Bump `Version` in the mod's `ModInfo.xml`.
 3. Open a PR. CI checks the mod's XML and that it packages.
 4. Merge. For each mod whose `Version` changed and has no `<mod>-v<version>` release yet,
-   CI uploads the zip to Nexus Mods and then creates the GitHub release. Other edits to a
-   mod, such as a README fix, don't release it.
+   CI uploads the zip to Nexus Mods and then creates the GitHub release, whose notes list the
+   PRs since the mod's last release that touch its folder. Other edits to a mod, such as a
+   README fix, don't release it.
 
 The zip holds the mod folder with every tracked file except `build.sh` and the C# source,
 so players can extract it straight into `Mods/`. To build one locally:

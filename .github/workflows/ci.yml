@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: read
 
 # Cancel superseded PR runs, but never a run on main, where cancelling between the Nexus
 # upload and the GitHub release would leave a version half-released.
@@ -117,6 +118,17 @@ jobs:
         if: ${{ github.event_name == 'push' && steps.check.outputs.new_version == 'true' }}
         run: echo "file_id=$(jq -r --arg mod "$MOD" '.[$mod].file_id // empty' nexus/nexus.json)" >> "$GITHUB_OUTPUT"
 
+      # Before the upload, so a failure here can't leave a version half-released.
+      - name: Write release notes
+        if: ${{ github.event_name == 'push' && steps.check.outputs.new_version == 'true' }}
+        env:
+          TAG: ${{ steps.pkg.outputs.tag }}
+          PREVIOUS: ${{ steps.check.outputs.previous }}
+        run: |
+          python3 .github/scripts/release_notes.py "$MOD" "$TAG" "$GITHUB_SHA" \
+            ${PREVIOUS:+--previous "$PREVIOUS"} > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
       # Upload before creating the GitHub release. The release's tag is what marks a version
       # as done, so if this upload fails, re-running the job retries it.
       # update_mod_version also bumps the mod page's headline version to match.
@@ -139,7 +151,6 @@ jobs:
           TAG: ${{ steps.pkg.outputs.tag }}
           TITLE: ${{ steps.pkg.outputs.display_name }} v${{ steps.pkg.outputs.version }}
           ZIP: ${{ steps.pkg.outputs.zip }}
-          PREVIOUS: ${{ steps.check.outputs.previous }}
         run: |
           gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --title "$TITLE" \
-            --generate-notes ${PREVIOUS:+--notes-start-tag "$PREVIOUS"}
+            --notes-file "$RUNNER_TEMP/notes.md"
