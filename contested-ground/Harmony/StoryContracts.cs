@@ -56,13 +56,6 @@ namespace ContestedGround
         // Players whose story POI job dropped the item at the objective because it couldn't be
         // restocked there (someone built over it), so it's only done once per job.
         private static readonly HashSet<int> droppedFor = new HashSet<int>();
-        // A wrecked lab counts against the rival once, however many players were after it.
-        private static bool wreckCounts;
-
-        // Story work that can't pay any more: the race is won. The winner made the cure with its
-        // strain, or won off-screen with nobody to make it (Cure.cs), so nobody needs one now.
-        private static bool RaceOverFor(ContractType type, Faction giver) => Research.Over;
-
         // The story contracts a quartermaster has for a player, against the bases nearest its own.
         private static IEnumerable<ContractOffer> StoryOffers(Territory territory, EntityPlayer player, Faction giver, FactionBase here)
         {
@@ -130,27 +123,17 @@ namespace ContestedGround
             // scientist needs a base to bring it to.
             if (trusted && Research.ScientistBase(giver) != null)
             {
-                if (PoiFor(ContractType.RecoverData, pos) != null)
+                if (KindOf(ContractType.RecoverData).PoiFor(pos) != null)
                 {
                     yield return new ContractOffer { Type = ContractType.RecoverData, Giver = giver };
                 }
 
-                if (!Research.HasStrain(giver) && PoiFor(ContractType.Strain, pos) != null)
+                if (!Research.HasStrain(giver) && KindOf(ContractType.Strain).PoiFor(pos) != null)
                 {
                     yield return new ContractOffer { Type = ContractType.Strain, Giver = giver };
                 }
             }
         }
-
-        /// <summary>Whether a contract type sends the player to a story POI rather than a base.</summary>
-        internal static bool IsPoiJob(ContractType type) => type == ContractType.RecoverData || type == ContractType.Strain;
-
-        // The story POI a job of this type offered from here goes to: the nearest one with an
-        // objective, ground zero for the strain.
-        private static StoryPoi PoiFor(ContractType type, Vector3 from) => type == ContractType.Strain
-            ? (StoryPois.GroundZero?.Objective != null ? StoryPois.GroundZero : null)
-            : StoryPois.All.Where(p => p.Kind != StoryPoiKind.GroundZero && p.Objective != null)
-                .OrderBy(p => new Vector2(p.Center.x - from.x, p.Center.z - from.z).sqrMagnitude).FirstOrDefault();
 
         private static StoryPoi PoiOf(HeldContract job) => job.Poi is Vector3i at ? StoryPois.All.FirstOrDefault(p => p.Position == at) : null;
 
@@ -165,136 +148,10 @@ namespace ContestedGround
 
         private static string ItemName(string item) => ItemClass.GetItemClass(item)?.GetLocalizedItemName() ?? item;
 
-        private static string DescribePoiJob(EntityPlayer player, ContractType type)
-        {
-            HeldContract job = PlayerStore.Of(player).Job(ContractSlot.Story);
-            StoryPoi poi = PoiOf(job);
-            if (poi == null)
-            {
-                return null;
-            }
-
-            string item = ItemName(StoryPois.DataItem(poi.Kind));
-            string scientist = Story.ScientistName(job.Giver);
-            FactionBase home = Research.ScientistBase(job.Giver);
-            if (job.Freed)
-            {
-                return home != null
-                    ? $"Bring the {item} to {scientist} at base #{home.Id}. It's {Mathf.RoundToInt(home.DistanceTo(player.position))} m away and marked on your map."
-                    : $"Keep the {item} until {job.Giver?.Name} holds a base for its scientist.";
-            }
-
-            float distance = new Vector2(poi.Center.x - player.position.x, poi.Center.z - player.position.z).magnitude;
-            return $"Get the {item} from {PlaceName(poi.Kind)} and bring it to {scientist}. It's {Mathf.RoundToInt(distance)} m away and marked on your map.";
-        }
-
-        // A story POI job: get the POI's item (the objective container is restocked whenever
-        // the holder comes near, so there's always one), then bring it to the giver's scientist,
-        // who takes it.
-        private static void UpdatePoiJob(EntityPlayer player, ContractType type, Faction giver)
-        {
-            const ContractSlot slot = ContractSlot.Story;
-            HeldContract job = PlayerStore.Of(player).Job(slot);
-            StoryPoi poi = PoiOf(job);
-            if (poi == null)
-            {
-                End(player, slot, ContractOutcome.CalledOff, "Your story contract was called off: the place it sent you to is gone.");
-                return;
-            }
-
-            if (RaceOverFor(type, giver))
-            {
-                End(player, slot, ContractOutcome.CalledOff, "Your story contract was called off: the race for the cure is over.");
-                return;
-            }
-
-            // Someone else brought the strain first: nobody needs a second one.
-            if (type == ContractType.Strain && Research.HasStrain(giver))
-            {
-                End(player, slot, ContractOutcome.CalledOff, $"Your story contract was called off: {Story.ScientistName(giver)} already has the original strain.");
-                return;
-            }
-
-            string item = StoryPois.DataItem(poi.Kind);
-            int have = Samples.CountItem(player, item, out bool known);
-            if (handing.TryGetValue(player.entityId, out Handover handover))
-            {
-                // Paid once their game said it took the item and the server's copy of their
-                // inventory shows it gone. A game that never answers isn't paid.
-                if (handover.Reported > 0 && known && have < handover.Before)
-                {
-                    Settle(player, handover.Item, handover.Reported);
-                }
-                else if (Time.time >= handover.Until)
-                {
-                    handing.Remove(player.entityId);
-                }
-
-                return;
-            }
-
-            if (!job.Freed)
-            {
-                if (!poi.Contains(player.position, 40f))
-                {
-                    return;
-                }
-
-                // The objective can't be put back (someone built over its spot, under a claim):
-                // the item is left at the spot instead, once per job, so there's still one to get.
-                if (!StoryPois.Restock(poi) && poi.Objective is Vector3i spot && poi.Contains(player.position, 20f) && known && have == 0
-                    && BaseRepair.Loaded(GameManager.Instance.World, spot) && droppedFor.Add(player.entityId))
-                {
-                    GameManager.Instance.ItemDropServer(new ItemStack(ItemClass.GetItem(item), 1), spot.ToVector3Center() + Vector3.up, Vector3.zero, -1, _lifetime: 3600f);
-                    Standing.Notify(player, $"The {ItemName(StoryPois.ObjectiveBlock(poi.Kind))} is gone, but the {ItemName(item)} is lying where it stood.");
-                }
-
-                SetTarget(player, poi.Objective, slot);
-                // It counts once they have it while they're there: they went and got it.
-                if (known && have > 0 && poi.Contains(player.position, 20f))
-                {
-                    job.Freed = true;
-                    SetTarget(player, null, slot);
-                    PlayerStore.Changed(player);
-                    FactionBase to = Research.ScientistBase(giver);
-                    Standing.Notify(player, to != null
-                        ? $"You have the {ItemName(item)}. Bring it to {Story.ScientistName(giver)} at base #{to.Id}."
-                        : $"You have the {ItemName(item)}. {giver.Name} holds no base for its scientist right now: keep it until it does.");
-                }
-
-                return;
-            }
-
-            if (known && have == 0)
-            {
-                // Dropped, stored or lost on the way: go and get it again.
-                job.Freed = false;
-                PlayerStore.Changed(player);
-                Standing.Notify(player, $"You don't have the {ItemName(item)} any more. Get it back from {PlaceName(poi.Kind)}.");
-                return;
-            }
-
-            FactionBase home = Research.ScientistBase(giver);
-            if (known && home != null && home.InCompound(player.position))
-            {
-                // The scientist takes it. The player's game takes it out of their inventory, which
-                // is theirs, and the job pays once it says it did (ItemHandedOver).
-                int taken = Story.Take(player, item, 1);
-                if (taken < 0)
-                {
-                    handing[player.entityId] = new Handover { Item = item, Until = Time.time + HandoverSeconds, Before = have };
-                }
-                else
-                {
-                    Settle(player, item, taken);
-                }
-            }
-        }
-
         /// <summary>
         /// A player's game says how many of a story POI job's item it took out for the handover the
         /// server asked for. Only an answer to a handover the server started counts, and it pays
-        /// once the server's copy of their inventory shows the item gone (UpdatePoiJob), as with
+        /// once the server's copy of their inventory shows the item gone (<see cref="PoiRecovery"/>), as with
         /// samples. Server only.
         /// </summary>
         internal static void ItemHandedOver(EntityPlayer player, int count)
@@ -328,323 +185,22 @@ namespace ContestedGround
         {
             const ContractSlot slot = ContractSlot.Story;
             handing.Remove(player.entityId);
-            ContractType type = TypeOf(player, slot);
-            Faction giver = GiverOf(player, slot);
-            HeldContract job = PlayerStore.Of(player).Job(slot);
-            FactionBase home = Research.ScientistBase(giver);
             if (count <= 0)
             {
                 return;
             }
 
-            if (!IsPoiJob(type) || giver == null || !job.Freed || home == null || !home.InCompound(player.position, 10f)
-                || RaceOverFor(type, giver) || (type == ContractType.Strain && Research.HasStrain(giver)))
+            Job job = Job.Of(player, slot);
+            FactionBase home = Research.ScientistBase(job.Giver);
+            if (!(job.Kind is PoiRecovery kind) || job.Giver == null || !job.Held.Freed || home == null || !home.InCompound(player.position, 10f)
+                || Research.Over || kind.Unwanted(job.Giver) != null)
             {
                 Story.Give(player, item, count);
                 Standing.Notify(player, $"Nobody here needs the {ItemName(item)} now. It's back in your pack.");
                 return;
             }
 
-            Complete(player, slot, null, giver);
-        }
-
-        // The journal entry for a story POI job (ViewOf).
-        private static ContractView PoiJobView(EntityPlayer player, ContractSlot slot, ContractType type, Faction giver)
-        {
-            HeldContract job = PlayerStore.Of(player).Job(slot);
-            StoryPoi poi = PoiOf(job);
-            if (poi == null)
-            {
-                return null;
-            }
-
-            FactionBase home = Research.ScientistBase(giver);
-            string item = ItemName(StoryPois.DataItem(poi.Kind));
-            string place = PlaceName(poi.Kind);
-            string scientist = Story.ScientistName(giver);
-            ContractView view = new ContractView
-            {
-                Serial = ContractSync.SerialOf(player, slot),
-                Slot = slot,
-                Type = type,
-                QuestId = ContractView.QuestIdOf(type),
-                Giver = giver,
-            };
-            PoiContractText(type, giver, out _, out _, out view.Reward);
-            string from = $"{FactionInfo.Name(giver)} story contract.";
-            view.Description = type == ContractType.Strain
-                ? $"{from} The cure needs the original strain, and it's in the freezer at the core of ground zero, where the air is thickest and the specials breed. Bring it to {scientist}" + (home != null ? $" at base #{home.Id}." : ".")
-                : $"{from} {scientist} needs the {item} from {place}. Get it out of the {ItemName(StoryPois.ObjectiveBlock(poi.Kind))}, then bring it to them" + (home != null ? $" at base #{home.Id}." : ".");
-            view.Goto($"Go to {place}", job.Freed || poi.Contains(player.position, 20f));
-            view.Check($"Get the {item}", job.Freed);
-            if (job.Freed && home != null)
-            {
-                view.Goto($"Bring it to {scientist} at base #{home.Id}", false);
-                view.Waypoint = NpcSpawner.ScientistAt(home, out Vector3 spot) ? spot : home.Center;
-                view.BaseId = home.Id;
-            }
-            else
-            {
-                view.Check($"Bring it to {scientist}", false);
-                view.Waypoint = TargetOf(player, slot) is Vector3i at ? at.ToVector3CenterXZ() + Vector3.up * 0.5f : poi.Center;
-            }
-
-            return view;
-        }
-
-        /// <summary>The window's and faction screen's text for a story POI job, held or on offer. Client and server.</summary>
-        internal static void PoiContractText(ContractType type, Faction giver, out string title, out string job, out string reward)
-        {
-            int pay = Pay(type);
-            if (type == ContractType.Strain)
-            {
-                title = "The original strain";
-                job = $"Get the original strain from the freezer at the core of ground zero and bring it to {FactionInfo.Possessive(giver)} scientist. It's marked on your map.";
-                reward = $"{pay} standing with {FactionInfo.Name(giver)}, and its scientist has what the cure needs.";
-                return;
-            }
-
-            title = "Recover research";
-            job = $"Get the research data or equipment from the nearest story site and bring it to {FactionInfo.Possessive(giver)} scientist. It's marked on your map.";
-            reward = $"{pay} standing with {FactionInfo.Name(giver)}, and {Settings.RecoverDataResearch:0.#} research.";
-        }
-
-        private static string DescribeStory(EntityPlayer player, ContractType type, FactionBase target)
-        {
-            Faction giver = GiverOf(player, ContractSlot.Story);
-            string job = type switch
-            {
-                ContractType.RescueScientist => $"Free the scientist held at {target.Label}",
-                ContractType.Researcher => PlayerStore.Of(player).Job(ContractSlot.Story).Freed
-                    ? $"Bring the researcher to {Story.Possessive(giver?.Name)} scientist" + (Research.ScientistBase(giver) is FactionBase home ? $" at base #{home.Id}" : "")
-                    : $"Free the researcher held at {target.Label} and bring them to {Story.Possessive(giver?.Name)} scientist",
-                ContractType.StealResearch => $"Take the research data from beside the scientist at {target.Label}",
-                _ => $"Wreck the lab equipment beside the scientist at {target.Label}",
-            };
-            return $"{job}. It's {Mathf.RoundToInt(target.DistanceTo(player.position))} m away and marked on your map.";
-        }
-
-        private static void UpdateStory(EntityPlayer player, ContractType type, FactionBase target, Faction giver)
-        {
-            const ContractSlot slot = ContractSlot.Story;
-            HeldContract job = PlayerStore.Of(player).Job(slot);
-            float distance = target.DistanceTo(player.position);
-            if (RaceOverFor(type, giver))
-            {
-                End(player, slot, ContractOutcome.CalledOff, "Your story contract was called off: the race for the cure is over.");
-                return;
-            }
-
-            switch (type)
-            {
-                case ContractType.RescueScientist:
-                case ContractType.Researcher:
-                    if (type == ContractType.Researcher && job.Freed)
-                    {
-                        UpdateEscort(player, job, giver, target);
-                        break;
-                    }
-
-                    // The giver's side took the base: the researcher walks out on their own, so there's
-                    // nobody left to bring home. Called off at no cost, and it can be taken again.
-                    if (type == ContractType.Researcher && target.Owner != null && (target.Owner == giver || giver.IsAllyOf(target.Owner)))
-                    {
-                        Free(player, slot, target);
-                        End(player, slot, ContractOutcome.CalledOff, $"Your story contract was called off: {target.Label} is {giver.Name}'s now, and the researcher has walked out.");
-                        break;
-                    }
-
-                    // A scientist can be held by anyone the giver doesn't side with (see StoryOffers), so
-                    // the rescue only ends early when the giver's side takes the base.
-                    bool thirdParty = type == ContractType.RescueScientist && target.Owner != null && !giver.IsRivalOf(target.Owner)
-                        && target.Owner != giver && !giver.IsAllyOf(target.Owner);
-                    if ((!thirdParty && BaseChanged(player, slot, target, giver)) || distance > SpawnRange)
-                    {
-                        break;
-                    }
-
-                    string who = type == ContractType.Researcher ? "researcher" : "scientist";
-                    EntityAlive captive = EnsureTarget(player, slot, target, giver, NpcRole.Captive, $"The {who} is held somewhere in the base. Clear the guards near them.");
-                    if (!CanFree(player, giver, captive))
-                    {
-                        break;
-                    }
-
-                    if (type == ContractType.RescueScientist)
-                    {
-                        Complete(player, slot, target, giver);
-                    }
-                    else
-                    {
-                        FreeResearcher(player, job, giver, (EntityCgNpc)captive);
-                    }
-
-                    break;
-                case ContractType.StealResearch:
-                case ContractType.SabotageLab:
-                    // The lab is where the rival's scientist works: if they've moved, or the base
-                    // changed hands, there's nothing there any more.
-                    if (target.Owner == null || !giver.IsRivalOf(target.Owner) || Research.ScientistBase(target.Owner) != target)
-                    {
-                        End(player, slot, ContractOutcome.CalledOff, "Your story contract was called off: the scientist there has moved, or the base changed hands.");
-                        break;
-                    }
-
-                    bool near = distance <= SpawnRange;
-                    if (type == ContractType.StealResearch)
-                    {
-                        BanditJobs.UpdateTake(player, slot, target, near, DataBlock, true, "The research data is marked on your compass, beside their scientist.");
-                    }
-                    else if (BanditJobs.UpdateWreck(player, slot, target, near, LabBlock, true, "The lab equipment to wreck is marked on your compass, beside their scientist.", out bool first))
-                    {
-                        wreckCounts = first;
-                        Complete(player, slot, target, giver);
-                    }
-
-                    break;
-            }
-        }
-
-        // The researcher is out: from here on they follow the holder home.
-        private static void FreeResearcher(EntityPlayer player, HeldContract job, Faction giver, EntityCgNpc researcher)
-        {
-            job.Freed = true;
-            job.LastSeen = researcher.position;
-            PlayerStore.Changed(player);
-            NpcVoices.Freed(researcher);
-            ReleaseJailers(Key(player, ContractSlot.Story));
-            Escorts.Follow(researcher, player);
-            FactionBase home = Research.ScientistBase(giver);
-            Standing.Notify(player, home != null
-                ? $"The researcher is free and follows you. Bring them to {Story.Possessive(giver.Name)} scientist at base #{home.Id}. They'll ride along in a car."
-                : $"The researcher is free and follows you. {giver.Name} holds no base for its scientist right now: keep them safe until it does.");
-        }
-
-        // A freed researcher on the way home: back where they were last seen if they're gone
-        // (the holder left them behind, or came back after leaving the game), riding along when
-        // the holder drives, and done once inside the scientist's base.
-        private static void UpdateEscort(EntityPlayer player, HeldContract job, Faction giver, FactionBase from)
-        {
-            (int, ContractSlot) key = Key(player, ContractSlot.Story);
-            EntityCgNpc researcher = TargetEntity(player, ContractSlot.Story) as EntityCgNpc;
-            if (researcher == null && job.Down)
-            {
-                // Last seen bleeding out, then gone with their chunk: they'd come back whole.
-                targets.Remove(key);
-                Fail(player, ContractSlot.Story, "the researcher bled out.");
-                return;
-            }
-
-            if (researcher == null)
-            {
-                targets.Remove(key);
-                Vector3 seen = job.LastSeen ?? from.Center;
-                if ((seen - player.position).sqrMagnitude > SpawnRange * SpawnRange || !BaseRepair.Loaded(GameManager.Instance.World, World.worldToBlockPos(seen)))
-                {
-                    return;
-                }
-
-                researcher = Npcs.Spawn(giver, NpcRole.Captive, seen + Vector3.up * 0.1f);
-                if (researcher == null)
-                {
-                    return;
-                }
-
-                targets[key] = researcher.entityId;
-                Standing.Notify(player, "The researcher is waiting where you left them.");
-            }
-
-            bool down = Downed.IsDowned(researcher.entityId);
-            if (down != job.Down)
-            {
-                job.Down = down;
-                PlayerStore.Dirty = true;
-            }
-
-            Escorts.Follow(researcher, player);
-            Escorts.Ride(researcher, player);
-            Vector3 at = Escorts.Position(researcher);
-            if (!job.LastSeen.HasValue || (job.LastSeen.Value - at).sqrMagnitude > LastSeenStep * LastSeenStep)
-            {
-                job.LastSeen = at;
-                PlayerStore.Dirty = true;
-            }
-
-            FactionBase home = Research.ScientistBase(giver);
-            if (home == null || !home.InCompound(at))
-            {
-                return;
-            }
-
-            // Home: they get out of the car, go to the scientist and leave once nobody's looking.
-            targets.Remove(key);
-            Vector3 spot = NpcSpawner.ScientistAt(home, out Vector3 scientist) ? scientist : home.Center;
-            Escorts.Dismiss(researcher, spot);
-            Complete(player, ContractSlot.Story, from, giver);
-        }
-
-        private static void CompleteStory(EntityPlayer player, ContractType type, FactionBase target, Faction giver)
-        {
-            int pay = Pay(type);
-            Faction rival = target?.Owner;
-            switch (type)
-            {
-                case ContractType.RescueScientist:
-                    if (giver.PlayerMade && Research.GrantScientist(giver))
-                    {
-                        Standing.Change(player, giver, pay, $"Story contract complete: the scientist is free and works for {giver.Name} now. Its cure research can start.");
-                    }
-                    else
-                    {
-                        float added = Research.AddFromPlayers(giver, Settings.ScientistRescueResearch, $"{player.EntityName} rescued a scientist");
-                        Standing.Change(player, giver, pay, $"Story contract complete: the scientist is free.{ResearchNote(giver, added)}");
-                    }
-
-                    break;
-                case ContractType.Researcher:
-                {
-                    float added = Research.AddFromPlayers(giver, Settings.ResearcherResearch, $"{player.EntityName} brought back a researcher");
-                    Standing.Change(player, giver, pay, $"Story contract complete: the researcher is home.{ResearchNote(giver, added)}");
-                    break;
-                }
-
-                case ContractType.StealResearch:
-                {
-                    // Nothing moves if the giver can't take it (no base, say): the rival keeps it.
-                    bool burns = giver == BanditJobs.Bandits;
-                    // No more than the giver can take, so none is lost on the way near the finish.
-                    float slice = burns ? Settings.StealResearch : Mathf.Min(Settings.StealResearch, Research.Goal - Research.Get(giver));
-                    float taken = rival != null && slice > 0f && (burns || Research.Blocked(giver) == null)
-                        ? -Research.Add(rival, -slice, $"{player.EntityName} stole research for {giver.Name}") : 0f;
-                    // The Bandits sell it on or burn it: they pay standing, not research.
-                    float added = burns ? 0f : Research.AddFromPlayers(giver, taken, $"{player.EntityName} stole research from {rival?.Name}");
-                    string lost = taken > 0f ? $" {rival.Name} lost {taken:0.#} research." : "";
-                    Standing.Change(player, giver, pay, $"Story contract complete: the research data is taken.{lost}{ResearchNote(giver, added)}");
-                    break;
-                }
-
-                case ContractType.RecoverData:
-                {
-                    float added = Research.AddFromPlayers(giver, Settings.RecoverDataResearch, $"{player.EntityName} recovered research from a story site");
-                    Standing.Change(player, giver, pay, $"Story contract complete: {Story.ScientistName(giver)} has what you brought.{ResearchNote(giver, added)}");
-                    break;
-                }
-
-                case ContractType.Strain:
-                    Research.DeliverStrain(giver);
-                    Standing.Change(player, giver, pay, $"Story contract complete: {Story.ScientistName(giver)} has the original strain, the last thing the cure needs.");
-                    break;
-                case ContractType.SabotageLab:
-                {
-                    float lost = rival != null && wreckCounts ? -Research.Add(rival, -Settings.LabSabotageResearch, $"{player.EntityName} wrecked its lab for {giver.Name}") : 0f;
-                    Standing.Change(player, giver, pay, $"Story contract complete: the lab is wrecked.{(lost > 0f ? $" {rival.Name} lost {lost:0.#} research." : "")}");
-                    break;
-                }
-            }
-
-            // The player's game may save their inventory without what they handed over before our
-            // next save: don't let a crash in between lose what this paid or recorded.
-            FactionServer.SaveSoon();
+            Complete(new Job(player, slot, null, job.Giver));
         }
 
         /// <summary>
@@ -659,7 +215,7 @@ namespace ContestedGround
                 End(player, slot, ContractOutcome.Dropped);
             }
 
-            SetContract(player, slot, type, target.Id, giver, IsPoiJob(type) ? PoiFor(type, target.Center)?.Position : null);
+            SetContract(player, slot, type, target.Id, giver, KindOf(type)?.PoiFor(target.Center)?.Position);
             return Describe(player);
         }
 
@@ -688,7 +244,7 @@ namespace ContestedGround
                 return "That's not the data you're after.";
             }
 
-            if (RaceOverFor(ContractType.StealResearch, giver))
+            if (Research.Over)
             {
                 return "The race for the cure is over: nobody needs that data now.";
             }
@@ -696,97 +252,606 @@ namespace ContestedGround
             // Taken: gone for everyone else after it too, who get new data on their next pass.
             BanditJobs.Consume(at.Value);
 
-            Complete(player, slot, target, giver);
+            Complete(new Job(player, slot, target, giver));
             return null;
         }
 
-        // The journal entry for a story contract (ViewOf).
-        private static void StoryView(ContractView view, EntityPlayer player, ContractType type, FactionBase target, Faction giver, EntityAlive person)
+        // The kinds (ContractKinds.cs).
+
+        private abstract class StoryKind : ContractKind
         {
-            string at = FactionInfo.BaseName(BaseView.Of(target));
-            string from = $"{FactionInfo.Name(giver)} story contract.";
-            bool there = target.DistanceTo(player.position) <= SpawnRange;
-            HeldContract job = PlayerStore.Of(player).Job(ContractSlot.Story);
-            FactionBase home = Research.ScientistBase(giver);
-            switch (type)
+            internal override ContractSlot Slot => ContractSlot.Story;
+
+            // Story work can't pay any more once the race is won. The winner made the cure with its
+            // strain, or won off-screen with nobody to make it (Cure.cs), so nobody needs one now.
+            internal sealed override void Update(Job job)
             {
-                case ContractType.RescueScientist:
+                if (Research.Over)
                 {
-                    string why = giver.PlayerMade && !Research.HasScientist(giver)
-                        ? $"Once they're out they'll work for {FactionInfo.Name(giver)}, and its cure research can start."
-                        : $"What they know adds to {FactionInfo.Possessive(giver)} cure research.";
-                    view.Description = $"{from} One of the lab's scientists is held at {at}. Clear the guards near them, then reach them to set them free. {why} The icon over their head marks them while you can see them.";
-                    RescueSteps(view, at, there, person, giver, "scientist");
-                    Mark(view, person, TargetMark.Rescue);
-                    break;
+                    CallOff(job, "the race for the cure is over.");
+                    return;
                 }
 
-                case ContractType.Researcher:
+                Work(job);
+            }
+
+            internal sealed override void Paid(Job job)
+            {
+                Reward(job);
+                // The player's game may save their inventory without what they handed over before our
+                // next save: don't let a crash in between lose what this paid or recorded.
+                FactionServer.SaveSoon();
+            }
+
+            /// <summary>What <see cref="ContractKind.Update"/> does while the race is on.</summary>
+            protected abstract void Work(Job job);
+
+            /// <summary>What <see cref="ContractKind.Paid"/> does, before it's saved.</summary>
+            protected abstract void Reward(Job job);
+
+            protected static void CallOff(Job job, string why) => End(job.Player, job.Slot, ContractOutcome.CalledOff, "Your story contract was called off: " + why);
+
+            protected void Pays(Job job, string how) => Standing.Change(job.Player, job.Giver, Pay, "Story contract complete: " + how);
+
+            // Pays with research on top of the standing.
+            protected void PaysResearch(Job job, float amount, string what, string how) =>
+                Pays(job, how + ResearchNote(job.Giver, Research.AddFromPlayers(job.Giver, amount, $"{job.Player.EntityName} {what}")));
+        }
+
+        private sealed class ScientistRescue : StoryKind
+        {
+            internal override ContractType Type => ContractType.RescueScientist;
+
+            internal override int Pay => 25;
+
+            internal override string Person => "the prisoner";
+
+            internal override bool HoldsReinforcements(HeldContract held) => true;
+
+            internal override void OfferText(Faction giver, BaseView b, string where, out string title, out string job, out string reward)
+            {
+                title = "Rescue a scientist";
+                job = $"Free the scientist held at {where}. Clear the guards near them first.";
+                reward = giver.PlayerMade && !(ClientResearch.Of(giver)?.Scientist ?? false)
+                    ? $"{Standings(Pay, giver)}, and they work for {FactionInfo.Name(giver)}: its cure research starts."
+                    : $"{Standings(Pay, giver)}, and {Settings.ScientistRescueResearch:0.#} research.";
+            }
+
+            internal override string Describe(Job job) => Marked(job, $"Free the scientist held at {job.Target.Label}");
+
+            protected override void Work(Job job)
+            {
+                // A scientist can be held by anyone the giver doesn't side with (see StoryOffers), so
+                // the rescue only ends early when the giver's side takes the base.
+                Faction owner = job.Target.Owner;
+                bool thirdParty = owner != null && !job.Giver.IsRivalOf(owner) && owner != job.Giver && !job.Giver.IsAllyOf(owner);
+                if ((thirdParty || !BaseChanged(job)) && job.Near
+                    && CanFree(job, EnsureTarget(job, job.Giver, NpcRole.Captive, "The scientist is held somewhere in the base. Clear the guards near them.")))
                 {
-                    string scientist = Story.ScientistName(giver);
-                    string homeText = home != null ? $"base #{home.Id}" : "their base";
-                    view.Description = $"{from} A researcher from the lab is held at {at}. Free them, then bring them to {scientist} at {homeText} alive: they follow you on foot and ride with you in a car. If they die, the contract fails.";
-                    if (!job.Freed)
-                    {
-                        RescueSteps(view, at, there, person, giver, "researcher");
-                        view.Check($"Bring them to {scientist}", false);
-                        Mark(view, person, TargetMark.Rescue);
-                        break;
-                    }
-
-                    view.Check("Free the researcher", true);
-                    if (home != null)
-                    {
-                        view.Goto($"Bring them to {scientist} at base #{home.Id}", false);
-                        view.Waypoint = NpcSpawner.ScientistAt(home, out Vector3 spot) ? spot : home.Center;
-                        view.BaseId = home.Id;
-                    }
-                    else
-                    {
-                        view.Check($"Bring them home ({FactionInfo.Name(giver)} holds no base for its scientist right now)", false);
-                        view.Waypoint = job.LastSeen ?? player.position;
-                    }
-
-                    if (person != null)
-                    {
-                        Mark(view, person, TargetMark.Escort);
-                    }
-                    else if (job.LastSeen is Vector3 seen)
-                    {
-                        // Not loaded here: the marker waits where they were last seen.
-                        view.TargetId = int.MaxValue;
-                        view.TargetPos = seen;
-                        view.Mark = TargetMark.Escort;
-                    }
-
-                    break;
+                    Complete(job);
                 }
+            }
 
-                case ContractType.StealResearch:
+            internal override void View(ContractView view, Job job, string at, string from)
+            {
+                string why = job.Giver.PlayerMade && !Research.HasScientist(job.Giver)
+                    ? $"Once they're out they'll work for {FactionInfo.Name(job.Giver)}, and its cure research can start."
+                    : $"What they know adds to {FactionInfo.Possessive(job.Giver)} cure research.";
+                view.Description = $"{from} One of the lab's scientists is held at {at}. Clear the guards near them, then reach them to set them free. {why} The icon over their head marks them while you can see them.";
+                EntityAlive person = TargetEntity(job.Player, job.Slot);
+                RescueSteps(view, at, job, person, "scientist");
+                Mark(view, person, TargetMark.Rescue);
+            }
+
+            protected override void Reward(Job job)
+            {
+                if (job.Giver.PlayerMade && Research.GrantScientist(job.Giver))
                 {
-                    string pays = giver == BanditJobs.Bandits
-                        ? "The Bandits pay standing for it; what they do with the data is their business."
-                        : $"It moves {Settings.StealResearch:0.#} of {FactionInfo.Possessive(target.Owner)} research to {FactionInfo.Possessive(giver)}.";
-                    view.Description = $"{from} {FactionInfo.Possessive(target.Owner)} scientist keeps their research data at {at}. Get to it and take it: it's marked once you're close. {pays}";
-                    view.Goto($"Go to {at}", there);
-                    view.Check("Take the research data", false);
-                    break;
+                    Pays(job, $"the scientist is free and works for {job.Giver.Name} now. Its cure research can start.");
                 }
-
-                case ContractType.SabotageLab:
-                    view.Description = $"{from} Wreck the lab equipment beside {FactionInfo.Possessive(target.Owner)} scientist at {at}. It's marked once you're close, and only counts while you're near the base. It sets their cure research back {Settings.LabSabotageResearch:0.#}.";
-                    view.Goto($"Go to {at}", there);
-                    view.Check("Wreck the lab equipment", false);
-                    break;
+                else
+                {
+                    PaysResearch(job, Settings.ScientistRescueResearch, "rescued a scientist", "the scientist is free.");
+                }
             }
         }
 
-        private static void RescueSteps(ContractView view, string at, bool there, EntityAlive person, Faction giver, string who)
+        private sealed class ResearcherEscort : StoryKind
         {
-            view.Goto($"Go to {at}", there);
-            int guards = person != null ? GuardsNear(person, giver) : -1;
-            view.Count($"Clear the guards near the {who}", guards > 0 ? $"{guards} left" : "", person != null && guards == 0);
-            view.Check($"Reach the {who}", false);
+            internal override ContractType Type => ContractType.Researcher;
+
+            internal override int Pay => 25;
+
+            internal override string Person => "the researcher";
+
+            internal override bool HoldsReinforcements(HeldContract held) => !held.Freed;
+
+            internal override void OfferText(Faction giver, BaseView b, string where, out string title, out string job, out string reward)
+            {
+                title = "Bring back a researcher";
+                job = $"Free the researcher held at {where} and bring them to {FactionInfo.Possessive(giver)} scientist alive.";
+                reward = $"{Standings(Pay, giver)}, and {Settings.ResearcherResearch:0.#} research.";
+            }
+
+            internal override string Describe(Job job)
+            {
+                string scientist = $"{Story.Possessive(job.Giver?.Name)} scientist";
+                return Marked(job, job.Held.Freed
+                    ? $"Bring the researcher to {scientist}" + (Research.ScientistBase(job.Giver) is FactionBase home ? $" at base #{home.Id}" : "")
+                    : $"Free the researcher held at {job.Target.Label} and bring them to {scientist}");
+            }
+
+            protected override void Work(Job job)
+            {
+                if (job.Held.Freed)
+                {
+                    Escort(job);
+                    return;
+                }
+
+                // The giver's side took the base: the researcher walks out on their own, so there's
+                // nobody left to bring home. Called off at no cost, and it can be taken again.
+                Faction owner = job.Target.Owner;
+                if (owner != null && (owner == job.Giver || job.Giver.IsAllyOf(owner)))
+                {
+                    Free(job.Player, job.Slot, job.Target);
+                    CallOff(job, $"{job.Target.Label} is {job.Giver.Name}'s now, and the researcher has walked out.");
+                    return;
+                }
+
+                if (BaseChanged(job) || !job.Near)
+                {
+                    return;
+                }
+
+                EntityAlive captive = EnsureTarget(job, job.Giver, NpcRole.Captive, "The researcher is held somewhere in the base. Clear the guards near them.");
+                if (CanFree(job, captive))
+                {
+                    LeadOut(job, (EntityCgNpc)captive);
+                }
+            }
+
+            // The researcher is out: from here on they follow the holder home.
+            private static void LeadOut(Job job, EntityCgNpc researcher)
+            {
+                job.Held.Freed = true;
+                job.Held.LastSeen = researcher.position;
+                PlayerStore.Changed(job.Player);
+                NpcVoices.Freed(researcher);
+                ReleaseJailers(Key(job.Player, job.Slot));
+                Escorts.Follow(researcher, job.Player);
+                FactionBase home = Research.ScientistBase(job.Giver);
+                Standing.Notify(job.Player, home != null
+                    ? $"The researcher is free and follows you. Bring them to {Story.Possessive(job.Giver.Name)} scientist at base #{home.Id}. They'll ride along in a car."
+                    : $"The researcher is free and follows you. {job.Giver.Name} holds no base for its scientist right now: keep them safe until it does.");
+            }
+
+            // A freed researcher on the way home: back where they were last seen if they're gone
+            // (the holder left them behind, or came back after leaving the game), riding along when
+            // the holder drives, and done once inside the scientist's base.
+            private static void Escort(Job job)
+            {
+                EntityPlayer player = job.Player;
+                HeldContract held = job.Held;
+                (int, ContractSlot) key = Key(player, job.Slot);
+                EntityCgNpc researcher = TargetEntity(player, job.Slot) as EntityCgNpc;
+                if (researcher == null && held.Down)
+                {
+                    // Last seen bleeding out, then gone with their chunk: they'd come back whole.
+                    targets.Remove(key);
+                    Fail(player, job.Slot, "the researcher bled out.");
+                    return;
+                }
+
+                if (researcher == null)
+                {
+                    targets.Remove(key);
+                    Vector3 seen = held.LastSeen ?? job.Target.Center;
+                    if ((seen - player.position).sqrMagnitude > SpawnRange * SpawnRange || !BaseRepair.Loaded(GameManager.Instance.World, World.worldToBlockPos(seen)))
+                    {
+                        return;
+                    }
+
+                    researcher = Npcs.Spawn(job.Giver, NpcRole.Captive, seen + Vector3.up * 0.1f);
+                    if (researcher == null)
+                    {
+                        return;
+                    }
+
+                    targets[key] = researcher.entityId;
+                    Standing.Notify(player, "The researcher is waiting where you left them.");
+                }
+
+                bool down = Downed.IsDowned(researcher.entityId);
+                if (down != held.Down)
+                {
+                    held.Down = down;
+                    PlayerStore.Dirty = true;
+                }
+
+                Escorts.Follow(researcher, player);
+                Escorts.Ride(researcher, player);
+                Vector3 at = Escorts.Position(researcher);
+                if (!held.LastSeen.HasValue || (held.LastSeen.Value - at).sqrMagnitude > LastSeenStep * LastSeenStep)
+                {
+                    held.LastSeen = at;
+                    PlayerStore.Dirty = true;
+                }
+
+                FactionBase home = Research.ScientistBase(job.Giver);
+                if (home == null || !home.InCompound(at))
+                {
+                    return;
+                }
+
+                // Home: they get out of the car, go to the scientist and leave once nobody's looking.
+                targets.Remove(key);
+                Vector3 spot = NpcSpawner.ScientistAt(home, out Vector3 scientist) ? scientist : home.Center;
+                Escorts.Dismiss(researcher, spot);
+                Complete(job);
+            }
+
+            internal override void View(ContractView view, Job job, string at, string from)
+            {
+                HeldContract held = job.Held;
+                FactionBase home = Research.ScientistBase(job.Giver);
+                EntityAlive person = TargetEntity(job.Player, job.Slot);
+                string scientist = Story.ScientistName(job.Giver);
+                string homeText = home != null ? $"base #{home.Id}" : "their base";
+                view.Description = $"{from} A researcher from the lab is held at {at}. Free them, then bring them to {scientist} at {homeText} alive: they follow you on foot and ride with you in a car. If they die, the contract fails.";
+                if (!held.Freed)
+                {
+                    RescueSteps(view, at, job, person, "researcher");
+                    view.Check($"Bring them to {scientist}", false);
+                    Mark(view, person, TargetMark.Rescue);
+                    return;
+                }
+
+                view.Check("Free the researcher", true);
+                if (home != null)
+                {
+                    view.Goto($"Bring them to {scientist} at base #{home.Id}", false);
+                    view.Waypoint = NpcSpawner.ScientistAt(home, out Vector3 spot) ? spot : home.Center;
+                    view.BaseId = home.Id;
+                }
+                else
+                {
+                    view.Check($"Bring them home ({FactionInfo.Name(job.Giver)} holds no base for its scientist right now)", false);
+                    view.Waypoint = held.LastSeen ?? job.Player.position;
+                }
+
+                if (person != null)
+                {
+                    Mark(view, person, TargetMark.Escort);
+                }
+                else if (held.LastSeen is Vector3 seen)
+                {
+                    // Not loaded here: the marker waits where they were last seen.
+                    view.TargetId = int.MaxValue;
+                    view.TargetPos = seen;
+                    view.Mark = TargetMark.Escort;
+                }
+            }
+
+            protected override void Reward(Job job) => PaysResearch(job, Settings.ResearcherResearch, "brought back a researcher", "the researcher is home.");
+        }
+
+        // Work at a rival's lab: the block the server puts beside its scientist.
+        private abstract class LabJob : StoryKind
+        {
+            protected sealed override void Work(Job job)
+            {
+                // The lab is where the rival's scientist works: if they've moved, or the base
+                // changed hands, there's nothing there any more.
+                if (!job.RivalHeld || Research.ScientistBase(job.Target.Owner) != job.Target)
+                {
+                    CallOff(job, "the scientist there has moved, or the base changed hands.");
+                    return;
+                }
+
+                AtLab(job);
+            }
+
+            protected abstract void AtLab(Job job);
+        }
+
+        // Done in TakeData, when the holder takes it.
+        private sealed class ResearchTheft : LabJob
+        {
+            internal override ContractType Type => ContractType.StealResearch;
+
+            internal override int Pay => 20;
+
+            internal override void OfferText(Faction giver, BaseView b, string where, out string title, out string job, out string reward)
+            {
+                title = "Steal research";
+                job = $"Take the research data from beside {FactionInfo.Possessive(b.Owner)} scientist at {where}.";
+                reward = giver == BanditJobs.Bandits
+                    ? $"{Standings(Pay, giver)}. {FactionInfo.Name(b.Owner)} loses up to {Settings.StealResearch:0.#} research."
+                    : $"{Standings(Pay, giver)}, and up to {Settings.StealResearch:0.#} of {FactionInfo.Possessive(b.Owner)} research.";
+            }
+
+            internal override string Describe(Job job) => Marked(job, $"Take the research data from beside the scientist at {job.Target.Label}");
+
+            protected override void AtLab(Job job) =>
+                BanditJobs.UpdateTake(job.Player, job.Slot, job.Target, job.Near, DataBlock, true, "The research data is marked on your compass, beside their scientist.");
+
+            internal override void View(ContractView view, Job job, string at, string from)
+            {
+                string theirs = FactionInfo.Possessive(job.Target.Owner);
+                string pays = job.Giver == BanditJobs.Bandits
+                    ? "The Bandits pay standing for it; what they do with the data is their business."
+                    : $"It moves {Settings.StealResearch:0.#} of {theirs} research to {FactionInfo.Possessive(job.Giver)}.";
+                view.Description = $"{from} {theirs} scientist keeps their research data at {at}. Get to it and take it: it's marked once you're close. {pays}";
+                view.Goto($"Go to {at}", job.Near);
+                view.Check("Take the research data", false);
+            }
+
+            protected override void Reward(Job job)
+            {
+                Faction giver = job.Giver, rival = job.Target?.Owner;
+                string thief = job.Player.EntityName;
+                // Nothing moves if the giver can't take it (no base, say): the rival keeps it.
+                bool burns = giver == BanditJobs.Bandits;
+                // No more than the giver can take, so none is lost on the way near the finish.
+                float slice = burns ? Settings.StealResearch : Mathf.Min(Settings.StealResearch, Research.Goal - Research.Get(giver));
+                float taken = rival != null && slice > 0f && (burns || Research.Blocked(giver) == null)
+                    ? -Research.Add(rival, -slice, $"{thief} stole research for {giver.Name}") : 0f;
+                // The Bandits sell it on or burn it: they pay standing, not research.
+                float added = burns ? 0f : Research.AddFromPlayers(giver, taken, $"{thief} stole research from {rival?.Name}");
+                string lost = taken > 0f ? $" {rival.Name} lost {taken:0.#} research." : "";
+                Pays(job, $"the research data is taken.{lost}{ResearchNote(giver, added)}");
+            }
+        }
+
+        private sealed class LabSabotage : LabJob
+        {
+            internal override ContractType Type => ContractType.SabotageLab;
+
+            internal override int Pay => 20;
+
+            internal override void OfferText(Faction giver, BaseView b, string where, out string title, out string job, out string reward)
+            {
+                title = "Sabotage a lab";
+                job = $"Wreck the lab equipment beside {FactionInfo.Possessive(b.Owner)} scientist at {where}.";
+                reward = $"{Standings(Pay, giver)}, and {FactionInfo.Name(b.Owner)} loses {Settings.LabSabotageResearch:0.#} research.";
+            }
+
+            internal override string Describe(Job job) => Marked(job, $"Wreck the lab equipment beside the scientist at {job.Target.Label}");
+
+            // A wrecked lab counts against the rival once, however many players were after it.
+            protected override void AtLab(Job job)
+            {
+                if (BanditJobs.UpdateWreck(job.Player, job.Slot, job.Target, job.Near, LabBlock, true, "The lab equipment to wreck is marked on your compass, beside their scientist.", out bool first))
+                {
+                    Complete(job.AsRepeat(!first));
+                }
+            }
+
+            internal override void View(ContractView view, Job job, string at, string from)
+            {
+                view.Description = $"{from} Wreck the lab equipment beside {FactionInfo.Possessive(job.Target.Owner)} scientist at {at}. It's marked once you're close, and only counts while you're near the base. It sets their cure research back {Settings.LabSabotageResearch:0.#}.";
+                view.Goto($"Go to {at}", job.Near);
+                view.Check("Wreck the lab equipment", false);
+            }
+
+            protected override void Reward(Job job)
+            {
+                Faction rival = job.Target?.Owner;
+                float lost = rival != null && !job.Repeat ? -Research.Add(rival, -Settings.LabSabotageResearch, $"{job.Player.EntityName} wrecked its lab for {job.Giver.Name}") : 0f;
+                Pays(job, $"the lab is wrecked.{(lost > 0f ? $" {rival.Name} lost {lost:0.#} research." : "")}");
+            }
+        }
+
+        // Get a story POI's item (the objective container is restocked whenever the holder comes
+        // near, so there's always one), then bring it to the giver's scientist, who takes it.
+        private abstract class PoiRecovery : StoryKind
+        {
+            internal sealed override bool AtStoryPoi => true;
+
+            /// <summary>Why the giver has no use for another one, or null when it does.</summary>
+            internal virtual string Unwanted(Faction giver) => null;
+
+            /// <summary>The journal's opening: what's needed and where it is. The place to bring it follows.</summary>
+            protected abstract string Brief(string scientist, string item, string place, string container);
+
+            internal sealed override string Describe(Job job)
+            {
+                StoryPoi poi = PoiOf(job.Held);
+                if (poi == null)
+                {
+                    return null;
+                }
+
+                EntityPlayer player = job.Player;
+                string item = ItemName(StoryPois.DataItem(poi.Kind));
+                string scientist = Story.ScientistName(job.Giver);
+                FactionBase home = Research.ScientistBase(job.Giver);
+                if (job.Held.Freed)
+                {
+                    return home != null
+                        ? $"Bring the {item} to {scientist} at base #{home.Id}. It's {Mathf.RoundToInt(home.DistanceTo(player.position))} m away and marked on your map."
+                        : $"Keep the {item} until {job.Giver?.Name} holds a base for its scientist.";
+                }
+
+                float distance = new Vector2(poi.Center.x - player.position.x, poi.Center.z - player.position.z).magnitude;
+                return $"Get the {item} from {PlaceName(poi.Kind)} and bring it to {scientist}. It's {Mathf.RoundToInt(distance)} m away and marked on your map.";
+            }
+
+            protected sealed override void Work(Job job)
+            {
+                EntityPlayer player = job.Player;
+                HeldContract held = job.Held;
+                StoryPoi poi = PoiOf(held);
+                if (poi == null)
+                {
+                    CallOff(job, "the place it sent you to is gone.");
+                    return;
+                }
+
+                // Someone else brought it first: nobody needs a second one.
+                if (Unwanted(job.Giver) is string why)
+                {
+                    CallOff(job, why);
+                    return;
+                }
+
+                string item = StoryPois.DataItem(poi.Kind);
+                int have = Samples.CountItem(player, item, out bool known);
+                if (handing.TryGetValue(player.entityId, out Handover handover))
+                {
+                    // Paid once their game said it took the item and the server's copy of their
+                    // inventory shows it gone. A game that never answers isn't paid.
+                    if (handover.Reported > 0 && known && have < handover.Before)
+                    {
+                        Settle(player, handover.Item, handover.Reported);
+                    }
+                    else if (Time.time >= handover.Until)
+                    {
+                        handing.Remove(player.entityId);
+                    }
+
+                    return;
+                }
+
+                if (!held.Freed)
+                {
+                    Fetch(job, poi, item, have, known);
+                    return;
+                }
+
+                if (known && have == 0)
+                {
+                    // Dropped, stored or lost on the way: go and get it again.
+                    held.Freed = false;
+                    PlayerStore.Changed(player);
+                    Standing.Notify(player, $"You don't have the {ItemName(item)} any more. Get it back from {PlaceName(poi.Kind)}.");
+                    return;
+                }
+
+                FactionBase home = Research.ScientistBase(job.Giver);
+                if (known && home != null && home.InCompound(player.position))
+                {
+                    // The scientist takes it. The player's game takes it out of their inventory, which
+                    // is theirs, and the job pays once it says it did (ItemHandedOver).
+                    int taken = Story.Take(player, item, 1);
+                    if (taken < 0)
+                    {
+                        handing[player.entityId] = new Handover { Item = item, Until = Time.time + HandoverSeconds, Before = have };
+                    }
+                    else
+                    {
+                        Settle(player, item, taken);
+                    }
+                }
+            }
+
+            private static void Fetch(Job job, StoryPoi poi, string item, int have, bool known)
+            {
+                EntityPlayer player = job.Player;
+                if (!poi.Contains(player.position, 40f))
+                {
+                    return;
+                }
+
+                // The objective can't be put back (someone built over its spot, under a claim):
+                // the item is left at the spot instead, once per job, so there's still one to get.
+                if (!StoryPois.Restock(poi) && poi.Objective is Vector3i spot && poi.Contains(player.position, 20f) && known && have == 0
+                    && BaseRepair.Loaded(GameManager.Instance.World, spot) && droppedFor.Add(player.entityId))
+                {
+                    GameManager.Instance.ItemDropServer(new ItemStack(ItemClass.GetItem(item), 1), spot.ToVector3Center() + Vector3.up, Vector3.zero, -1, _lifetime: 3600f);
+                    Standing.Notify(player, $"The {ItemName(StoryPois.ObjectiveBlock(poi.Kind))} is gone, but the {ItemName(item)} is lying where it stood.");
+                }
+
+                SetTarget(player, poi.Objective, job.Slot);
+                // It counts once they have it while they're there: they went and got it.
+                if (known && have > 0 && poi.Contains(player.position, 20f))
+                {
+                    job.Held.Freed = true;
+                    SetTarget(player, null, job.Slot);
+                    PlayerStore.Changed(player);
+                    FactionBase to = Research.ScientistBase(job.Giver);
+                    Standing.Notify(player, to != null
+                        ? $"You have the {ItemName(item)}. Bring it to {Story.ScientistName(job.Giver)} at base #{to.Id}."
+                        : $"You have the {ItemName(item)}. {job.Giver.Name} holds no base for its scientist right now: keep it until it does.");
+                }
+            }
+
+            internal sealed override void View(ContractView view, Job job, string at, string from)
+            {
+                HeldContract held = job.Held;
+                StoryPoi poi = PoiOf(held);
+                FactionBase home = Research.ScientistBase(job.Giver);
+                string item = ItemName(StoryPois.DataItem(poi.Kind));
+                string place = PlaceName(poi.Kind);
+                string scientist = Story.ScientistName(job.Giver);
+                view.Description = $"{from} {Brief(scientist, item, place, ItemName(StoryPois.ObjectiveBlock(poi.Kind)))}" + (home != null ? $" at base #{home.Id}." : ".");
+                view.Goto($"Go to {place}", held.Freed || poi.Contains(job.Player.position, 20f));
+                view.Check($"Get the {item}", held.Freed);
+                if (held.Freed && home != null)
+                {
+                    view.Goto($"Bring it to {scientist} at base #{home.Id}", false);
+                    view.Waypoint = NpcSpawner.ScientistAt(home, out Vector3 spot) ? spot : home.Center;
+                    view.BaseId = home.Id;
+                }
+                else
+                {
+                    view.Check($"Bring it to {scientist}", false);
+                    view.Waypoint = TargetOf(job.Player, job.Slot) is Vector3i target ? target.ToVector3CenterXZ() + Vector3.up * 0.5f : poi.Center;
+                }
+            }
+        }
+
+        // From the nearest field clinic, air monitoring station or evacuation site.
+        private sealed class DataRecovery : PoiRecovery
+        {
+            internal override ContractType Type => ContractType.RecoverData;
+
+            internal override int Pay => 20;
+
+            internal override StoryPoi PoiFor(Vector3 from) => StoryPois.All.Where(p => p.Kind != StoryPoiKind.GroundZero && p.Objective != null)
+                .OrderBy(p => new Vector2(p.Center.x - from.x, p.Center.z - from.z).sqrMagnitude).FirstOrDefault();
+
+            internal override void OfferText(Faction giver, BaseView b, string where, out string title, out string job, out string reward)
+            {
+                title = "Recover research";
+                job = $"Get the research data or equipment from the nearest story site and bring it to {FactionInfo.Possessive(giver)} scientist. It's marked on your map.";
+                reward = $"{Standings(Pay, giver)}, and {Settings.RecoverDataResearch:0.#} research.";
+            }
+
+            protected override string Brief(string scientist, string item, string place, string container) =>
+                $"{scientist} needs the {item} from {place}. Get it out of the {container}, then bring it to them";
+
+            protected override void Reward(Job job) =>
+                PaysResearch(job, Settings.RecoverDataResearch, "recovered research from a story site", $"{Story.ScientistName(job.Giver)} has what you brought.");
+        }
+
+        // From ground zero, once per faction.
+        private sealed class StrainRecovery : PoiRecovery
+        {
+            internal override ContractType Type => ContractType.Strain;
+
+            internal override int Pay => 30;
+
+            internal override StoryPoi PoiFor(Vector3 from) => StoryPois.GroundZero?.Objective != null ? StoryPois.GroundZero : null;
+
+            internal override string Unwanted(Faction giver) => Research.HasStrain(giver) ? $"{Story.ScientistName(giver)} already has the original strain." : null;
+
+            internal override void OfferText(Faction giver, BaseView b, string where, out string title, out string job, out string reward)
+            {
+                title = "The original strain";
+                job = $"Get the original strain from the freezer at the core of ground zero and bring it to {FactionInfo.Possessive(giver)} scientist. It's marked on your map.";
+                reward = $"{Standings(Pay, giver)}, and its scientist has what the cure needs.";
+            }
+
+            protected override string Brief(string scientist, string item, string place, string container) =>
+                $"The cure needs the original strain, and it's in the freezer at the core of ground zero, where the air is thickest and the specials breed. Bring it to {scientist}";
+
+            protected override void Reward(Job job)
+            {
+                Research.DeliverStrain(job.Giver);
+                Pays(job, $"{Story.ScientistName(job.Giver)} has the original strain, the last thing the cure needs.");
+            }
         }
     }
 

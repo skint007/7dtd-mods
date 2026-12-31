@@ -314,20 +314,12 @@ namespace ContestedGround
             {
                 ContractOffer offer = ContractPicker.Offers[row.Offer];
                 target = FactionInfo.FindBase(offer.BaseId);
-                if (Contracts.IsPoiJob(offer.Type))
-                {
-                    Contracts.PoiContractText(offer.Type, offer.Giver, out title, out job, out reward);
-                }
-                else if (!target.HasValue)
+                if (!Contracts.OfferText(offer.Type, offer.Giver, target, player.position, out title, out job, out reward))
                 {
                     return "";
                 }
-                else
-                {
-                    FactionInfo.ContractText(offer.Type, offer.Giver, target.Value, player.position, out title, out job, out reward);
-                }
 
-                story = Contracts.IsStory(offer.Type);
+                story = Contracts.SlotOf(offer.Type) == ContractSlot.Story;
                 if (story)
                 {
                     title = "Story: " + title;

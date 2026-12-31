@@ -110,92 +110,13 @@ namespace ContestedGround
         {
             ContractType type = Contracts.TypeOf(player, slot);
             Faction giver = Contracts.GiverOf(player, slot);
-            BaseView? target = FindBase(Contracts.BaseOf(player, slot));
-            title = job = reward = "";
-            if (Contracts.IsPoiJob(type) && giver != null)
-            {
-                // Its place is a story POI, which the journal marks.
-                Contracts.PoiContractText(type, giver, out title, out job, out reward);
-                title = $"{title} for {Name(giver)}";
-                return true;
-            }
-
-            if (type == ContractType.None || giver == null || !target.HasValue)
+            if (!Contracts.OfferText(type, giver, FindBase(Contracts.BaseOf(player, slot)), player.position, out title, out job, out reward))
             {
                 return false;
             }
 
-            ContractText(type, giver, target.Value, player.position, out title, out job, out reward);
             title = $"{title} for {Name(giver)}";
             return true;
-        }
-
-        /// <summary>
-        /// Describes a contract, held or on offer: its type as the title, the job with where the
-        /// target base is from <paramref name="from"/>, and the reward.
-        /// </summary>
-        internal static void ContractText(ContractType type, Faction giver, BaseView b, Vector3 from, out string title, out string job, out string reward)
-        {
-            string where = $"{BaseName(b)}, {Where(from, b.Center)}";
-            int pay = Contracts.Pay(type);
-            switch (type)
-            {
-                case ContractType.Assassinate:
-                    title = "Assassination";
-                    job = $"Kill the officer at {where}.";
-                    reward = $"{pay} standing with {Name(giver)}, and the base loses 30 strength.";
-                    break;
-                case ContractType.Rescue:
-                    title = "Rescue";
-                    job = $"Free the {Name(giver)} prisoner held at {where}. Clear the guards near them first.";
-                    reward = $"{pay} standing with {Name(giver)}.";
-                    break;
-                case ContractType.Rob:
-                    title = "Robbery";
-                    job = $"Take anything from the supply chest at {where}. If it's empty, there's a strongbox in it.";
-                    reward = $"{pay} standing with {Name(giver)}.";
-                    break;
-                case ContractType.Sabotage:
-                    title = "Sabotage";
-                    job = $"Destroy the marked generator at {where}.";
-                    reward = $"{pay} standing with {Name(giver)}, and the base loses {Contracts.SabotageStrength:0} strength.";
-                    break;
-                case ContractType.Intel:
-                    title = "Intel";
-                    job = $"Scout {where} from within 45 m for 20 seconds.";
-                    reward = $"{pay} standing with {Name(giver)}, and the base loses 15 strength.";
-                    break;
-                case ContractType.RescueScientist:
-                    title = "Rescue a scientist";
-                    job = $"Free the scientist held at {where}. Clear the guards near them first.";
-                    reward = giver.PlayerMade && !(ClientResearch.Of(giver)?.Scientist ?? false)
-                        ? $"{pay} standing with {Name(giver)}, and they work for {Name(giver)}: its cure research starts."
-                        : $"{pay} standing with {Name(giver)}, and {Settings.ScientistRescueResearch:0.#} research.";
-                    break;
-                case ContractType.Researcher:
-                    title = "Bring back a researcher";
-                    job = $"Free the researcher held at {where} and bring them to {Possessive(giver)} scientist alive.";
-                    reward = $"{pay} standing with {Name(giver)}, and {Settings.ResearcherResearch:0.#} research.";
-                    break;
-                case ContractType.StealResearch:
-                    title = "Steal research";
-                    job = $"Take the research data from beside {Possessive(b.Owner)} scientist at {where}.";
-                    reward = giver == BanditJobs.Bandits
-                        ? $"{pay} standing with {Name(giver)}. {Name(b.Owner)} loses up to {Settings.StealResearch:0.#} research."
-                        : $"{pay} standing with {Name(giver)}, and up to {Settings.StealResearch:0.#} of {Possessive(b.Owner)} research.";
-                    break;
-                default:
-                    title = "Sabotage a lab";
-                    job = $"Wreck the lab equipment beside {Possessive(b.Owner)} scientist at {where}.";
-                    reward = $"{pay} standing with {Name(giver)}, and {Name(b.Owner)} loses {Settings.LabSabotageResearch:0.#} research.";
-                    break;
-            }
-
-            // Work for the Bandits costs standing with everyone they fight, so say so.
-            if (giver == BanditJobs.Bandits)
-            {
-                reward += $" Everyone else drops {Mathf.RoundToInt(pay * Factions.RivalShare)}.";
-            }
         }
 
         /// <summary>

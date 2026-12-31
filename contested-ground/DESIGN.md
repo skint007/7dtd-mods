@@ -73,9 +73,9 @@ The plan for the whole mod and how it's built. README.md describes what players 
   called-off one, and the journal's remove button asks the server to abandon.
   This beat our own tracker and journal tab: vanilla's journal, HUD tracker,
   Track button, waypoint styling and popups come for free and look right, and
-  nothing in them can pay out. A new contract type adds a case to
-  `Contracts.ViewOf` (ContractSteps.cs) and a quest class; story contracts can
-  name their own quest class in the view.
+  nothing in them can pay out. A new contract type is one class in
+  ContractKinds.cs (StoryContracts.cs for story work) with its pay, wording,
+  progress, journal steps and payout, plus its quest class.
 - **A regular contract and a story contract at once.** Each player has two contract
   slots (`ContractSlot`): the regular one and the story one, kept side by side in
   their `PlayerRecord` and saved. Everything that tracks a contract (its NPCs,
@@ -451,7 +451,8 @@ newly generated worlds.
 | Standing for supply chest donations | Donations.cs, SupplyChest.cs, PlayerStore.cs | Server |
 | Base chests: placing, finding, who may open, only the holder changes them | BaseChests.cs | Server; the chest refuses outsiders on their own game too |
 | Base cooks, the pantry, what they cook and what members tell them | Kitchen.cs, NpcSpawner.cs, BasePrefabs.cs, NpcTalk.cs, TalkLines.cs, Requests.cs, Config/blocks.xml, Config/loot.xml, Config/entityclasses.xml, Config/dialogs.xml | Server; the kitchen options in the talk dialog on the client |
-| Contracts | Contracts.cs | Server |
+| Contracts: slots, offers, starting and ending them, the people they're about | Contracts.cs | Server |
+| What each contract type pays, says and counts as done, a class each | ContractKinds.cs, StoryContracts.cs | Server; the offer texts on the client too |
 | Story contracts: rescues, researchers, theft, lab sabotage, story POI finds and the strain | StoryContracts.cs, BanditJobs.cs, Research.cs, StoryPois.cs, Samples.cs, Config/blocks.xml, Config/quests.xml | Server; the research data's Take, and handing over what a story POI job brought, on the player's game |
 | Freed prisoners and escorts walking, riding and leaving | Escorts.cs, Config/entityclasses.xml | Server |
 | Contract objectives and sync | ContractSteps.cs, ContractView.cs | Server builds and sends, clients draw |
