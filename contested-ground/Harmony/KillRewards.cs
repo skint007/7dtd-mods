@@ -5,8 +5,8 @@ namespace ContestedGround
     /// <summary>
     /// Standing and base strength from kills. Runs on the server, where zombies and NPCs die.
     ///
-    /// - Killing a faction's NPC costs standing with it (and so gains standing with its rivals),
-    ///   and weakens the base it guarded.
+    /// - Killing a faction's NPC costs standing with it, gains a little with its rivals up to a
+    ///   daily cap, and weakens the base it guarded.
     /// - Killing zombies at a base during a blood moon earns standing with its owner, capped
     ///   per player per night.
     /// - Killing a special zombie anywhere near a base earns more.
@@ -17,6 +17,9 @@ namespace ContestedGround
     internal static class KillRewards
     {
         internal const int NpcKillPenalty = 8;
+        // What each rival of the victim's faction gives for a kill, and at most in a game day.
+        internal const int RivalKillStanding = 1;
+        internal const int RivalKillDayCap = 10;
         internal const float GuardStrengthLoss = 6f;
         internal const int BloodMoonKillStanding = 1;
         internal const int SpecialKillStanding = 5;
@@ -64,7 +67,7 @@ namespace ContestedGround
 
                 if (killer is EntityPlayer player)
                 {
-                    Standing.Change(player, npcFaction, -NpcKillPenalty, $"You killed a {npcFaction.Name} fighter.");
+                    Standing.Killed(player, npcFaction, NpcKillPenalty);
                 }
 
                 Contracts.OnNpcKilled(killed, killer as EntityPlayer);

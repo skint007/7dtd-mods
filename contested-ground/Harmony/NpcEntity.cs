@@ -1043,6 +1043,9 @@ internal static class NpcPaths
     // The area asked for is centred 13 m ahead of the NPC and reaches about 29 m ahead.
     internal const int Area = 32;
     internal const float AskEvery = 2f;
+    // Blocked this long on the way, an NPC steps aside (Aside) for AsideSeconds, then goes on.
+    internal const float BlockedSeconds = 0.5f;
+    internal const float AsideSeconds = 1f;
     // A path only ends on a node within 100 m of the point asked for, in the start's own grid: a
     // spot farther from that grid gets no path at all, not one partway. Aim no farther than this.
     private const float Reach = 60f;
@@ -1084,6 +1087,33 @@ internal static class NpcPaths
         aim.y = to.y;
         return aim;
     }
+
+    /// <summary>
+    /// A spot to step to for an NPC blocked on its way: 3 m to either side and a little back. The
+    /// path grid only checks the middle of each cell, so a path can run along a car's body and
+    /// press the NPC against it, and the same path again would too. False with no room there.
+    /// </summary>
+    internal static bool Aside(EntityAlive npc, Vector3 to, out Vector3 spot)
+    {
+        Vector3 way = to - npc.position;
+        way.y = 0f;
+        way.Normalize();
+        float side = UnityEngine.Random.value < 0.5f ? 1f : -1f;
+        int y = Mathf.FloorToInt(npc.position.y + 0.5f);
+        for (int i = 0; i < 2; i++, side = -side)
+        {
+            spot = npc.position + new Vector3(way.z, 0f, -way.x) * (3f * side) - way;
+            int height = Npcs.StandingHeight(npc.world, Mathf.FloorToInt(spot.x), Mathf.FloorToInt(spot.z), y - 1, y + 1);
+            if (height > 0)
+            {
+                spot.y = height;
+                return true;
+            }
+        }
+
+        spot = default;
+        return false;
+    }
 }
 
 /// <summary>
@@ -1111,6 +1141,7 @@ public class EAICgChase : EAIBase
     private bool holding;
     private float holdUntil;
     private float noHoldUntil;
+    private float asideUntil;
 
     public override void Init(EntityAlive _theEntity)
     {
@@ -1133,6 +1164,8 @@ public class EAICgChase : EAIBase
         repathTicks = 0;
         holding = false;
         noHoldUntil = 0f;
+        asideUntil = 0f;
+        theEntity.moveHelper.ClearBlocked();
         NpcDebug.Log(theEntity, $"chases {NpcDebug.Name(target)} {NpcDebug.Distance(theEntity, target)} away");
     }
 
@@ -1168,6 +1201,23 @@ public class EAICgChase : EAIBase
             // Off again: path at once.
             holding = false;
             repathTicks = 0;
+        }
+
+        if (Time.time < asideUntil)
+        {
+            return;
+        }
+
+        if (theEntity.moveHelper.BlockedTime > NpcPaths.BlockedSeconds)
+        {
+            theEntity.moveHelper.ClearBlocked();
+            if (NpcPaths.Aside(theEntity, target.position, out Vector3 aside))
+            {
+                asideUntil = Time.time + NpcPaths.AsideSeconds;
+                repathTicks = 0;
+                theEntity.FindPath(aside, theEntity.GetMoveSpeedAggro(), false, this);
+                return;
+            }
         }
 
         if (theEntity.navigator.noPathAndNotPlanningOne())
@@ -1239,6 +1289,7 @@ public class EAICgPatrol : EAIBase
     private Vector3 pathFrom;
     private float nextAsk;
     private int retries;
+    private float asideUntil;
 
     public override void Init(EntityAlive _theEntity)
     {
@@ -1295,6 +1346,7 @@ public class EAICgPatrol : EAIBase
         time = 0f;
         startedAt = Time.time;
         retries = 0;
+        asideUntil = 0f;
         // Stopping doesn't clear being blocked: left over from the last walk, it would end this one at once.
         theEntity.moveHelper.ClearBlocked();
         bool run = returning && ((EntityCgNpc)theEntity).Rush;
@@ -1321,6 +1373,26 @@ public class EAICgPatrol : EAIBase
         {
             nextAsk = Time.time + NpcPaths.AskEvery;
             NpcPaths.Ask(theEntity, destination);
+        }
+
+        // Heading back, or rushing in, it doesn't stand there or try the same way again: it steps
+        // aside and goes on. A stroll just ends (Continue).
+        if (asideUntil > 0f)
+        {
+            if (Time.time < asideUntil)
+            {
+                return;
+            }
+
+            asideUntil = 0f;
+            Path();
+        }
+        else if (returning && theEntity.moveHelper.BlockedTime > NpcPaths.BlockedSeconds && NpcPaths.Aside(theEntity, destination, out Vector3 aside))
+        {
+            theEntity.moveHelper.ClearBlocked();
+            asideUntil = Time.time + NpcPaths.AsideSeconds;
+            theEntity.FindPath(aside, speed, false, this);
+            return;
         }
 
         bool noPath = theEntity.navigator.noPathAndNotPlanningOne();

@@ -292,6 +292,7 @@ namespace ContestedGround
             foreach (PlayerRecord record in records())
             {
                 record.Credit.Remove(faction);
+                record.KillGains.Remove(faction);
                 record.Donations.Where(d => d.Faction == faction).ToList().ForEach(d => d.Faction = "");
                 record.Taken.Where(d => d.Faction == faction).ToList().ForEach(d => d.Faction = null);
             }

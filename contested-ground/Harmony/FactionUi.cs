@@ -377,10 +377,7 @@ namespace ContestedGround
                     return base.GetBindingValueInternal(ref value, bindingName);
                 }
 
-                value = bindingName.EndsWith("visible") || bindingName == "hascontract" || bindingName == "hasstory" || bindingName == "nocontract" || bindingName.EndsWith("paging") ? "false"
-                    : bindingName.EndsWith("color") ? "255,255,255,255"
-                    : bindingName.EndsWith("fill") ? "0"
-                    : "";
+                value = bindingName == "hascontract" || bindingName == "hasstory" || bindingName == "nocontract" || bindingName.EndsWith("paging") ? "false" : Blank(bindingName);
                 return true;
             }
 
@@ -461,13 +458,19 @@ namespace ContestedGround
             }
         }
 
+        // A row with nothing in it. The game logs an error for a bar or a colour given no value.
+        private static string Blank(string field) => field.EndsWith("visible") ? "false"
+            : field.EndsWith("color") ? "255,255,255,255"
+            : field.EndsWith("fill") ? "0"
+            : "";
+
         private string FactionField(EntityPlayer player, int index, string field)
         {
             int at = factionPage * FactionRows + index;
             Faction faction = index < FactionRows && at < factions.Count ? factions[at] : null;
             if (faction == null)
             {
-                return field == "visible" ? "false" : "";
+                return Blank(field);
             }
 
             int standing = Standing.Get(player, faction);
@@ -549,7 +552,7 @@ namespace ContestedGround
 
             if (!exists)
             {
-                return "";
+                return Blank(field);
             }
 
             BaseView b = sortedBases[at];

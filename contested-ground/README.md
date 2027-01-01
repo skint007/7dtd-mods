@@ -142,7 +142,8 @@ Standing with each faction runs from -100 to 100:
 
 Whatever you gain or lose with
 a faction, its allies move half as much the same way and its rivals half as much
-the other way.
+the other way. Killing its NPCs is the exception: each rival gives 1 standing a
+kill, up to 10 a day.
 
 You gain standing by:
 
@@ -380,13 +381,13 @@ can see them. Their jailers stay where they are and leave the same way.
 | Raid | Take the base with a squad of the giver's. | 30 standing, and the giver gets the base. |
 
 On a raid, the giver's squad gathers in front of the base's gate once you're within
-200 m, out of its sentries' sight: 4 fighters at a tier 1 base, up to 8 at a tier 5.
+200 m, out of its sentries' sight: 5 fighters at a tier 1 base, up to 9 at a tier 5.
 The waypoint leads to them. They attack when you reach them, or as soon as the base
 is in a fight or you hurt one of its people; if you open fire from another side, they come to you. Stay with them:
 NPCs only move within about 80 m of a player. Every guard who dies costs the base 6 strength, whoever kills them,
 and at 0 the giver takes it, even if you're a member of another faction. Guards keep
 getting reinforcements as in any fight. If the squad is wiped out, the next one
-comes 3 minutes later while you're at the base, or you can finish it alone. Leave,
+comes 2 minutes later while you're at the base, or you can finish it alone. Leave,
 and the squad leaves too, but the base stays as weak as you left it, apart from
 what it regains over time. Everyone at the base with the same contract shares one
 squad, and each of them is paid. If the base falls with nobody to take it, the raid
@@ -1457,7 +1458,7 @@ Raid contracts were checked with a v3.5 game client joined to a v3.5 dedicated s
   whether it was already waiting at the gate or not there yet.
 - With the player killing guards the base went to Whiteriver, the contract showed
   "Contract completed: Raid", and the standing was paid.
-- A squad that was wiped out was replaced 3 minutes later.
+- A squad that was wiped out was replaced after its wait (3 minutes then, 2 now).
 
 Not checked in-game: two players on one raid, a raid on a blood moon or the cure's
 night, and a whole fight at a tier 4 or 5 base.

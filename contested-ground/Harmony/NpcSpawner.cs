@@ -80,7 +80,7 @@ namespace ContestedGround
         // this from its holder when the fight starts comes to them instead of standing at the gate.
         private const float SquadReach = 65f;
         // How long after a contract squad was wiped out the next one comes.
-        private const float NextSquadSeconds = 180f;
+        private const float NextSquadSeconds = 120f;
 
         // A base under attack gets 1 or 2 more defenders this often, from somewhere out of
         // sight, while it has strength left and until it has this many more than its usual guards.
@@ -701,8 +701,8 @@ namespace ContestedGround
                 : new Squad(group.Members.Select(id => GameManager.Instance.World.GetEntity(id) as EntityAlive).Where(e => e != null && e.IsAlive()).ToList(), group.Waiting, group.Rally);
         }
 
-        /// <summary>Fighters in a raid contract's squad: 4 at a tier 1 base to 8 at a tier 5.</summary>
-        internal static int SquadSize(FactionBase target) => 3 + target.Tier;
+        /// <summary>Fighters in a raid contract's squad: 5 at a tier 1 base to 9 at a tier 5.</summary>
+        internal static int SquadSize(FactionBase target) => 4 + target.Tier;
 
         /// <summary>
         /// Sends the squad of a raid contract: it gathers in front of the base's gate, out of its

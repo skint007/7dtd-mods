@@ -76,6 +76,10 @@ The plan for the whole mod and how it's built. README.md describes what players 
   nothing in them can pay out. A new contract type is one class in
   ContractKinds.cs (StoryContracts.cs for story work) with its pay, wording,
   progress, journal steps and payout, plus its quest class.
+- **Kills win nobody over by themselves.** A kill costs the usual standing with the
+  victim's faction, but its rivals give 1 a kill, up to 10 a game day each
+  (`PlayerRecord.KillGain`, saved). At half the loss, as other changes spread, one
+  raid on a full-strength base took a player from 0 to 100 with every rival.
 - **A raid contract's squad waits for the player.** It's a raid group of
   `NpcSpawner` (`GatherSquad`, `SetOff`), not the contract's own NPCs, so it shares
   the war raids' AI, clean-up and capture rules. It gathers 75 to 95 m out from the
