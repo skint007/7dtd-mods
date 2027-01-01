@@ -33,6 +33,10 @@ namespace ContestedGround
         RecoverData,
         // Get the original strain from ground zero's core and bring it to the giver's scientist.
         Strain,
+
+        // Regular again (new types go at the end: saves hold the numbers).
+        // Take a rival base with a squad of the giver's, which gathers at its gate.
+        Raid,
     }
 
     /// <summary>
@@ -64,6 +68,7 @@ namespace ContestedGround
         // Story escorts: the person was freed and walks with the holder, and where they were
         // last seen, so they're back there after the holder leaves and returns. For a story POI
         // job, Freed means the holder has what it's after and is taking it home. Saved.
+        // For a raid, Freed means the attack has begun. Not saved: it's set again at the base.
         internal bool Freed;
         internal Vector3? LastSeen;
         // A story POI job's place, by the POI's corner (StoryPoi.Position). Saved.
@@ -125,7 +130,7 @@ namespace ContestedGround
 
         internal static readonly ContractSlot[] Slots = { ContractSlot.Regular, ContractSlot.Story };
 
-        private static readonly ContractType[] QuartermasterTypes = { ContractType.Assassinate, ContractType.Rescue, ContractType.Intel };
+        private static readonly ContractType[] QuartermasterTypes = { ContractType.Assassinate, ContractType.Rescue, ContractType.Intel, ContractType.Raid };
         // The Bandit jobs, offered by dead drops and the Bandit quartermaster, and started by notes.
         internal static readonly ContractType[] BanditTypes = { ContractType.Rob, ContractType.Sabotage, ContractType.Rescue };
         private static readonly ContractType[] BanditQuartermasterTypes = QuartermasterTypes.Union(BanditTypes).ToArray();

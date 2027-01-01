@@ -74,6 +74,22 @@ namespace ContestedGround.Tests
         }
 
         [Fact]
+        public void A_contract_squad_gathers_in_front_of_the_gate_out_of_the_sentries_sight_and_inside_the_live_range()
+        {
+            foreach (BasePrefab prefab in BasePrefab.All)
+            {
+                for (int rotation = 0; rotation < 4; rotation++)
+                {
+                    FactionBase b = new FactionBase { Prefab = prefab.Name, Position = new Vector3i(-500, 40, 300), Size = new Vector3i(100, 40, 100), Rotation = rotation, GroundY = 43 };
+                    Assert.True(b.TryGetGate(out Vector3 gate, out Vector3 outward));
+                    Assert.Equal(outward, (b.Rally - gate).normalized);
+                    Assert.False(b.InCompound(b.Rally, 65f));
+                    Assert.True(b.DistanceTo(b.Rally) < FactionServer.LiveRange - 50f);
+                }
+            }
+        }
+
+        [Fact]
         public void A_long_war_keeps_strength_in_range_and_allies_at_peace()
         {
             Territory territory = Map(16, 3);

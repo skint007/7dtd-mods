@@ -67,6 +67,16 @@
       <property name="repeatable" value="true"/>
       <property name="add_to_tier_complete" value="false"/>
     </quest>
+    <quest id="cg_contract_raid">
+      <property name="name_key" value="cgQuestRaid"/>
+      <property name="subtitle_key" value="cgQuestRaid"/>
+      <property name="description_key" value="cgQuestDescription"/>
+      <property name="icon" value="ui_game_symbol_players"/>
+      <property name="category_key" value="cgQuestCategory"/>
+      <property name="shareable" value="false"/>
+      <property name="repeatable" value="true"/>
+      <property name="add_to_tier_complete" value="false"/>
+    </quest>
     <!-- Story contracts (Harmony/StoryContracts.cs), held beside the regular contract: their
          popups say "Story contract completed: Rescue a scientist". -->
     <quest id="cg_contract_rescuescientist">

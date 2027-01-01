@@ -33,7 +33,17 @@ namespace ContestedGround
         /// (same direction) and rivals (opposite direction). Tells the player what changed.
         /// Server only.
         /// </summary>
-        internal static void Change(EntityPlayer player, Faction faction, int delta, string reason)
+        internal static void Change(EntityPlayer player, Faction faction, int delta, string reason) => Change(player, faction, delta, reason, false);
+
+        /// <summary>
+        /// The player killed one of a faction's NPCs: it costs standing with it and its allies as any
+        /// change does, but its rivals only give a little for each kill, up to a cap a game day
+        /// (<see cref="PlayerRecord.KillGain"/>). Otherwise one raid would win a faction over. Server only.
+        /// </summary>
+        internal static void Killed(EntityPlayer player, Faction faction, int penalty) =>
+            Change(player, faction, -penalty, $"You killed a {faction.Name} fighter.", true);
+
+        private static void Change(EntityPlayer player, Faction faction, int delta, string reason, bool kill)
         {
             if (player == null || faction == null || delta == 0 || !PlayerStore.Active)
             {
@@ -50,7 +60,8 @@ namespace ContestedGround
                 }
                 else if (faction.IsRivalOf(other))
                 {
-                    Apply(player, other, -Mathf.RoundToInt(delta * Factions.RivalShare), message);
+                    int gain = kill ? PlayerStore.Of(player).KillGain(other.Id, GameUtils.WorldTimeToDays(GameManager.Instance.World.worldTime)) : -Mathf.RoundToInt(delta * Factions.RivalShare);
+                    Apply(player, other, gain, message);
                 }
             }
 

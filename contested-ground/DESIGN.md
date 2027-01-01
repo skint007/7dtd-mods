@@ -76,6 +76,21 @@ The plan for the whole mod and how it's built. README.md describes what players 
   nothing in them can pay out. A new contract type is one class in
   ContractKinds.cs (StoryContracts.cs for story work) with its pay, wording,
   progress, journal steps and payout, plus its quest class.
+- **Kills win nobody over by themselves.** A kill costs the usual standing with the
+  victim's faction, but its rivals give 1 a kill, up to 10 a game day each
+  (`PlayerRecord.KillGain`, saved). At half the loss, as other changes spread, one
+  raid on a full-strength base took a player from 0 to 100 with every rival.
+- **A raid contract's squad waits for the player.** It's a raid group of
+  `NpcSpawner` (`GatherSquad`, `SetOff`), not the contract's own NPCs, so it shares
+  the war raids' AI, clean-up and capture rules. It gathers 75 to 95 m out from the
+  gate, past the 65 m sentries see, and has no post until it attacks, so it stands
+  still and then goes at once. The game only moves NPCs within about 80 m of a
+  player, so if the fight starts with the squad further than 65 m from the holder,
+  it's swapped for one on unseen ground near them. One squad serves everyone with the same contract
+  (giver and base), and lasts while any of them holds it, with no time limit. The
+  holder's kills count for the giver (`Contracts.RaidGiver`), as contract damage
+  does. Unlike an assassination or rescue, guards keep refilling: dead guards are
+  what brings the base to 0, and a garrison that stopped refilling couldn't.
 - **A regular contract and a story contract at once.** Each player has two contract
   slots (`ContractSlot`): the regular one and the story one, kept side by side in
   their `PlayerRecord` and saved. Everything that tracks a contract (its NPCs,

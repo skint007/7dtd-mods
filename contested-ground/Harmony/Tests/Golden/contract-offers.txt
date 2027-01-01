@@ -130,3 +130,15 @@ Strain for player1, pays 30, Story
   The original strain
   Get the original strain from the freezer at the core of ground zero and bring it to [D0569C]Rust Saints'[-] scientist. It's marked on your map.
   30 standing with [D0569C]Rust Saints[-], and its scientist has what the cure needs.
+Raid for whiteriver, pays 30, Regular
+  Raid
+  Take [C04040]Bandits[-] base #7, 500 m NE, with a [3F8FD8]Whiteriver[-] squad that meets you in front of the gate.
+  30 standing with [3F8FD8]Whiteriver[-], and the base is theirs.
+Raid for bandits, pays 30, Regular
+  Raid
+  Take [C8A040]The Duke[-] base #7, 500 m NE, with a [C04040]Bandits[-] squad that meets you in front of the gate.
+  30 standing with [C04040]Bandits[-], and the base is theirs. Everyone else drops 15.
+Raid for player1, pays 30, Regular
+  Raid
+  Take [C04040]Bandits[-] base #7, 500 m NE, with a [D0569C]Rust Saints[-] squad that meets you in front of the gate.
+  30 standing with [D0569C]Rust Saints[-], and the base is theirs.

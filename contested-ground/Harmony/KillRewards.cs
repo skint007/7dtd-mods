@@ -5,8 +5,8 @@ namespace ContestedGround
     /// <summary>
     /// Standing and base strength from kills. Runs on the server, where zombies and NPCs die.
     ///
-    /// - Killing a faction's NPC costs standing with it (and so gains standing with its rivals),
-    ///   and weakens the base it guarded.
+    /// - Killing a faction's NPC costs standing with it, gains a little with its rivals up to a
+    ///   daily cap, and weakens the base it guarded.
     /// - Killing zombies at a base during a blood moon earns standing with its owner, capped
     ///   per player per night.
     /// - Killing a special zombie anywhere near a base earns more.
@@ -17,6 +17,9 @@ namespace ContestedGround
     internal static class KillRewards
     {
         internal const int NpcKillPenalty = 8;
+        // What each rival of the victim's faction gives for a kill, and at most in a game day.
+        internal const int RivalKillStanding = 1;
+        internal const int RivalKillDayCap = 10;
         internal const float GuardStrengthLoss = 6f;
         internal const int BloodMoonKillStanding = 1;
         internal const int SpecialKillStanding = 5;
@@ -53,18 +56,18 @@ namespace ContestedGround
             {
                 // A guard dying weakens its own faction's base, whoever killed it and wherever it
                 // was lured to. A player who brings it to 0 takes it for their faction; without
-                // one, it falls. Only the base's own guards count: not its quartermaster, scientist or cook,
+                // one, it falls. On a raid contract they take it for whoever gave it. Only the base's own guards count: not its quartermaster, scientist or cook,
                 // nor a hunter passing by.
                 FactionBase guarded = killed is EntityCgNpc guard && guard.Role.IsGuard() ? NpcSpawner.BaseOf(killed.entityId) : null;
                 if (guarded != null && guarded.Owner == npcFaction && guarded.Live)
                 {
-                    Faction attacker = killer is EntityPlayer p ? Standing.MemberOf(p) : Npcs.FactionOf(killer);
+                    Faction attacker = killer is EntityPlayer p ? Contracts.RaidGiver(p, guarded) ?? Standing.MemberOf(p) : Npcs.FactionOf(killer);
                     FactionServer.AddStrength(guarded, -GuardStrengthLoss, attacker);
                 }
 
                 if (killer is EntityPlayer player)
                 {
-                    Standing.Change(player, npcFaction, -NpcKillPenalty, $"You killed a {npcFaction.Name} fighter.");
+                    Standing.Killed(player, npcFaction, NpcKillPenalty);
                 }
 
                 Contracts.OnNpcKilled(killed, killer as EntityPlayer);

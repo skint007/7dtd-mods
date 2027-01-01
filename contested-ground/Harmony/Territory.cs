@@ -77,6 +77,12 @@ namespace ContestedGround
             return true;
         }
 
+        /// <summary>
+        /// The ground a raid contract's squad gathers around, well out in front of the gate. The
+        /// middle of the base if it isn't one of our forts. Its height is the fort's, not the land's there.
+        /// </summary>
+        internal Vector3 Rally => TryGetGate(out Vector3 gate, out Vector3 outward) ? gate + outward * 85f : Center;
+
         internal string Label => Owner != null ? $"{Owner.Name} base #{Id}" : $"Fallen base #{Id}";
 
         internal float DistanceTo(Vector3 pos)

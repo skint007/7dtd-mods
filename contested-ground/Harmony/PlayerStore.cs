@@ -30,6 +30,9 @@ namespace ContestedGround
         internal readonly List<Donation> Taken = new List<Donation>();
         // Faction id -> what their used donations earned and how much of it was paid today.
         internal readonly Dictionary<string, DonationCredit> Credit = new Dictionary<string, DonationCredit>();
+        // What kills earned with the victims' rivals on game day KillDay, by faction id. Saved.
+        internal int KillDay;
+        internal readonly Dictionary<string, int> KillGains = new Dictionary<string, int>();
         // Dukes paid toward founding a faction that the server refused, kept for the next try.
         internal int FoundCredit;
         // How far they've got in the story (Story.cs), and the faction it's about: the one whose
@@ -42,6 +45,21 @@ namespace ContestedGround
         internal int StandingWith(Faction faction) => Standing.TryGetValue(faction.Id, out int value) ? value : faction.StartingStanding;
 
         internal HeldContract Job(ContractSlot slot) => Jobs[(int)slot];
+
+        /// <summary>Counts a kill of one of a faction's rivals, and returns the standing it earns: none past the day's cap.</summary>
+        internal int KillGain(string faction, int day)
+        {
+            if (day != KillDay)
+            {
+                KillDay = day;
+                KillGains.Clear();
+            }
+
+            KillGains.TryGetValue(faction, out int earned);
+            int gain = System.Math.Min(KillRewards.RivalKillStanding, KillRewards.RivalKillDayCap - earned);
+            KillGains[faction] = earned + gain;
+            return gain;
+        }
 
         // The regular contract, as the code before story contracts knew it.
         internal ContractType Contract { get => Jobs[0].Type; set => Jobs[0].Type = value; }
@@ -248,6 +266,12 @@ namespace ContestedGround
                 {
                     record.EndedAway.Add(new EndedAway { Type = (ContractType)Int(away, "type"), Outcome = (ContractOutcome)Int(away, "outcome"), Why = away.GetAttribute("why") });
                 }
+                record.KillDay = e.HasAttribute("killDay") ? Int(e, "killDay") : 0;
+                foreach (XmlElement gain in e.SelectNodes("KillGain"))
+                {
+                    record.KillGains[gain.GetAttribute("faction")] = Int(gain, "earned");
+                }
+
                 record.FoundCredit = e.HasAttribute("foundCredit") ? Int(e, "foundCredit") : 0;
                 record.Instigated = e.GetAttribute("instigated") == "true";
                 // An unreadable step starts the story over rather than failing the whole save.
@@ -340,6 +364,18 @@ namespace ContestedGround
                         a.SetAttribute("outcome", ((int)away.Outcome).ToString(CultureInfo.InvariantCulture));
                         a.SetAttribute("why", away.Why ?? "");
                         e.AppendChild(a);
+                    }
+
+                    if (record.KillGains.Count > 0)
+                    {
+                        e.SetAttribute("killDay", record.KillDay.ToString(CultureInfo.InvariantCulture));
+                        foreach (KeyValuePair<string, int> gain in record.KillGains)
+                        {
+                            XmlElement g = doc.CreateElement("KillGain");
+                            g.SetAttribute("faction", gain.Key);
+                            g.SetAttribute("earned", gain.Value.ToString(CultureInfo.InvariantCulture));
+                            e.AppendChild(g);
+                        }
                     }
 
                     if (record.FoundCredit > 0)

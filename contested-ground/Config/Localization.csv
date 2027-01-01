@@ -343,6 +343,7 @@ cgQuestRescue,Quest,Quest Info,,,,Rescue
 cgQuestIntel,Quest,Quest Info,,,,Intel
 cgQuestRob,Quest,Quest Info,,,,Robbery
 cgQuestSabotage,Quest,Quest Info,,,,Sabotage
+cgQuestRaid,Quest,Quest Info,,,,Raid
 cgQuestDescription,Quest,Quest Info,,,,A faction contract. The server keeps track of it.
 cgUiDrop,UI,XUI,,,,Drop
 cgQuestStoryCategory,Quest,Quest Info,,,,Story contract
