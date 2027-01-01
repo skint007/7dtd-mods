@@ -53,12 +53,12 @@ namespace ContestedGround
             {
                 // A guard dying weakens its own faction's base, whoever killed it and wherever it
                 // was lured to. A player who brings it to 0 takes it for their faction; without
-                // one, it falls. Only the base's own guards count: not its quartermaster, scientist or cook,
+                // one, it falls. On a raid contract they take it for whoever gave it. Only the base's own guards count: not its quartermaster, scientist or cook,
                 // nor a hunter passing by.
                 FactionBase guarded = killed is EntityCgNpc guard && guard.Role.IsGuard() ? NpcSpawner.BaseOf(killed.entityId) : null;
                 if (guarded != null && guarded.Owner == npcFaction && guarded.Live)
                 {
-                    Faction attacker = killer is EntityPlayer p ? Standing.MemberOf(p) : Npcs.FactionOf(killer);
+                    Faction attacker = killer is EntityPlayer p ? Contracts.RaidGiver(p, guarded) ?? Standing.MemberOf(p) : Npcs.FactionOf(killer);
                     FactionServer.AddStrength(guarded, -GuardStrengthLoss, attacker);
                 }
 

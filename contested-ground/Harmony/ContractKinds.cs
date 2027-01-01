@@ -109,7 +109,7 @@ namespace ContestedGround
 
         private static readonly Dictionary<ContractType, ContractKind> kinds = new ContractKind[]
         {
-            new Assassination(), new Rescue(), new Intel(), new Robbery(), new Sabotage(),
+            new Assassination(), new Rescue(), new Intel(), new Robbery(), new Sabotage(), new Raid(),
             new ScientistRescue(), new ResearcherEscort(), new ResearchTheft(), new LabSabotage(), new DataRecovery(), new StrainRecovery(),
         }.ToDictionary(k => k.Type);
 
@@ -398,6 +398,129 @@ namespace ContestedGround
             {
                 Standing.Change(job.Player, job.Giver, Pay, "Job done: the generator is wrecked.");
                 Weaken(job, Damage);
+            }
+        }
+
+        // The squad itself is NpcSpawner's (GatherSquad). Guards keep coming here, unlike at an
+        // assassination or rescue: each one that dies is what brings the base down.
+        private sealed class Raid : ContractKind
+        {
+            // This close to one of the squad, the holder has met them.
+            private const float MeetRange = 15f;
+
+            internal override ContractType Type => ContractType.Raid;
+
+            internal override int Pay => 30;
+
+            internal override void OfferText(Faction giver, BaseView b, string where, out string title, out string job, out string reward)
+            {
+                title = "Raid";
+                job = $"Take {where}, with a {FactionInfo.Name(giver)} squad that meets you in front of the gate.";
+                reward = $"{Standings(Pay, giver)}, and the base is theirs.";
+            }
+
+            internal override string Describe(Job job) => Marked(job, $"Take {job.Target.Label} for {job.Giver?.Name}. Their squad meets you in front of the gate");
+
+            internal override void Update(Job job)
+            {
+                if (BaseChanged(job))
+                {
+                    return;
+                }
+
+                FactionBase target = job.Target;
+                if (target.Owner == null)
+                {
+                    // Brought down with nobody to take it: the zombies got the last guard, or the
+                    // giver is broken. It counts if the holder's raid was on.
+                    if (job.Held.Freed)
+                    {
+                        Complete(job);
+                    }
+                    else
+                    {
+                        End(job.Player, job.Slot, ContractOutcome.CalledOff, "Your contract was called off: the target base fell.");
+                    }
+
+                    return;
+                }
+
+                if (!AtBase(job))
+                {
+                    return;
+                }
+
+                bool fighting = NpcSpawner.Fighting(target);
+                NpcSpawner.Squad? squad = NpcSpawner.SquadAt(target, job.Giver);
+                if (squad == null)
+                {
+                    // Nobody is sent to fight beside someone they'd shoot.
+                    if (!Npcs.IsEnemy(job.Giver, job.Player) && NpcSpawner.GatherSquad(target, job.Giver, fighting))
+                    {
+                        TellRaiders(job.Giver, target, fighting ? "Your squad is here and joining the fight." : "Your squad is waiting in front of the gate. They attack once you're with them, or once the shooting starts.");
+                    }
+                }
+                else if (squad.Value.Waiting && (fighting || squad.Value.Fighters.Any(f => (f.position - job.Player.position).sqrMagnitude <= MeetRange * MeetRange)))
+                {
+                    NpcSpawner.SetOff(target, job.Giver);
+                    TellRaiders(job.Giver, target, "The squad is moving in. Every guard you drop weakens the base.");
+                }
+
+                if (fighting || (squad.HasValue && !squad.Value.Waiting))
+                {
+                    job.Held.Freed = true;
+                }
+            }
+
+            internal override void View(ContractView view, Job job, string at, string from)
+            {
+                FactionBase target = job.Target;
+                string giver = FactionInfo.Name(job.Giver);
+                bool broken = FactionServer.IsBroken(job.Giver);
+                NpcSpawner.Squad? squad = NpcSpawner.SquadAt(target, job.Giver);
+                bool waiting = squad.HasValue ? squad.Value.Waiting : !job.Held.Freed;
+                view.Description = $"{from} Take {at} for {giver}. " + (broken ? "They have no bases left, so no squad comes: you're on your own. "
+                    : "Their squad gathers in front of the gate once you're close, and attacks when you reach them or the shooting starts. If it's wiped out, another comes a few minutes later. ")
+                    + "Every guard who dies costs the base strength, and at 0 it's lost.";
+                view.Goto($"Go to {at}", AtBase(job));
+                if (!broken)
+                {
+                    view.Check("Meet the squad in front of the gate", !waiting);
+                    view.Count("Squad", squad.HasValue ? $"{squad.Value.Fighters.Count} left" : AtBase(job) ? "on the way" : "", false);
+                }
+
+                view.Count("Bring the base down", target.Owner != null ? $"{Mathf.CeilToInt(target.Strength)} strength" : "", target.Owner == null);
+                if (!broken && waiting)
+                {
+                    view.Waypoint = squad?.Rally ?? target.Rally;
+                }
+            }
+
+            internal override void Paid(Job job) => Standing.Change(job.Player, job.Giver, Pay, "Contract complete: the raid is won.");
+
+            private static bool AtBase(Job job) => job.Target.Live && job.Distance <= FactionServer.LiveRange;
+        }
+
+        private static bool HoldsRaid(EntityPlayer player, Faction giver, FactionBase b) =>
+            TypeOf(player) == ContractType.Raid && BaseOf(player) == b.Id && GiverOf(player) == giver;
+
+        /// <summary>Whether anyone in the world holds a faction's raid contract at a base. Server only.</summary>
+        internal static bool RaidHeld(Faction giver, FactionBase b) => GameManager.Instance.World.Players.list.Any(p => HoldsRaid(p, giver, b));
+
+        /// <summary>Who a player is raiding a base for, by contract: their kills there count for them. Null if nobody.</summary>
+        internal static Faction RaidGiver(EntityPlayer player, FactionBase b) =>
+            GiverOf(player) is Faction giver && HoldsRaid(player, giver, b) && giver.IsRivalOf(b.Owner) ? giver : null;
+
+        /// <summary>A raid contract's squad was wiped out (NpcSpawner).</summary>
+        internal static void SquadLost(Faction giver, FactionBase b) =>
+            TellRaiders(giver, b, $"Your squad is gone. {giver.Name} will send another in a few minutes, or you can finish it alone.");
+
+        // Tells everyone at a base on the same raid contract.
+        private static void TellRaiders(Faction giver, FactionBase b, string text)
+        {
+            foreach (EntityPlayer player in GameManager.Instance.World.Players.list.Where(p => HoldsRaid(p, giver, b) && b.DistanceTo(p.position) <= FactionServer.LiveRange))
+            {
+                Standing.Notify(player, text);
             }
         }
 

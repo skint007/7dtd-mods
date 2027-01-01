@@ -377,6 +377,19 @@ can see them. Their jailers stay where they are and leave the same way.
 | Assassination | Kill the officer at the base. | 20 standing, and the base loses 30 strength. |
 | Rescue | Clear the guards near the prisoner, then reach them. | 15 standing. |
 | Intel | Stay within 45 m of the base for 20 seconds. | 10 standing, and the base loses 15 strength. |
+| Raid | Take the base with a squad of the giver's. | 30 standing, and the giver gets the base. |
+
+On a raid, the giver's squad gathers in front of the base's gate once you're within
+200 m, out of its sentries' sight: 3 fighters at a tier 1 base, up to 7 at a tier 5.
+The waypoint leads to them. They attack when you reach them, or as soon as the base
+is in a fight. Every guard who dies costs the base 6 strength, whoever kills them,
+and at 0 the giver takes it, even if you're a member of another faction. Guards keep
+getting reinforcements as in any fight. If the squad is wiped out, the next one
+comes 3 minutes later while you're at the base, or you can finish it alone. Leave,
+and the squad leaves too, but the base stays as weak as you left it, apart from
+what it regains over time. Everyone at the base with the same contract shares one
+squad, and each of them is paid. If the base falls with nobody to take it, the raid
+still pays as long as the attack had begun.
 
 #### Story contracts
 

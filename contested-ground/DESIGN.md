@@ -76,6 +76,15 @@ The plan for the whole mod and how it's built. README.md describes what players 
   nothing in them can pay out. A new contract type is one class in
   ContractKinds.cs (StoryContracts.cs for story work) with its pay, wording,
   progress, journal steps and payout, plus its quest class.
+- **A raid contract's squad waits for the player.** It's a raid group of
+  `NpcSpawner` (`GatherSquad`, `SetOff`), not the contract's own NPCs, so it shares
+  the war raids' AI, clean-up and capture rules. It gathers 75 to 95 m out from the
+  gate, past the 65 m sentries see, and has no post until it attacks, so it stands
+  still and then goes at once. One squad serves everyone with the same contract
+  (giver and base), and lasts while any of them holds it, with no time limit. The
+  holder's kills count for the giver (`Contracts.RaidGiver`), as contract damage
+  does. Unlike an assassination or rescue, guards keep refilling: dead guards are
+  what brings the base to 0, and a garrison that stopped refilling couldn't.
 - **A regular contract and a story contract at once.** Each player has two contract
   slots (`ContractSlot`): the regular one and the story one, kept side by side in
   their `PlayerRecord` and saved. Everything that tracks a contract (its NPCs,
