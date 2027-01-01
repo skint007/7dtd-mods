@@ -312,6 +312,7 @@ public class EntityCgNpc : EntitySurvivor
         if (attacker != null && Faction != null && Health < before)
         {
             NpcSpawner.Instigated(attacker);
+            NpcSpawner.Hurt(entityId);
         }
     }
 

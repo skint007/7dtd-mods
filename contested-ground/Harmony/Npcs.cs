@@ -233,9 +233,10 @@ namespace ContestedGround
         /// A spot in the open in front of a base's gate, <paramref name="minRange"/> to
         /// <paramref name="maxRange"/> meters out and up to <paramref name="spread"/> degrees to either
         /// side, in a loaded chunk and at least <paramref name="playerRange"/> meters from any player.
-        /// The game's mob spawn check isn't used: it refuses any spot with grass on it.
+        /// The game's mob spawn check isn't used: it refuses any spot with grass on it. With
+        /// <paramref name="maxRise"/>, no further than that above or below the fort's ground floor.
         /// </summary>
-        internal static bool FindBeforeGate(FactionBase b, float minRange, float maxRange, float spread, int playerRange, out Vector3 position)
+        internal static bool FindBeforeGate(FactionBase b, float minRange, float maxRange, float spread, int playerRange, out Vector3 position, float maxRise = float.MaxValue)
         {
             World world = GameManager.Instance.World;
             if (b.TryGetGate(out Vector3 gate, out Vector3 outward))
@@ -247,7 +248,7 @@ namespace ContestedGround
                     int z = Mathf.FloorToInt(spot.z);
                     int y = world.IsChunkAreaLoaded(x, 0, z) ? StandingHeight(world, x, z) : 0;
                     // Nothing overhead but a plant's top: not in the house across the road, nor under water.
-                    if (y > 0 && world.GetHeight(x, z) <= y + 1 && !world.IsWater(x, y, z))
+                    if (y > 0 && Mathf.Abs(y - b.GroundY) <= maxRise && world.GetHeight(x, z) <= y + 1 && !world.IsWater(x, y, z))
                     {
                         position = new Vector3(x + 0.5f, y, z + 0.5f);
                         if (world.isPositionFarFromPlayers(position, playerRange))

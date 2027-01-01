@@ -43,6 +43,8 @@ namespace ContestedGround
             // Guards: when they last fought a player or rival NPC, and when more may arrive.
             internal float LastFight = float.MinValue;
             internal float NextReinforcement;
+            // Guards: when a player last hurt one of them, maybe from too far off to be fought back.
+            internal float LastHurt = float.MinValue;
             // Guards: the garrison has been full once, so a contract here may stop the top-ups.
             internal bool Manned;
             // Raids: sent at the base where the cure is being made (Cure.cs). It lasts the night,
@@ -72,6 +74,8 @@ namespace ContestedGround
         // A contract squad gathers this far in front of the gate: past the 65 m the sentries see.
         private const float RallyMin = 75f;
         private const float RallyMax = 95f;
+        // Squads keep to ground this near the fort's (or their holder's) height, not up on a cliff.
+        private const float SquadRise = 12f;
         // The game only moves NPCs within about 80 m of a player, so a contract squad further than
         // this from its holder when the fight starts comes to them instead of standing at the gate.
         private const float SquadReach = 65f;
@@ -145,6 +149,23 @@ namespace ContestedGround
         /// <summary>Whether a base's guards fought a player or rival NPC in the last little while.</summary>
         internal static bool Fighting(FactionBase b) =>
             groups.Any(g => g.Kind == Kind.Guard && g.Base == b && Time.time - g.LastFight < FightMemorySeconds);
+
+        /// <summary>
+        /// Whether a base is in a fight, or a player hurt one of its people in the last little while,
+        /// even from further off than they fight back.
+        /// </summary>
+        internal static bool UnderAttack(FactionBase b) =>
+            Fighting(b) || groups.Any(g => g.Kind == Kind.Guard && g.Base == b && Time.time - g.LastHurt < FightMemorySeconds);
+
+        /// <summary>A player hurt an NPC: notes it for the base it belongs to, if any.</summary>
+        internal static void Hurt(int entityId)
+        {
+            Group group = groups.Find(g => g.Kind == Kind.Guard && g.Members.Contains(entityId));
+            if (group != null)
+            {
+                group.LastHurt = Time.time;
+            }
+        }
 
         /// <summary>
         /// A player spawned: a hunt ends on death and doesn't survive a restart, so neither should its
@@ -722,22 +743,22 @@ namespace ContestedGround
 
         private static bool RallySpot(FactionBase target, out Vector3 pos)
         {
-            if (Npcs.FindBeforeGate(target, RallyMin, RallyMax, 35f, 20, out pos))
+            if (Npcs.FindBeforeGate(target, RallyMin, RallyMax, 35f, 20, out pos, SquadRise))
             {
                 return true;
             }
 
-            // No room in front of the gate, rather than not loaded yet: any side will do.
+            // No such ground there, rather than not loaded yet: any height, then any side, will do.
             Vector3 front = target.Rally;
             return GameManager.Instance.World.IsChunkAreaLoaded(Mathf.FloorToInt(front.x), 0, Mathf.FloorToInt(front.z))
-                && Npcs.FindGround(target.Center, target.Radius + RallyMin, target.Radius + RallyMax, out pos);
+                && (Npcs.FindBeforeGate(target, RallyMin, RallyMax, 35f, 20, out pos) || Npcs.FindGround(target.Center, target.Radius + RallyMin, target.Radius + RallyMax, out pos));
         }
 
         // Where a squad joins a fight that's on: in front of the gate like any raid if that's within
         // the holder's reach, else on ground near the holder that no player sees, or behind their back.
         private static bool FightSpot(FactionBase target, EntityPlayer holder, out Vector3 pos)
         {
-            if (Npcs.FindBeforeGate(target, 35f, 55f, 35f, 20, out pos) && InReach(pos, holder))
+            if (Npcs.FindBeforeGate(target, 35f, 55f, 35f, 20, out pos, SquadRise) && InReach(pos, holder))
             {
                 return true;
             }
@@ -745,7 +766,8 @@ namespace ContestedGround
             Vector3 ahead = Quaternion.Euler(0f, holder.rotation.y, 0f) * Vector3.forward;
             for (int tries = 0; tries < 8; tries++)
             {
-                if (Npcs.FindGround(holder.position, 25f, 50f, out pos) && !target.InCompound(pos, 5f)
+                // Any height once there's nothing level.
+                if (Npcs.FindGround(holder.position, 25f, 50f, out pos) && !target.InCompound(pos, 5f) && (tries >= 6 || Mathf.Abs(pos.y - holder.position.y) <= SquadRise)
                     && (Vector3.Dot(pos - holder.position, ahead) < 0f || !Seen(pos, 20f)))
                 {
                     return true;

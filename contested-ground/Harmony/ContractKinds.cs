@@ -450,7 +450,7 @@ namespace ContestedGround
                     return;
                 }
 
-                bool fighting = NpcSpawner.Fighting(target);
+                bool fighting = NpcSpawner.UnderAttack(target);
                 NpcSpawner.Squad? squad = NpcSpawner.SquadAt(target, job.Giver);
                 if (squad == null)
                 {
