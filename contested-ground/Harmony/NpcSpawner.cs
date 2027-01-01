@@ -72,6 +72,9 @@ namespace ContestedGround
         // A contract squad gathers this far in front of the gate: past the 65 m the sentries see.
         private const float RallyMin = 75f;
         private const float RallyMax = 95f;
+        // The game only moves NPCs within about 80 m of a player, so a contract squad further than
+        // this from its holder when the fight starts comes to them instead of standing at the gate.
+        private const float SquadReach = 65f;
         // How long after a contract squad was wiped out the next one comes.
         private const float NextSquadSeconds = 180f;
 
@@ -677,17 +680,17 @@ namespace ContestedGround
                 : new Squad(group.Members.Select(id => GameManager.Instance.World.GetEntity(id) as EntityAlive).Where(e => e != null && e.IsAlive()).ToList(), group.Waiting, group.Rally);
         }
 
-        /// <summary>Fighters in a raid contract's squad: 3 at a tier 1 base to 7 at a tier 5.</summary>
-        internal static int SquadSize(FactionBase target) => 2 + target.Tier;
+        /// <summary>Fighters in a raid contract's squad: 4 at a tier 1 base to 8 at a tier 5.</summary>
+        internal static int SquadSize(FactionBase target) => 3 + target.Tier;
 
         /// <summary>
         /// Sends the squad of a raid contract: it gathers in front of the base's gate, out of its
         /// sentries' sight, until <see cref="SetOff"/>. Everyone with the same contract shares it. With
-        /// the base in a fight already it comes in closer and attacks at once. False when none came:
-        /// one is out, the last was wiped out a moment ago, the faction is broken, or the ground
-        /// isn't loaded yet.
+        /// the base in a fight already it comes in closer, within reach of <paramref name="holder"/>,
+        /// and attacks at once. False when none came: one is out, the last was wiped out a moment
+        /// ago, the faction is broken, or the ground isn't loaded yet.
         /// </summary>
-        internal static bool GatherSquad(FactionBase target, Faction giver, bool fighting)
+        internal static bool GatherSquad(FactionBase target, Faction giver, EntityPlayer holder, bool fighting)
         {
             if (!target.Live || SquadGroup(target, giver) != null || FactionServer.IsBroken(giver)
                 || (nextSquads.TryGetValue((giver.Index, target.Id), out float next) && Time.time < next))
@@ -695,15 +698,9 @@ namespace ContestedGround
                 return false;
             }
 
-            if (!Npcs.FindBeforeGate(target, fighting ? 35f : RallyMin, fighting ? 55f : RallyMax, 35f, 20, out Vector3 pos))
+            if (!(fighting ? FightSpot(target, holder, out Vector3 pos) : RallySpot(target, out pos)))
             {
-                // No room in front of the gate, rather than not loaded yet: any side will do.
-                Vector3 front = target.Rally;
-                if (!GameManager.Instance.World.IsChunkAreaLoaded(Mathf.FloorToInt(front.x), 0, Mathf.FloorToInt(front.z))
-                    || !Npcs.FindGround(target.Center, target.Radius + (fighting ? 35f : RallyMin), target.Radius + (fighting ? 55f : RallyMax), out pos))
-                {
-                    return false;
-                }
+                return false;
             }
 
             Group group = new Group { Kind = Kind.Raid, Faction = giver, Base = target, Started = Time.time, Contract = true, Waiting = true, Rally = pos };
@@ -717,19 +714,74 @@ namespace ContestedGround
             Debug.Log($"[ContestedGround] {giver.Name} contract squad for base #{target.Id}: {group.Members.Count} fighters at {pos}");
             if (fighting)
             {
-                SetOff(target, giver);
+                SetOff(target, giver, holder);
             }
 
             return true;
         }
 
-        /// <summary>Sends a waiting contract squad into the base.</summary>
-        internal static void SetOff(FactionBase target, Faction giver)
+        private static bool RallySpot(FactionBase target, out Vector3 pos)
+        {
+            if (Npcs.FindBeforeGate(target, RallyMin, RallyMax, 35f, 20, out pos))
+            {
+                return true;
+            }
+
+            // No room in front of the gate, rather than not loaded yet: any side will do.
+            Vector3 front = target.Rally;
+            return GameManager.Instance.World.IsChunkAreaLoaded(Mathf.FloorToInt(front.x), 0, Mathf.FloorToInt(front.z))
+                && Npcs.FindGround(target.Center, target.Radius + RallyMin, target.Radius + RallyMax, out pos);
+        }
+
+        // Where a squad joins a fight that's on: in front of the gate like any raid if that's within
+        // the holder's reach, else on ground near the holder that no player sees, or behind their back.
+        private static bool FightSpot(FactionBase target, EntityPlayer holder, out Vector3 pos)
+        {
+            if (Npcs.FindBeforeGate(target, 35f, 55f, 35f, 20, out pos) && InReach(pos, holder))
+            {
+                return true;
+            }
+
+            Vector3 ahead = Quaternion.Euler(0f, holder.rotation.y, 0f) * Vector3.forward;
+            for (int tries = 0; tries < 8; tries++)
+            {
+                if (Npcs.FindGround(holder.position, 25f, 50f, out pos) && !target.InCompound(pos, 5f)
+                    && (Vector3.Dot(pos - holder.position, ahead) < 0f || !Seen(pos, 20f)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool InReach(Vector3 pos, EntityPlayer holder) => (pos - holder.position).sqrMagnitude <= SquadReach * SquadReach;
+
+        /// <summary>
+        /// Sends a waiting contract squad into the base. One out of <paramref name="holder"/>'s
+        /// reach, who opened fire from another side, is swapped for one near them first. Does
+        /// nothing yet when there's no spot for that: the caller tries again.
+        /// </summary>
+        internal static bool SetOff(FactionBase target, Faction giver, EntityPlayer holder)
         {
             Group group = SquadGroup(target, giver);
             if (group == null || !group.Waiting)
             {
-                return;
+                return false;
+            }
+
+            World world = GameManager.Instance.World;
+            if (!group.Members.Any(id => world.GetEntity(id) is EntityAlive e && InReach(e.position, holder)))
+            {
+                if (!FightSpot(target, holder, out Vector3 near))
+                {
+                    return false;
+                }
+
+                int size = group.Members.Count;
+                Despawn(group);
+                SpawnRaiders(group, size, near);
+                Debug.Log($"[ContestedGround] {giver.Name} contract squad for base #{target.Id} joins its holder at {near}");
             }
 
             group.Waiting = false;
@@ -740,6 +792,7 @@ namespace ContestedGround
             target.RaidingFaction ??= giver;
             FactionServer.Changed();
             AnnounceRaid(target, giver);
+            return true;
         }
 
         private static void PostRaiders(Group group, Vector3 post)

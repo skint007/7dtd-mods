@@ -380,9 +380,10 @@ can see them. Their jailers stay where they are and leave the same way.
 | Raid | Take the base with a squad of the giver's. | 30 standing, and the giver gets the base. |
 
 On a raid, the giver's squad gathers in front of the base's gate once you're within
-200 m, out of its sentries' sight: 3 fighters at a tier 1 base, up to 7 at a tier 5.
+200 m, out of its sentries' sight: 4 fighters at a tier 1 base, up to 8 at a tier 5.
 The waypoint leads to them. They attack when you reach them, or as soon as the base
-is in a fight. Every guard who dies costs the base 6 strength, whoever kills them,
+is in a fight; if you open fire from another side, they come to you. Stay with them:
+NPCs only move within about 80 m of a player. Every guard who dies costs the base 6 strength, whoever kills them,
 and at 0 the giver takes it, even if you're a member of another faction. Guards keep
 getting reinforcements as in any fight. If the squad is wiped out, the next one
 comes 3 minutes later while you're at the base, or you can finish it alone. Leave,

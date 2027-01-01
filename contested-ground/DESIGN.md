@@ -80,7 +80,9 @@ The plan for the whole mod and how it's built. README.md describes what players 
   `NpcSpawner` (`GatherSquad`, `SetOff`), not the contract's own NPCs, so it shares
   the war raids' AI, clean-up and capture rules. It gathers 75 to 95 m out from the
   gate, past the 65 m sentries see, and has no post until it attacks, so it stands
-  still and then goes at once. One squad serves everyone with the same contract
+  still and then goes at once. The game only moves NPCs within about 80 m of a
+  player, so if the fight starts with the squad further than 65 m from the holder,
+  it's swapped for one on unseen ground near them. One squad serves everyone with the same contract
   (giver and base), and lasts while any of them holds it, with no time limit. The
   holder's kills count for the giver (`Contracts.RaidGiver`), as contract damage
   does. Unlike an assassination or rescue, guards keep refilling: dead guards are
