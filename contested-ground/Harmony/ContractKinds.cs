@@ -450,17 +450,18 @@ namespace ContestedGround
                     return;
                 }
 
+                // Nobody is sent to fight beside someone they'd shoot.
+                bool welcome = !Npcs.IsEnemy(job.Giver, job.Player);
                 bool fighting = NpcSpawner.UnderAttack(target);
                 NpcSpawner.Squad? squad = NpcSpawner.SquadAt(target, job.Giver);
                 if (squad == null)
                 {
-                    // Nobody is sent to fight beside someone they'd shoot.
-                    if (!Npcs.IsEnemy(job.Giver, job.Player) && NpcSpawner.GatherSquad(target, job.Giver, job.Player, fighting))
+                    if (welcome && NpcSpawner.GatherSquad(target, job.Giver, job.Player, fighting))
                     {
                         TellRaiders(job.Giver, target, fighting ? "Your squad is here and joining the fight." : "Your squad is waiting in front of the gate. They attack once you're with them, or once the shooting starts.");
                     }
                 }
-                else if (squad.Value.Waiting && (fighting || squad.Value.Fighters.Any(f => (f.position - job.Player.position).sqrMagnitude <= MeetRange * MeetRange))
+                else if (welcome && squad.Value.Waiting && (fighting || squad.Value.Fighters.Any(f => (f.position - job.Player.position).sqrMagnitude <= MeetRange * MeetRange))
                     && NpcSpawner.SetOff(target, job.Giver, job.Player))
                 {
                     TellRaiders(job.Giver, target, "The squad is moving in. Every guard you drop weakens the base.");

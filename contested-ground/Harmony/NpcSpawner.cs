@@ -826,12 +826,13 @@ namespace ContestedGround
             }
         }
 
-        // Two gunners to each fighter with a club. Without a post they stay where they are.
+        // Two gunners to each fighter with a club, each on the ground where they stand: one put into a
+        // slope falls out of the world. Without a post they stay where they are.
         private static void SpawnRaiders(Group group, int size, Vector3 pos)
         {
             for (int i = 0; i < size; i++)
             {
-                Add(group, Npcs.Spawn(group.Faction, i % 3 == 2 ? NpcRole.Melee : NpcRole.Ranged, pos + new Vector3(i % 3, 0f, i / 3)));
+                Add(group, Npcs.Spawn(group.Faction, i % 3 == 2 ? NpcRole.Melee : NpcRole.Ranged, Npcs.Beside(pos, new Vector3(i % 3, 0f, i / 3))));
             }
         }
 
