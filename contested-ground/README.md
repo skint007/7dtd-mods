@@ -1447,6 +1447,21 @@ Not checked in-game: breaking the generator with a weapon, the job note in a
 trader's window, and picking the work option in the quartermaster's dialog (the
 same request was sent directly).
 
+Raid contracts were checked with a v3.5 game client joined to a v3.5 dedicated server:
+
+- A Whiteriver quartermaster's window offered the raid against both nearest Bandit
+  bases, and taking and dropping it worked. It survived a server restart.
+- At a tier 1 base the squad gathered 90 m in front of the gate and stood there,
+  unseen by the sentries, until the player walked up. Then it ran in and fought.
+- A shot at a guard from 70 m out on another side brought the squad to the player,
+  whether it was already waiting at the gate or not there yet.
+- With the player killing guards the base went to Whiteriver, the contract showed
+  "Contract completed: Raid", and the standing was paid.
+- A squad that was wiped out was replaced 3 minutes later.
+
+Not checked in-game: two players on one raid, a raid on a blood moon or the cure's
+night, and a whole fight at a tier 4 or 5 base.
+
 NPC bandages were checked on a v3.5 dedicated server with the area kept active:
 
 - Hurt NPCs bandaged 20 seconds later for 30% of their health (a gunner from 80 to
